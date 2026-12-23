@@ -10,7 +10,7 @@ const port = Number(process.env.DUEL_TEST_PORT);
 assert.ok(Number.isInteger(port) && port > 0 && port <= 65535, 'Use python3 test/check05.py');
 const origin = process.env.DUEL_TEST_ORIGIN;
 const endpoint = 'ws://127.0.0.1:' + port + '/duel';
-const html = fs.readFileSync(path.join(__dirname, '../work/v07/index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../work/v08/index.html'), 'utf8');
 // Isolate the client from all artwork, CSS and the bundled Three.js script.
 const body = html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
   .replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/,'')
@@ -91,6 +91,8 @@ function client(name, url) {
   clients.push(c);
   const script = [...w.document.scripts].filter(s => !s.hasAttribute('src')).at(-1);
   assert.ok(script, 'Missing inline game script');
+  const fighter = {xp:4000, uses:[36,18,8], gear:[1,1,1], paths:[1,1,1]};
+  w.localStorage.setItem('dusk.career.v1',JSON.stringify({v:1,fighters:Array(8).fill(fighter)}));
   w.eval(script.textContent + `
     world = { draw(){}, collision(){}, place(){} };
     window.__testGame = () => ({mode, me, roster, state, localPause, peerPause, localReady, peerReady});
@@ -152,6 +154,7 @@ async function main() {
   const host = client('host', origin + '/');
   host.click('host');
   host.click('pick1');
+  assert.equal(host.el('duelUpgrades').checked,false);
   host.click('makeInvite');
   await waitFor('invitation', () => host.el('code')?.value);
   const invitation = new URL(host.el('code').value);
@@ -168,6 +171,7 @@ async function main() {
   console.log('PASS invite link, guest confirmation, lobby, opposite fighter seats');
 
   await ready(host, guest);
+  assert.ok(both(g => g.state.players.every(p => p.build.power===0 && p.build.skills[0]===1)));
   await arrow(guest, 25);
   await arrow(host, 31);
   console.log('PASS ready barrier, countdown, bidirectional bow input, projectile and HP sync');
@@ -194,6 +198,7 @@ async function main() {
   console.log('PASS two full rounds, KO, health reset, 2–0 and matching winner');
 
   await ready(guest, host);
+  assert.ok(both(g => g.state.players.every(p => p.build.power===0 && p.build.skills[0]===1)));
   await arrow(guest, 25);
   console.log('PASS rematch, fresh score and guest input');
   for (const socket of guest.sockets) socket.terminate();

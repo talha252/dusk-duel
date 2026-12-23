@@ -14,7 +14,7 @@ const round=x=>Math.round(x*100)/100;
 function engine(ver){
  const math=Object.create(Math);let n=0;
  math.random=()=>((n=(Math.imul(1664525,n)+1013904223)>>>0)/4294967296);
- const script=fs.readFileSync(path.join(__dirname,'..',ver==='v0.4'?'v04/engine.js':'v07/engine.js'),'utf8');
+ const script=fs.readFileSync(path.join(__dirname,'..',ver==='v0.4'?'v04/engine.js':'v08/engine.js'),'utf8');
  const {createDuel,roster,STEP,canEscape}=new Function('Math',script+'\nreturn {createDuel,roster,STEP,canEscape:typeof canBreak==="function"?canBreak:()=>false}')(math);
  assert.equal(STEP,1/60);
  assert.deepEqual(roster.slice(0,heroes.length).map(f=>f.name),heroes,'Unexpected fighter order');
@@ -155,7 +155,7 @@ function scenarios(e){
  console.log('Distant J whiff frames:',offTarget.events.filter(([type])=>type==='whiff').map(([,n])=>n));
 }
 const runs=[];
-for(const ver of has('--baseline')?['v0.4']:has('--candidate')||has('--guests')?['v0.7']:['v0.4','v0.7']){
+for(const ver of has('--baseline')?['v0.4']:has('--candidate')||has('--guests')?['v0.8']:['v0.4','v0.8']){
  const game=engine(ver);
  if(count)runs.push(tournament(game));
  if(typeof scenarios==='function')scenarios(game)

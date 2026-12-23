@@ -1,0 +1,218 @@
+"""Private Team Duel lobbies. Only the host simulates combat."""
+import asyncio
+import json
+import re
+import secrets
+import time
+
+from aiohttp import WSMsgType
+
+waiting = {}
+VERSION = 9
+
+
+def index(value, count):
+    return type(value) is int and 0 <= value < count
+
+
+def invalid_constant(_):
+    raise ValueError("Non-finite JSON number")
+
+
+def loadout(build):
+    """Only pass bounded upgrade data, never the player's profile."""
+    if not isinstance(build, dict):
+        return None
+    result = {}
+    for key in ("power", "guard", "speed"):
+        if not index(build.get(key), 9):
+            return None
+        result[key] = build[key]
+    for key, minimum, maximum in (("skills", 1, 5), ("paths", 0, 1)):
+        values = build.get(key)
+        if not isinstance(values, list) or len(values) != 3:
+            return None
+        if any(not index(v, maximum+1) or v < minimum for v in values):
+            return None
+        result[key] = values
+    return result
+
+
+class TeamRoom:
+    def __init__(self, hello, room_ttl, match_ttl):
+        self.key = secrets.token_urlsafe(24)
+        self.expires = time.monotonic() + room_ttl
+        self.match_ttl = match_ttl
+        self.picks = hello["picks"]
+        self.venue = hello["venue"]
+        self.upgraded = hello["upgraded"]
+        self.seats = [None] * hello["count"]
+        self.lock = asyncio.Lock()
+        self.started = self.done = False
+        self.reset()
+
+    def reset(self):
+        self.offers = [-1] * len(self.seats)
+        self.ready = [False] * len(self.seats)
+        self.builds = [None] * 4
+
+    async def publish(self):
+        if all(self.ready):
+            self.started = True
+            self.expires = time.monotonic() + self.match_ttl
+            waiting.pop(self.key, None)
+        snapshot = dict(op="start" if self.started else "lobby", version=VERSION,
+                        venue=self.venue, picks=self.picks, upgraded=self.upgraded,
+                        humans=[i for i, peer in enumerate(self.seats) if peer is not None],
+                        ready=self.ready, offers=self.offers)
+        if self.started:
+            snapshot["builds"] = self.builds
+        await asyncio.wait_for(asyncio.gather(*(
+            peer.send_json(dict(snapshot, seat=i, key=self.key if i == 0 and not self.started else None))
+            for i, peer in enumerate(self.seats) if peer is not None and not peer.closed
+        )), timeout=3)
+
+    async def enter(self, ws):
+        async with self.lock:
+            if self.done or self.started or time.monotonic() >= self.expires:
+                return "expired"
+            if None not in self.seats:
+                return "full"
+            self.seats[self.seats.index(None)] = ws
+            await self.publish()
+
+    async def leave(self, ws):
+        async with self.lock:
+            if self.done or ws not in self.seats:
+                return
+            self.seats[self.seats.index(ws)] = None
+            if not self.started and self.seats[0] is not None:
+                self.reset()
+                try:
+                    await self.publish()
+                    return
+                except (asyncio.TimeoutError, ConnectionError):
+                    pass
+            self.done = True
+            waiting.pop(self.key, None)
+        await asyncio.gather(*(s.close() for s in self.seats if s is not None and not s.closed),
+                             return_exceptions=True)
+
+    def edit(self, seat, msg):
+        op, target = msg.get("op"), msg.get("seat")
+        if op == "ready" and type(msg.get("value")) is bool:
+            # A queued Ready click may refer to a previous pick or team.
+            if target != seat or msg.get("hero") != self.picks[seat]:
+                return True
+            build = None
+            if self.upgraded and msg["value"]:
+                build = loadout(msg.get("build"))
+                if build is None:
+                    return False
+            self.ready[seat] = msg["value"]
+            self.builds[seat] = build
+            self.offers[seat] = -1
+            return True
+        if self.ready[seat]:
+            return True
+        count = len(self.seats)
+        if op == "pick" and index(target, 4) and index(msg.get("hero"), 8):
+            if target != seat and not (seat == 0 and target >= count):
+                return False
+            hero = msg["hero"]
+            if hero in self.picks:
+                other = self.picks.index(hero)
+                if other < count and self.seats[other] is not None:
+                    return True
+                self.picks[other] = self.picks[target]
+            self.picks[target] = hero
+            return True
+        if op == "move" and seat and index(target, count) and target:
+            if target == seat or self.offers[seat] == target:
+                self.offers[seat] = -1
+            elif self.seats[target] is None or self.offers[target] == seat:
+                self.seats[seat], self.seats[target] = self.seats[target], self.seats[seat]
+                self.picks[seat], self.picks[target] = self.picks[target], self.picks[seat]
+                self.reset()
+            else:
+                self.offers[seat] = target
+            return True
+        return False
+
+    async def route(self, ws, msg, raw):
+        if "op" in msg:
+            async with self.lock:
+                if not self.done and not self.started:
+                    if not self.edit(self.seats.index(ws), msg):
+                        return False
+                    await self.publish()
+            return True
+        if not self.started:
+            return False
+        seat = self.seats.index(ws)
+        if msg.get("k") not in ("pause", "ping", "world" if seat == 0 else "ctrl"):
+            return False
+        # Sender identity is assigned here, outside the user-supplied payload.
+        frame = '{"from":%d,"msg":%s}' % (seat, raw)
+        recipients = self.seats[1:] if seat == 0 else self.seats[:1]
+        await asyncio.wait_for(asyncio.gather(*(
+            peer.send_str(frame) for peer in recipients if peer is not None and not peer.closed
+        )), timeout=3)
+        return True
+
+
+async def play(ws, hello, refuse, room_ttl, match_ttl):
+    if hello.get("version") != VERSION:
+        return await refuse(ws, "version")
+    host = hello.get("op") == "host"
+    if host:
+        picks = hello.get("picks")
+        if (type(hello.get("count")) is not int or hello["count"] not in (2, 4)
+                or type(hello.get("upgraded")) is not bool or not index(hello.get("venue"), 5)
+                or not isinstance(picks, list) or len(picks) != 4
+                or not all(index(hero, 8) for hero in picks) or len(set(picks)) != 4):
+            return await refuse(ws, "invalid")
+        room = TeamRoom(hello, room_ttl, match_ttl)
+        waiting[room.key] = room
+    elif (hello.get("op") == "join" and isinstance(hello.get("key"), str)
+          and re.fullmatch("[A-Za-z0-9_-]{32}", hello["key"])):
+        room = waiting.get(hello["key"])
+        if room is None:
+            return await refuse(ws, "expired")
+    else:
+        return await refuse(ws, "invalid")
+    try:
+        error = await room.enter(ws)
+        if error:
+            return await refuse(ws, error)
+        window = time.monotonic()
+        packets = size = 0
+        while not ws.closed and not room.done:
+            remaining = room.expires - time.monotonic()
+            if remaining <= 0:
+                return await refuse(ws, "limit" if room.started else "expired")
+            try:
+                msg = await ws.receive(timeout=min(10, remaining))
+            except asyncio.TimeoutError:
+                continue
+            if msg.type != WSMsgType.TEXT or room.done:
+                break
+            now = time.monotonic()
+            if now - window >= 1:
+                packets = size = 0
+                window = now
+            packets += 1
+            length = len(msg.data.encode("utf-8"))
+            size += length
+            if (packets > (100 if room.started else 20)
+                    or size > (2_000_000 if room.started and host else 100_000)
+                    or (length > 2048 and not (room.started and host))):
+                return await refuse(ws, "limit")
+            data = json.loads(msg.data, parse_constant=invalid_constant)
+            if not isinstance(data, dict) or not await room.route(ws, data, msg.data):
+                return await refuse(ws, "invalid")
+    finally:
+        # aiohttp may cancel this handler as soon as the TCP connection closes.
+        # The remaining clients still need a fresh lobby or a clean match end.
+        await asyncio.shield(room.leave(ws))
+    return ws

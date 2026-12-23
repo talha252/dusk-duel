@@ -1,26 +1,30 @@
 # Dusk Duel architecture
 
-The host browser runs combat at 60 ticks per second. The guest sends inputs and draws snapshots. Solo modes and move previews use the same simulation locally. If the two screens disagree on a hit, check the host's `g.fx` events first. A melee `trace` records the move, hit index, committed direction and outcome, including a miss.
+The host browser runs combat at 60 ticks per second. Guests send inputs and draw snapshots. Solo modes and move previews use the same simulation locally. If two screens disagree on a hit, check the host's `g.fx` events first. A melee `trace` records the move, hit index, committed direction and outcome, including a miss.
 
 ## Where to edit
 
 | Change | Start here |
 | --- | --- |
-| Damage, timing, movement, defense or bots | [engine.js](../v07/engine.js) · `createDuel(pair)` returns mutable state `g` and `tick(inputs)`. |
-| Arena order, opponents, health recovery or win conditions | [modes.js](../v07/modes.js) |
-| Match setup, preview, run results or local best streak | [menu.js](../v07/menu.js) and [journey.css](../v07/journey.css) |
-| Controls, HUD, match loop or snapshot validation | [main.js](../v07/main.js) and [extras.css](../v07/extras.css) |
-| Arena audio or combat cues | [soundscape.js](../v06/soundscape.js) and [main.js](../v07/main.js) |
-| Fighter selection, move previews or skill buttons | [showcase.js](../v07/showcase.js) · `sequence()` records a simulated fight for playback. |
-| Lesson goals, demonstrations or reference | [drills.js](../v07/drills.js), [handbook.js](../v07/handbook.js), [tutorial.js](../v07/tutorial.js) and [tutorial.css](../v07/tutorial.css) |
+| Damage, timing, movement, defense or bots | [engine.js](../v08/engine.js) · `createDuel(pair, builds)` returns mutable state `g` and `tick(inputs)`. |
+| Team setup, lobby and gameplay | [team.js](../v08/team.js), [team.css](../v08/team.css), [squad.js](../v08/squad.js) and [teams.py](../deploy/teams.py) |
+| Experience, equipment, unlocks and skill paths | [progress.js](../v08/progress.js) and [progress.css](../v08/progress.css) |
+| Accounts, local storage and profile sync | [cloud.js](../v08/cloud.js) and [profiles.py](../deploy/profiles.py) |
+| Fullscreen, screen rotation and mobile layout | [squad.js](../v08/squad.js) and [edition.css](../v08/edition.css) |
+| Arena order, opponents, health recovery or win conditions | [modes.js](../v08/modes.js) |
+| Match setup, preview, run results or local best streak | [menu.js](../v08/menu.js) and [journey.css](../v07/journey.css) |
+| Controls, HUD, match loop or snapshot validation | [main.js](../v08/main.js) and [extras.css](../v07/extras.css) |
+| Arena audio or combat cues | [soundscape.js](../v06/soundscape.js) and [main.js](../v08/main.js) |
+| Fighter selection, move previews or skill buttons | [showcase.js](../v08/showcase.js) · `sequence()` records a simulated fight for playback. |
+| Lesson goals, demonstrations or reference | [drills.js](../v07/drills.js), [handbook.js](../v08/handbook.js), [tutorial.js](../v07/tutorial.js) and [tutorial.css](../v07/tutorial.css) |
 | Character models, poses or blade trails | [fighters.js](../v07/fighters.js) · `createFighter(hero)` returns `root`, `cue` and `pose(player, time, dt, composure = 0)`. |
-| Camera, effects, scenery or rendering fallback | [world.js](../v07/world.js), [arena.js](../v06/arena.js) and [software.js](../v06/software.js) |
+| Camera, effects, scenery or rendering fallback | [world.js](../v08/world.js), [arena.js](../v06/arena.js) and [software.js](../v06/software.js) |
 | Pairing, direct transport or relay | [online.js](../v05/online.js) and [rooms.py](../deploy/rooms.py) |
 
-[pack.py](../v07/pack.py) joins the JavaScript files in one shared scope and inserts them into [template.html](../deploy/template.html), which includes Three.js, artwork and license notices. It imports WebSocket and WebRTC transport from `v05/` and all arena modules, the software rasterizer and arena music from `v06/`. Edit the source modules and rebuild from the repository root before testing the browser client.
+[pack.py](../v08/pack.py) joins the JavaScript files in one shared scope and inserts them into [template.html](../deploy/template.html), which includes Three.js, artwork and license notices. It imports duel transport from `v05/`, arenas, software rasterizer and music from `v06/`, and people, fighter models, lessons, tutorial logic and base styles from `v07/`. It also routes tutorial saves through `saveCareer()`. Edit the source modules and rebuild from the repository root before testing the browser client.
 
 ```text
-python3 v07/pack.py deploy/template.html work/v07/index.html
+python3 v08/pack.py deploy/template.html work/v08/index.html
 ```
 
 ## Tutorial
@@ -29,15 +33,35 @@ The main menu and `#tutorial` open the lesson picker. A fragment such as `#tutor
 
 `drillList` defines 12 fundamentals and four drills per fighter. `createDrill(index)` starts a local `createDuel()` and supplies scripted rival inputs. A player must meet the objective in the simulated state or contact events. `drillExample(index, tick)` supplies player inputs for demonstrations and regression tests. Slow playback scales elapsed time by 0.35 in `main.js`. The engine still advances in 1/60 s steps.
 
-Save only completed drill IDs in the local JSON array `dusk.tutorial.done.v1`. Keep IDs stable when reordering lessons and ignore unknown IDs on load. Demonstrations, retries and skips grant no credit. Tutorial progress is separate from Survival records and never enters a match snapshot.
+Save only completed drill IDs. Keep IDs stable when reordering lessons and ignore unknown IDs on load. Demonstrations, retries and skips grant no credit. Tutorial progress never enters a match snapshot. The guest record uses `dusk.tutorial.done.v1` and signed-in players use the lessons array in their profile.
 
 ## Match formats
 
-`setup()` opens the picker. `format` identifies Classic Duel, World Tour or Survival, while `mode` tracks the UI state. `currentVenue()` reads the solo run's current stop or indexes the agreed route by `g.round - 1`, wrapping as needed. Classic uses a single-entry route and the engine's first-to-two rule.
+`setup()` opens the picker for Classic Duel, World Tour or Survival. `teamMenu()` opens the Team Duel lobby. `format` identifies the match type and `mode` tracks the UI state. `currentVenue()` reads the solo run's current stop or indexes the agreed route by `g.round - 1`, wrapping as needed. Classic and Team Duel use a single-entry route and the engine's first-to-two rule.
 
 For solo World Tour and Survival, `soloFormat()` owns progress between fights. `run.begin()` builds a fresh duel with the player in slot 0 and the current rival in slot 1. Its tick wrapper lets the result animation finish, then ends the duel after one round. Early rivals occasionally receive `STILL()` while idle. The pauses shorten with each win and disappear after four wins.
 
-`runResult()` asks `run.resolve()` whether to continue, retry or finish. A draw repeats the same stop. A win increments the run's win count, which selects the next arena and rival. The rival list starts at the chosen opponent, wraps in roster order and skips the player. Survival repeats the list after five wins. Tour restores full health and ends at five wins. Survival carries over the winner's HP plus 20, capped at maximum health, and cycles through arenas until a loss. The current run lives in memory. Only the best Survival streak is saved by `bestWave()` in local storage.
+`runResult()` asks `run.resolve()` whether to continue, retry or finish. A draw repeats the same stop. A win increments the run's win count, which selects the next arena and rival. The rival list starts at the chosen opponent, wraps in roster order and skips the player. Tour restores full health and ends at five wins. Survival carries over the winner's HP plus 20, capped at maximum health. It repeats the arenas after five wins and the rivals after seven. The current run lives in memory. `bestWave()` saves the best Survival streak to the active profile.
+
+### Team combat
+
+`createDuel()` accepts two or four distinct roster indices. For teams, seats 0 and 1 form Blue and 2 and 3 form Red. `g.score` and `g.winner` always use side indices 0 and 1, with −1 for a draw. `p.i` is the seat, `p.hero` is the roster index and `p.target` is an opposing seat. A missing input selects a bot. `teamStep()` supplies neutral inputs when an online human stops sending packets.
+
+At spawn each player faces the opponent in the same lane. A one-tick `swap` pulse changes the lock before movement. A committed `attackYaw` survives the switch. Bots prefer another opponent when it is at least 1.25 m closer at their next decision. After damage, `retarget()` replaces a fallen target with the surviving rival. The eliminated player watches their teammate. A body can finish its fall without blocking movement.
+
+Melee tests use the same positions for every opponent. A sweep may generate two contacts or a single miss. Arrows pass through teammates and can hit either opponent. Reflection changes the projectile's owner. `ice` events identify the shooter as `source`, while `i` identifies the victim. Riptide stores the victim in `t.target` when cast, keeping the pull attached if the attacker changes targets. Traps and breakers also filter by team.
+
+A side wins by eliminating both opponents or by having the greater sum of each fighter's remaining HP fraction when the timer expires. Simultaneous team elimination or equal fractions give a draw. The first side to two wins takes the match.
+
+## Career and saves
+
+At match setup, `careerBuild(hero)` derives gear bonuses, ranks and paths from that fighter's record. `cleanBuild()` limits power, guard and speed to integer percentages from 0 to 8 and accepts three ranks (1–5) and paths (0 or 1). A missing build gives base stats. Use `skillCost(p,j)` and `skillCooldown(p,j)` in both the interface and simulation. Damage rounds to the nearest integer after multiplying by the attacker's power bonus and the defender's mitigation. Speed changes movement without changing attack timings.
+
+`cast()` increments `p.uses[j]` only after the cooldown, stamina and movement checks pass. It counts one use for a multi-hit skill. Round resets retain the build and use counters. `finish()` awards local progress once for a decided match, or once per decided solo Tour stop or Survival wave. `earnCareer()` updates the character record, and `saveCareer()` writes the active profile. See [the v0.8 tables](v0.8.md) for thresholds and rewards.
+
+Guests use `dusk.career.v1`, `dusk.tutorial.done.v1` and `dusk.duel.survival.v1`. Registration copies the guest profile. Signing in loads the account's data and signing out restores the guest. `bootCareer()` avoids switching profiles during play or after local edits. `flushProfile()` serializes account saves and sends the expected revision. The server updates SQLite only on a matching revision. On HTTP 409 the UI lets the player choose between loading the server save and keeping the current tab. Avoid discarding pending changes without that choice.
+
+The same-origin JSON API uses `POST /duel?profile=1`. Keep credentials and profile content outside match packets. The server validates the save shape and bounds. XP, unlock history and match results are client-reported. Use [self-hosting](self-hosting.md) for proxy headers, cookies and storage.
 
 ## Arenas
 
@@ -60,7 +84,7 @@ Use `stageKit` for seeded randomness and geometry. Call `batch()` to flush verti
 ## Follow a hit through the engine
 
 1. `main.js` converts held controls and one-shot presses into inputs. Each slot receives one input per simulation tick. An omitted or null input invokes the bot. Use `STILL()` for an inactive opponent in tests.
-2. `player()` advances each fighter. `queueImpact()` captures the attack direction when a move crosses a contact phase. `physics()` moves both fighters before `resolve()` evaluates queued attacks. Keep melee reactions in `applyContact()` after all melee tests. Otherwise a stun can change the other fighter's pending strike. [The slot-order regression](v0.5.md#1-resolve-simultaneous-attacks-fairly) shows why.
+2. `player()` advances each fighter. `queueImpact()` captures the attack direction when a move crosses a contact phase. `physics()` resolves collisions before `resolve()` evaluates queued attacks. Keep melee reactions in `applyContact()` after all melee tests. Otherwise a stun can change the other fighter's pending strike. [The slot-order regression](v0.5.md#1-resolve-simultaneous-attacks-fairly) shows why.
 3. `main.js` uses `impactPose()` to display the contact even if a render frame skipped the hit tick. A heavy hit can hold the displayed pose while inputs and simulation continue. `world.js` positions the model using `attackYaw ?? yaw`. The local forward axis is −Z. `fighters.js` aligns the active edge to the move's reach and animates recoil from `react`, `reactTime` and `reactSide`.
 
 After a knockout the `result` stage plays out the deciding move, knockback and fall at `knockoutPace()`. Recoil Shot and Frostfall use the same `arc` and `leap()` as in combat so landing stays synchronized with the move. The result timer runs at normal speed. No strike is resolved there.
@@ -77,7 +101,7 @@ These never enter the simulation or the snapshot. Host and guest each compute th
 
 ## Guest models and moves
 
-The roster index identifies the fighter. `style` selects the inherited strike chain, movement and weapons. Each fighter has independent maximum HP. Merve and Ferit share Yura’s style, Talha and Ahmet Hakan share Ren’s, and Enes shares Kaien’s. Use the hero ID for skill lookup, pose, UI, clothing and effects. The two combat slots are independent of hero ID.
+The roster index identifies the fighter. `style` selects the inherited strike chain, movement and weapons. Each fighter has independent maximum HP. Merve and Ferit share Yura’s style, Talha and Ahmet Hakan share Ren’s, and Enes shares Kaien’s. Use the hero ID for skill lookup, pose, UI, clothing and effects. Combat seats are independent of hero ID.
 
 [people.js](../v07/people.js) builds the faces, hair, hands and outfits. The five guests start from their own proportions, while Kaien and Yura share an averaged face and Ren wears a mask. [fighters.js](../v07/fighters.js) attaches them to the animated skeleton. `portraits()` creates eight picker images from the same models.
 
@@ -89,29 +113,40 @@ Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
 1. Define the skill in `roster` and its combat data in `moveTable`. `moveSpec(p)` exposes duration in seconds, normalized `hits` (0.30 and 0.65 for Twin Fangs), reach in metres and cone half-angle in degrees. `range` sets the preview's starting distance. Only `reach` sets the melee distance limit.
 2. Set commitment in `cast()` and movement in `technique()`. Melee skills with `damage` use the shared contact path. Projectiles and traps have separate branches in `resolve()`.
-3. Pose the move using the shared hit phases. Add any world effects and sound, then update the glyph and demo inputs in `showcase.js`. A fourth skill slot also needs changes to cooldown arrays, controls, preview slot numbers and network validation.
+3. Pose the move using the shared hit phases. Add any world effects and sound, then update the glyph and demo inputs in `showcase.js`. A fourth skill slot also needs changes to cooldown arrays, controls, preview slot numbers, career saves, profile migration and network validation.
 4. Update the reference, lesson cue, objective and `drillExample()` inputs. Check both a successful attempt and a failed one against the new contact timing.
 
 ## Network ownership
 
+### One-on-one rooms
+
 `rooms.py` pairs two browsers and forwards allowed messages. The WebSocket stays open for signaling, lobby messages and the final match snapshot. `DuelLink` can carry guest `ctrl` and host `world` updates over WebRTC, falling back to the socket. Sequence numbers reject stale updates across both paths. `roundId` identifies the match across rematches, while `g.round` counts rounds within a match.
 
-Protocol **8** adds heroes 6 and 7. Version 7 added heroes 3–5 with match format and arena agreement. Reject older versions during selection and ask both players to reload. The host keeps the two-second Rollback history private. Send the resulting position and HP, Promotion timer (`boost`), Unsinkable timer (`afloat`), effect owner (`fx[].hero`) and everything on the deck (`traps`) with the normal snapshot. A trap without a flag is a snare. The flags are `late` for Deadline, `wave` with its direction `dx` and `dz`, `tide` with `held` for Riptide, `fire` for burning ground and `camp` for Campfire. Burning arrows carry `fire`.
+Protocol **9** adds room upgrade rules, bounded builds, seat targets and use counts. Reject older versions during selection and ask players to reload. The host keeps the two-second Rollback history private. Send the resulting position and HP, Promotion timer (`boost`), Unsinkable timer (`afloat`), effect owner (`fx[].hero`) and everything on the deck (`traps`) with the normal snapshot. A trap without a flag is a snare. The flags are `late` for Deadline, `wave` with its direction `dx` and `dz`, `tide` with `held` for Riptide, `fire` for burning ground and `camp` for Campfire. Burning arrows carry `fire`.
 
-1. `sendPick()` sends a `ready` message with the protocol version, fighter, format and venue ID. `n = -1` announces a selection. A later message with `n = nextGame` confirms readiness for that match. `agree()` checks both picks. Only Classic and World Tour can go online, and Tour requires different home arenas.
+1. `sendPick()` sends a `ready` message with the protocol version, fighter, format, venue ID, upgrade rule and build. `n = -1` announces a selection. A later message with `n = nextGame` confirms readiness for that match. `agree()` checks both picks. The host sets the room rules. The one-on-one path supports Classic and World Tour. Tour requires different home arenas.
 2. `versusRoute()` builds the route in host–guest order regardless of simulation slot. Classic uses the host's arena. Tour starts at the host's home, then the guest's. The neutral third pick rotates through the remaining venues using the match number. Extra stops cover draws.
 3. After both players confirm, the host sends `start` with the fighter pair and route. The guest checks the pair and calls `isRoute()` to compare every venue against the expected sequence before starting. Both clients derive the current arena from their agreed route and the host's round number.
 
-When changing a message, check both `receive()` and `takeSnapshot()` in `main.js`. For incompatible changes update the version in `sendPick()` and `agree()`. New message kinds also need relay approval in `rooms.py`.
+### Team rooms
+
+1. The host selects four distinct fighters, a venue, upgrade rules and a human player count. With one human, `team.js` launches locally. With two or four, it opens `/duel?teams=1` and shares the lobby key in a `#team=` fragment.
+2. `TeamRoom` in `teams.py` owns seat assignment. The host stays in seat 0 and can edit AI picks. A guest can move to a vacant guest seat or request a swap with another guest. Seat changes reset readiness. Each human confirms their seat, fighter and optional build. The relay removes the waiting key and sends `start` when everyone is ready.
+3. `beginTeam()` in `squad.js` initializes local state. The relay stamps messages with the sender's assigned seat. Only the host runs ticks and sends `world` snapshots. Guests send `ctrl` inputs. The host keeps a set of paused seats and broadcasts changes. If a player disconnects in combat, the room closes and the unfinished match grants no progress.
+
+`takeSnapshot()` in `main.js` checks seat count, picks, targets, uses, scores and effects in both modes. Guests restore builds from the agreed settings. When changing messages, update `receive()`, `receiveTeam()`, validators and relay permissions together. For incompatible changes, coordinate the protocol in `main.js`, `team.js` and `teams.py`.
 
 ## Choose a regression test
 
 | Change | Checks from the repository root |
 | --- | --- |
+| Team combat | `node test/teamcombat08.cjs` checks casts, friendly fire, target locks, team scoring and parity with v0.7. |
+| Career or cloud | `node test/progress08.cjs` and `python3 test/profile08.py` cover progression and disposable account storage. |
+| Team sessions | `python3 test/teamnet08.py` and `python3 test/check05.py teamlobby08.cjs` exercise the relay and bundled client. |
 | Modes or routes | `node test/modes06.cjs` for solo rules and routes. Rebuild and run `python3 test/check05.py tour06.cjs` for online World Tour. |
 | Tutorial | `node test/drills07.cjs` exercises lesson goals. Rebuild, then run `node test/tutorial07.cjs` for the interface and saved progress. |
 | Combat or timing | `node test/combat05.cjs` exercises both slots. Add detailed cases to `engine05.cjs`, `timing05.cjs` or `combos05.cjs` under `test/`. Preserve `v04/engine.js` as the comparison baseline. |
 | Animation | `node test/poses05.cjs --render` samples 15, 30 and 60 fps and writes review boards under `tmp/`. Check contact at maximum reach and a miss 1 cm beyond it. It also covers jumps, falls, composed poses and scarf length. |
-| Input or networking | Rebuild, then run `python3 test/check05.py --all`. This exercises two clients on a loopback relay with a stub renderer. Verify visual changes separately in the browser. |
+| Input or networking | Rebuild, then run `python3 test/check05.py --all`. This exercises online matches on a loopback relay with a stub renderer. Verify visual changes separately in the browser. |
 
 See [Contributing](../CONTRIBUTING.md) for dependencies, browser checks and seeded balance runs.

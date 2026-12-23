@@ -9,7 +9,7 @@ const WS = require('ws');
 const port = Number(process.env.DUEL_TEST_PORT);
 const origin = process.env.DUEL_TEST_ORIGIN;
 assert.ok(Number.isInteger(port) && port > 0 && port <= 65535, 'Use python3 test/check05.py');
-const html = fs.readFileSync(path.join(__dirname, '../work/v07/index.html'), 'utf8')
+const html = fs.readFileSync(path.join(__dirname, '../work/v08/index.html'), 'utf8')
   .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
   .replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/, '')
   .replace(/src="data:image\/[^"]+"/gi, 'src=""');
@@ -96,6 +96,8 @@ function client(name, url, legacy = false) {
   clients.push(c);
   // Exercise the bundled client and record the venue passed to the renderer.
   const script = [...w.document.scripts].filter(s => !s.hasAttribute('src')).at(-1);
+  const fighter = {xp:4000, uses:[36,18,8], gear:[1,1,1], paths:[1,1,1]};
+  w.localStorage.setItem('dusk.career.v1',JSON.stringify({v:1,fighters:Array(8).fill(fighter)}));
   w.eval(script.textContent + `
     let drawn;
     world = {collision(){}, place(){}, panorama(){},
@@ -144,7 +146,9 @@ async function ready(first, second, match, expected) {
     const last = c.handshakes.at(-1);
     assert.equal(last.n, match);
     assert.equal(last.venue, c.name === 'host' ? 0 : 3);
-    assert.ok(c.handshakes.every(m => m.version === 8 && m.format === 'tour'));
+    assert.ok(c.handshakes.every(m => m.version === 9 && m.format === 'tour'));
+    assert.ok(c.handshakes.every(m => m.upgraded), 'Upgrade flag mismatch');
+    assert.ok(state.players.every(p => p.build.power === 4 && p.build.skills[0] === 5));
     assert.equal(format, 'tour');
     assert.deepEqual(Array.from(route), expected);
     assert.equal(me, c.name === 'host' ? 1 : 0);
@@ -182,7 +186,7 @@ async function round(host, number, site, winner, score) {
 
 async function main() {
   const host = client('host', origin + '/');
-  for (const id of ['tour', 'versusTab', 'pick1', 'site3', 'makeInvite']) host.click(id);
+  for (const id of ['tour', 'versusTab', 'pick1', 'site3', 'duelUpgrades', 'makeInvite']) host.click(id);
   await waitFor('invitation', () => host.el('code')?.value);
   const invite = new URL(host.el('code').value);
   assert.equal(invite.origin, origin);
@@ -195,7 +199,7 @@ async function main() {
   guest.click('pick5');
   guest.click('site0');
   await ready(guest, host, 0, [3, 0, 4, 1, 2]);
-  console.log('PASS v8 invitation, Enes vs Yura, separate home choices, ready barrier and shared World Tour route');
+  console.log('PASS v9 full upgrades invitation, Enes vs Yura, separate home choices, ready barrier and shared World Tour route');
 
   await round(host, 1, 3, 1, [0, 1]);
   await round(host, 2, 0, 0, [1, 1]);
@@ -225,7 +229,7 @@ async function main() {
     guest.click('acceptInvite');
     const current = oldHost ? guest : host;
     await waitFor('version mismatch', () => current.el('ending')?.textContent);
-    assert.match(current.el('ending').textContent, /v0\.7.*refresh/i);
+    assert.match(current.el('ending').textContent, /v0\.8.*refresh/i);
     assert.ok(both(g => g.mode !== 'match'));
   }
   console.log('PASS both incompatible v6 handshakes rejected with a refresh prompt');

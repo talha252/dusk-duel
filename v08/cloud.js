@@ -1,0 +1,142 @@
+// A guest and a signed-in player have separate save slots, even on a shared phone.
+const careerKey='dusk.career.v1',streakKey='dusk.duel.survival.v1';
+let playerAccount=null,cloudBusy=null,unsaved=false,conflict=null,cloudWarning='',bestRecord=0;
+function profileData(){return {career:readCareer(),lessons:[...completedDrills],best:bestRecord}}
+function restoreProfile(data){
+ loadCareer(data?.career);
+ completedDrills.clear();
+ for(const lesson of drillList)if(data?.lessons?.includes(lesson.id))completedDrills.add(lesson.id);
+ bestRecord=Number.isSafeInteger(data?.best)?clamp(data.best,0,999999999):0;
+ refreshCareer()
+}
+function guestData(){
+ function read(key){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
+ const lessons=read(lessonRecord);
+ return {career:read(careerKey),lessons:Array.isArray(lessons)?lessons:[],best:read(streakKey)}
+}
+function accountStatus(){return playerAccount?playerAccount.name+' · '+(cloudWarning?'Check save':unsaved||cloudBusy?'Saving…':'Synced'):'Sign in'}
+function refreshCareer(){
+ label($('careerSummary'),careerSummary());
+ label($('accountLabel'),accountStatus());
+ $('profile').classList.toggle('warning',!!cloudWarning);
+ if($('careerAccount'))label($('careerAccount'),accountStatus())
+}
+function saveCareer(){
+ if(playerAccount){
+   unsaved=true;
+   if(!cloudWarning)flushProfile()
+ }else try{
+   localStorage.setItem(careerKey,JSON.stringify(readCareer()));
+   localStorage.setItem(lessonRecord,JSON.stringify([...completedDrills]));
+   localStorage.setItem(streakKey,String(bestRecord))
+ }catch{toast('Storage unavailable. Guest progress will last for this tab only.')}
+ refreshCareer()
+}
+function bestWave(value=0){
+ if(value>bestRecord){bestRecord=value;saveCareer()}
+ return bestRecord
+}
+const canSync=()=>location.protocol==='https:'&&typeof fetch==='function';
+async function accountRequest(op,fields={}){
+ const signal=new AbortController(),timer=setTimeout(()=>signal.abort(),12000);
+ try{
+   const r=await fetch('/duel?profile=1',{method:'POST',keepalive:op==='save',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',signal:signal.signal,body:JSON.stringify({op,...fields})});
+   const data=await r.json();
+   if(r.ok)return data;
+   if(op==='save'&&r.status===409)conflict=data;
+   throw Error(({400:'Check your name and passphrase.',401:op==='save'?'Session ended. Sign in again to save.':'Name or passphrase did not match.',409:op==='save'?'Another device saved changes. Choose which progress to keep.':'Name taken. Try another.',429:'Too many requests. Try again in a minute.',503:'Another sign-in is finishing. Please try again.'})[r.status]||'Account service unavailable.')
+ }catch(e){throw Error(e.name==='Error'?e.message:'Could not reach the account service. Try again.')}
+ finally{clearTimeout(timer)}
+}
+function flushProfile(){
+ if(cloudBusy||!playerAccount||!unsaved||cloudWarning)return cloudBusy;
+ unsaved=false;
+ cloudBusy=accountRequest('save',{...playerAccount,data:profileData()}).then(data=>{
+   playerAccount.revision=data.revision
+ }).catch(e=>{
+   unsaved=true;cloudWarning=e.message;toast('Progress pending · Open your account before leaving.')
+ }).finally(()=>{
+   cloudBusy=null;flushProfile();refreshCareer()
+ });
+ return cloudBusy
+}
+window.addEventListener('beforeunload',event=>{
+ if(unsaved||cloudBusy){event.preventDefault();event.returnValue=true}
+});
+function setAccount(data){
+ playerAccount=data?.name?{name:data.name,revision:data.revision}:null;
+ cloudWarning='';conflict=null;unsaved=false;restoreProfile(data?.data||guestData())
+}
+async function bootCareer(){
+ setAccount(null);
+ if(!canSync())return;
+ // A slow connection must not switch profiles in the middle of a game.
+ const initial=JSON.stringify(profileData());
+ try{
+   const data=await accountRequest('state');
+   if(!data.name||playerAccount)return;
+   if(mode==='home'&&!$('authForm')&&initial===JSON.stringify(profileData())){
+     setAccount(data);
+     if($('careerView'))openCareer()
+   }
+   else toast('Playing as guest · Open Sign in to load your cloud save.')
+ }catch{}
+}
+function openAccount(back=hideModal){
+ if(!canSync()){
+   modal('Guest profile','<p>Progress stays in this browser. Open the hosted game over HTTPS to sign in on another device.</p>'+action('accountBack','Back'),back);
+   on('accountBack',back);return
+ }
+ const again=()=>openAccount(back);
+ const exit=()=>{refreshCareer();back()};
+ if(playerAccount&&!cloudWarning?.startsWith('Session ended')){
+   const change=conflict?'<p>Loading the server save discards changes in this tab. Keeping this tab replaces the server save.</p>'+action('loadLatest','Load server save')+action('keepLocal','Keep this tab',true):cloudWarning?action('retrySave','Retry save'):'';
+   modal('Your account','<p id="accountDetail"></p><p class="sub">Sign in on another device with the same name and passphrase. Signing out returns to this browser’s guest save.</p><div class="error" role="alert" id="accountError"></div>'+change+action('accountBack','Back')+action('signOut','Sign out',true),back);
+   label($('accountDetail'),accountStatus());label($('accountError'),cloudWarning);
+   on('accountBack',back);
+   $('signOut').disabled=!!cloudWarning;
+   const retry=async()=>{
+     conflict=null;cloudWarning='';await flushProfile();again()
+   };
+   if(conflict){
+     on('loadLatest',()=>{setAccount({...conflict,name:playerAccount.name});exit()});
+     on('keepLocal',()=>{playerAccount.revision=conflict.revision;retry()})
+   }else if(cloudWarning)on('retrySave',retry);
+   on('signOut',async()=>{
+     const button=$('signOut');button.disabled=true;
+     cancelModal=null;$('closePanel').disabled=$('accountBack').disabled=true;
+     try{
+       while(cloudBusy)await cloudBusy;
+       if(unsaved){again();return}
+       await accountRequest('logout');setAccount(null);exit()
+     }catch(e){cancelModal=back;$('closePanel').disabled=$('accountBack').disabled=false;
+       label($('accountError'),e.message);button.disabled=false}
+   });
+   return
+ }
+ const renew=playerAccount;
+ function form(create){
+   modal(create?'Create account':'Sign in','<form id="authForm"><p class="sub">'+(renew?'Your session expired. Sign in to resume saving.':create?'Start with your guest progress. Keep your passphrase safe. There is no email reset.':'Load your career, equipment, lessons and best streak. Your guest save stays on this device.')+'</p>'+
+    '<label>Player name<input id="playerName" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_\\-]{3,24}" title="3–24 letters, digits, underscores or hyphens"></label>'+
+    '<label>Passphrase<input id="passphrase" type="password" required minlength="10" maxlength="128" autocomplete="'+(create?'new':'current')+'-password" placeholder="At least 10 characters"></label>'+
+    '<div id="accountError" class="error" role="alert"></div>'+action('confirmAuth',create?'Save my guest progress':'Sign in')+'</form>'+
+    (renew?'':action('switchAuth',create?'I have an account':'Create account',true)),back);
+   if(renew){$('playerName').value=renew.name;$('playerName').readOnly=true}
+   else on('switchAuth',()=>form(!create));
+   $('authForm').onsubmit=async e=>{
+     e.preventDefault();const btn=$('confirmAuth');if(btn.disabled)return;
+     btn.disabled=true;cancelModal=null;$('closePanel').disabled=true;
+     if(!renew)$('switchAuth').disabled=true;
+     try{
+       const data=await accountRequest(create?'register':'login',{name:$('playerName').value.trim(),password:$('passphrase').value,...create?{data:profileData()}:{}});
+       if(renew){cloudWarning='';flushProfile()}else setAccount(data);
+       exit();toast('Signed in · '+data.name)
+     }catch(err){
+       btn.disabled=false;cancelModal=back;$('closePanel').disabled=false;
+       if(!renew)$('switchAuth').disabled=false;
+       label($('accountError'),err.message)
+     }
+   }
+ }
+ form(false)
+}

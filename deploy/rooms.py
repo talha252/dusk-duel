@@ -1,7 +1,16 @@
-"""Two-seat invitation service. No room list, request logs, database or disk writes."""
+"""Invitation service. No room list, request logs or persistent match state."""
 import asyncio, json, secrets, socket, time, re
 from collections import Counter
 from aiohttp import web, WSMsgType
+if __package__:
+    from . import teams, profiles
+else:
+    # The isolated systemd process (-I) omits the script directory.
+    if __name__ == "__main__":
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import teams, profiles
 
 ORIGIN = "https://duel.021c3e6c.nip.io"
 ROOM_TTL = 15*60
@@ -51,7 +60,8 @@ async def duel(req):
     ip = req.headers.get('X-Duel-IP','local')
     if not allowed(ip):
         raise web.HTTPTooManyRequests()
-    ws = web.WebSocketResponse(heartbeat=25,timeout=2,compress=False,max_msg_size=32768)
+    team = req.query.get("teams") == "1"
+    ws = web.WebSocketResponse(heartbeat=25,timeout=2,compress=False,max_msg_size=65536 if team else 32768)
     if not ws.can_prepare(req).ok:
         raise web.HTTPBadRequest()
     counts[ip] += 1
@@ -64,6 +74,8 @@ async def duel(req):
         hello = json.loads(raw.data)
         if not isinstance(hello,dict):
             return await refuse(ws, "invalid")
+        if team:
+            return await teams.play(ws, hello, refuse, ROOM_TTL, MATCH_TTL)
         host = hello.get("op") == "host"
         if host and type(hello.get("seat")) is int and hello["seat"] in (0,1):
             room=Room(hello["seat"],ws)
@@ -126,6 +138,7 @@ async def duel(req):
 def application():
     app=web.Application(client_max_size=32768)
     app.router.add_get('/duel',duel,allow_head=False)
+    app.router.add_post('/duel', profiles.handler(lambda: ORIGIN))
     return app
 
 if __name__=="__main__":

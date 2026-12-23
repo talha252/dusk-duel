@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const read=file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8');
 const {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFormat}=
-  Function(read('v07/engine.js')+'\n;'+read('v07/modes.js')+
+  Function(read('v08/engine.js')+'\n;'+read('v08/modes.js')+
     '\n;return {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFormat}')();
 const ids=venues.map((_,i)=>i);
 assert.deepEqual(roster.map(r=>r.name),['Kaien','Yura','Ren','Merve','Talha','Enes','Ferit','Ahmet Hakan']);

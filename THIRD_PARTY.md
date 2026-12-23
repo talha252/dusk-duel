@@ -2,7 +2,7 @@
 
 ## Embedded software and fonts
 
-The [template](deploy/template.html) and [v0.4](work/v04/index.html), [v0.5](work/v05/index.html), [v0.6](work/v06/index.html) and [v0.7](work/v07/index.html) clients contain the same library and fonts. The v0.7 build also includes the Face Mesh triangle layout. Keep the full notices in the `LICENSES` comment at the end of the HTML.
+The [template](deploy/template.html) and [v0.4](work/v04/index.html), [v0.5](work/v05/index.html), [v0.6](work/v06/index.html), [v0.7](work/v07/index.html) and [v0.8](work/v08/index.html) clients contain the same library and fonts. The v0.7 and v0.8 builds also include the Face Mesh triangle layout. Keep the full notices in the `LICENSES` comment at the end of the HTML.
 
 | Component | Copyright notice | License |
 | --- | --- | --- |

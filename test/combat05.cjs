@@ -2,7 +2,7 @@
 // Run with node test/combat05.cjs. All scenarios use ordinary inputs.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
-const {createDuel,roster,moveSpec,sequence}=Function(read('v07/engine.js')+'\n;'+read('v07/showcase.js')+';return {createDuel,roster,moveSpec,sequence}')();
+const {createDuel,roster,moveSpec,sequence}=Function(read('v08/engine.js')+'\n;'+read('v08/showcase.js')+';return {createDuel,roster,moveSpec,sequence}')();
 const old=Function(read('v04/engine.js')+';return createDuel')();
 function setup(seat,a=0,b=2,d=2.2,make=createDuel){
  const match=make(seat?[b,a]:[a,b]),g=match.g;
@@ -22,7 +22,7 @@ function trade(seat,make){
 }
 assert.deepEqual(trade(0,old),[93,95]);assert.deepEqual(trade(1,old),[93,61]);
 for(const seat of [0,1])assert.deepEqual(trade(seat,createDuel),[roster[0].life-17,roster[2].life]);
-console.log('PASS reproduced Mountain Cleave slot defect on v0.4 and verified v0.7 in both slots');
+console.log('PASS reproduced Mountain Cleave slot defect on v0.4 and verified v0.8 in both slots');
 // v0.6 used the v0.5 engine. Replay the same seeded bots in both builds,
 // changing only the historical test instance's Kaien HP for a like-for-like
 // comparison. Add the guests' boost and afloat fields (always zero for the original trio).
@@ -33,14 +33,21 @@ function seededEngine(version){
  if(version==='v05')engine.roster[0].life=roster[0].life;
  return engine.createDuel
 }
-const previous=seededEngine('v05'),current=seededEngine('v07');
+const previous=seededEngine('v05'),current=seededEngine('v08');
 let ticks=0;
 for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j){
  const a=previous([i,j]),b=current([i,j]);
  for(let n=0;n<18500&&a.g.stage!=='over';n++){
    a.tick();b.tick();ticks++;
    for(const p of a.g.players)p.boost=p.afloat=0;
-   assert.deepEqual(b.g,a.g);
+   // Compare every legacy field. The new per-seat metadata is covered separately.
+   const players=b.g.players.map(({build,uses,target,...p})=>{
+     assert.equal(target,1-p.i);
+     assert.deepEqual(build,{power:0,guard:0,speed:0,skills:[1,1,1],paths:[0,0,0]});
+     return p
+   });
+   const fx=b.g.fx.map(({source,...f})=>f);
+   assert.deepEqual({...b.g,players,fx},a.g);
  }
  assert.equal(a.g.stage,'over')
 }

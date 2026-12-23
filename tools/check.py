@@ -29,7 +29,7 @@ def check_docs():
 
 def check_builds():
     with tempfile.TemporaryDirectory() as tmp:
-        for release in ("v04", "v05", "v06", "v07"):
+        for release in ("v04", "v05", "v06", "v07", "v08"):
             dest = Path(tmp) / (release + ".html")
             packed = ROOT / "work" / release / "index.html"
             run(sys.executable, release + "/pack.py", "deploy/template.html", dest)
@@ -39,15 +39,15 @@ def check_builds():
             remarks = dest.read_bytes().split(b"<!-- LICENSES", 1)[-1]
             if (ROOT / "LICENSE").read_bytes().strip() not in remarks:
                 raise SystemExit(f"Original code notice missing in {packed.name}")
-            if release == "v07" and (ROOT / release / "MEDIAPIPE.txt").read_bytes().strip() not in remarks:
-                raise SystemExit("MediaPipe notice missing in v0.7")
-    print("All four clients match their source and include the required notices", flush=True)
+            if release in ("v07", "v08") and (ROOT / "v07" / "MEDIAPIPE.txt").read_bytes().strip() not in remarks:
+                raise SystemExit(f"MediaPipe notice missing in {release}")
+    print("All five clients match their source and include the required notices", flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--full", action="store_true",
-                        help="also run two-client tests with local test dependencies")
+                        help="also run multiplayer and account tests with local test dependencies")
     args = parser.parse_args()
     if not shutil.which("node"):
         parser.error("Install Node.js and make node available on PATH")
@@ -57,7 +57,11 @@ def main():
         run("node", f"test/{suite}05.cjs")
     run("node", "test/modes06.cjs")
     run("node", "test/drills07.cjs")
+    run("node", "test/teamcombat08.cjs")
     if args.full:
+        run("node", "test/progress08.cjs")
+        run(sys.executable, "test/profile08.py")
+        run(sys.executable, "test/teamnet08.py")
         run("node", "test/tutorial07.cjs")
         run(sys.executable, "test/relay05.py")
         run(sys.executable, "test/check05.py", "--all")

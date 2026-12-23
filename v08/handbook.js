@@ -1,0 +1,182 @@
+// Fighters, skills and arenas follow roster, roster[i].skills and venues respectively.
+const handbook = {
+  fighters: [
+    { // Kaien
+      plan: 'Reflect a shot, then close the gap with Flash Cut. Save Mountain Cleave for a rival who keeps blocking.',
+      defend: 'Hold your shot until Mirror Edge fades. Dodge sideways when Kaien raises his sword overhead.',
+      skills: [
+        'Send incoming arrows back at the shooter for 1.2 seconds.',
+        'Dash straight ahead and slash. Start when your rival is moving toward you.',
+        'Bring the blade down for 34 damage. Even a timed parry fails against this blow.'
+      ],
+      finish: 'A flaming overhead cut breaks through Guard. Stay close until the blade falls.'
+    },
+    { // Yura
+      plan: 'Set Snare on your retreat path. Draw your bow while your rival runs into the trap.',
+      defend: 'Circle around the trap or jump over it. Sidestep once the arrow leaves the bow.',
+      skills: [
+        'Fire three arrows in a fan. The middle one hits hardest and the outer two cover sidesteps.',
+        'Leap back and shoot at the top of the jump. Leave room behind you.',
+        'Set a trap ahead. It arms after 0.38 seconds and holds a rival in place for 1.6 seconds.'
+      ],
+      finish: 'Leap back and fire an ice arrow. Use the new distance to draw your bow again.'
+    },
+    { // Ren
+      plan: 'Slip past a slow swing with Veil Step. Close in for Twin Fangs while the rival recovers.',
+      defend: 'Back away when Ren starts spinning. If you stay close, guard through all three cuts.',
+      skills: [
+        'Land two quick cuts at close range, each worth 13 damage.',
+        'Hold left or right to slip through attacks in a cloud of smoke for 0.44 seconds.',
+        'Spin through three cuts in all directions. Catch a rival circling behind you.'
+      ],
+      finish: 'Cross your blades for two hits. A rival who drops Guard after the first can still take the second.'
+    },
+    { // Merve
+      plan: 'Use Promotion, then mark the ground with Deadline. Fire Quarterly Targets as your rival moves.',
+      defend: 'Leave the marked circle immediately. Keep moving sideways until the fourth arrow passes.',
+      skills: [
+        'Shoot four arrows in sequence. Each one takes aim again just before it flies.',
+        'Spend 10 stamina, then regain 20 when the crown appears. Deal 20% more damage for four seconds.',
+        'Mark the ground under a rival within 9 m. The blast comes 1.2 seconds later. A hit pins them for one second.'
+      ],
+      finish: 'Jump back and fire a golden arrow. Finish the combo before Promotion wears off.'
+    },
+    { // Talha
+      plan: 'Use Drift against a held Guard. Save Rollback for a big hit while your old position is still safe.',
+      defend: 'Tap Guard less than 190 ms before Drift hits. Jump before Bass Drop lands. Watch where Talha stood two seconds ago.',
+      skills: [
+        'Steer left or right to circle past a held Guard. A well-timed parry can still stop you.',
+        'Return to your position two seconds ago. Escape a snare and recover up to 20 HP lost since then.',
+        'Leap and slam both blades into the ground. The shockwave reaches 4.3 m in every direction.'
+      ],
+      finish: 'Slash twice with crossed blades. Start the third swing close enough to land both cuts.'
+    },
+    { // Enes
+      plan: 'Deflect a strike with Still Water and tap Strike to counter. Chase a retreat with Two Moves Ahead.',
+      defend: 'Feint to draw out Still Water, then wait for it to end. Dodge or parry as Enes reappears.',
+      skills: [
+        'Deflect one attack, regain 15 stamina and open a brief chance to counter with Strike.',
+        'Teleport behind a rival within 7.5 m and cut. From farther away you only travel 5 m.',
+        'Cut from three angles in quick succession. Hold left or right to pick the starting side.'
+      ],
+      finish: 'A heavy blow from above breaks Guard. Wait for your rival to spend their dodge before committing.'
+    },
+    { // Ferit
+      plan: 'Set fire to the ground behind your rival, then kick them back into it with Zip Line. Heal at Campfire while they keep away.',
+      defend: 'Step out of the flames, because Guard does not stop them. Run at Campfire to stamp it out. Block or sidestep the kick.',
+      skills: [
+        'Shoot a burning arrow for 12 damage. The ground where it lands burns for 4 more every half second, for three seconds.',
+        'Light a fire just ahead of you. Stay within 2.2 m to regain 2 HP every half second, up to 20 in total.',
+        'Hook a rival within 8 m and swing in with both boots for 20 damage. You fly over low attacks on the way.'
+      ],
+      finish: 'Leap back and fire a distress flare. Use the distance to set up Firestarter again.'
+    },
+    { // Ahmet Hakan
+      plan: 'Drag a rival in with Riptide and start your combo. Put up Unsinkable when they answer.',
+      defend: 'Jump over the wave or step aside. Guard as the current turns. Back away from Unsinkable until it wears off.',
+      skills: [
+        'Send a wave straight ahead for 20 damage. It throws your rival about two metres back.',
+        'Take half damage, keep your footing and stay above zero health for three seconds. A broken guard still stuns you.',
+        'Pull a rival in from up to 8 m away for 12 damage. They land in sword range, still off balance.'
+      ],
+      finish: 'Cross both blades and call down lightning with each cut. Start close enough to land both.'
+    }
+  ],
+  controls: [
+    {action:'Switch target',key:'T / Tab',touch:'Target',help:'In Team Duel, switch to the other living enemy. A gold ring marks your target.'},
+    {action:'Move',key:'WASD / ↑ ← ↓ →',touch:'Stick',
+     help:'Move toward, away from or around your rival. Drag the left stick on touchscreens.'},
+    {action:'Strike',key:'J / Left click',touch:'Strike',
+     help:'Tap once in sword range. Release between strikes.'},
+    {action:'Finisher',key:'J ×3',touch:'Strike ×3',
+     help:'Tap again each time the next diamond lights up.'},
+    {action:'Bow',key:'K / Right click',touch:'Bow',
+     help:'Hold to draw, release to fire. A full draw gives the fastest, strongest shot.'},
+    {action:'Guard & parry',key:'F / L / Middle click',touch:'Guard',
+     help:'Hold to block. Start just before impact to parry.'},
+    {action:'Feint',key:'J → (F / L)',touch:'Strike → Guard',
+     help:'Tap Guard as the first swing starts. Release any previous Guard first.'},
+    {action:'Dodge',key:'Shift',touch:'Dodge',
+     help:'Pick a direction or stand still to dodge backward. Costs 22 stamina and recharges in 0.85 seconds.'},
+    {action:'Counter',key:'Shift → J',touch:'Dodge → Strike',
+     help:'Dodge just before a hit. Tap Strike when Counter appears.'},
+    {action:'Combo breaker',key:'Shift + (F / L)',touch:'Guard + Dodge',
+     help:'Press both together during hitstun. On a phone, use two fingers.'},
+    {action:'Jump',key:'Space',touch:'Jump',
+     help:'Spend 12 stamina to jump over a trap or shockwave.'},
+    {action:'Skills',key:'Q E R / 1 2 3',touch:'Q · E · R',
+     help:'Tap a skill icon while on the ground. The three icons follow Q, E, R from left to right.'},
+    {action:'Pause',key:'Esc',touch:'Ⅱ',
+     help:'Open the game menu. In a duel with a friend, this pauses play for both of you.'},
+    {action:'Sound',key:'M',touch:'Ⅱ → Mute sound',
+     help:'Toggle sound in a fight. The home screen also has sound and fullscreen buttons.'}
+  ],
+  topics: [
+    {title:'Combat',rows:[
+      {title:'Win a round',
+       body:'Knock your rival out or lead on health percentage after 75 seconds. A draw gives neither player a point.'},
+      {title:'Read the bars',
+       body:'Your bars are on the left. The top bar shows health, the gold bar shows stamina. Diamonds beside your name count rounds won.'},
+      {title:'Manage stamina',
+       body:'You have 100 stamina. Ease off attacks and Guard to regain 25 per second after a short pause. You can keep moving.'},
+      {title:'Choose a range',
+       body:'The camera and bow follow your rival. Drawing costs 17 stamina. Sidestep after an arrow leaves the bow or a sword swing starts.'},
+      {title:'Time the third strike',
+       body:'Tap Strike on each “Strike again” cue. The three hits cost 14, 11 and 19 stamina. A missed finisher leaves a half-second opening.'},
+      {title:'Draw out a parry',
+       body:'Tap Guard during the first 200 ms of an opening Strike. Holding Guard beforehand won’t feint. You spend 14 stamina and need 200 ms to recover. Only a normal opener can feint.'},
+      {title:'Block or parry',
+       body:'Holding Guard costs 4 stamina per second. Blocking a blade costs 24 and an arrow costs 16. Start Guard within 190 ms before impact to parry and stun a sword attacker.'},
+      {title:'Perfect dodge',
+       body:'Dodge less than 100 ms before impact to regain 12 stamina. Press Strike while Counter is lit to spend those 12 on a fast reply.'},
+      {title:'Escape a combo',
+       body:'Rapid hits stun you for less time. Press Dodge in the last 150 ms of stun to roll on recovery. You still need 22 stamina and a ready Dodge.'},
+      {title:'Break free immediately',
+       body:'When a hit stuns you, press Guard + Dodge together to break free and push nearby rivals back. Costs 50 stamina. Recharges in 12 seconds.'},
+      {title:'Read the skill icons',
+       body:'A timer counts down to the next use. Low means you need stamina. Held means a snare blocks that move. You can still guard or strike while snared.'},
+      {title:'Study a move',
+       body:'Open Fighters & moves and pick a move. Drag to rotate the view. Slow the replay or slide through it to see when the blow lands.'}
+    ]},
+    {title:'Modes',rows:[
+      {title:'Team Duel · 2v2',body:'Choose an AI partner, invite one friend for co-op or send a shared link to three friends. Blue fights Red. Knock out both rivals to win a round. Attacks pass through allies. If you fall, watch your partner until the next round.'},
+      {title:'Career',body:'Finish matches to earn player and fighter XP. Use skills to level them up. At rank 3 choose faster recovery or lower stamina cost. At rank 5 gain an extra cooldown bonus. Equip unlocked items in Career.'},
+      {title:'Landscape',body:'Turn your phone sideways or tap the phone icon to request landscape fullscreen. Use the left stick to move and the right buttons to fight.'},
+      {title:'Classic Duel',
+       body:'Choose Practice for a computer rival or Host duel for a friend. Stay in one arena. Win two rounds to take the match.'},
+      {title:'World Tour',
+       body:'Solo takes you through five arenas against five rivals. Win once per stop and start the next at full health. After a loss choose Retry this stop. A draw repeats the stop.'},
+      {title:'Survival',
+       body:'Face all seven rivals in turn, again and again, in solo play. Keep your remaining health and regain up to 20 HP per win. One loss ends the run. Sign in to sync your best streak across devices.'},
+      {title:'Pick your first rival',
+       body:'Solo World Tour and Survival follow roster order, skipping your fighter. As Kaien, start with Merve to face Talha, Enes, Ferit and Ahmet Hakan next.'},
+      {title:'Choose the scenery',
+       body:'Choose a country and drag the preview to look around. Solo routes wrap from Japan to Türkiye. Scenery and music change, but all five arenas share the same boundaries and rules.'}
+    ]},
+    {title:'Play online',rows:[
+      {title:'1 · Host a private duel',
+       body:'Open the online game. Choose Host duel for Classic Duel, or World Tour → With a friend. Pick a fighter and arena, then Create match link.'},
+      {title:'2 · Send the invitation',
+       body:'Use Copy link and send it privately to one friend. Keep this tab open. Only one guest can join and the link expires in 15 minutes.'},
+      {title:'3 · Join as the guest',
+       body:'Open the invitation, or paste the full link in Join duel. Press Join match. Pick a different fighter and, in World Tour, a different home arena.'},
+      {title:'4 · Start the match',
+       body:'Both players press Ready to fight. First to two wins. In World Tour you visit the host’s arena, the guest’s arena and, if needed, a neutral arena.'},
+      {title:'Team invites',body:'Open Team Duel, choose Co-op or Four players and create a link. Tap a vacant guest seat or request a swap before everyone presses Ready. Games use the team relay.'},
+      {title:'Upgrades',body:'Online play defaults to Balanced. Both sides use base stats and earn progression. Enable Full upgrades when creating a room to use earned ranks and equipped gear.'},
+      {title:'Direct or relay',
+       body:'Play starts through the server. Direct appears when the browsers connect to each other. If that path drops, the server carries play automatically.'},
+      {title:'Play again',
+       body:'Both press Rematch to keep the same fighters. World Tour rotates the neutral arena. To change fighters or format, choose Leave duel and create a new link.'},
+      {title:'Reconnect',
+       body:'If the match ends on a disconnect or the invite expires, the host must send a fresh link. If your versions differ, both refresh the game first.'}
+    ]}
+  ],
+  arenas: [
+    'Watch ferries cross the Bosphorus below the suspension bridge at sunset.',
+    'Moscow’s colorful domes rise above a snow-covered square at twilight.',
+    'Look for the windmills behind the wooden storefronts of the Old West.',
+    'Morning mist hangs over the arched bridge and steep limestone peaks.',
+    'Cherry blossoms frame the shrine gates in the foothills of Mount Fuji.'
+  ]
+};

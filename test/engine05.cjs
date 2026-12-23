@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const src=fs.readFileSync(path.join(__dirname,'../v07/engine.js'),'utf8');
+const src=fs.readFileSync(path.join(__dirname,'../v08/engine.js'),'utf8');
 const math=Object.create(Math);
 let seed=0x89abcdef;
 math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);

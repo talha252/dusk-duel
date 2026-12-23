@@ -1,0 +1,49 @@
+"""Pack the offline v0.8 client with the v0.6 arenas and v0.5 transport."""
+from pathlib import Path
+import sys
+base = Path(__file__).resolve().parent
+prev = base.parent / 'v07'
+arenas = base.parent / 'v06'
+src, out = map(Path, sys.argv[1:])
+s = src.read_text()
+modules = [
+    base / 'engine.js', base.parent / 'v05' / 'online.js', base / 'modes.js',
+    *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura'.split()),
+    prev / 'people.js', prev / 'fighters.js', arenas / 'software.js', base / 'world.js',
+    base / 'showcase.js', base / 'menu.js', arenas / 'soundscape.js',
+    base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress cloud team squad main'.split())
+]
+a, b = s.index('// World units are metres.'), s.index('</script>\n<!-- LICENSES')
+s = s[:a] + '\n;\n'.join(p.read_text() for p in modules) + '\n' + s[b:]
+
+def replace(old, new):
+    global s
+    assert s.count(old) == 1, old
+    s = s.replace(old, new)
+
+replace('</style></head>', ''.join((prev / css).read_text() for css in
+        ('extras.css', 'journey.css', 'tutorial.css')) + ''.join(
+            (base / css).read_text() for css in ('team.css', 'progress.css', 'edition.css')) + '</style></head>')
+replace('\n-->\n</body>', '\n\n' + (prev/'MEDIAPIPE.txt').read_text() + '\n-->\n</body>')
+replace('Dusk Duel · A two-player samurai game', 'Dusk Duel · Team Duel')
+replace('>v0.2</small>', '>v0.8</small>')
+replace('</svg>Fighters</button>', '</svg>Fighters &amp; moves</button>')
+replace('</svg>How to play</button>', '</svg>Tutorial</button>')
+replace('<div id="touch">','<div id="breaker" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4 4 7v9l2 5 6 6-1-8 5-4-4-2 5-9M21 5l7 2v9l-3 6-9 7 3-10-3-2 6-5-3-2z"/></svg><span>Breaker</span><b></b></div><div id="burst"></div><div id="chain" hidden><i></i><i></i><i></i><b></b></div><div id="specials" aria-label="Special abilities"></div><div id="touch">')
+replace('<kbd>J</kbd> Slash','<kbd>J</kbd> Strike')
+replace('<button type="button" class="menuAction" id="practice"><svg><use href="#target"/></svg>Practice</button>', '''
+<button type="button" class="menuAction" id="tour"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><ellipse cx="16" cy="16" rx="5" ry="12"/><path d="M4 16h24M7 8q9 5 18 0M7 24q9-5 18 0"/></svg>World Tour</button>
+<button type="button" class="menuAction" id="survival"><svg viewBox="0 0 32 32"><path d="M16 3q8 6 12 6-1 14-12 20Q5 23 4 9q6 0 12-6zM16 10l4 7-4 5-4-5z"/></svg>Survival</button>
+<button type="button" class="menuAction" id="practice"><svg><use href="#target"/></svg>Practice</button>''')
+replace('<div id="status"></div>', '<div id="status"></div><div id="locationName"></div>')
+replace('try{localStorage.setItem(lessonRecord,JSON.stringify([...completedDrills]))}catch{}','saveCareer()')
+replace('<div id="tools">', '''<div id="tools">
+<button id="profile" title="Account"><svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="6"/><path d="M5 29q0-11 11-11t11 11"/></svg><span id="accountLabel">Sign in</span></button>
+<button id="landscape" class="square" title="Landscape mode" aria-label="Landscape mode"><svg viewBox="0 0 32 32"><rect x="3" y="9" width="26" height="15" rx="3"/><path d="M24 13v7M9 3 5 6l4 3M5 6h15"/></svg></button>''')
+replace('<div id="leaves"', '''<button id="career"><svg><use href="#flower"/></svg><span>Career <small id="careerSummary"></small></span></button><div id="leaves"''')
+replace('<button type="button" class="menuAction" id="tour">', '''<button type="button" class="menuAction" id="team"><svg viewBox="0 0 32 32"><circle cx="12" cy="11" r="5"/><path d="M3 26q0-9 9-9t9 9M20 6a5 5 0 0 1 0 10q9 0 9 10"/></svg>Team Duel <small>2v2</small></button>
+<button type="button" class="menuAction" id="tour">''')
+replace('<div id="hud">', '''<div id="hud"><div id="teamBoard" hidden></div><div id="teamLabels"></div>
+<button id="swapTarget" hidden aria-label="Switch enemy target"><svg><use href="#target"/></svg>Target <kbd>T</kbd></button>''')
+out.parent.mkdir(parents=True, exist_ok=True)
+out.write_text(s)

@@ -2,7 +2,7 @@
 // Run with node test/drills07.cjs. The examples use the production duel and
 // ordinary inputs. No RNG, renderer, network, clock or DOM is needed.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const read=file=>fs.readFileSync(path.join(__dirname,'..','v07',file+'.js'),'utf8');
+const read=file=>fs.readFileSync(path.join(__dirname,'..',file==='engine'?'v08':'v07',file+'.js'),'utf8');
 const {roster,STILL,drillList,createDrill,drillExample}=Function(
  read('engine')+'\n;'+read('drills')+'\n;return {roster,STILL,drillList,createDrill,drillExample}'
 )();

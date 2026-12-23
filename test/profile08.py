@@ -1,0 +1,132 @@
+"""Check hosted account flows against a disposable SQLite database on loopback."""
+import os
+from pathlib import Path
+import secrets
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from aiohttp import ClientSession, CookieJar
+from aiohttp.test_utils import TestServer
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from deploy import rooms
+
+PROFILE = "/duel?profile=1"
+NAME = "Duelist_8"
+
+
+def save():
+    fighters = [dict(xp=0, matches=0, wins=0, uses=[0, 0, 0], paths=[0, 0, 0], gear=[0, 0, 0])
+                for _ in range(8)]
+    fighters[0].update(xp=370, matches=4, wins=2, uses=[8, 0, 3], paths=[1, 0, 0], gear=[1, 1, 0])
+    return dict(career=dict(v=1, fighters=fighters), lessons=["move", "finisher-7"], best=3)
+
+
+class Profiles(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        tmp = self.enterContext(tempfile.TemporaryDirectory())
+        self.directory = Path(tmp)
+        self.enterContext(patch.dict(os.environ, {"STATE_DIRECTORY": tmp}))
+        self.enterContext(patch.object(rooms, "ORIGIN", "https://duel.invalid"))
+        self.server = await self.enterAsyncContext(TestServer(rooms.application()))
+        self.first = await self.device()
+        self.second = await self.device()
+        self.user = dict(name=NAME, password=secrets.token_urlsafe(20))
+
+    async def device(self):
+        # TestServer uses a loopback IP and HTTP. Accept secure cookies only
+        # for its temporary port to exercise the real cookie flags unmodified.
+        endpoint = self.server.make_url("/")
+        cookies = CookieJar(unsafe=True, treat_as_secure_origin=[endpoint])
+        return await self.enterAsyncContext(ClientSession(base_url=endpoint, cookie_jar=cookies))
+
+    async def post(self, device, op, expected=200, **fields):
+        async with device.post(PROFILE, headers={"Origin": rooms.ORIGIN},
+                               json=dict(op=op, **fields)) as response:
+            self.assertEqual(response.status, expected)
+            self.assertEqual(response.headers.get("Cache-Control"), "no-store")
+            self.cookies = response.cookies
+            return await response.json()
+
+    async def test_origin_and_request_format(self):
+        for path, headers in [(PROFILE, {}), (PROFILE, {"Origin": "https://elsewhere.invalid"}),
+                              ("/duel", {"Origin": rooms.ORIGIN})]:
+            async with self.first.post(path, headers=headers, json={"op": "state"}) as response:
+                self.assertEqual(response.status, 403)
+        headers = {"Origin": rooms.ORIGIN}
+        async with self.first.post(PROFILE, headers=headers, data="{}") as response:
+            self.assertEqual(response.status, 415)
+        headers["Content-Type"] = "application/json"
+        async with self.first.post(PROFILE, headers=headers, data="{") as response:
+            self.assertEqual(response.status, 400)
+        await self.post(self.first, "unknown", 400)
+        self.assertEqual(await self.post(self.first, "state"), {"name": None})
+        self.assertEqual(list(self.directory.iterdir()), [])
+
+    async def test_registration_and_login(self):
+        await self.post(self.first, "register", 400, data=save(), name="!", password=self.user["password"])
+        await self.post(self.first, "register", 400, data=save(), name=NAME, password="short")
+        registered = await self.post(self.first, "register", data=save(), **self.user)
+        self.assertEqual(registered, dict(name=NAME, revision=1, data=save()))
+        self.assertTrue((self.directory / "profiles.sqlite3").is_file())
+        cookie = self.cookies["dusk_session"]
+        self.assertEqual(cookie["path"], "/duel")
+        self.assertTrue(cookie["secure"] and cookie["httponly"])
+        self.assertEqual(cookie["samesite"], "Strict")
+        self.assertGreater(int(cookie["max-age"]), 0)
+        alternate = dict(self.user, name=NAME.lower())
+        await self.post(self.second, "register", 409, data=save(), **alternate)
+        await self.post(self.second, "login", 401, name=NAME, password=secrets.token_urlsafe(20))
+        self.assertEqual(await self.post(self.second, "state"), {"name": None})
+        self.assertEqual(await self.post(self.second, "login", **alternate), registered)
+        self.assertNotEqual(cookie.value, self.cookies["dusk_session"].value)
+        self.assertEqual(await self.post(self.first, "state"), registered)
+
+    async def test_invalid_saves_do_not_replace_progress(self):
+        await self.post(self.first, "register", 400, data={}, **self.user)
+        await self.post(self.first, "save", 401, name=NAME, revision=1, data=save())
+        original = await self.post(self.first, "register", data=save(), **self.user)
+        await self.post(self.first, "save", 401, name="Other", revision=1, data=save())
+        for revision in [0, True, 0.5, "1", None]:
+            await self.post(self.first, "save", 400, name=NAME, revision=revision, data=save())
+        for field, value in [("xp", -1), ("wins", 5), ("matches", True), ("xp", 10**9),
+                             ("gear", [1, 4, 0]), ("paths", [2, 0, 0]), ("uses", [3, 1]),
+                             ("uses", [False, 0, 0]), ("other", 0)]:
+            data = save()
+            data["career"]["fighters"][0][field] = value
+            await self.post(self.first, "save", 400, name=NAME, revision=1, data=data)
+        for key, value in [("best", -1), ("lessons", ["Invalid lesson"]), ("lessons", ["move"]*129),
+                           ("career", dict(save()["career"], v=True)),
+                           ("career", dict(v=1, fighters=[])), ("extra", 1)]:
+            await self.post(self.first, "save", 400, name=NAME, revision=1, data={**save(), key: value})
+        self.assertEqual(await self.post(self.first, "state"), original)
+
+    async def test_conflict_reload_and_logout(self):
+        original = await self.post(self.first, "register", data=save(), **self.user)
+        self.assertEqual(await self.post(self.second, "login", **self.user), original)
+        fresh = save()
+        fresh["career"]["fighters"][0].update(matches=5, wins=3, xp=460)
+        fresh["best"] = 6
+        self.assertEqual(await self.post(self.first, "save", name=NAME, revision=1, data=fresh),
+                         {"revision": 2})
+        conflict = await self.post(self.second, "save", 409, name=NAME, revision=1, data=save())
+        self.assertEqual(conflict, dict(revision=2, data=fresh))
+        for device in (self.first, self.second):
+            self.assertEqual(await self.post(device, "state"), dict(name=NAME, **conflict))
+        fresh["lessons"].append("strike")
+        self.assertEqual(await self.post(self.second, "save", name=NAME, revision=2, data=fresh),
+                         {"revision": 3})
+        updated = dict(name=NAME, revision=3, data=fresh)
+        self.assertEqual(await self.post(self.first, "state"), updated)
+        self.assertEqual(await self.post(self.first, "logout"), {"name": None})
+        self.assertEqual(int(self.cookies["dusk_session"]["max-age"]), 0)
+        self.assertEqual(await self.post(self.first, "state"), {"name": None})
+        await self.post(self.first, "save", 401, name=NAME, revision=3, data=save())
+        self.assertEqual(await self.post(self.second, "state"), updated)
+        self.assertEqual(await self.post(self.first, "login", **self.user), updated)
+
+
+if __name__ == "__main__":
+    unittest.main()
