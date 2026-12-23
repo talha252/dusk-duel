@@ -4,10 +4,11 @@
 //                                      to tmp/ (requires @napi-rs/canvas)
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
-const bundle=['work/v05/index.html','work/v04/index.html','deploy/template.html'].find(s=>fs.existsSync(path.join(root,s)));
+const bundle=['work/v07/index.html','work/v04/index.html','deploy/template.html'].find(s=>fs.existsSync(path.join(root,s)));
 const library=read(bundle).match(/<script>([\s\S]*?)<\/script>/)[1], T={};
 Function('module','exports',library)({exports:T},T);
-const modules=['engine','people','fighters','software','showcase'].map(f=>read('v05/'+f+'.js')).join('\n;\n');
+const modules=['v07/engine','v07/people','v07/fighters','v06/arena','v06/software','v07/showcase']
+  .map(f=>read(f+'.js')).join('\n;\n');
 const {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence}=Function('THREE',modules+
   '\n;return {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence}')(T);
 const V=(...a)=>new T.Vector3(...a),rate=60;
@@ -274,8 +275,8 @@ function render(){
       [tick-5,tick,tick+5,tick].forEach((n,i)=>add(i,j,label+' · tick '+n,seq[n],i===3?-1.86:1.26))
     })
   }));
-  save('poses05-counters.png',sheet(4,3,'Counter poses and feint recovery',add=>{
-    for(let i=0;i<3;i++){
+  save('poses05-counters.png',sheet(4,roster.length,'Counter poses and feint recovery',add=>{
+    for(const i of roster.keys()){
       const p=strike(i,1,{counterStrike:true,duration:.38}),s=moveSpec(p);
       [.21,s.impact,.61,.41].forEach((phase,j)=>{
         const q=j===3?pose(i,{action:'feint',phase,duration:.2}):{...p,phase};

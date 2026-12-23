@@ -4,7 +4,7 @@ function makeWorld(canvas){
  const {PI,sin,cos,max,min,abs}=Math, TAU=2*PI, up=V(0,1,0), tmp=V();
  const unit=x=>min(1,max(0,x)), eased=x=>{x=unit(x);return x*x*(3-2*x)}, envelope=(t,inTime=.14,outTime=.20)=>unit(t/inTime)*unit((1-t)/outTime);
  const short=(a,b)=>Math.atan2(sin(b-a),cos(b-a));
- const tint=[0xff893d,0x5bebff,0xbd80ff,0xff7fa6,0xffcf3a,0x7fdc62],light=[0xffe5a1,0xd1fcff,0xf5deff,0xffe0ea,0xfff3c4,0xe2ffd4];
+ const tint=[0xff893d,0x5bebff,0xbd80ff],light=[0xffe5a1,0xd1fcff,0xf5deff];
  const owner=[0,1],seats=[],which=q=>q.hero??q.i;
  // A committed strike can miss when its target sidesteps. Keep the camera
  // locked to the opponent while the weapon and its trails follow the strike.
@@ -13,8 +13,7 @@ function makeWorld(canvas){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'})||canvas.getContext('webgl',{alpha:false,antialias:true});
  if(gl){renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.55))}
  else {soft=true;renderer=makeSoftwareRenderer(canvas)}
- const env=buildArena(scene),models=roster.map((_,i)=>createFighter(i,!gl)),arrows=[];
- const focus=V(),head3=V();
+ const env=buildArena(scene),models=[0,1,2].map(i=>createFighter(i)),arrows=[];
  let width=0,height=0,camAngle=0,orbit=0,clock=0,lastT=-1;
  const kick={age:1,amount:0,yaw:0};
  const reduceMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -90,12 +89,6 @@ function makeWorld(canvas){
    return geometry(xyz,idx);
  }
  const shield=shieldArc(.59),edge=shieldArc(.026);
- // Guests share the finisher effects of their style in a color of their own.
- const flair=[0,0,0,0xffc24a,0xffd23d,0xa4f26c];let paint=0;
- function repaint(c){
-   const [r,g,b]=[c>>16,c>>8&255,c&255],v=max(r,g,b),keep=1-min(r,g,b)/(v||1);
-   return [16,8,0].reduce((sum,k)=>sum+(Math.round(v*(1-keep+keep*(paint>>k&255)/255))<<k),0)
- }
  function fx(geometry,color,opacity,x,y,z,scale=1,blend=add){
    let p=byGeometry.get(geometry);
    if(!p){p={items:[],count:0};byGeometry.set(geometry,p);pools.push(p)}
@@ -106,7 +99,7 @@ function makeWorld(canvas){
      o=new T.Mesh(geometry,m);p.items.push(o);scene.add(o);
    }
    o.visible=opacity>.002;o.material.blending=blend;o.material.opacity=unit(opacity);
-   o.material.color.setHex(paint?repaint(color):color);o.position.set(x,y,z);o.rotation.set(0,0,0,'XYZ');o.scale.setScalar(scale);
+   o.material.color.setHex(color);o.position.set(x,y,z);o.rotation.set(0,0,0,'XYZ');o.scale.setScalar(scale);
    return o;
  }
  function ground(geo,col,alpha,x,z,size,a=0,blend=add,y=.027){
@@ -250,8 +243,7 @@ function makeWorld(canvas){
  const finishTime={solar:.67,ice:.61,frost:.44,phantom:.37};
  const defenseTime={breaker:.47,perfect:.32,whiff:.3,feint:.216};
  const contactTime={hit:.178,cut:.181,block:.235,break:.32,parry:.29,reflect:.245};
- const burstTime={bass:.55,deadline:.5,crown:.75,undo:.42};
- const kinds=new Set(['trace',...Object.keys(burstTime),'dash','snare','smoke','rush',...Object.keys(contactTime),...Object.keys(finishTime),...Object.keys(defenseTime)]);
+ const kinds=new Set(['trace','dash','snare','smoke','rush',...Object.keys(contactTime),...Object.keys(finishTime),...Object.keys(defenseTime)]);
  function collision(e){if(kinds.has(e.type))pending.push(e)}
  function makeImpact(m){
    if(impacts.length>=24)impacts.shift();
@@ -277,7 +269,7 @@ function makeWorld(canvas){
    // Deterministic bursts stay in place when a paused replay is scrubbed.
    let seed=(e.id||1)*7919+31;
    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-   const hero=type==='ice'?owner[1-e.i]??1:(e.hero??owner[e.i]??0),fin=finishTime[type],smoke=type==='smoke',rush=type==='rush'||type==='dash';
+   const hero=type==='ice'?1:(e.hero??owner[e.i]??0),fin=finishTime[type],smoke=type==='smoke',rush=type==='rush'||type==='dash';
    const snare=type==='snare',deflect=type==='parry'||type==='reflect',damage=type==='cut'||type==='hit';
    const color=snare?0x7aeaff:smoke?0xad6aff:deflect?0xffe09a:type==='block'?0x87eaff:type==='break'?0x58bcf3:rush||fin?tint[hero]:0xff952f;
    const actor=seats[e.i],yaw=e.attackYaw??facing(actor);
@@ -285,14 +277,6 @@ function makeWorld(canvas){
      if(!(e.reach>0&&e.reach<30&&e.cone>0&&e.cone<=180))return;
      makeImpact({type,hero,yaw,x:e.x,y:e.y??1.05,z:e.z,reach:e.reach,cone:e.cone,
        move:e.move,counter:e.counter,part:e.part||0,outcome:e.outcome,age:elapsed,duration:e.outcome==='miss'?.142:.184});
-     return;
-   }
-   if(burstTime[type]){
-     makeImpact({type,x:e.x,y:e.y,z:e.z,hero,age:elapsed,duration:burstTime[type]});
-     if(elapsed<.05&&(type==='bass'||type==='deadline')){
-       dust(e.x,e.z,type==='bass'?16:9,type==='bass'?3.6:2,random);
-       if(!reduceMotion?.matches){kick.age=elapsed;kick.amount=.09;kick.yaw=yaw}
-     }
      return;
    }
    if(defenseTime[type]){
@@ -312,7 +296,7 @@ function makeWorld(canvas){
    }
    if(rush&&elapsed<.05)dust(e.x,e.z,5,.9,random);
    if(!rush&&!smoke){
-     makeImpact({type,x,y,z,color,hero,yaw,age:elapsed,heavy:!!e.heavy,
+     makeImpact({type,x,y,z,color,yaw,age:elapsed,heavy:!!e.heavy,
        duration:fin||(snare?.38:e.heavy&&damage?.276:contactTime[type]),
        flip:paired?.part%2===1?-1:1,miss:paired?.outcome==='miss'});
    }
@@ -374,39 +358,13 @@ function makeWorld(canvas){
      }else if(defenseTime[m.type]){
        reaction(m,t,w,r);
      }else if(finishTime[m.type]){
-       paint=flair[m.hero];finisher(m,t,w,r);paint=0;
-     }else if(burstTime[m.type]){
-       burst(m,t,w,r);
+       finisher(m,t,w,r);
      }else if(m.type==='snare'){
        ground(frost,m.color,w,m.x,m.z,1.32);
        ground(ring,m.color,w,m.x,m.z,1.28*r,0,add,.073+t*.45);
      }else{
        contact(m,t,w,r);
      }
-   }
- }
- // One look per guest skill, read from above and anchored where it happened.
- function burst({type,x,z,hero},t,w,r){
-   const a=unit(w*1.7),color=tint[hero],shine=light[hero];
-   if(type==='bass'){
-     // Speaker rings with the front at the true 4.3 m edge, ringed by level bars.
-     for(let j=0;j<4;j++){const q=unit(r*1.3-j*.2);if(q>0)ground(j?fine:ring,j%2?shine:color,a*(1-.2*j),x,z,4.3*q,0,add,.05+.02*j)}
-     for(let j=0;j<24;j++){
-       const q=j*TAU/24,d=4.3*unit(r*1.3),h=(.1+.62*abs(sin(j*2.4+9*t)))*a;
-       shard(x+d*sin(q),h,z+d*cos(q),0,h,0,.055*a,j%3?color:shine,a);
-     }
-   }else if(type==='deadline'){
-     ground(disk,color,a*.5,x,z,1.7*unit(r*1.5));ground(teeth,shine,a,x,z,1.7,t);
-     for(let j=0;j<12;j++){const q=j*TAU/12,h=(.35+.5*r)*a;shard(x+1.55*sin(q),h,z+1.55*cos(q),.2*sin(q),h,.2*cos(q),.07*a,j%2?color:shine,a)}
-   }else if(type==='crown'){
-     // Rings climb from the deck to the crown.
-     for(let j=0;j<3;j++){const q=unit(r*1.25-j*.14);if(q>0)ground(j?fine:ring,j%2?0xfff0b8:0xffc24a,a,x,z,.95-.5*q,0,add,2.35*q)}
-     for(let j=0;j<8;j++){const q=j*TAU/8+3*t,h=.2+2.1*r;shard(x+.55*sin(q),h,z+.55*cos(q),0,.16*a,0,.03,0xffdf8a,a)}
-   }else{
-     // Time runs backwards: everything folds in.
-     const q=1.7*w+.08;
-     ground(ring,color,a,x,z,q);ground(crescent,shine,a,x,z,q*.8,9*w);ground(teeth,color,a*.8,x,z,q*1.1,-7*w);
-     for(let j=0;j<10;j++){const n=j*TAU/10+5*w;shard(x+q*sin(n),.15+1.5*(j%5)/5,z+q*cos(n),.2*w*cos(n),.02,-.2*w*sin(n),.03,j%2?color:shine,a)}
    }
  }
  // Finisher bursts use the recorded contact point, so the front of the wave
@@ -602,16 +560,16 @@ function makeWorld(canvas){
  function comboWindup(p,h){
    const {x,y,z,phase:t}=p,yaw=facing(p),s=sin(yaw),c=cos(yaw);
    const spec=typeof moveSpec==='function'?moveSpec(p.hero==null?{...p,hero:h}:p):null;
-   const form=roster[h].style,u=t/(spec?.impact??[.60,.47,.34][form]),v=unit(u),w=unit(u*5)*unit((1.08-u)*6);
+   const u=t/(spec?.impact??[.60,.47,.34][h]),v=unit(u),w=unit(u*5)*unit((1.08-u)*6);
    if(w<=0)return;
-   if(form===0){
+   if(h===0){
      sunWheel(x+s*.23,y+1.98+.37*v,z+c*.23,.19+.52*v,w,v*1.37);
      ground(fine,0xffce60,w*.79,x,z,1.32-.43*v);
      for(let j=0;j<7;j++){
        const q=j*TAU/7+v*2.7,d=(1.12-.68*v);
        shard(x+cos(q)*d,y+v*1.98+.26*sin(j*4)+.25,z+sin(q)*d,0,.14,0,.026,0xffb720,w);
      }
-   }else if(form===1){
+   }else if(h===1){
      const r=.25+v*.91,ax=x-.64*s,az=z-.64*c;
      sigil(frost,ax,y+1.42,az,r,0x89faff,w*.86,-v*1.35);
      sigil(fine,ax,y+1.42,az,r*.93,0xc0ffff,w);
@@ -628,15 +586,7 @@ function makeWorld(canvas){
  function trap(q){
    const a=q.age??.38,arm=unit(a/.38),w=unit((q.life??1)/.35);
    const r=1.3,x=q.x,z=q.z,breathe=.86+.14*sin(7*clock);
-   if(q.late){
-     // A clock on the deck. The hand sweeps round once while the ring closes.
-     const left=unit(q.life/1.2),who=owner[q.i]??3,hot=left<.35?0xff5d5d:tint[who],turn=TAU*left;
-     ground(disk,0x3b0f1d,.42,x,z,1.7,0,over);ground(ring,hot,1,x,z,1.7);ground(fine,light[who],.95,x,z,max(.05,1.7*left));
-     for(let j=0;j<12;j++){const a=j*TAU/12,s=sin(a),c=cos(a);shard(x+1.48*s,.05,z+1.48*c,.13*s,0,.13*c,.034,a<turn?light[who]:0x7a2f45,.95)}
-     shard(x+.62*sin(turn),.07,z+.62*cos(turn),.62*sin(turn),0,.62*cos(turn),.045,0xffffff,1);
-     return
-   }
-   const color=arm<1?0xffc36e:tint[owner[q.i]??1],p=arm<1?.52:breathe;
+   const color=arm<1?0xffc36e:tint[1],p=arm<1?.52:breathe;
    ground(disk,0x073451,w*(.11+.22*arm),x,z,r,0,over);
    ground(ring,0x192d4a,w*.74,x,z,r,0,over);
    ground(fine,color,w,x,z,r);
@@ -651,9 +601,9 @@ function makeWorld(canvas){
  }
  function poseFX(p,f,h){
    const {x,y,z,phase:t,action}=p,yaw=facing(p),s=sin(yaw),c=cos(yaw);
-   const skill=action==='skill'?roster[h].skills[p.skill].id:'',color=tint[h],shine=light[h];
+   const skill=action==='skill'?h*10+p.skill:-1,color=tint[h],shine=light[h];
    const aura=envelope(t),pulse=.86+.14*sin(clock*13);
-   const move=action==='dash'||mobility.includes(skill)||skill==='ideas'||action==='swing'&&p.combo===3;
+   const move=action==='dash'||skill===1||skill===11||skill===21||action==='swing'&&p.combo===3;
    trail(f,p,h,move&&t<.84);
    if(p.counter>0&&p.hp>0){
      const ready=unit(p.counter*7)*(.84+.16*sin(clock*22)),a=clock*4.8;
@@ -673,18 +623,8 @@ function makeWorld(canvas){
        o.scale.set(.083,scale,.095);o.quaternion.setFromUnitVectors(up,tmp.set(.4*cos(a),1,.4*sin(a)).normalize());
      }
    }
-   if(p.boost>0&&p.hp>0){
-     const q=unit(p.boost*3);
-     ground(teeth,0xffc24a,.55*q,x,z,.82,clock*.7);
-     for(let j=0;j<3;j++){const a=j*TAU/3+clock*1.6,n=(clock*.6+j/3)%1;shard(x+.6*sin(a),y+.2+1.7*n,z+.6*cos(a),0,.07,0,.022,0xffe6a0,q*(1-n))}
-   }
-   if(skill==='calm')for(let j=0;j<4;j++){
-     // Ripples on still water. The steady ring marks the window.
-     const n=(clock*.5+j/4)%1,on=aura*+(t<.88);
-     ground(fine,j%2?0xe4fdff:0x7fdcff,on*(1-n),x,z,.5+1.9*n);if(!j)ground(ring,0x9df0ff,on*.9,x,z,.85,0,add,.06)
-   }
-   if(skill==='mirror'||action==='guard'){
-     const guarding=skill!=='mirror',w=guarding?.29:aura,r=1;
+   if(skill===0||action==='guard'){
+     const guarding=skill<0,w=guarding?.29:aura,r=1;
      const panel=fx(shield,color,w*.163,x,y+1.13,z,r);
      panel.rotation.y=yaw;
      for(let j of [-1,1]){
@@ -701,11 +641,11 @@ function makeWorld(canvas){
      }
    }
    telegraph(p,h);
-   if(action==='swing'&&p.combo===3){paint=flair[h];comboWindup(p,h);paint=0}
-   if(action==='draw'||['fan','recoil','snare','quarters','deadline'].includes(skill)){
-     const hit=skill==='quarters'?moveSpec(p).hits.find(q=>q>t)??.001:skill==='recoil'?.45:.46;
+   if(action==='swing'&&p.combo===3)comboWindup(p,h);
+   if(action==='draw'||skill===10||skill===11||skill===12){
+     const hit=skill===11?.45:.46;
      const w=action==='draw'?unit(p.charge):unit(t/hit)*unit((hit+.068-t)/.068);
-     if(w>.02)for(let i=skill==='fan'?-1:0;i<=(skill==='fan'?1:0);i++){
+     if(w>.02)for(let i=skill===10?-1:0;i<=(skill===10?1:0);i++){
        const a=yaw+i*.26,r=.86;
        const o=fx(gem,i===0?shine:color,w*.9,x-r*sin(a),y+1.42,z-r*cos(a));
        o.scale.set(.045*w,.054*w,.21*w);o.rotation.y=a;
@@ -743,7 +683,7 @@ function makeWorld(canvas){
       const age=Number.isFinite(event.at)?max(0,clock-event.at):0;
       emit(event,min(age,.045),state.fx?.length?state.fx:pending);
     }
-    pending.length=0;let eyes=null;
+    pending.length=0;
     if(exhibit){
       const {angle,distance,height:y,target}=exhibit;
       camera.position.set(target.x+sin(angle)*distance,y,target.z+cos(angle)*distance);
@@ -768,18 +708,13 @@ function makeWorld(canvas){
       const view=!lead||reduceMotion?.matches?0:eased(state.stage==='ready'?(state.count-.7)/1.2:(2.75-state.count)/1.2);
       if(view>0){
         const x=camera.position.x-lead.x,z=camera.position.z-lead.z,from=Math.atan2(x,z),front=lead.yaw+PI,
-          // Guests have faces worth a close-up. Follow the head as it was last posed.
-          hero=which(lead),near=hero>2,body=models[hero].root,face=body.worldToLocal(body.getObjectByName('Head').getWorldPosition(V())),
-          a=from+view*short(from,front+(short(front,from)<0?-1:1)*(near?.44:.68)),
-          r=Math.hypot(x,z)*(1-view)+view*(near?1.12+(1-narrow)*.7:2.9+(1-narrow)*1.7),
-          aside=camera.aspect>1?(near?.24:.19)*r*camera.aspect:0; // left third on wide screens, clear of the round text
-        focus.lerp(face,restart?1:1-Math.exp(-dt*7));if(near)eyes=lead;
-        const f=near?focus:V(0,1.28,0),yaw=facing(lead),cx=lead.x+f.x*cos(yaw)+f.z*sin(yaw),cz=lead.z+f.z*cos(yaw)-f.x*sin(yaw);
-        head3.set(cx,0,cz);
-        camera.position.set(lead.x+view*(cx-lead.x)+sin(a)*r,camera.position.y*(1-view)+(near?f.y+.1:1.55)*view,lead.z+view*(cz-lead.z)+cos(a)*r);
+          a=from+view*short(from,front+(short(front,from)<0?-.8:.8)),
+          r=Math.hypot(x,z)*(1-view)+view*(2.9+(1-narrow)*1.7),
+          aside=camera.aspect>1?.19*r*camera.aspect:0; // left third on wide screens, clear of the round text
+        camera.position.set(lead.x+sin(a)*r,camera.position.y*(1-view)+1.55*view,lead.z+cos(a)*r);
         // Blend directions, not targets, so the fighter stays in frame all the way round.
         look.sub(camera.position).normalize()
-          .lerp(V(cx+aside*cos(a),near?f.y+.02:1.28,cz-aside*sin(a)).sub(camera.position).normalize(),eased(view*2)).add(camera.position)
+          .lerp(V(lead.x+aside*cos(a),1.28,lead.z-aside*sin(a)).sub(camera.position).normalize(),eased(view*2)).add(camera.position)
       }
       camera.lookAt(look);
     }
@@ -792,8 +727,7 @@ function makeWorld(canvas){
        f.shadow.position.set(q.x,.014,q.z);f.shadow.rotation.z=facing(q);f.shadow.material.opacity=unit(.95-q.y*.31);
        const goal=composure(state,q),step=dt*(state.stage==='fight'?5:.86);
        f.composure=restart?goal:f.composure+max(-step,min(step,goal-f.composure));
-       const eye=eyes===q?head3:q,gaze=short(q.yaw+PI,Math.atan2(camera.position.x-eye.x,camera.position.z-eye.z));
-       if(!cameraOnly)f.pose({...q,gaze},clock,restart?0:dt*knockoutPace(state),f.composure);
+       if(!cameraOnly)f.pose(q,clock,restart?0:dt*knockoutPace(state),f.composure);
        if(f.cue.dust){
          const down=q.action==='dead'?.4:0;
          dust(q.x+down*sin(q.yaw),q.z+down*cos(q.yaw),7,f.cue.dust);f.cue.dust=0
@@ -809,8 +743,8 @@ function makeWorld(canvas){
       a.trail.material.color.setHex(tint[hero]);a.trail.material.opacity=.62+.14*cos(i*5+clock*21);
       a.trail.scale.setScalar(b.frost?1.8:1);
       if(b.frost){
-        paint=flair[hero];sigil(frost,b.x,b.y,b.z,.51,0x8dfaff,.93,clock*9);
-        shard(b.x,b.y,b.z,b.vx*.021,b.vy*.021,b.vz*.021,.115,0xcdffff,.88);paint=0;
+        sigil(frost,b.x,b.y,b.z,.51,0x8dfaff,.93,clock*9);
+        shard(b.x,b.y,b.z,b.vx*.021,b.vy*.021,b.vz*.021,.115,0xcdffff,.88);
       }
     }
     contacts();
@@ -819,18 +753,6 @@ function makeWorld(canvas){
  function place(el,x,y,z){
    const pos=tmp.set(x,y,z).project(camera);el.style.left=((pos.x+1)*width/2)+'px';el.style.top=((1-pos.y)*height/2)+'px';
  }
- // Head shots for the fighter picker, taken once with the real models at sunset.
- function portraits(size=240){
-   clearFX();renderer.setSize(size,size,false);camera.aspect=1;camera.fov=25;camera.updateProjectionMatrix();env(0,0,camera);
-   const shots=models.map((f,hero)=>{
-     f.root.visible=true;f.root.position.set(0,0,0);f.root.rotation.y=0;
-     f.pose({hero,action:'idle',x:0,y:0,z:0,yaw:0,phase:0,gaze:-.3},0,0,hero>2&&hero!==4?1:0);f.root.updateMatrixWorld(true);
-     const at=f.root.getObjectByName('Head').getWorldPosition(V()).add(V(0,[0,.1,.1,.125,.075,.09][hero],0)),r=[1.75,1.75,1.75,1.55,1.32,1.38][hero];
-     camera.position.set(at.x+.46*r,at.y+.05*r,at.z-.89*r);camera.lookAt(at);camera.updateMatrixWorld();renderer.render(scene,camera);
-     f.root.visible=false;return canvas.toDataURL('image/jpeg',.9)
-   });
-   width=height=0;return shots
- }
- return {draw,collision,place,portraits,soft};
+ return {draw,collision,place,soft};
 }
 ;

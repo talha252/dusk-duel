@@ -10,7 +10,7 @@ const port = Number(process.env.DUEL_TEST_PORT);
 assert.ok(Number.isInteger(port) && port > 0 && port <= 65535, 'Use python3 test/check05.py');
 const origin = process.env.DUEL_TEST_ORIGIN;
 const endpoint = 'ws://127.0.0.1:' + port + '/duel';
-const html = fs.readFileSync(path.join(__dirname, '../work/v05/index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../work/v07/index.html'), 'utf8');
 // Isolate the client from all artwork, CSS and the bundled Three.js script.
 const body = html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
   .replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/,'')
@@ -99,7 +99,7 @@ function client(name, url) {
   assert.ok(script, 'Missing inline game script');
   w.eval(script.textContent + `
     world = { draw(){}, collision(){}, place(){} };
-    window.__testGame = () => ({mode, me, state, localPause, peerPause, localReady, peerReady,link});
+    window.__testGame = () => ({mode, me, roster, state, localPause, peerPause, localReady, peerReady,link});
   `);
   return c;
 }
@@ -168,6 +168,8 @@ async function main() {
   assert.notEqual(host.game.mode, 'lobby');
   guest.click('acceptInvite');
   await waitFor('paired lobby', () => both((g,c) => g.mode === 'lobby' && c.el('ready')));
+  guest.click('pick5');
+  await waitFor('host confirms Enes', () => host.el('pairNames').textContent.includes('against Enes'));
   assert.equal(host.game.me, 1);
   assert.equal(guest.game.me, 0);
   assert.ok(both((g,c) => c.sockets.size === 1));
@@ -176,9 +178,14 @@ async function main() {
   await waitFor('peer to peer path',()=>both(g=>g.link.direct),7500);
   console.log('PASS WebRTC upgrade for both players');
   await ready(host, guest);
+  assert.ok(both(g => g.state.players[0].hero === 5 && g.state.players[1].hero === 1));
+  guest.click('cast0');
+  await advance('Still Water via WebRTC', () => both(g =>
+    g.state.players[0].action === 'skill' && g.state.players[0].skill === 0), 30);
+  await advance('Still Water recovery', () => both(g => g.state.players[0].action === 'idle'), 45);
   await arrow(guest, 25);
   await arrow(host, 31);
-  console.log('PASS ready barrier, countdown, bidirectional bow input, projectile and HP sync');
+  console.log('PASS Still Water, bidirectional bow input, projectile and HP sync over WebRTC');
   assert.ok(both(g=>g.link.direct));
   host.game.link.dropRTC();guest.game.link.dropRTC();
   console.log('PASS direct gameplay and return to relay');
@@ -195,7 +202,8 @@ async function main() {
   for (let i = 0; i < 3; i++) await arrow(host, 31);
   assert.ok(both(g => g.state.score.join() === '0,1'));
   await advance('round two', () => fighting(2), 220);
-  assert.ok(both(g => g.state.players[0].hp === 110 && g.state.players[1].hp === 100));
+  assert.ok(both(g => g.state.players[0].hero === 5 && g.state.players[1].hero === 1 &&
+    g.state.players.every(p => p.hp === g.roster[p.hero].life)));
   for (let i = 0; i < 4; i++) await arrow(host, 31);
   await advance('end of match', () => both(g => g.mode === 'over'));
   assert.ok(both(g => g.state.score.join() === '0,2' && g.state.winner === 1));
@@ -204,6 +212,7 @@ async function main() {
   console.log('PASS two full rounds, KO, health reset, 2–0 and matching winner');
 
   await ready(guest, host);
+  assert.ok(both(g => g.state.players[0].hero === 5 && g.state.players[0].cool[0] === 0));
   await arrow(guest, 25);
   console.log('PASS rematch, fresh score and guest input');
   for (const socket of guest.sockets) socket.terminate();

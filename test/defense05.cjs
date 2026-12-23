@@ -10,7 +10,7 @@ const port = Number(process.env.DUEL_TEST_PORT);
 assert.ok(Number.isInteger(port) && port > 0 && port <= 65535, 'Use python3 test/check05.py');
 const origin = process.env.DUEL_TEST_ORIGIN;
 const endpoint = 'ws://127.0.0.1:' + port + '/duel';
-const html = fs.readFileSync(path.join(__dirname, '../work/v05/index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../work/v07/index.html'), 'utf8');
 // Isolate the client from all artwork, CSS and the bundled Three.js script.
 const body = html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
   .replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/,'')
@@ -125,7 +125,7 @@ function client(name, url) {
       return d;
     };
     world = { draw(){}, collision(e){__events.push({...e})}, place(){} };
-    window.__testGame = () => ({mode, me, state, ticks:__ticks, events:__events, localPause, peerPause, localReady, peerReady});
+    window.__testGame = () => ({mode, me, roster, state, ticks:__ticks, events:__events, localPause, peerPause, localReady, peerReady});
   `);
   return c;
 }
@@ -169,7 +169,7 @@ const same = (seat, predicate) => both(g => predicate(g.state.players[seat]));
 const idle = () => advance('action recovery',()=>both(g=>g.state.players.every(p=>p.action==='idle')),100);
 function checkReset(){
   assert.ok(both(g=>g.state.players.map(p=>p.hero).join()==='0,2'));
-  assert.ok(both(g=>g.state.players.map(p=>p.hp).join()==='110,95'));
+  assert.ok(both(g=>g.state.players.every(p=>p.hp===g.roster[p.hero].life)));
   assert.ok(both(g=>g.state.players.every(p=>p.sp===100&&p.cool.join()==='0,0,0'&&p.skill===-1)));
 }
 const player=(c,i)=>c.game.state.players[i];
@@ -219,7 +219,7 @@ async function whiff(){
   for(const key of ['KeyJ','KeyE'])tap(host,key);
   await frames(4);
   assert.ok(same(0,p=>p.action==='recover'&&p.breakCd===0),'whiff recovery cannot be broken');
-  assert.ok(same(1,p=>p.hp===hp&&p.hp===95));
+  assert.ok(same(1,p=>p.hp===hp&&p.hp===host.game.roster[2].life));
   await idle();
   assert.ok(clients.every(c=>events(c,'whiff',0)===before+1));
   console.log('PASS missed third strike, 500 ms recovery, no premature ability, both clients receive whiff');
@@ -476,10 +476,10 @@ async function main(){
   await ready(host,guest);
   for(const c of clients){
     const messages=c.packets.filter(p=>p.k==='ready');
-    assert.ok(messages.length&&messages.every(p=>p.version===6),'protocol v6');
+    assert.ok(messages.length&&messages.every(p=>p.version===7),'protocol v7');
   }
   await defenseReset();
-  console.log('PASS real relay, version 6, distinct fighters, readiness and fresh HUD');
+  console.log('PASS real relay, version 7, distinct fighters, readiness and fresh HUD');
   await whiff();
   await breakout(1,'key',false);
   await rejectSecondAndDodge(1);

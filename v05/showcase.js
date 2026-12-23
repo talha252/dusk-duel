@@ -1,5 +1,5 @@
-const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought"];
-const tones=['#ff9864','#79e3fc','#d5a2ff','#ff9db8','#ffdb5e','#97e27d'];
+const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang"];
+const tones=['#ff9864','#79e3fc','#d5a2ff'];
 const glyphs={
  mirror:'M14 3 4 6v9q1 8 10 13l4-3M14 9v12M29 20H18l9-11m-6 1 6-1 1 6',
  flash:'M3 25 16 13l-4-1L29 4 18 16l4 1L3 25ZM4 9h6M19 24h9',
@@ -12,25 +12,12 @@ const glyphs={
  dance:'M5 18A11 11 0 0 1 21 6l-6 3M27 14A11 11 0 0 1 11 26l6-3M3 25 21 10l7-3-3 6L3 25',
  solar:'M6 18a10 10 0 1 1 20 0M3 22h9l4 6 4-6h9M16 3v16m-5-6 5 6 5-6',
  frost:'M16 2v28M4 9l24 14M4 23 28 9M12 6l4 4 4-4m0 20-4-4-4 4M5 14l4-2-1-5m19 11-4 2 1 5M8 25l1-5-4-2m19-11-1 5 4 2',
- phantom:'M4 5l8 4 15 19-8-5zM28 5l-8 4-3 4m-4 6L5 28l8-5 2-3m5-3 8-12',
- quarters:'M3 28h26M6 28V19M13 28V14M20 28V10M27 28V4m-4 4 4-4 4 4',
- promotion:'M4 23 2 8l8 6 6-10 6 10 8-6-2 15ZM5 28h22',
- deadline:'M16 6a11 11 0 1 0 .01 0M16 10v7l5 3M12 2h8',
- drift:'M4 28C4 14 11 8 25 7M11 28c0-9 5-13 14-14M21 2l5 5-5 5',
- rollback:'M8 10a11 11 0 1 1-3 9M7 3v8h8M16 11v6l5 3',
- bass:'M16 10a6 6 0 1 0 .01 0M16 14a2 2 0 1 0 .01 0M7 5a15 15 0 0 0 0 22M25 5a15 15 0 0 1 0 22',
- calm:'M16 2c4 6 6 8 6 11a6 6 0 0 1-12 0c0-3 2-5 6-11M4 24q6-4 12 0t12 0M8 29q4-3 8 0t8 0',
- ahead:'M3 8l7 8-7 8M11 8l7 8-7 8M22 5l7 5v12l-7 5',
- ideas:'M6 21a3 3 0 1 0 .01 0M16 5a3 3 0 1 0 .01 0M26 19a3 3 0 1 0 .01 0M8 21l7-10M18 10l6 9M9 25l14-2',
- checkmate:'M16 2v6m-3-3h6M9 29h14M11 25h10l-1-9q5-3 2-6-6-3-12 0-3 3 2 6Z',
- send:'M3 14 29 3 19 29l-5-10ZM14 19 29 3',
- eureka:'M11 22c0-4-4-5-4-11a9 9 0 0 1 18 0c0 6-4 7-4 11ZM12 26h8M14 30h4M16 22v-7l-3-3m3 3 3-3'
+ phantom:'M4 5l8 4 15 19-8-5zM28 5l-8 4-3 4m-4 6L5 28l8-5 2-3m5-3 8-12'
 };
 const mark=id=>'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+glyphs[id]+'"/></svg>';
 const keys=['Q','E','R'];
-const school=roster.map(r=>['Counter & close','Ranged control','Speed & combos'][r.style]);
-let faces=[];
-const chooseMarkup=(taken=-1)=>'<div class="segment roster">'+roster.map((s,j)=>'<button id="pick'+j+'" style="--tone:'+tones[j]+'" aria-pressed="'+(preference===j)+'"'+(taken===j?' disabled':'')+'>'+(faces[j]?'<img alt="" src="'+faces[j]+'">':'')+s.name+'<span>'+(taken===j?'Taken':s.title.replace('The ',''))+'</span></button>').join('')+'</div>';
+const school=['Counter & close','Ranged control','Speed & combos'];
+const chooseMarkup=(taken=-1)=>'<div class="segment roster">'+roster.map((s,j)=>'<button id="pick'+j+'" style="--tone:'+tones[j]+'" aria-pressed="'+(preference===j)+'"'+(taken===j?' disabled':'')+'>'+s.name+'<span>'+(taken===j?'Taken':s.title.replace('The ',''))+'</span></button>').join('')+'</div>';
 function chooser(cb){
  roster.forEach((_,j)=>on('pick'+j,()=>{
    if(preference===j)return;
@@ -39,14 +26,11 @@ function chooser(cb){
    roster.forEach((_,k)=>$('pick'+k).setAttribute('aria-pressed',String(k===j)));cb()
  }));cb()
 }
-const finals=[
- ['solar','Split a guard with a flaming overhead slash.'],
- ['frost','Leap back and fire an enchanted ice arrow.'],
- ['phantom','Cross both blades in a double shadow strike.'],
- ['checkmate','Leap back and end the game with one golden arrow.'],
- ['send','Cross both blades and hold nothing back.'],
- ['eureka','Split a guard with one bright idea from above.']
-].map(([icon,desc],h)=>({...moveTable[h].chain[3],icon,desc}));
+const finals=moveTable.map((t,h)=>({...t.chain[3],desc:[
+ 'Split a guard with a flaming overhead slash.',
+ 'Leap back and fire an enchanted ice arrow.',
+ 'Cross both blades in a double shadow strike.'
+][h]}));
 function chainMove(hero){
  const a=finals[hero],chain=moveTable[hero].chain;
  const lead=chain.slice(1,3).reduce((sum,v)=>sum+Math.ceil(v.duration/STEP)*STEP,0);
@@ -61,14 +45,14 @@ function lesson(hero,slot){
 }
 function quickProfile(){
  const s=roster[preference];
- $('quick').innerHTML='<b style="color:'+tones[preference]+'">'+school[preference]+'</b> · '+s.life+' HP<div class="quickMove">'+mark(finals[preference].icon)+'<div><strong>'+s.finisher+'</strong> · Tap Strike three times in rhythm.</div><kbd>J ×3</kbd></div>'+s.skills.map((m,j)=>'<div class="quickMove">'+mark(m.id)+'<div><strong>'+m.name+'</strong> · '+m.desc+'</div><kbd>'+keys[j]+'</kbd></div>').join('')
+ $('quick').innerHTML='<b style="color:'+tones[preference]+'">'+school[preference]+'</b> · '+s.life+' HP<div class="quickMove">'+mark(finals[preference].id)+'<div><strong>'+s.finisher+'</strong> · Tap Strike three times in rhythm.</div><kbd>J ×3</kbd></div>'+s.skills.map((m,j)=>'<div class="quickMove">'+mark(m.id)+'<div><strong>'+m.name+'</strong> · '+m.desc+'</div><kbd>'+keys[j]+'</kbd></div>').join('')
 }
 // Run the actual match simulation at 60 Hz, then display any instant on demand.
 function sequence(hero,slot,rival){
- if(!roster[rival]||rival===hero)rival=hero?0:1;
- const d=createDuel([hero,rival]),g=d.g,move=lesson(hero,slot),id=move.id,at=id==='rollback'?62:20,frames=[];
+ if(!roster[rival]||rival===hero)rival=[1,0,0][hero];
+ const d=createDuel([hero,rival]),g=d.g,move=lesson(hero,slot),at=20,frames=[];
  g.stage='fight';g.players[0].z=move.range/2;g.players[1].z=-move.range/2;
- for(let i=0;i<at+Math.ceil((move.duration+(id==='deadline'?1.4:.78))*60);i++){
+ for(let i=0;i<at+Math.ceil((move.duration+.78)*60);i++){
    const a=STILL(),b=STILL();
    if(slot===4){
      b.atk=i===at;a.dash=i===at+12;a.x=a.dash?1:0;a.atk=i===at+16
@@ -79,11 +63,6 @@ function sequence(hero,slot,rival){
    if(move.id==='mirror')b.bow=i<at+19;
    if(move.id==='cleave')b.guard=true;
    if(move.id==='veil')b.bow=i<at;
-   // Show what each guest skill is for: a guard to pass, a hit to undo, a strike to answer.
-   if(id==='drift')b.guard=true;
-   if(id==='calm'){b.atk=i===at+6;a.atk=g.players[0].counter>0}
-   if(id==='promotion'){a.z=+(i>at+42&&i<at+62);a.atk=i===at+62}
-   if(id==='rollback'&&i<at){a.z=+(i<26);b.atk=i===22}
    d.tick([a,b]);
    const frame=JSON.parse(JSON.stringify(g));
    for(const f of g.fx)if(f.type==='trace'&&f.at===g.t){
@@ -140,7 +119,7 @@ function fighters(){
    $('intro').innerHTML='<b>'+s.title+'</b><span>'+school[preference]+'</span>';
    $('stats').innerHTML=[['Health',s.life],['Speed',s.speed+' m/s'],['Melee',s.power],['Bow',s.arrow]].map(([key,value])=>'<span>'+key+'<strong>'+value+'</strong></span>').join('');
    const fin=chainMove(preference);
-   $('deck').innerHTML='<button id="view3" class="move finisher">'+mark(fin.icon)+'<span><strong>'+fin.name+'</strong><span>'+fin.desc+'</span><small>Combo finisher · Tap Strike in rhythm</small></span><kbd>J ×3</kbd></button>'+s.skills.map((m,j)=>'<button id="view'+j+'" class="move">'+mark(m.id)+'<span><strong>'+m.name+'</strong><span>'+m.desc+'</span><small>'+m.cost+' stamina &nbsp; · &nbsp; '+m.cd+'s cooldown</small></span><kbd>'+keys[j]+'</kbd></button>').join('');
+   $('deck').innerHTML='<button id="view3" class="move finisher">'+mark(fin.id)+'<span><strong>'+fin.name+'</strong><span>'+fin.desc+'</span><small>Combo finisher · Tap Strike in rhythm</small></span><kbd>J ×3</kbd></button>'+s.skills.map((m,j)=>'<button id="view'+j+'" class="move">'+mark(m.id)+'<span><strong>'+m.name+'</strong><span>'+m.desc+'</span><small>'+m.cost+' stamina &nbsp; · &nbsp; '+m.cd+'s cooldown</small></span><kbd>'+keys[j]+'</kbd></button>').join('');
    $('cpu').innerHTML=roster.map((v,i)=>i===preference?'':'<option value="'+i+'">'+v.name+'</option>').join('');
    $('cpu').value=sparring;$('tryHero').textContent='Practice as '+s.name;
    for(let j=0;j<6;j++)on('view'+j,()=>replay(j));
@@ -165,7 +144,7 @@ function fighters(){
    if(!d.active&&!d.reset&&d.oldTurn===d.turn&&d.size===w+h)return;
    d.size=w+h;d.oldTurn=d.turn;
    const t=(idx-d.at)/60,k=d.move,u=t/k.duration;
-   const last={mirror:.88,veil:.87,snare:.91,calm:.88,deadline:.91}[k.id]||(k.combo?k.impact:k.hits?.at(-1))||k.impact;
+   const last={mirror:.88,veil:.87,snare:.91}[k.id]||(k.combo?k.impact:k.hits?.at(-1))||k.impact;
    const phase=t<0?'Ready':u<Math.min(.22,k.impact-.07)?'Wind-up':u<last+.09?'Active':u<1?'Recovery':'Reset';
    const actor=g.players[0];
    const contact=g.fx.find(e=>e.i===0&&e.type==='trace'&&g.t-e.at<.055);
@@ -192,7 +171,7 @@ function setupSpecials(hero){
 function renderSpecials(p){
  roster[p.hero].skills.forEach((m,j)=>{
    const b=$('cast'+j),c=p.cool[j];
-   const v=c>0?(c<=1?c.toFixed(1):Math.ceil(c)+'s'):p.sp<m.cost?'Low':p.rooted&&mobility.includes(m.id)?'Held':'';
+   const v=c>0?(c<=1?c.toFixed(1):Math.ceil(c)+'s'):p.sp<m.cost?'Low':p.rooted&&['flash','veil','recoil'].includes(m.id)?'Held':'';
    b.classList.toggle('empty',!!v);b.classList.toggle('casting',p.action==='skill'&&p.skill===j);
    label(b.querySelector('b'),v);b.style.setProperty('--left',Math.round(c/m.cd*100)+'%')
  })

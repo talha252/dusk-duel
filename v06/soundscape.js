@@ -1,0 +1,47 @@
+// Original, sparse phrases. Schedule a short window with the audio clock so
+// rendering a busy frame never produces a burst of delayed notes.
+const phrases=[
+ [50,57,58,61,62,0,61,58,57,53,52,0,53,52,50,0],
+ [47,0,54,0,59,0,62,61,59,0,54,52,50,0,54,0],
+ [45,52,0,57,60,0,57,0,55,52,0,48,50,0,48,0],
+ [50,0,54,57,59,0,62,0,66,64,62,0,59,57,54,0],
+ [52,0,0,57,59,60,0,59,57,0,0,53,52,0,47,0]
+];
+let musicBus=null,musicAt=0,beat=0,theme=-1;
+function stopScore(){
+ if(!musicBus)return;
+ const bus=musicBus;
+ bus.gain.cancelScheduledValues(ac.currentTime);
+ bus.gain.setTargetAtTime(0,ac.currentTime,.025);
+ setTimeout(()=>bus.disconnect(),180);
+ musicBus=null
+}
+function scoreMusic(index){
+ if(!ac||muted||ac.state!=='running')return;
+ const now=ac.currentTime;
+ if(!musicBus||theme!==index){
+   stopScore();theme=index;musicBus=ac.createGain();musicBus.connect(ac.destination);
+   musicAt=now+.04;beat=0
+ }
+ function note(n,volume,duration,attack=0.012,type='sine'){
+   const osc=ac.createOscillator(),gain=ac.createGain();
+   osc.type=type;osc.frequency.value=440*2**((n-69)/12);
+   gain.gain.setValueAtTime(.0001,musicAt);gain.gain.exponentialRampToValueAtTime(volume,musicAt+attack);
+   gain.gain.exponentialRampToValueAtTime(.0001,musicAt+duration);
+   osc.connect(gain);gain.connect(musicBus);osc.start(musicAt);osc.stop(musicAt+duration+.01)
+ }
+ musicAt=Math.max(musicAt,now);
+ while(musicAt<now+.12){
+   const phrase=phrases[index],n=phrase[beat%16],rate=[.34,.56,.4,.36,.55][index];
+   if(beat%8===0){
+     note(phrase[0]-12,.025,rate*9,.29);
+     note(phrase[0]-5,.012,rate*8,.37)
+   }
+   if(n&&beat%32<24){
+     note(n,.034,rate*3,index===4?.08:.012,index===0||index===2?'triangle':'sine');
+     note(n+(index===1?19:12),.011,rate*1.6)
+   }
+   if(beat%4===0)note(35,.033,.19);
+   beat++;musicAt+=rate
+ }
+}

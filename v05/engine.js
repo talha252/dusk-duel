@@ -1,62 +1,38 @@
 // Distances in metres. Only the host advances the 60 Hz simulation.
 // impact is a fraction of the animation. range is the starting distance in the demo.
 const roster=[
- {name:"Kaien",style:0,finisher:"Solar Rift",title:"The Ronin",life:110,speed:5.4,power:23,arrow:25,draw:1.05,reach:3.1,skills:[
+ {name:"Kaien",finisher:"Solar Rift",title:"The Ronin",life:110,speed:5.4,power:23,arrow:25,draw:1.05,reach:3.1,skills:[
    {id:"mirror",name:"Mirror Edge",desc:"Reflect incoming arrows back at the shooter for 1.2 seconds.",cd:6,cost:16,duration:1.2,impact:.5,range:7},
    {id:"flash",name:"Flash Cut",desc:"Dash forward and draw your sword in one swift cut.",cd:5,cost:24,duration:.7,impact:.56,range:6},
    {id:"cleave",name:"Mountain Cleave",desc:"Break through a guard with a heavy overhead strike.",cd:8,cost:32,duration:1.1,impact:.62,range:2.7}
  ]},
- {name:"Yura",style:1,finisher:"Frostfall",title:"The Huntress",life:100,speed:6.1,power:18,arrow:31,draw:.78,reach:2.9,skills:[
+ {name:"Yura",finisher:"Frostfall",title:"The Huntress",life:100,speed:6.1,power:18,arrow:31,draw:.78,reach:2.9,skills:[
    {id:"fan",name:"Fan Volley",desc:"Loose three arrows in a spread to catch a sidestep.",cd:5,cost:23,duration:.8,impact:.46,range:7.5},
    {id:"recoil",name:"Recoil Shot",desc:"Leap backward and shoot from the top of the jump.",cd:6,cost:25,duration:.96,impact:.45,range:4.5,
     arc:{begin:.13,end:.78,top:1.43}},
    {id:"snare",name:"Snare",desc:"Set a trap ahead. It arms in 0.38 seconds and roots a rival for 1.6 seconds.",cd:8,cost:19,duration:.74,impact:.46,range:2.3}
  ]},
- {name:"Ren",style:2,finisher:"Phantom Cross",title:"The Shinobi",life:95,speed:6.7,power:17,arrow:22,draw:.92,reach:2.75,skills:[
+ {name:"Ren",finisher:"Phantom Cross",title:"The Shinobi",life:95,speed:6.7,power:17,arrow:22,draw:.92,reach:2.75,skills:[
    {id:"fangs",name:"Twin Fangs",desc:"Strike twice in quick succession with paired blades.",cd:4,cost:20,duration:.7,impact:.30,range:2.4},
    {id:"veil",name:"Veil Step",desc:"Vanish into smoke and slip sideways through incoming attacks.",cd:5,cost:18,duration:.44,impact:.5,range:3},
    {id:"dance",name:"Blade Dance",desc:"Spin through three cuts that sweep all around you.",cd:8,cost:30,duration:1.12,impact:.26,range:2.6}
  ]}
 ];
-// style picks the weapon, moves, finisher and bot: 0 heavy, 1 ranged, 2 fast.
-// Guests share the numbers of their style. Their skills are their own.
-for(const [style,name,title,finisher,skills] of [
- [1,"Merve","The Queen","Checkmate",[
-   {id:"quarters",name:"Quarterly Targets",desc:"Fire four arrows in a row. Each one takes aim again.",cd:7,cost:28,duration:1.05,impact:.3,range:7},
-   {id:"promotion",name:"Promotion",desc:"Put on the crown. Recover stamina and hit 20% harder for four seconds.",cd:16,cost:10,duration:.7,impact:.5,range:4.5},
-   {id:"deadline",name:"Deadline",desc:"Mark the ground under the rival. It goes off in 1.2 seconds and roots anyone still inside.",cd:10,cost:24,duration:.7,impact:.46,range:4.5}
- ]],
- [2,"Talha","The Maker","Full Send",[
-   {id:"drift",name:"Drift",desc:"Slide around the rival and cut past the guard.",cd:6,cost:24,duration:.8,impact:.66,range:4},
-   {id:"rollback",name:"Rollback",desc:"Return to where you stood two seconds ago and win back up to 20 lost health.",cd:10,cost:24,duration:.5,impact:.4,range:4.6},
-   {id:"bass",name:"Bass Drop",desc:"Leap and slam both blades. The shockwave hits all around. Jump over it.",cd:9,cost:32,duration:1,impact:.6,range:3.6,
-    arc:{begin:.08,end:.6,top:1.5}}
- ]],
- [0,"Enes","The Strategist","Eureka",[
-   {id:"calm",name:"Still Water",desc:"Stand calm for a moment. Turn the next attack aside and open a counter.",cd:10,cost:18,duration:.9,impact:.5,range:2.6},
-   {id:"ahead",name:"Two Moves Ahead",desc:"Vanish, appear behind the rival and cut.",cd:9,cost:28,duration:.75,impact:.62,range:6},
-   {id:"ideas",name:"Chain of Ideas",desc:"Cut three times in a row, each from a new angle.",cd:9,cost:32,duration:1.05,impact:.24,range:3.6}
- ]]
-])roster.push({...roster[style],name,title,finisher,skills});
-// Skills that travel. A snared fighter cannot start them.
-const mobility=['flash','veil','recoil','drift','ahead'];
-const styleOf=p=>roster[p.hero].style;
 const clamp=(x,m,M)=>Math.max(m,Math.min(M,x)), len=(x,z)=>Math.hypot(x,z);
 const STILL=()=>({x:0,z:0,bow:false,guard:false,guardTap:false,atk:false,jump:false,dash:false,breaker:false,skill:-1});
 const STEP=1/60;
 // Normalized blade contacts drive damage, weapon poses and the move viewer.
-const moveTable=roster.map(r=>{
+const moveTable=roster.map((r,h)=>{
  const melee=(id,duration,hits,reach,cone,damage,push=8,breaker=false)=>
    ({id,duration,hits,impact:hits[0],reach,cone,damage,push,breaker});
  const opener=melee('swing',.59,[.40],r.reach,35,r.power);
- const follow=melee('follow',.48,[.38],r.reach+.18,35,[15,13,12][r.style],5);
+ const follow=melee('follow',.48,[.38],r.reach+.18,35,[15,13,12][h],5);
  const finisher=[melee('solar',.88,[.60],3.9,30,27,15,true),
    {id:'frost',duration:.90,hits:[.47],impact:.47,reach:11,cone:0,arc:{begin:.12,end:.80,top:1.45}},
-   melee('phantom',.70,[.34,.62],3.45,40,14,3)][r.style];
- const cuts={flash:[2.95,31,25],cleave:[3.35,29,34,12,true],fangs:[2.90,37,13,3],dance:[3.35,180,11,2.6],
-   drift:[3.05,40,20,6],bass:[4.3,180,22,13],ahead:[3.1,36,16],ideas:[3.05,38,8,3]};
+   melee('phantom',.70,[.34,.62],3.45,40,14,3)][h];
+ const cuts={flash:[2.95,31,25],cleave:[3.35,29,34,12,true],fangs:[2.90,37,13,3],dance:[3.35,180,11,2.6]};
  for(const skill of r.skills){
-   const {id,impact,duration}=skill,hits=[impact,...({fangs:[.65],dance:[.52,.78],ideas:[.5,.76],quarters:[.45,.6,.75]}[id]||[])];
+   const {id,impact,duration}=skill,hits=[impact,...({fangs:[.65],dance:[.52,.78]}[id]||[])];
    Object.assign(skill,cuts[id]?melee(id,duration,hits,...cuts[id]):{hits,reach:0,cone:0})
  }
  return {chain:[null,opener,follow,finisher],counter:{...opener,duration:.38}}
@@ -83,7 +59,7 @@ function createDuel(pair=[0,1]){
  const heroes=Array.isArray(pair)&&pair.length===2&&valid(pair[0])&&valid(pair[1])&&pair[0]!==pair[1]?[...pair]:[0,1];
  const strikes=[],releases=[],contacts=[];
  // Private input state stays on the authority. Only remaining time is drawn on the guest.
- const queues=[{},{}],past=[[],[]];
+ const queues=[{},{}];
  let serial=0,evt=0,brains,pressed,guardDown;
  const g={stage:'ready',clock:75,round:1,t:0,count:3,score:[0,0],players:[],arrows:[],traps:[],fx:[],winner:-1};
  const stats=p=>roster[p.hero];
@@ -91,13 +67,13 @@ function createDuel(pair=[0,1]){
  const dist=(a,b)=>len(a.x-b.x,a.z-b.z);
  function reset(){
    g.stage='ready'; g.count=2.75; g.clock=75; g.winner=-1; g.arrows=[]; g.traps=[]; g.fx=[];
-   pressed=[false,false];guardDown=[false,false];queues[0]={};queues[1]={};past[0]=[];past[1]=[];
+   pressed=[false,false];guardDown=[false,false];queues[0]={};queues[1]={};
    brains=heroes.map((hero,i)=>({next:0,move:STILL(),until:0,side:i?1:-1}));
    g.players=heroes.map((hero,i)=>({i,hero,x:0,y:0,z:i?-7:7,yaw:i?Math.PI:0,hp:roster[hero].life,sp:100,hit:0,
      attackYaw:null,hitStun:false,stunId:0,breakCd:0,counter:0,counterStrike:false,flurry:0,pressure:0,
      react:'',reactTime:0,reactSide:1,
      dodgeQueued:false,dashLead:0,perfected:false,dashX:0,dashZ:0,finishLanded:false,
-     combo:0,queued:false,chainTime:0,chain:0,skill:-1,cool:[0,0,0],rooted:0,boost:0,moveX:0,moveZ:0,vy:0,action:'idle',phase:0,charge:0,elapsed:0,
+     combo:0,queued:false,chainTime:0,chain:0,skill:-1,cool:[0,0,0],rooted:0,moveX:0,moveZ:0,vy:0,action:'idle',phase:0,charge:0,elapsed:0,
      duration:0,cd:0,wait:0,rest:0,kx:0,kz:0,dx:0,dz:0,inv:0}));
  }
  reset();
@@ -150,20 +126,13 @@ function createDuel(pair=[0,1]){
  }
  function damage(o,p,n,sword,push=sword?8:4,breaker=false,attackYaw=o.yaw,point=null){
    if(p.inv>0||p.hp<=0)return 'miss';
-   if(o.boost>0)n=Math.round(n*1.2);
    const d=dist(p,o)||1,dx=(p.x-o.x)/d,dz=(p.z-o.z)/d;
    const heavy=breaker||n>=25, offset=dx*Math.cos(attackYaw)-dz*Math.sin(attackYaw);
    const side=Math.abs(offset)<.01?(o.combo===2?-1:1):Math.sign(offset);
    const contact=(type,amount=0)=>fx(type,p,amount,point?.x??p.x-dx*.22,point?.z??p.z-dz*.22,
       point?.y??p.y+1.05,{attackYaw,heavy:heavy&&amount>0});
    const defense=ability(p);
-   if(defense==='calm'&&p.phase<.88){
-     // Read the attack, turn it aside and have the next word.
-     if(sword&&o.hp>0){set(o,'stun',.42);o.kx=-dx*5;o.kz=-dz*5;react(o,'deflect',-side)}
-     set(p,'idle');p.counter=DEFENSE.counter;p.sp=Math.min(100,p.sp+15);
-     react(p,'parry',side);contact('parry');return 'parry'
-   }
-   if(p.action==='guard'&&!(sword&&ability(o)==='drift')||defense==='mirror'){
+   if(p.action==='guard'||defense==='mirror'){
      p.stunId=0;
      if(!breaker&&p.action==='guard'&&p.elapsed<.19){
        if(sword&&o.hp>0){set(o,'stun',.58);o.kx=-dx*7;o.kz=-dz*7;react(o,'deflect',-side)}
@@ -221,13 +190,7 @@ function createDuel(pair=[0,1]){
  function snares(h){
    g.traps=g.traps.filter(t=>{
      t.life-=h;t.age+=h;
-     const q=g.players[1-t.i],o=g.players[t.i];
-     if(t.late){
-       if(t.life>0)return true;
-       fx('deadline',o,0,t.x,t.z,.12);
-       if(dist(q,t)<=1.7&&q.y<.9&&['hit','heavy'].includes(damage(o,q,16,false,3))&&q.hp)q.rooted=1;
-       return false
-     }
+     const q=g.players[1-t.i];
      if(t.life<=0)return false;
      if(t.age>=.38&&q.inv<=0&&q.y<.38&&dist(q,t)<=1.3&&q.hp>0){
        q.rooted=1.6;fx('snare',q,0,t.x,t.z,.12);return false
@@ -235,6 +198,7 @@ function createDuel(pair=[0,1]){
      return true
    })
  }
+ const mobility=['flash','veil','recoil'];
  function canCast(p,j){
    if(!Number.isInteger(j)||j<0||j>2||p.cool[j]>0||p.y>0||p.vy!==0)return false;
    const k=stats(p).skills[j];
@@ -248,16 +212,8 @@ function createDuel(pair=[0,1]){
      p.dx=dir*Math.cos(p.yaw);p.dz=-dir*Math.sin(p.yaw);
      p.inv=k.duration;fx('smoke',p)
    }
-   else if(['fan','recoil','quarters'].includes(k.id))fx('draw',p);
-   else if(k.id==='mirror')fx('guard',p);
-   else if(k.id==='calm')fx('calm',p);
-   else if(k.id==='rollback')p.inv=.3;
-   else if(k.id==='drift'||k.id==='ideas'){
-     // The stick picks the side. Without it, turn towards the open deck.
-     const o=g.players[1-p.i];
-     p.dx=side===0?(p.x*Math.cos(p.yaw)-p.z*Math.sin(p.yaw)>0?-1:1):Math.sign(side);
-     p.dz=Math.max(2.35,dist(p,o)-4.2);fx('rush',p)
-   }
+   else if(k.id==='fan'||k.id==='recoil')fx('draw',p);
+   else if(k.id==='mirror')fx('guard',p)
  }
  // Sample the same jump in combat and slow motion without queuing another impact.
  function leap(p,{begin,end,top},was=p.phase){
@@ -269,8 +225,10 @@ function createDuel(pair=[0,1]){
  function technique(p,was,h){
    const k=stats(p).skills[p.skill],u=p.phase;
    const cross=f=>was<f&&u>=f;
-   const ramp=(q,from,to)=>{const v=clamp((q-from)/(to-from),0,1);return v*v*(3-2*v)};
-   const glide=(from,to,metres)=>(ramp(u,from,to)-ramp(was,from,to))*metres/h;
+   const glide=(from,to,metres)=>{
+     const ramp=q=>{const v=clamp((q-from)/(to-from),0,1);return v*v*(3-2*v)};
+     return (ramp(u)-ramp(was))*metres/h
+   };
    let forward=0;
    if(k.id==='recoil'){leap(p,k.arc,was);forward=glide(k.arc.begin,k.arc.end,-3.6)}
    if(k.id==='flash'){
@@ -284,30 +242,6 @@ function createDuel(pair=[0,1]){
    if(k.id==='cleave')forward=glide(.32,.62,.48);
    if(k.id==='fangs')forward=glide(.08,.65,.7);
    if(k.id==='dance')forward=glide(.08,.78,.6);
-   if(k.id==='bass'){leap(p,k.arc,was);forward=glide(k.arc.begin,k.arc.end,.9)}
-   const o=g.players[1-p.i],d=dist(p,o)||1;
-   if(k.id==='drift'){
-     // An arc around the rival that tightens to sword range. The cut commits at the end.
-     const a=Math.atan2(p.x-o.x,p.z-o.z)+p.dx*2.4*Math.min(1,4/d)*(ramp(u,.06,.6)-ramp(was,.06,.6)),
-       r=p.dz+(d-p.dz)*(1-ramp(u,.06,.6))/Math.max(1e-6,1-ramp(was,.06,.6));
-     if(was<.6){p.moveX=(o.x+r*Math.sin(a)-p.x)/h;p.moveZ=(o.z+r*Math.cos(a)-p.z)/h}
-     if(cross(.6))p.attackYaw=p.yaw
-   }
-   if(k.id==='ideas')for(const [from,to,turn] of [[.04,.2,.95],[.3,.46,-.95],[.56,.72,.3]]){
-     const v=glide(from,to,1.25),yaw=p.yaw+turn*p.dx;p.moveX-=v*Math.sin(yaw);p.moveZ-=v*Math.cos(yaw)
-   }
-   if(k.id==='ahead'){
-     if(cross(.36)){
-       const s=(d>7.5?5:d+1.9)/d;fx('smoke',p);p.inv=.12;
-       p.x+=(o.x-p.x)*s;p.z+=(o.z-p.z)*s;arena(p);fx('smoke',p)
-     }
-     if(cross(.5))p.attackYaw=p.yaw
-   }
-   if(k.id==='promotion'&&cross(.5)){p.boost=4;p.sp=Math.min(100,p.sp+20);fx('crown',p)}
-   if(k.id==='rollback'&&cross(.4)){
-     const [x,z,hp]=past[p.i][0]||[p.x,p.z,p.hp],back=clamp(hp-p.hp,0,20);
-     fx('undo',p);p.x=x;p.z=z;p.hp+=back;p.rooted=p.kx=p.kz=0;fx('undo',p,back)
-   }
    if(forward){const yaw=p.attackYaw??p.yaw;p.moveX=-forward*Math.sin(yaw);p.moveZ=-forward*Math.cos(yaw)}
    queueImpact(p,was)
  }
@@ -330,11 +264,11 @@ function createDuel(pair=[0,1]){
      const sy=Math.sin(yaw),cy=Math.cos(yaw),minDot=Math.cos(cone*Math.PI/180);
      const inside=(x,z)=>{
        const dx=p.x-x,dz=p.z-z,r=len(dx,dz);
-       return r<=reach+1e-9&&Math.abs(o.y-p.y)<(id==='bass'?.45:1.32)&&
+       return r<=reach+1e-9&&Math.abs(o.y-p.y)<1.32&&
          (cone===180||dx*sy+dz*cy>=r*minDot-1e-9)
      };
      const hit=inside(o.x,o.z),landed=hit&&o.inv<=0;
-     if(id!=='swing')fx(id==='bass'?'bass':'swing',p);
+     if(id!=='swing')fx('swing',p);
      if(onTime(o)&&(hit||inside(o.dashX,o.dashZ)))perfect(o);
      if(landed&&(id==='solar'||id==='phantom'))p.finishLanded=true;
      contacts.push({p,o,n,push,breaker,landed,trace:{attackYaw:yaw,reach,cone,move:id,counter,part}});
@@ -347,12 +281,6 @@ function createDuel(pair=[0,1]){
        for(const a of [-.21,0,.21])arrow(p,o,33,a===0?20:11,a);
        fx('loose',p);break;
      case 'recoil':arrow(p,o,37,23);fx('loose',p);break;
-     case 'quarters':arrow(p,o,35,8);fx('loose',p);break;
-     case 'deadline':{
-       // Under the rival's feet, up to nine metres away.
-       const k=Math.min(1,9/(dist(p,o)||1)),t={x:p.x+(o.x-p.x)*k,z:p.z+(o.z-p.z)*k,i,life:1.2,age:0,late:true};
-       g.traps.push(t);fx('mark',p,0,t.x,t.z,.12);break
-     }
      case 'snare':{
        const t={x:p.x-2.25*Math.sin(yaw),z:p.z-2.25*Math.cos(yaw),i,life:6,age:0};
        arena(t);g.traps.push(t);break
@@ -373,7 +301,7 @@ function createDuel(pair=[0,1]){
    set(p,'swing',(riposte?table.counter:table.chain[n]).duration);
    p.attackYaw=p.yaw;p.finishLanded=false;p.counterStrike=riposte;
    if(riposte){p.inv=0;fx('counter',p)}
-   p.combo=n;fatigue(p,riposte?DEFENSE.refund:cost[n]);fx(n===3&&styleOf(p)===1?'draw':'swing',p)
+   p.combo=n;fatigue(p,riposte?DEFENSE.refund:cost[n]);fx(n===3&&p.hero===1?'draw':'swing',p)
  }
  function swing(p,was,tap){
    const n=p.combo,u=p.phase;
@@ -388,7 +316,7 @@ function createDuel(pair=[0,1]){
  }
  function player(p,a,h){
    const s=stats(p),stepDown=t=>t<=h+1e-9?0:t-h;
-   for(const k of ['rest','cd','wait','inv','rooted','boost','breakCd','pressure','counter'])p[k]=stepDown(p[k]);
+   for(const k of ['rest','cd','wait','inv','rooted','breakCd','pressure','counter'])p[k]=stepDown(p[k]);
    for(let j=0;j<3;j++)p.cool[j]=stepDown(p.cool[j]);
    p.hit=Math.max(0,p.hit-4.5*h);
    p.reactTime=stepDown(p.reactTime);if(!p.reactTime)p.react='';
@@ -465,7 +393,7 @@ function createDuel(pair=[0,1]){
    const lunge=p.combo===3?(p.phase<.42?3:0):p.combo&&p.phase<.4?(p.combo===2?5:p.counterStrike?6:3.7):0;
    p.moveX=p.action==='dash'?p.dx*14:ax*speed-lunge*Math.sin(yaw);
    p.moveZ=p.action==='dash'?p.dz*14:az*speed-lunge*Math.cos(yaw);
-   if(p.combo===3&&styleOf(p)===1){
+   if(p.combo===3&&p.hero===1){
      const {arc}=moveSpec(p),v=leap(p,arc,was);
      const back=v*(1-v)*6*3.3/((arc.end-arc.begin)*p.duration);
      p.moveX=Math.sin(yaw)*back;p.moveZ=Math.cos(yaw)*back
@@ -491,10 +419,10 @@ function createDuel(pair=[0,1]){
  }
  // Each practice fighter has a reaction interval rather than reading the rival's inputs.
  function bot(i){
-   const p=g.players[i],o=g.players[1-i],ai=brains[i],d=dist(p,o),style=styleOf(p),rival=styleOf(o),has=(j,id)=>stats(p).skills[j].id===id;
+   const p=g.players[i],o=g.players[1-i],ai=brains[i],d=dist(p,o);
    if(g.t>=ai.next){
      const a=STILL(),r=Math.random(),ready=j=>canCast(p,j);
-     ai.next=g.t+(style===2?.11+Math.random()*.09:.15+Math.random()*.14);
+     ai.next=g.t+(p.hero===2?.11+Math.random()*.09:.15+Math.random()*.14);
      if(Math.random()<.17)ai.side=-ai.side;
      const incoming=g.arrows.some(b=>b.i!==i&&dist(b,p)<11&&
        (p.x-b.x)*b.vx+(p.z-b.z)*b.vz>0&&Math.abs((p.x-b.x)*b.vz-(p.z-b.z)*b.vx)<30);
@@ -506,38 +434,35 @@ function createDuel(pair=[0,1]){
      }
      else if(p.counter>0&&d<stats(p).reach+.55)a.atk=true;
      else if(canFeint(p)&&p.elapsed>.05&&o.action==='guard'&&o.elapsed<.17&&r<.55)a.guard=true;
-     else if(p.action==='swing'&&p.combo<3&&!p.queued&&p.phase>=.25&&d<(style===1?6:4.2)&&r<.72)a.atk=true;
+     else if(p.action==='swing'&&p.combo<3&&!p.queued&&p.phase>=.25&&d<(p.hero===1?6:4.2)&&r<.72)a.atk=true;
      // Yura watches for Mirror Edge and waits to release until the guard falls.
-     else if(style===1&&p.action==='draw'&&ability(o)==='mirror'&&o.phase<.89){a.bow=true;a.x=.65*ai.side}
+     else if(p.hero===1&&p.action==='draw'&&ability(o)==='mirror'&&o.phase<.89){a.bow=true;a.x=.65*ai.side}
      else if(p.action==='draw')a.bow=p.charge<.9&&d>3;
      else if(p.action==='idle'||p.action==='guard'){
        if(g.t<ai.until)a.guard=true;
-       else if(rival===0&&o.combo===3&&o.phase>.2&&o.phase<.6&&d<4.5&&r<.56)a.dash=true;
+       else if(o.hero===0&&o.combo===3&&o.phase>.2&&o.phase<.6&&d<4.5&&r<.56)a.dash=true;
        else if(p.chainTime>0&&d<3.5&&r<.62)a.atk=true;
-       else if(g.traps.some(t=>t.late&&t.i!==i&&dist(t,p)<1.9)&&!p.rooted&&r<.7){a.dash=!p.cd;a.x=ai.side;a.z=.4}
-       else if(g.traps.some(t=>!t.late&&t.i!==i&&dist(t,p)<2.4)&&!p.rooted&&r<.58){a.jump=true;a.z=1}
-       else if(style===0&&(has(0,'calm')?(danger||incoming)&&r<.2:(incoming||windup)&&r<.74)&&ready(0))a.skill=0;
-       else if(has(1,'rollback')&&ready(1)&&past[i][0]?.[2]-p.hp>=12&&r<.75)a.skill=1;
-       else if(has(0,'drift')&&(incoming||o.action==='guard')&&d<8&&ready(0)&&r<.5){a.skill=0;a.x=ai.side}
-       else if(style===2&&((ability(o)==='flash'&&d<7&&o.phase<.56)||(incoming&&r<.8)||(ability(o)==='cleave'&&o.phase<.62&&d<4))&&ready(1)&&has(1,'veil')){a.skill=1;a.x=ai.side}
-       else if(style===2&&o.action==='swing'&&o.phase<.42&&d<4&&r<.72&&p.sp>8){a.guard=true;ai.until=g.t+.22}
-       else if(style===2&&windup&&d>4){a.x=ai.side;a.z=.57}
-       else if(style===2&&d>3.5&&d<6.7&&!p.cd&&p.sp>=45&&r<.68){a.dash=true;a.z=1}
+       else if(g.traps.some(t=>t.i!==i&&dist(t,p)<2.4)&&!p.rooted&&r<.58){a.jump=true;a.z=1}
+       else if(p.hero===0&&(incoming||windup)&&ready(0)&&r<.74)a.skill=0;
+       else if(p.hero===2&&((ability(o)==='flash'&&d<7&&o.phase<.56)||(incoming&&r<.8)||(ability(o)==='cleave'&&o.phase<.62&&d<4))&&ready(1)){a.skill=1;a.x=ai.side}
+       else if(p.hero===2&&o.action==='swing'&&o.phase<.42&&d<4&&r<.72&&p.sp>8){a.guard=true;ai.until=g.t+.22}
+       else if(p.hero===2&&windup&&d>4){a.x=ai.side;a.z=.57}
+       else if(p.hero===2&&d>3.5&&d<6.7&&!p.cd&&p.sp>=45&&r<.68){a.dash=true;a.z=1}
        else if((incoming||danger)&&r<.34&&p.sp>8){a.guard=true;ai.until=g.t+.31}
        else if(p.sp<18){a.z=-.6;a.x=.55*ai.side}
-       else if(style===0&&d<3.45&&ready(2)&&(o.action==='guard'||r<.41))a.skill=2;
-       else if(style===0&&d>3.45&&d<7&&ready(1)&&r<.61)a.skill=1;
-       else if(style===1&&ability(o)==='mirror'&&o.phase<.68&&d>2.9){a.bow=!p.wait;a.x=.45*ai.side}
-       else if(style===1&&(has(1,'promotion')?d>2.5:d<4.4)&&ready(1)&&r<.49)a.skill=1;
-       else if(style===1&&d<5.8&&ready(2)&&r<.52)a.skill=2;
-       else if(style===1&&d>2.9&&ready(0)&&r<.31)a.skill=0;
-       else if(style===2&&d<3.45&&ready(2)&&r<.65)a.skill=2;
-       else if(style===2&&d<3.1&&ready(0)&&r<.85)a.skill=0;
+       else if(p.hero===0&&d<3.45&&ready(2)&&(o.action==='guard'||r<.41))a.skill=2;
+       else if(p.hero===0&&d>3.45&&d<7&&ready(1)&&r<.61)a.skill=1;
+       else if(p.hero===1&&ability(o)==='mirror'&&o.phase<.68&&d>2.9){a.bow=!p.wait;a.x=.45*ai.side}
+       else if(p.hero===1&&d<4.4&&ready(1)&&r<.49)a.skill=1;
+       else if(p.hero===1&&d<5.8&&ready(2)&&r<.52)a.skill=2;
+       else if(p.hero===1&&d>2.9&&ready(0)&&r<.31)a.skill=0;
+       else if(p.hero===2&&d<3.45&&ready(2)&&r<.65)a.skill=2;
+       else if(p.hero===2&&d<3.1&&ready(0)&&r<.85)a.skill=0;
        else if(d<stats(p).reach+.36){
          if(r<.67)a.atk=true;
          else if(r<.79&&!p.cd){a.dash=true;a.x=ai.side}
          else {a.z=-.62;a.x=.7*ai.side}
-       }else if(d>5&&!p.wait&&Math.random()<(style===1?.34:style===0?.15:.08))a.bow=true;
+       }else if(d>5&&!p.wait&&Math.random()<(p.hero===1?.34:p.hero===0?.15:.08))a.bow=true;
        else {a.z=.86;a.x=ai.side*(r<.55?.5:0);if(d>7&&r>.91)a.dash=true}
      }
      ai.move=a
@@ -594,8 +519,6 @@ function createDuel(pair=[0,1]){
    for(const s of strikes)resolve(s);
    for(const c of contacts)applyContact(c);
    missiles(h);snares(h);
-   // Where everyone stood, for the last two seconds. It never leaves the host.
-   for(const p of pl){past[p.i].push([p.x,p.z,p.hp]);if(past[p.i].length>120)past[p.i].shift()}
    if(!g.clock||pl.some(p=>p.hp===0))end()
  }
  return {g,tick};

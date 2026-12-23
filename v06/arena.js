@@ -1,0 +1,270 @@
+// Each location has a seeded generator independent of combat and other arenas.
+function stageKit(scene,index){
+  const T = THREE, {PI, sin, cos, sqrt, abs, min, max, floor, pow} = Math, TAU = PI*2;
+  let seed = 1070325 + 527*index;
+  const rnd = () => ((seed = Math.imul(seed,1664525) + 1013904223 >>> 0) / 4294967296);
+  const rand = (a,b) => a + (b-a)*rnd(), pick = a => a[floor(rnd()*a.length)];
+  const clamp = t => min(1,max(0,t)), mix = (a,b,t) => a+(b-a)*t;
+  const col = hex => new T.Color(hex);
+  const blend = (a,b,t) => col(a).lerp(col(b),clamp(t));
+  const shade = (c,f) => col(c).multiplyScalar(f);
+  // Batch the handcrafted silhouettes by layer. The meshes have directional
+  // color baked into their vertices, so the full terrain needs few draw calls.
+  let pos=[], rgb=[], baseX=0, baseZ=0, rightX=1, rightZ=0;
+  const frame = (x=0,z=0,a=0) => {baseX=x; baseZ=z; rightX=cos(a); rightZ=-sin(a)};
+  function vertex(p,c){
+    pos.push(baseX+p[0]*rightX-p[2]*rightZ,p[1],baseZ+p[0]*rightZ+p[2]*rightX);
+    if(typeof c==='number') c=col(c);
+    rgb.push(c.r,c.g,c.b);
+  }
+  function tri(a,b,c,A,B=A,C=A){
+    vertex(a,A); vertex(b,B); vertex(c,C);
+  }
+  function quad(a,b,c,d,A,B=A,C=A,D=A){
+    tri(a,b,d,A,B,D); tri(b,c,d,B,C,D);
+  }
+  function batch(fog=true){
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos,3));
+    g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+    const m = new T.Mesh(g, new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog}));
+    scene.add(m); pos=[]; rgb=[]; frame();
+    return m;
+  }
+  const point = (r,a,y) => [r*sin(a),y,r*cos(a)];
+  function box(x,y,z,w,h,d,c){
+    let a=[x-w/2,y-h/2,z-d/2],b=[x+w/2,y-h/2,z-d/2];
+    let p=[x+w/2,y-h/2,z+d/2],q=[x-w/2,y-h/2,z+d/2];
+    const up=([x,y,z])=>[x,y+h,z],A=up(a),B=up(b),P=up(p),Q=up(q);
+    const face=shade(c,1+.16*rightX), edge=shade(c,1+.37*rightZ);
+    quad(p,q,Q,P,face); quad(a,b,B,A,shade(c,.68));quad(a,q,Q,A,edge);
+    quad(b,p,P,B,shade(c,.56));quad(A,B,P,Q,shade(c,1.43));quad(a,b,p,q,shade(c,.42));
+  }
+  function pole(x,y,z,r1,r2,h,c,sides=8){
+    let low,high;
+    for(let i=0;i<=sides;i++){
+      let s=sin(TAU*i/sides),d=cos(TAU*i/sides);
+      const p=[x+s*r1,y,z+d*r1],q=[x+s*r2,y+h,z+d*r2];
+      if(i){
+        const color=shade(c,.84+.46*(rightX*d-s*rightZ));
+        if(r2)quad(low,p,q,high,color);
+        else tri(low,p,q,color);
+        if(r2)tri(high,q,[x,y+h,z],shade(c,1.32));
+      }
+      low=p;high=q;
+    }
+  }
+  return {T,scene,frame,box,pole,tri,quad,shade,blend,batch,rand,rnd,pick,point,PI,TAU,sin,cos,abs,min,max,sqrt,pow,floor};
+}
+
+// Sky colors are sRGB bytes shared with the CPU renderer.
+const skies=[
+  {low:0xffd99f,mid:0xf58b64,high:0x50598a,top:0x172949,haze:0xf9b889,sun:0xfff8c8,light:0xffc587,fill:0xbed7ef},
+  {low:0xffcad1,mid:0x988ccb,high:0x42539a,top:0x122343,haze:0xb6c2e0,sun:0xf2f5ff,light:0xffbfaa,fill:0xaacfff},
+  {low:0xffdc8b,mid:0xf19650,high:0x9d4952,top:0x352342,haze:0xffb274,sun:0xffefae,light:0xffaf57,fill:0xf5c5b0},
+  {low:0xf1e9bd,mid:0x9acac0,high:0x468da0,top:0x114363,haze:0xabcec7,sun:0xfffacf,light:0xffe693,fill:0xc5f3df},
+  {low:0xffdeda,mid:0xfca9ab,high:0x947bb3,top:0x423e7d,haze:0xf3c3c9,sun:0xfff4ce,light:0xffcca0,fill:0xe1cbf7}
+];
+const skyRGB=n=>[n>>16,(n>>8)&255,n&255];
+function paintSky(k,index){
+  const {T,scene,TAU,PI,sin,cos,blend,point,quad,batch,rnd,rand}=k,s=skies[index];
+  const sun=new T.Vector3(-.298,.181,-.937).normalize();
+  const hemi=new T.HemisphereLight(0xfff5eb,s.fill,1.72);
+  const rim=new T.DirectionalLight(s.light,2.3),fill=new T.DirectionalLight(s.fill,.87);
+  rim.position.copy(sun).setY(.59).multiplyScalar(20);fill.position.set(5,10,7);
+  scene.add(hemi,rim,fill);
+  const uniforms={sun:{value:sun}};
+  for(const name of ['low','mid','high','top','disc'])uniforms[name]={value:new T.Vector3(...skyRGB(name==='disc'?s.sun:s[name])).divideScalar(255)};
+  const sky=new T.Mesh(new T.SphereGeometry(240,48,24),new T.ShaderMaterial({
+    side:T.BackSide,depthWrite:false,fog:false,uniforms,
+    vertexShader:`varying vec3 skyDir;
+      void main(){skyDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec3 skyDir;
+      uniform vec3 low,mid,high,top,disc,sun;
+      void main(){
+        vec3 d=normalize(skyDir); float h=d.y, l=distance(d,sun);
+        vec3 c=mix(low,mid,smoothstep(.0,.19,h));
+        c=mix(c,high,smoothstep(.14,.48,h));c=mix(c,top,smoothstep(.38,.82,h));
+        c=mix(c,disc,exp(-5.*l)*.77);c=mix(c,disc,1.-smoothstep(.059,.061,l));
+        gl_FragColor=vec4(c,1.);
+      }`
+  }));
+  sky.renderOrder=-100;sky.frustumCulled=false;scene.add(sky);
+  // Tapered clouds, lit underneath. Keep the distant landscape below the landmarks.
+  for(let n=0;n<40;n++){
+    const a=rand(0,TAU),height=rand(.115,.48),span=rand(.09,.54),depth=rand(.003,.021);
+    let p,q;
+    for(let j=0;j<=15;j++){
+      const t=j/15,b=a+span*t,w=depth*sin(PI*t),y=height-.016*t;
+      const u=point(176,b,176*(y-w)),v=point(176,b,176*(y+w*(.7+rnd())));
+      if(j)quad(p,u,v,q,blend(s.low,s.high,.23+height*.83));
+      p=u;q=v
+    }
+  }
+  for(let j=0;j<2;j++){
+    const r=140-28*j;
+    let p,q;
+    for(let i=0;i<=168;i++){
+      const a=TAU*i/168,scale=[.08,.035,.03,.11,.06][index];
+      const y=scale*(1.1+.4*cos(a*7)+.21*sin(a*21)+.19*rnd())-.023*j;
+      const u=point(r,a,r*y),v=point(r,a,-12);
+      const color=blend(s.haze,s.high,.26+.15*j+.06*sin(a*16));
+      if(i)quad(p,u,v,q,color,color,s.low,s.haze);
+      p=u;q=v
+    }
+  }
+  batch(false);
+  return sky
+}
+
+function terrace(k,index){
+  const {T,scene,rand,pick,PI,TAU,sin,cos,frame,box,pole,batch}=k;
+  const N=1536,canvas=document.createElement('canvas');canvas.width=canvas.height=N;
+  const c=canvas.getContext('2d'),wood=index===2||index===4;
+  const [stone,grout,ink,metal]=[
+    ['#a88167','#71504a','#194756','#ffda8b'],
+    ['#91a4c1','#617899','#304677','#fffadf'],
+    ['#a3613a','#562f28','#4d2622','#ffd686'],
+    ['#698880','#455c60','#133b3d','#ffe5a0'],
+    ['#a86b66','#593341','#641f38','#ffe4cd']
+  ][index];
+  c.fillStyle=grout;c.fillRect(0,0,N,N);
+  const h=N/(wood?47:index===1?32:24);
+  for(let row=0;row*h<N;row++){
+    const y=row*h;
+    for(let x=rand(-220,0);x<N;){
+      const w=wood?rand(267,502):Math.round(rand(1.2,2.45)*h);
+      c.fillStyle=stone;c.fillRect(x+.7,y+.65,w-1.5,h-1.3);
+      c.fillStyle=pick(['#fff4ce11','#100e280b','#fffef617','#400d2309']);
+      c.fillRect(x+1,y+1,w-2,h-2);
+      c.fillStyle='#fff3db5e';c.fillRect(x+1,y+1,w-2,1);c.fillRect(x+1,y+1,1,h-2);
+      c.fillStyle='#20152736';c.fillRect(x+1,y+h-2,w-1,1.4);
+      for(let j=0;j<(wood?16:8);j++){
+        c.strokeStyle=pick(['#ffecbd23','#120d2521']);c.lineWidth=rand(.6,1.65);
+        const xx=x+rand(1,w*.5),yy=y+rand(3,h-3);
+        c.beginPath();c.moveTo(xx,yy);c.quadraticCurveTo(xx+.22*w,yy+rand(-5,5),xx+rand(.1,.46)*w,yy+rand(-2,2));c.stroke()
+      }
+      if(wood){c.fillStyle='#35252e80';for(let u of [x+6,x+w-6])for(let v of [y+5,y+h-5])c.fillRect(u,v,2.4,2.4)}
+      x+=w
+    }
+  }
+  if(index===1){
+    for(let i=0;i<90;i++){
+      const r=rand(60,270),x=rand(0,N),y=rand(0,N),g=c.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,'#eef7ff52');g.addColorStop(1,'#eef7ff00');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
+    }
+  }
+  c.save();c.translate(N/2,N/2);c.scale(N/28.6,N/28.6);
+  function ring(radius,width,color){
+    c.beginPath();c.arc(0,0,radius,0,TAU);c.strokeStyle=color;c.lineWidth=width;c.stroke()
+  }
+  function repeat(n,draw){c.save();for(let j=0;j<n;j++){draw(j);c.rotate(TAU/n)}c.restore()}
+  function lines(p,w=.035,color=metal){
+    c.beginPath();for(const pt of p)c.lineTo(...pt);
+    c.lineWidth=w;c.strokeStyle=color;c.stroke()
+  }
+  c.globalAlpha=.73;ring(13.83,.62,ink);ring(13.48,.042,metal);ring(14.15,.05,metal);
+  repeat(96,i=>{
+    const w=i%4===0?.3:.14;
+    lines([[-w,13.83],[0,13.83-w],[w,13.83],[0,13.83+w],[-w,13.83]],.033);
+    if(i%4===0){c.fillStyle=metal;c.fillRect(-.08,13.75,.16,.16)}
+  });
+  c.globalAlpha=.47;c.fillStyle=ink;c.beginPath();c.arc(0,0,2.54,0,TAU);c.fill();
+  ring(2.65,.055,ink);ring(2.4,.045,metal);ring(2.76,.027,metal);
+  c.globalAlpha=.64;
+  if(index===0){
+    repeat(8,()=>{lines([[0,-.36],[-.62,-1.45],[0,-2.25],[.62,-1.45],[0,-.36]],.064);
+      lines([[-.68,-1.74],[0,-1.29],[.68,-1.74]],.04);
+      lines([[0,-1.58],[-.15,-1.87],[0,-2.08],[.15,-1.87],[0,-1.58]])});
+    ring(.34,.06,metal)
+  }else if(index===1){
+    repeat(6,()=>{lines([[0,0],[0,-2.2]],.085);
+      for(const y of [-.55,-1.22,-1.67])lines([[-.46,y-.38],[0,y],[.46,y-.38]],.076);
+      lines([[0,-1.04],[.88,-.52]],.04)})
+  }else if(index===2){
+    repeat(5,()=>{c.beginPath();c.moveTo(0,0);c.lineTo(-.57,-.79);c.lineTo(0,-2.11);c.lineTo(.57,-.79);c.fillStyle=metal;c.fill();
+      c.beginPath();c.arc(0,-2.07,.15,0,TAU);c.fill();lines([[0,-1.95],[0,-.14]],.055,ink)});
+    ring(1.66,.08,metal);ring(.48,.08,ink)
+  }else if(index===3){
+    repeat(4,()=>{lines([[-.94,-.94],[-.94,-1.88],[.91,-1.88],[.91,-1.24],[-.53,-1.24],[-.53,-1.54],[.56,-1.54]],.12);
+      lines([[0,-.46],[-.46,-.46],[-.46,-.89],[.89,-.89],[.89,.1]],.105)});
+    ring(.28,.1,metal)
+  }else{
+    repeat(5,()=>{c.beginPath();c.moveTo(0,-.22);c.bezierCurveTo(-1.27,-1,-.53,-1.94,-.19,-2.14);
+      c.lineTo(0,-1.86);c.lineTo(.19,-2.14);c.bezierCurveTo(.53,-1.94,1.27,-1,0,-.22);c.fillStyle=metal;c.fill()});
+    ring(.33,.11,ink)
+  }
+  c.restore();
+  for(let j=0;j<13000;j++){
+    c.fillStyle=pick(['#fde6b924','#28152821']);c.fillRect(rand(0,N),rand(0,N),rand(1,wood?32:5),rand(.5,2))
+  }
+  const glow=c.createLinearGradient(0,0,N*.38,N);
+  glow.addColorStop(0,index===1?'#f3eaff8a':'#ffd67b80');glow.addColorStop(.55,'#fcdfb409');glow.addColorStop(1,'#14203874');
+  c.fillStyle=glow;c.fillRect(0,0,N,N);
+  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+  const deck=new T.Mesh(new T.CircleGeometry(14.3,120),new T.MeshBasicMaterial({map:texture}));
+  deck.rotation.x=-PI/2;scene.add(deck);
+  for(let i=0;i<84;i++){
+    const a=TAU*i/84;frame(14.49*sin(a),14.49*cos(a),a);
+    box(0,-.164,0,1.1,.32,.49,grout);box(0,-.34,0,1.11,.08,.55,ink);
+    box(.48,-.08,0,.044,.16,.53,metal)
+  }
+  frame();pole(0,-5,0,13,14.47,4.61,grout,84);batch()
+}
+
+function drifting(k,index){
+  const {T,rand,pick,tri,batch,cos,sin}=k;
+  const colors=[[0xfce49f,0xf79e42],[0xffffff,0xd4e9ff],[0xffb248,0xe98c51],[0xffca56,0xffef98],[0xffc8d6,0xff94b5,0xffe6ec]][index];
+  const specks=Array.from({length:[49,243,72,68,151][index]},()=>{
+    const r=rand(.45,1.26)*[.033,.044,.039,.049,.089][index],c=pick(colors);
+    tri([-r,0,0],[0,0,r*.5],[r,0,0],c);tri([-r,0,0],[0,0,-r*.56],[r,0,0],c);
+    return {x:rand(0,36),z:rand(-18,18),y:rand(0,12),phase:rand(0,7),speed:rand(.7,1.54)}
+  });
+  const mesh=batch(),attr=mesh.geometry.attributes.position,base=attr.array.slice();
+  mesh.frustumCulled=false;attr.setUsage(T.DynamicDrawUsage);
+  return time=>{
+    let i=0;
+    for(const l of specks){
+      const t=time*l.speed+l.phase,u=sin(t),v=cos(t);
+      const x=(l.x+time*l.speed*(index===2?3:.68))%36-18+.63*u;
+      const y=12-(l.y+time*l.speed*(index===1?1.35:.65))%12;
+      for(let j=0;j<6;j++,i+=3){
+        const a=base[i],b=base[i+2];
+        attr.array[i]=x+a*u;attr.array[i+1]=y+(a*v+b)*sin(t*1.6);
+        attr.array[i+2]=l.z+(a*v+b)*cos(t*1.6)+.4*v
+      }
+    }
+    attr.needsUpdate=true
+  }
+}
+// One live environment at a time, including the setup screen. Fighter meshes and
+// combat FX remain owned by makeWorld and survive a venue change.
+function arenaManager(scene){
+  let current=-1,group,sky,weather,animate;
+  function select(index){
+    if(current===index)return;
+    if(group){
+      scene.remove(group);
+      const resources=new Set();
+      group.traverse(o=>{
+        if(o.geometry&&!o.isSprite)resources.add(o.geometry);
+        if(o.material){resources.add(o.material);if(o.material.map)resources.add(o.material.map)}
+      });
+      for(const item of resources)item.dispose()
+    }
+    current=index;
+    group=new THREE.Group();scene.add(group);
+    const k=stageKit(group,index);
+    scene.background=new THREE.Color(skies[index].low);
+    scene.fog=new THREE.FogExp2(skies[index].haze,index===3?.0105:.0078);
+    scene.userData.sky=skies[index];
+    sky=paintSky(k,index);
+    animate=[bosphorusScenery,winterScenery,frontierScenery,dragonScenery,sakuraScenery][index](k);
+    terrace(k,index);weather=drifting(k,index)
+  }
+  function render(time,dt,camera){
+    sky.position.copy(camera.position);
+    animate?.(time,dt,camera);weather(time)
+  }
+  return {select,render}
+}

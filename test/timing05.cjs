@@ -1,7 +1,7 @@
 'use strict';
 // Gameplay acceptance cases. Frame zero is the first press. The opponent is never AI.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {createDuel,STEP,DEFENSE}=new Function(fs.readFileSync(path.join(__dirname,'../v05/engine.js'),'utf8')+';return {createDuel,STEP,DEFENSE}')();
+const {createDuel,STEP,DEFENSE,roster}=new Function(fs.readFileSync(path.join(__dirname,'../v07/engine.js'),'utf8')+';return {createDuel,STEP,DEFENSE,roster}')();
 const near=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' expected '+b);
 let total=0;
 function check(label,test){for (let seat=0;seat<2;seat++)test(seat);console.log('PASS',label);total+=2}
@@ -19,7 +19,7 @@ check('9-tick dodge buffer boundary, with buffered direction retained',seat=>{
   const {a,b,seen,step}=duel(seat);
   for(let t=0;t<=28;t++)step({skill:t===0?0:-1},{dash:t===13+offset,x:t===13+offset?1:0});
   const success=offset>=6&&offset<=15;
-  assert.equal(seen('dash').length,Number(success));assert.equal(b.hp,success?97:84);
+  assert.equal(seen('dash').length,Number(success));assert.equal(b.hp,roster[0].life-(success?13:26));
   if(success){assert.equal(Math.sign(b.dx),seat?1:-1);assert.equal(b.dodgeQueued,false)}
   if(offset===6)assert.equal(seen('perfect').length,0,'An early buffer does not earn a perfect dodge')
  }
@@ -48,14 +48,14 @@ check('Breaker interrupts a nearby multi-hit, costs 50, cools down for 720 ticks
  const {a,b,step,seen}=duel(seat);
  for(let t=0;t<=19;t++)step({skill:t===0?2:-1},{breaker:true});
  assert.equal(seen('breaker').length,1);assert.equal(a.action,'stun');assert.equal(b.action,'idle');
- near(b.sp,50);near(b.breakCd,12);assert.equal(b.hp,99);
+ near(b.sp,50);near(b.breakCd,12);assert.equal(b.hp,roster[0].life-11);
  for(let i=0;i<719;i++)step({},{breaker:true});
  near(b.breakCd,STEP);step();near(b.breakCd,0);assert.equal(seen('breaker').length,1)
 });
 check('No breaker at low stamina or during parry punishment',seat=>{
  let d=duel(seat);d.b.sp=49;d.b.rest=2;
  for(let n=0;n<29;n++)d.step({skill:n===0?0:-1},{breaker:true});
- assert.equal(d.seen('breaker').length,0);assert.equal(d.b.hp,84);
+ assert.equal(d.seen('breaker').length,0);assert.equal(d.b.hp,roster[0].life-26);
  d=duel(seat);
  for(let n=0;n<35;n++)d.step({atk:n===0,breaker:n>15},{guard:n>=9});
  assert.equal(d.seen('parry').length,1);assert.equal(d.a.action,'stun');assert.equal(d.a.breakCd,0)
@@ -75,8 +75,8 @@ check('A late strafe dodges a committed heavy strike. Blade Dance still covers a
   assert.equal(b.hp<hp,shouldHit)
  }
 });
-check('All three missed finishers lock actions for 30 ticks, then allow a strike',seat=>{
- for(let id=0;id<3;id++){
+check('All six missed finishers lock actions for 30 ticks, then allow a strike',seat=>{
+ for(const id of roster.keys()){
   const {a,step,seen}=duel(seat,id,20);let i=0;
   while(a.action!=='recover'&&i<150)step(chain(i++));
   assert.equal(a.action,'recover');assert.equal(seen('whiff',a.i).length,1);near(a.duration,.5);
@@ -88,7 +88,7 @@ check('All three missed finishers lock actions for 30 ticks, then allow a strike
  }
 });
 check('A successful or guarded finisher never charges a miss penalty',seat=>{
- for(let id=0;id<3;id++)for(const guard of [true,false]){
+ for(const id of roster.keys())for(const guard of [true,false]){
   const {a,step,seen}=duel(seat,id);for(let i=0;i<151;i++)step(chain(i),{guard});
   assert.equal(seen('whiff',a.i).length,0)
  }
