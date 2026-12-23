@@ -78,7 +78,7 @@ document.onfullscreenchange=()=>{
 };
 const action=(id,label,second=false)=>'<button id="'+id+'" class="'+(second?'second':'action')+'">'+label+'</button>';
 function modal(title,body,close=hideModal){
- stopPan();endDemo();
+ stopTutorialView();stopPan();endDemo();
  if(shade.hidden)focusBack=document.activeElement;
  home.inert=game.inert=$('tools').inert=true;
  cancelModal=close;shade.hidden=false;
@@ -86,27 +86,18 @@ function modal(title,body,close=hideModal){
  if(close)on('closePanel',close);panel.scrollTop=0;$('paneltitle').focus({preventScroll:true});
 }
 function hideModal(){
- stopPan();endDemo();
+ stopTutorialView();stopPan();endDemo();
  shade.hidden=true;home.inert=game.inert=$('tools').inert=false;cancelModal=null;panel.innerHTML='';
  if(mode==='match')$('arena').focus({preventScroll:true});else if(focusBack?.isConnected)focusBack.focus({preventScroll:true})
 }
 shade.addEventListener('click',e=>{if(e.target===shade)cancelModal?.()});
-function guide(back=hideModal){
- const rows=[['Move and strafe','W A S D'],['Melee strike','J / left click'],['Feint','Strike → Guard'],['Combo finisher','3 timed strikes'],['Special abilities','Q E R / 1 2 3'],['Draw bow, release to fire','K / right click'],['Hold guard','L / F'],['Dodge in a direction','Shift'],['Combo breaker','Guard + Dodge'],['Jump','Space'],['Game menu','Esc']];
- modal('How to play','<p>Knock out your rival or lead on health percentage after 75 seconds. Classic Duel and online World Tour are first to two wins.</p><p>In World Tour, host and guest each pick a home arena. The decider takes place on neutral ground. Solo, face the five other fighters in five countries. In Survival, keep your remaining health and recover up to 20 HP after a win.</p>'+rows.map(r=>'<div class="line"><span>'+r[0]+'</span><kbd class="key">'+r[1]+'</kbd></div>').join('')+
- '<h3>Escape a combo</h3><p>Press Dodge in the last 150 ms of stun to roll away as soon as you recover. Each quick follow-up stuns you for less time. For an immediate escape, press Guard and Dodge together while stunned by a hit. Use F or L with Shift on a keyboard. Breaking costs 50 stamina and recharges in 12 seconds.</p>'+
- '<h3>Feint a strike</h3><p>Start your first strike, then tap Guard during the first 200 ms. You spend the full 14 stamina and leave yourself open for 200 ms. Counters, follow-ups and abilities always commit. Try it in Fighters &amp; moves.</p>'+
- '<h3>Turn defense into attack</h3><p>Time a dodge just before impact to regain 12 stamina. Press Strike while Counter is lit for a faster attack. Sidestep once a rival commits to a slash. A missed combo finisher leaves them open for half a second.</p>'+
- '<h3>Facing the new fighters</h3><p>Move out of Merve’s marked circle before Deadline lands. Jump over Talha’s Bass Drop. Wait for Enes to lower his guard after Still Water before attacking.</p>'+
- '<h3>Find your opening</h3><p>Tap Strike again when the next diamond lights up. Chain three swings for a different finisher with each fighter. The camera and bow track your rival. Sidestep after an arrow leaves the string. Tap guard just before a hit to parry and stun a sword attacker.</p><p class="sub">Each fighter has three special moves. Open Fighters &amp; moves to see their timing. The gold bar is stamina. Ease off attacks and guard to refill it. On touchscreens, drag the left stick and use the action buttons. Landscape gives you more room.</p>'+action('ok','Got it'),back);
- on('ok',back)
-}
-on('how',()=>guide());
+on('how',()=>openTutorial());
 on('select',fighters);
 function disconnect(){
  clearTimeout(timer);link?.close();link=null;paired=false;localPause=peerPause=localReady=peerReady=false;ping=pingAt=0;nextGame=0;
 }
 function menu(){
+ clearCoach();
  stopScore();solo=null;format='classic';route=[homeArena];
  cancelAnimationFrame(frameId);disconnect();mode='home';clearControls();game.hidden=true;home.hidden=$('tools').hidden=false;$('notice').hidden=true;hideModal();busy=false
 }
@@ -166,6 +157,12 @@ function pair(host,key){
  peer.message=msg=>{if(peer===link)receive(msg)}
 }
 function openInvitation(){
+ const lessonLink=location.hash.match(/^#tutorial(?:\/([a-z0-9-]+))?$/);
+ if(lessonLink&&mode==='home'&&!link){
+   const index=drillList.findIndex(d=>d.id===lessonLink[1]);
+   history.replaceState(null,'',location.pathname+location.search);
+   openTutorial('learn',false,index<0?undefined:index);return
+ }
  if(!location.hash.startsWith('#join='))return;
  const k=ticket(location.hash);history.replaceState(null,'',location.pathname);
  if(mode==='home'&&!link)joinMenu(k)
@@ -297,6 +294,11 @@ for(const [id,sym,txt] of [['atk','sword','Strike'],['bow','bow','Bow'],['guard'
  document.querySelector('.touchkeys').append(b)
 }
 const stick=$('stick');let stickID=null;
+// A held control can outlive the lesson. Its synthetic tap would otherwise
+// click through to the result dialog when the player lifts their finger.
+game.addEventListener('touchstart',e=>{
+ if(coach&&e.target.closest('#touch,#specials'))e.preventDefault()
+},{passive:false});
 function stickMove(e){
  if(e.pointerId!==stickID)return;const r=stick.getBoundingClientRect();
  let a=(e.clientX-r.x-r.width/2)/(r.width*.36),b=(r.y+r.height/2-e.clientY)/(r.height*.36),l=Math.max(1,len(a,b));
@@ -308,10 +310,11 @@ stick.onlostpointercapture=()=>{stickX=stickZ=0;stickID=null;stick.firstChild.st
 function pauseMenu(){
  if(!peerPause&&!localPause){hideModal();lastFrame=performance.now();lastIn=lastFrame;return}
  stopScore();
+ if(coach){coachPause();return}
  modal(localPause?'Paused':'Rival paused','<p>'+modeNames[format]+' · '+venueName(currentVenue())+'</p>'+
  (localPause?action('resume','Resume'):'<p class="sub">Play resumes when your rival returns.</p>')+action('showHelp','How to play',true)+action('toggle',muted?'Enable sound':'Mute sound',true)+(link?'':action('repeat',solo?(format==='survival'?'Restart run':'Retry this stop'):'Restart practice',true))+action('quit','Leave duel',true),localPause?resume:null);
  if(localPause)on('resume',resume);
- on('showHelp',()=>guide(pauseMenu));
+ on('showHelp',()=>openTutorial('keys',true));
  on('toggle',()=>{toggleSound();$('toggle').textContent=muted?'Enable sound':'Mute sound'});
  if(!link)on('repeat',solo?(format==='survival'?()=>startSolo(format):continueRun):practice);on('quit',menu)
 }
@@ -396,7 +399,7 @@ function start(i){
  heldPose=null;
  cancelAnimationFrame(frameId);mode='match';me=i;localPause=peerPause=localReady=peerReady=false;
  clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;
- $('arena').focus({preventScroll:true});sim=solo?solo.begin():createDuel(picks);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
+ $('arena').focus({preventScroll:true});sim=coach?coach.run:solo?solo.begin():createDuel(picks);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
  for(const [id,k] of [['mine',me],['theirs',1-me]]){
@@ -419,7 +422,7 @@ function finish(){
 }
 function frame(now){
  if(mode!=='match')return;
- const dt=clamp((now-lastFrame)/1000,.001,.19);lastFrame=now;
+ const dt=clamp((now-lastFrame)/1000,.001,.19)*(coach?.slow ? .35 : 1);lastFrame=now;
  if(link&&now-pingAt>1800){pingAt=now;link.send({k:'ping',v:now})}
  if((localPause||peerPause)&&now-lastIn<20000){frameId=requestAnimationFrame(frame);return}
  if(!link&&localPause){frameId=requestAnimationFrame(frame);return}
@@ -433,6 +436,10 @@ function frame(now){
  }else{
    acc+=dt;
    while(acc>=STEP){
+     if(coach){
+       if(coach.run.done||coach.run.miss){acc=0;break}
+       coach.run.tick(localInput());acc-=STEP;continue
+     }
      const ins=[null,null];ins[me]=localInput();
      if(link){ins[1-me]=remote;if(now-lastIn>1100)ins[1-me]=STILL()}
      sim.tick(ins);remote.skill=-1;remote.hitToken=0;remote.guardTap=remote.atk=remote.jump=remote.dash=remote.breaker=false;acc-=STEP
@@ -475,6 +482,7 @@ function frame(now){
  const venue=currentVenue();
  world.draw(pose,me,dt,state.round!==lastRound,null,venue);lastRound=state.round;hud();
  scoreMusic(venue);
+ if(coach&&updateCoach(now))return;
  if(state.stage==='over'){finish();return}
  frameId=requestAnimationFrame(frame)
 }

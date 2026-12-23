@@ -26,12 +26,14 @@ npm ci --prefix test
 .venv/bin/python tools/check.py --full
 ```
 
-On Windows, use `py -3.12 -m venv .venv` and substitute `.venv\Scripts\python.exe` for `.venv/bin/python`. The full run adds local hosting checks and two-client suites. It binds temporary loopback ports for WebSocket and WebRTC traffic. No public room, GitHub login or certificate is needed.
+On Windows, use `py -3.12 -m venv .venv` and substitute `.venv\Scripts\python.exe` for `.venv/bin/python`. The full run adds tutorial interface tests in jsdom, local hosting checks and two-client suites. It binds temporary loopback ports for WebSocket and WebRTC traffic. No public room, GitHub login or certificate is needed.
 
 ## Pick a focused test
 
 | Command | Coverage |
 | --- | --- |
+| `node test/drills07.cjs` | Lesson objectives and demonstration inputs in the core suite |
+| `node test/tutorial07.cjs` | Packed tutorial, quick reference, progress, pause and solo modes after rebuilding and installing test dependencies |
 | `node test/modes06.cjs` | Solo progression, health carry-over, arena routes and animated geometry |
 | `.venv/bin/python test/check05.py tour06.cjs` | Two-client World Tour, arena agreement, draws and rematches |
 | `.venv/bin/python test/check05.py --all` | All two-client cases against the packed v0.7 page |
@@ -47,6 +49,7 @@ Test filenames keep their original version suffixes. The active suites exercise 
 
 ## Review gameplay changes
 
+- **Tutorial** — Try `#tutorial` in the rebuilt client. Watch a timed drill, complete it at both speeds and check progress after a reload. Check keyboard and touch. Pause a match, open **How to play** and return to the same fight.
 - **Arenas** — Drag each panorama, enter a match, then switch arenas. Inspect both spawn directions and the fighting boundary. Check WebGL and the software fallback, desktop and phone landscape, reduced motion and mute.
 - **Solo** — Start a World Tour in Japan to exercise the wrap to Türkiye. Retry a loss, finish all five stops and check full health after each win. In Survival, compare the next starting health with the previous ending health plus 20, capped at the fighter's maximum. Check the best streak after a reload.
 - **Online** — Try different home arenas, split the first two rounds, then rematch. Check that both players see the same third arena each time and that it rotates on rematch. Also play Classic Duel and verify the host's arena stays fixed.

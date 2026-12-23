@@ -1,6 +1,6 @@
 // The same canvas is used by the panorama, move viewer and fight.
 let homeArena=0,guestArena=1,format='classic',route=[0],solo=null,pan=null;
-function currentVenue(){return solo?solo.venue():route[((state?.round||1)-1)%route.length]}
+function currentVenue(){return coach?coach.venue:solo?solo.venue():route[((state?.round||1)-1)%route.length]}
 const venueName=i=>venues[i].country+' · '+venues[i].name;
 function bestWave(value=0){
  try{

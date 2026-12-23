@@ -425,6 +425,155 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #panel:not(.journey):not(.dojo) .roster button{padding-bottom:4px;font-size:15px}
  #panel:not(.journey):not(.dojo) .roster span{display:none}
 }
+/* Lesson picker and the read-only, in-match version of the guide. */
+#panel.tutorial{width:min(100%,1030px);padding:clamp(15px,3vh,30px);background:radial-gradient(ellipse at 12% -10%,#243f4c,transparent 75%),#0a1720;scrollbar-width:thin;scrollbar-color:#ac9366 #07111c}
+#panel.tutorial h2{display:flex;align-items:center;gap:18px;margin:0 32px 10px 0;line-height:1.23}
+#panel.tutorial h2:after{content:"";height:1px;width:110px;background:linear-gradient(90deg,#e6b57099,transparent)}
+#panel.tutorial #paneltitle:focus{outline:none}
+#panel.tutorial:has(.tColumns,#tProfile){display:flex;flex-direction:column;overflow:hidden}
+#panel.tutorial :is(.tTabs,#paneltitle){flex-shrink:0}
+#tBody:has(.tColumns,#tProfile){overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:2px 6px}
+#tBody button:focus-visible{outline-offset:-2px}
+.tTabs{display:flex;border-bottom:1px solid var(--edge);margin:0 0 clamp(12px,2.3vh,22px);gap:4px}
+.tTabs button{flex:1;gap:8px;min-height:46px;color:#c6d2d5;font-size:15px;font-weight:700;padding:7px 3px;border-bottom:2px solid transparent;line-height:1.2}
+.tTabs svg{width:22px;height:22px}
+.tTabs button[aria-pressed=true],.tTabs button:hover{background:linear-gradient(0deg,#e4a6571f,transparent);border-color:var(--gold);color:#ffda9e}
+.tGrid,.tColumns,#tProfile{display:grid;gap:clamp(12px,2.3vw,28px);grid-template-columns:minmax(220px,1fr) minmax(0,2.25fr)}
+.tCourse{display:flex;flex-direction:column;min-height:0;gap:9px}
+.tCount{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#c6d2d5}
+.tCount b,.tDone b{color:#9bf0d6}
+.tProgress{height:3px;background:#213540}
+.tProgress i{display:block;height:100%;background:#96efd0}
+#tList{position:relative;flex:1 1 0;overflow:auto;scrollbar-width:thin;scrollbar-color:#a29373 #0d1a23;padding-right:6px}
+#tList button{width:100%;justify-content:flex-start;text-align:left;border-radius:3px;font-weight:700;font-size:15px;line-height:1.25;padding:9px;min-height:39px;gap:10px;color:#d5dedf}
+#tList button span{color:#b2bfc2;font-size:12px;font-variant-numeric:tabular-nums}
+#tList button[aria-pressed=true],#tList button:hover{color:#ffdea5;background:#e8bc7d17;box-shadow:inset 3px 0 var(--gold)}
+#tList button[aria-pressed=true] span,.tGroup{color:#efc98d}
+#tList button:focus-visible{outline-offset:-2px}
+.tDone b{margin-left:auto}
+.tGroup{font-size:12px;letter-spacing:.11em;text-transform:uppercase;font-weight:700;padding:17px 9px 6px}
+.tGroup:first-child{padding-top:6px}
+#tFilm{position:relative;background:#152633;width:100%;aspect-ratio:2;max-height:41vh;overflow:hidden;border-radius:5px;outline:1px solid #ffdf9738}
+#tFilm canvas{position:absolute;inset:0;pointer-events:none}
+#tFilm>span,#tPlay,#tDemoCue{position:absolute;background:#07121bdb;color:var(--cream);font-weight:700;font-size:14px;border-radius:3px}
+#tFilm>span{left:12px;top:12px;padding:5px 10px;border-left:3px solid var(--tone)}
+#tFilm small{color:#c6ced7}
+#tPlay{top:10px;right:10px;width:39px;height:39px;color:var(--gold)}
+#tDemoCue{left:50%;bottom:10px;transform:translateX(-50%);padding:4px 12px;white-space:nowrap}
+#tDemoCue:empty{display:none}
+.tHeadline,.tKeys,.tControls,.tObjective{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tHeadline{margin:14px 0 9px;gap:14px}
+.tHeadline strong,.tName{color:#fff2d8;font:700 clamp(19px,2.1vw,25px)/1.16 Dusk,serif}
+.tKeys{color:#c2d1d6;font-size:14px}
+#panel .tLesson p{margin:10px 0 0;line-height:1.42;min-height:2.84em}
+.tColumns{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+#tBody article{padding:12px 0;border-bottom:1px solid #ffe3a923;color:#c6d3d8;font-size:15px;line-height:1.45}
+#tBody article:last-child{border:0}
+#tBody article strong{display:block;color:var(--cream);font-size:16px;margin-bottom:4px}
+.tControls{margin-bottom:6px;gap:6px 9px}
+#tBody .tControls strong{margin:0 auto 0 0}
+.tControls small{color:#f2cb91;font-size:14px}
+.tFaces{display:grid;gap:8px;grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:18px}
+.tFaces button{font-size:16px;font-weight:700;flex-direction:column;gap:3px;padding-bottom:7px;overflow:hidden;border:1px solid #ffe9be41;border-radius:4px;background:#091620}
+.tFaces img{width:100%;aspect-ratio:1.65;object-fit:cover;object-position:center 32%}
+.tFaces button[aria-pressed=true],.tFaces button:hover{color:var(--tone);border-color:var(--tone);box-shadow:inset 0 -3px var(--tone)}
+#tProfile{grid-template-columns:minmax(0,1fr) minmax(0,1.42fr)}
+#tProfile .move{margin-bottom:7px;gap:10px;padding:10px}
+.tName{color:var(--tone)}
+.tName small{font:700 15px DM,sans-serif;white-space:nowrap;color:var(--cream)}
+.tStats{margin:9px 0;color:#bed1d7;font-size:15px}
+#how{color:#ffdb9f}
+@media(max-width:780px){
+ .tTabs button{font-size:13px;gap:4px}
+ .tTabs svg{width:18px;height:18px}
+ .tFaces{gap:5px}.tFaces button{font-size:14px}
+ #panel.tutorial h2{font-size:24px}
+ .tColumns,#tProfile{grid-template-columns:1fr}
+ .tColumns>section{min-width:0}
+ #tProfile article{padding:7px 0}
+}
+@media(max-width:680px){
+ #panel.tutorial{padding:14px}
+ .tGrid{display:flex;flex-direction:column-reverse;gap:17px}
+ #tList{flex-basis:clamp(190px,30vh,340px)}
+ #tList button{min-height:43px}
+ .tTabs{gap:1px}
+ .tTabs button{flex-direction:column;min-width:0;font-size:clamp(10px,2.95vw,14px);padding:5px 0}
+ .tTabs button#tStages{flex:1.33}
+ #tFilm{max-height:none;aspect-ratio:1.61}
+ #tFilm>span{left:6px;top:6px;font-size:12px;padding:3px 7px}
+ #tDemoCue{bottom:6px;padding:2px 9px;font-size:12px}
+ #tPlay{top:5px;right:5px;width:34px;height:34px}
+ .tHeadline{gap:7px 12px;margin:12px 0 7px}
+ #panel .tLesson p,.tKeys,#tBody article{font-size:14px}
+ .tFaces{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tBody:has(.tColumns,#tProfile){padding:1px}
+ #tProfile .move{padding:7px}
+ #tProfile .move svg{width:25px;height:25px}
+}
+@media(max-height:540px) and (min-width:681px){
+ #panel.tutorial{padding:10px 15px}
+ #panel.tutorial h2{font-size:20px;line-height:1.1;margin-bottom:4px}
+ #panel.tutorial .close{top:1px}
+ .tTabs{margin:0 0 8px}
+ .tTabs button{font-size:13px;min-height:33px;padding:3px}
+ .tGrid{grid-template-columns:minmax(204px,1fr) minmax(0,2.3fr)}
+ #tFilm{max-height:35vh;width:100%;aspect-ratio:3}
+ #tFilm>span,#tDemoCue{font-size:12px;padding:2px 7px;bottom:4px}
+ #tFilm>span{top:5px;left:5px;bottom:auto}
+ #tPlay{top:5px;right:5px;width:32px;height:32px}
+ .tHeadline{margin:7px 0 4px;gap:8px}
+ .tHeadline strong{font-size:16px}
+ #panel .tLesson p{font-size:13px;margin-top:4px;min-height:0}
+ #panel .tLesson .action{min-height:36px;margin-top:6px;padding:6px}
+ .tKeys,.tKeys kbd{font-size:12px}
+}
+
+/* Coaching sits above the arena. Keep the stick and touch input area clear. */
+.practicing #board,.practicing #shortcuts,.practicing #status,.practicing #announcer,.practicing #locationName{display:none}
+.practicing #pauseGame{top:14px;right:2vw}
+.practicing #breaker{top:74px;left:2vw}
+#coachHud{pointer-events:none;position:absolute;inset:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 0;background:linear-gradient(#020c16bc,transparent)}
+.tBar{display:flex;gap:6px;align-self:flex-start;margin-left:2vw}
+.tBar button{pointer-events:auto;min-height:40px;padding:6px 12px;font-size:14px;font-weight:700;border:1px solid #e3c49166;border-radius:4px;background:#071621d9;gap:6px}
+.tBar button[aria-pressed=true]{color:#ffe1aa;border-color:#f5bd6c}
+.tBar svg{width:18px;height:18px}
+.tAdvice{width:min(55vw,700px);text-align:center;background:#05111dee;border:1px solid #ffd59566;border-radius:5px;padding:10px 16px}
+.tObjective{justify-content:center;font-size:15px;color:#c5d3d9;gap:6px 12px}
+.tObjective b{color:#ffdda4;font-size:18px}
+#coachTip{font-size:15px;margin-top:6px}
+#coachCue{background:#ffe0a9;color:#1a1c21;border-radius:3px;font-size:clamp(16px,2.1vw,22px);font-weight:700;box-shadow:0 4px 20px #4624084d;padding:5px 14px;line-height:1.3;text-align:center;max-width:75%}
+#coachCue.tWin{background:#abffda}
+#coachCue.tMiss{background:#ffae91}
+.practicing #hud .tHint{border-color:#ffe0a9;box-shadow:0 0 0 2px #ffe0a9,0 0 18px #ff9f28b3}
+@media(max-width:980px){
+ .tAdvice{width:65vw}
+ .practicing #breaker{flex-direction:column;font-size:12px;gap:2px}
+ .practicing #breaker b{border:0;padding:0}
+}
+@media(max-aspect-ratio:4/5),(max-width:600px){
+ #coachHud{gap:9px;padding-top:10px}
+ .practicing #pauseGame{top:9px;right:2vw}
+ .tBar button{font-size:13px;min-height:39px;padding:5px 9px}
+ .tBar{gap:4px}.tBar svg{display:none}
+ .tAdvice{width:94vw;padding:8px}
+ .tObjective,.tObjective kbd,#coachTip{font-size:13px}
+ .tObjective b{font-size:15px}
+ .practicing #breaker{top:31%;left:3%;font-size:11px}
+ #coachCue{max-width:91vw}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .practicing #pauseGame{top:6px;right:1vw}
+ .practicing #breaker{top:57px;left:1%;font-size:11px}
+ #coachHud{padding-top:6px;gap:6px}
+ .tBar{margin-left:1%;gap:3px}
+ .tBar button{min-height:35px;font-size:12px;padding:4px 7px}
+ .tBar svg,#coachTip{display:none}
+ .tAdvice{width:auto;max-width:51vw;position:absolute;top:6px;right:12%;padding:6px 8px}
+ .tObjective,.tObjective kbd{font-size:12px;gap:6px}
+ .tObjective b{font-size:14px}
+ #coachCue{font-size:15px;margin-top:6px;padding:4px 10px;max-width:55vw}
+}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -461,7 +610,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 </div>
 </div>
 <footer>
-<nav><button id="how"><svg><use href="#book"/></svg>How to play</button><i></i><button id="select"><svg><use href="#mask"/></svg>Fighters &amp; moves</button></nav>
+<nav><button id="how"><svg><use href="#book"/></svg>Tutorial</button><i></i><button id="select"><svg><use href="#mask"/></svg>Fighters &amp; moves</button></nav>
 <small><svg><use href="#flower"/></svg>v0.7</small>
 </footer>
 </main>
@@ -5976,7 +6125,7 @@ function renderBreaker(p){
 ;
 // The same canvas is used by the panorama, move viewer and fight.
 let homeArena=0,guestArena=1,format='classic',route=[0],solo=null,pan=null;
-function currentVenue(){return solo?solo.venue():route[((state?.round||1)-1)%route.length]}
+function currentVenue(){return coach?coach.venue:solo?solo.venue():route[((state?.round||1)-1)%route.length]}
 const venueName=i=>venues[i].country+' · '+venues[i].name;
 function bestWave(value=0){
  try{
@@ -6144,6 +6293,690 @@ function scoreMusic(index){
 }
 
 ;
+// Fighters, skills and arenas follow roster, roster[i].skills and venues respectively.
+const handbook = {
+  fighters: [
+    { // Kaien
+      plan: 'Reflect a shot, then close the gap with Flash Cut. Save Mountain Cleave for a rival who keeps blocking.',
+      defend: 'Hold your shot until Mirror Edge fades. Dodge sideways when Kaien raises his sword overhead.',
+      skills: [
+        'Send incoming arrows back at the shooter for 1.2 seconds.',
+        'Dash straight ahead and slash. Start when your rival is moving toward you.',
+        'Bring the blade down for 34 damage. Even a timed parry fails against this blow.'
+      ],
+      finish: 'A flaming overhead cut breaks through Guard. Stay close until the blade falls.'
+    },
+    { // Yura
+      plan: 'Set Snare on your retreat path. Draw your bow while your rival runs into the trap.',
+      defend: 'Circle around the trap or jump over it. Sidestep once the arrow leaves the bow.',
+      skills: [
+        'Fire three arrows in a fan. The middle one hits hardest and the outer two cover sidesteps.',
+        'Leap back and shoot at the top of the jump. Leave room behind you.',
+        'Set a trap ahead. It arms after 0.38 seconds and holds a rival in place for 1.6 seconds.'
+      ],
+      finish: 'Leap back and fire an ice arrow. Use the new distance to draw your bow again.'
+    },
+    { // Ren
+      plan: 'Slip past a slow swing with Veil Step. Close in for Twin Fangs while the rival recovers.',
+      defend: 'Back away when Ren starts spinning. If you stay close, guard through all three cuts.',
+      skills: [
+        'Land two quick cuts at close range, each worth 13 damage.',
+        'Hold left or right to slip through attacks in a cloud of smoke for 0.44 seconds.',
+        'Spin through three cuts in all directions. Catch a rival circling behind you.'
+      ],
+      finish: 'Cross your blades for two hits. A rival who drops Guard after the first can still take the second.'
+    },
+    { // Merve
+      plan: 'Use Promotion, then mark the ground with Deadline. Fire Quarterly Targets as your rival moves.',
+      defend: 'Leave the marked circle immediately. Keep moving sideways until the fourth arrow passes.',
+      skills: [
+        'Shoot four arrows in sequence. Each one takes aim again just before it flies.',
+        'Spend 10 stamina, then regain 20 when the crown appears. Deal 20% more damage for four seconds.',
+        'Mark the ground under a rival within 9 m. The blast comes 1.2 seconds later. A hit pins them for one second.'
+      ],
+      finish: 'Jump back and fire a golden arrow. Finish the combo before Promotion wears off.'
+    },
+    { // Talha
+      plan: 'Use Drift against a held Guard. Save Rollback for a big hit while your old position is still safe.',
+      defend: 'Tap Guard less than 190 ms before Drift hits. Jump before Bass Drop lands. Watch where Talha stood two seconds ago.',
+      skills: [
+        'Steer left or right to circle past a held Guard. A well-timed parry can still stop you.',
+        'Return to your position two seconds ago. Escape a snare and recover up to 20 HP lost since then.',
+        'Leap and slam both blades into the ground. The shockwave reaches 4.3 m in every direction.'
+      ],
+      finish: 'Slash twice with crossed blades. Start the third swing close enough to land both cuts.'
+    },
+    { // Enes
+      plan: 'Deflect a strike with Still Water and tap Strike to counter. Chase a retreat with Two Moves Ahead.',
+      defend: 'Feint to draw out Still Water, then wait for it to end. Dodge or parry as Enes reappears.',
+      skills: [
+        'Deflect one attack, regain 15 stamina and open a brief chance to counter with Strike.',
+        'Teleport behind a rival within 7.5 m and cut. From farther away you only travel 5 m.',
+        'Cut from three angles in quick succession. Hold left or right to pick the starting side.'
+      ],
+      finish: 'A heavy blow from above breaks Guard. Wait for your rival to spend their dodge before committing.'
+    }
+  ],
+  controls: [
+    {action:'Move',key:'WASD / ↑ ← ↓ →',touch:'Stick',
+     help:'Move toward, away from or around your rival. Drag the left stick on touchscreens.'},
+    {action:'Strike',key:'J / Left click',touch:'Strike',
+     help:'Tap once in sword range. Release between strikes.'},
+    {action:'Finisher',key:'J ×3',touch:'Strike ×3',
+     help:'Tap again each time the next diamond lights up.'},
+    {action:'Bow',key:'K / Right click',touch:'Bow',
+     help:'Hold to draw, release to fire. A full draw gives the fastest, strongest shot.'},
+    {action:'Guard & parry',key:'F / L / Middle click',touch:'Guard',
+     help:'Hold to block. Start just before impact to parry.'},
+    {action:'Feint',key:'J → (F / L)',touch:'Strike → Guard',
+     help:'Tap Guard as the first swing starts. Release any previous Guard first.'},
+    {action:'Dodge',key:'Shift',touch:'Dodge',
+     help:'Pick a direction or stand still to dodge backward. Costs 22 stamina and recharges in 0.85 seconds.'},
+    {action:'Counter',key:'Shift → J',touch:'Dodge → Strike',
+     help:'Dodge just before a hit. Tap Strike when Counter appears.'},
+    {action:'Combo breaker',key:'Shift + (F / L)',touch:'Guard + Dodge',
+     help:'Press both together during hitstun. On a phone, use two fingers.'},
+    {action:'Jump',key:'Space',touch:'Jump',
+     help:'Spend 12 stamina to jump over a trap or shockwave.'},
+    {action:'Skills',key:'Q E R / 1 2 3',touch:'Q · E · R',
+     help:'Tap a skill icon while on the ground. The three icons follow Q, E, R from left to right.'},
+    {action:'Pause',key:'Esc',touch:'Ⅱ',
+     help:'Open the game menu. In a duel with a friend, this pauses play for both of you.'},
+    {action:'Sound',key:'M',touch:'Ⅱ → Mute sound',
+     help:'Toggle sound in a fight. The home screen also has sound and fullscreen buttons.'}
+  ],
+  topics: [
+    {title:'Combat',rows:[
+      {title:'Win a round',
+       body:'Knock your rival out or lead on health percentage after 75 seconds. A draw gives neither player a point.'},
+      {title:'Read the bars',
+       body:'Your bars are on the left. The top bar shows health, the gold bar shows stamina. Diamonds beside your name count rounds won.'},
+      {title:'Manage stamina',
+       body:'You have 100 stamina. Ease off attacks and Guard to regain 25 per second after a short pause. You can keep moving.'},
+      {title:'Choose a range',
+       body:'The camera and bow follow your rival. Drawing costs 17 stamina. Sidestep after an arrow leaves the bow or a sword swing starts.'},
+      {title:'Time the third strike',
+       body:'Tap Strike on each “Strike again” cue. The three hits cost 14, 11 and 19 stamina. A missed finisher leaves a half-second opening.'},
+      {title:'Draw out a parry',
+       body:'Tap Guard during the first 200 ms of an opening Strike. Holding Guard beforehand won’t feint. You spend 14 stamina and need 200 ms to recover. Only a normal opener can feint.'},
+      {title:'Block or parry',
+       body:'Holding Guard costs 4 stamina per second. Blocking a blade costs 24 and an arrow costs 16. Start Guard within 190 ms before impact to parry and stun a sword attacker.'},
+      {title:'Perfect dodge',
+       body:'Dodge less than 100 ms before impact to regain 12 stamina. Press Strike while Counter is lit to spend those 12 on a fast reply.'},
+      {title:'Escape a combo',
+       body:'Rapid hits stun you for less time. Press Dodge in the last 150 ms of stun to roll on recovery. You still need 22 stamina and a ready Dodge.'},
+      {title:'Break free immediately',
+       body:'When a hit stuns you, press Guard + Dodge together to break free and push nearby rivals back. Costs 50 stamina. Recharges in 12 seconds.'},
+      {title:'Read the skill icons',
+       body:'A timer counts down to the next use. Low means you need stamina. Held means a snare blocks that move. You can still guard or strike while snared.'},
+      {title:'Study a move',
+       body:'Open Fighters & moves and pick a move. Drag to rotate the view. Slow the replay or slide through it to see when the blow lands.'}
+    ]},
+    {title:'Modes',rows:[
+      {title:'Classic Duel',
+       body:'Choose Practice for a computer rival or Host duel for a friend. Stay in one arena. Win two rounds to take the match.'},
+      {title:'World Tour',
+       body:'Solo takes you through five arenas against five rivals. Win once per stop and start the next at full health. After a loss choose Retry this stop. A draw repeats the stop.'},
+      {title:'Survival',
+       body:'Face the same five rivals on repeat in solo play. Keep your remaining health and regain up to 20 HP per win. One loss ends the run. Your best streak stays in this browser.'},
+      {title:'Pick your first rival',
+       body:'Solo World Tour and Survival follow roster order, skipping your fighter. As Kaien, start with Merve to face Talha, Enes, Yura and Ren next.'},
+      {title:'Choose the scenery',
+       body:'Choose a country and drag the preview to look around. Solo routes wrap from Japan to Türkiye. Scenery and music change, but all five arenas share the same boundaries and rules.'}
+    ]},
+    {title:'Play online',rows:[
+      {title:'1 · Host a private duel',
+       body:'Open the online game. Choose Host duel for Classic Duel, or World Tour → With a friend. Pick a fighter and arena, then Create match link.'},
+      {title:'2 · Send the invitation',
+       body:'Use Copy link and send it privately to one friend. Keep this tab open. Only one guest can join and the link expires in 15 minutes.'},
+      {title:'3 · Join as the guest',
+       body:'Open the invitation, or paste the full link in Join duel. Press Join match. Pick a different fighter and, in World Tour, a different home arena.'},
+      {title:'4 · Start the match',
+       body:'Both players press Ready to fight. First to two wins. In World Tour you visit the host’s arena, the guest’s arena and, if needed, a neutral arena.'},
+      {title:'Direct or relay',
+       body:'Play starts through the server. Direct appears when the browsers connect to each other. If that path drops, the server carries play automatically.'},
+      {title:'Play again',
+       body:'Both press Rematch to keep the same fighters. World Tour rotates the neutral arena. To change fighters or format, choose Leave duel and create a new link.'},
+      {title:'Reconnect',
+       body:'If the match ends on a disconnect or the invite expires, the host must send a fresh link. If your versions differ, both refresh the game first.'}
+    ]}
+  ],
+  arenas: [
+    'Watch ferries cross the Bosphorus below the suspension bridge at sunset.',
+    'Moscow’s colorful domes rise above a snow-covered square at twilight.',
+    'Look for the windmills behind the wooden storefronts of the Old West.',
+    'Morning mist hangs over the arched bridge and steep limestone peaks.',
+    'Cherry blossoms frame the shrine gates in the foothills of Mount Fuji.'
+  ]
+};
+
+;
+// Lessons own an isolated duel. All player actions, contacts and cooldowns run
+// through the same engine as a live match, even during slow playback.
+const drillList=(()=>{
+ const list=[];
+ function basic(id,hero,rival,range,keys,touch,title,tip,go=0,timed=false){
+   list.push({id,hero,rival,range,keys,touch,title,tip,go,timed,group:'basics'})
+ }
+ basic('move',0,2,6,'W','Stick ↑','Close the gap',
+   'Walk forward until you are within 3 m. You always face your rival.');
+ basic('strike',0,2,2.3,'J','Strike','First strike',
+   'Tap Strike once at close range. Your blade follows the direction you face at the start.');
+ basic('bow',1,0,9,'K','Bow','Full draw',
+   'Hold Bow until fully drawn, then release. A longer draw adds speed and damage.');
+ basic('combo',0,2,2.3,'J ×2','Strike ×2','Two-hit combo',
+   'Tap Strike, release, then tap again as the first hit lands. Holding it gives only one swing.');
+ basic('guard',0,2,2.3,'F','Guard','Hold your guard',
+   'Hold Guard before Ren swings. Block the cut, then let go to recover stamina.',45);
+ basic('dodge',0,3,4,'Shift','Dodge','Escape Deadline',
+   'When Merve marks the floor, dodge out of the circle. With no direction held, you dodge backward.',111);
+ basic('jump',0,4,3.2,'Space','Jump','Jump the shockwave',
+   'Watch Talha rise. Jump just after he does so you are in the air when Bass Drop lands.',96);
+ basic('parry',0,4,4,'F','Guard','Parry Drift',
+   'Wait through the turn. Press and hold Guard just before the cut. An early guard loses to Drift.',111,true);
+ basic('feint',0,2,2.3,'J → F','Strike → Guard','Feint',
+   'Tap Strike, then press Guard within 0.2 s to cancel the first swing. Start with Guard released.',0,true);
+ basic('counter',0,2,1.7,'W + Shift → J','Stick ↑ + Dodge → Strike','Perfect dodge',
+   'Hold forward. Dodge just before contact to regain 12 stamina, then strike while Counter is lit.',100,true);
+ basic('buffer',0,2,2.3,'Shift','Dodge','Queue a dodge',
+   'Take the first hit. Tap Dodge during the last 0.15 s of stun to escape Ren’s second cut.',109,true);
+ basic('breaker',0,2,2.3,'F + Shift','Guard + Dodge','Combo breaker',
+   'Take a hit, then press both together while stunned. This costs 50 stamina and recharges in 12 s.',109,true);
+
+ // Skill ids serve as stable keys for saved progress. The optional second
+ // value is the first tick of the action cue. The third starts slow practice.
+ const coaching={
+   mirror:['Activate as Yura draws. Reflect her arrow back into her.',45],
+   flash:['Start outside sword range. Dash straight in and land the cut.'],
+   cleave:['Use the overhead blow to break a held guard.'],
+   fan:['Fire three arrows in a spread. Land at least one.'],
+   recoil:['Use one skill to leap back and hit the rival from the air.'],
+   snare:['Set the trap just ahead of you. It arms in 0.38 s and holds the rival for 1.6 s.'],
+   fangs:['Stay close enough for both blades to hit. One press delivers both cuts.'],
+   veil:['Slip sideways in the smoke as Kaien starts his swing.',80,true],
+   dance:['Spin at close range. Keep your rival inside the sweep for all three hits.'],
+   quarters:['Fire once to launch four shots. Each takes aim again. Land all four.'],
+   promotion:['Take the crown, then strike within four seconds for 20% more damage.'],
+   deadline:['Mark the ground under your rival. Catch them in the blast after 1.2 s.'],
+   drift:['Circle around a held guard. A late parry would stop you.'],
+   rollback:['Take the hit. After stun, rewind two seconds to recover up to 20 HP.',120],
+   bass:['Land the shockwave while your rival is on the ground. They could jump over it.'],
+   calm:['Enter the stance before the hit. Strike as soon as you deflect the blade.',60,true],
+   ahead:['Vanish and strike from behind. Start within 7.5 m to cross behind your rival.'],
+   ideas:['Cut from three angles in one move. Land all three hits.']
+ };
+ roster.forEach((fighter,hero)=>{
+   const rival=hero?0:1;
+   fighter.skills.forEach(({id,name,range},slot)=>{
+     const [tip,go=0,timed=false]=coaching[id];
+     const follow=id==='promotion'||id==='calm';
+     const startRange={promotion:2.4,rollback:2.6}[id]??range;
+     list.push({id,group:'fighter',hero,rival,slot,range:startRange,go,timed,
+       title:name,tip,keys:'QER'[slot]+(follow?' → J':''),touch:name+(follow?' → Strike':'')})
+   });
+   const ending=[
+     'Bring the blade down from above.',
+     'Leap back and hit with the arrow.',
+     'Land both crossing cuts.'
+   ][fighter.style];
+   list.push({id:'finisher-'+hero,group:'fighter',hero,rival,slot:3,range:2.3,keys:'J ×3',touch:'Strike ×3',
+     title:fighter.finisher,tip:'Tap Strike three times, once per cue. '+ending})
+ });
+ return list
+})();
+
+// Inputs are indexed from zero. Replays and tests use this same learner,
+// without setting positions or forcing any action once the duel has begun.
+function drillExample(index,t){
+ const {id,slot}=drillList[index],a=STILL();
+ switch(id){
+   case 'move':a.z=+(t>=20);break;
+   case 'strike':a.atk=t===20;break;
+   case 'bow':a.bow=t>=20&&t<80;break;
+   case 'combo':a.atk=t===20||t===39;break;
+   case 'guard':a.guard=t>=60;a.guardTap=t===60;break;
+   case 'dodge':a.dash=t===126;break;
+   case 'jump':a.jump=t===112;break;
+   case 'parry':a.guard=t>=115;a.guardTap=t===115;break;
+   case 'feint':a.atk=t===20;a.guard=a.guardTap=t===28;break;
+   case 'counter':a.z=+(t>=20&&t<=103);a.dash=t===103;a.atk=t===116;break;
+   case 'buffer':a.dash=t===114;break;
+   case 'breaker':a.guard=a.guardTap=a.dash=t===116;break;
+   default:
+     if(slot===3)a.atk=[20,39,70].includes(t);
+     else if(t===({mirror:73,veil:93,rollback:145,calm:83}[id]??20))a.skill=slot;
+     if(id==='promotion')a.atk=t===78;
+     if(id==='calm')a.atk=t===116
+ }
+ return a
+}
+
+function createDrill(index){
+ const {id,hero,rival,slot,range,go}=drillList[index],duel=createDuel([hero,rival]),g=duel.g;
+ const [p,q]=g.players,skill=roster[hero].skills[slot];
+ g.stage='fight';g.count=0;p.z=range/2;q.z=-range/2;
+ if(id==='promotion')p.sp=40;
+ const drill={g,tick,done:false,miss:false,cue:''};
+ let t=0,hits=0,setup=false;
+ const distance=()=>len(p.x-q.x,p.z-q.z);
+ function opponent(){
+   const b=STILL();
+   switch(id){
+     case 'guard':case 'counter':case 'rollback':case 'calm':case 'veil':b.atk=t===90;break;
+     case 'dodge':case 'jump':case 'breaker':if(t===90)b.skill=2;break;
+     case 'parry':case 'buffer':if(t===90)b.skill=0;break;
+     case 'mirror':b.bow=t>=45&&t<90;break;
+     case 'cleave':case 'drift':b.guard=true;break
+   }
+   return b
+ }
+ function cue(){
+   if(go&&t<go){
+     const beat=Math.ceil(3*(go-t)/go);
+     const lead=id==='counter'?'Hold forward':
+       ['breaker','buffer','rollback'].includes(id)?'Take the hit':'Get ready';
+     return lead+' · '+beat
+   }
+   if(slot===3||id==='combo'){
+     const step=p.combo||p.chain;
+     if(!step)return 'First strike';
+     if(step===3)return 'Finisher';
+     if(p.queued||(id==='combo'&&step===2))return 'Queued';
+     if(p.combo&&p.phase<.25)return 'Wait…';
+     return step===1?'Strike again':'Third strike'
+   }
+   switch(id){
+     case 'move':return 'Move forward';
+     case 'strike':return 'Strike now';
+     case 'bow':return p.action==='draw'?(p.charge>=1?'Release now':'Keep holding'):
+       g.arrows.length?'Arrow away':'Hold Bow';
+     case 'guard':return 'Hold Guard';
+     case 'dodge':return setup?'Stay clear':'Dodge out';
+     case 'jump':return p.y>0?'Airborne':'Jump now';
+     case 'parry':return 'Hold Guard now';
+     case 'feint':return canFeint(p)?'Guard now':'Strike first';
+     case 'buffer':
+       if(p.dodgeQueued)return 'Dodge queued';
+       return p.hitStun&&p.duration-p.elapsed>STEP+1e-9?'Dodge now':'Watch the second cut';
+     case 'breaker':return canBreak(p)?'Guard + Dodge':'Wait for a hit';
+     case 'counter':case 'calm':
+       if(p.counterStrike)return 'Counterattack';
+       if(p.counter>0)return 'Strike now';
+       if(id==='counter')return 'Dodge now';
+       break;
+     case 'promotion':if(p.boost>0&&p.action!=='skill')return 'Strike now';break;
+     case 'rollback':if(!p.cool[slot])return 'Rewind now';break
+   }
+   if(p.cool[slot]>0){
+     if(hits&&skill.hits.length>1)return hits+' / '+skill.hits.length;
+     return 'Watch the effect'
+   }
+   return 'Use '+skill.name
+ }
+ function retryHint(){
+   if(id==='combo'||slot===3)return 'Release Strike between hits and tap again on the cue.';
+   if((id==='counter'||id==='calm')&&setup)return 'Stay close and strike as soon as Counter lights up.';
+   return {
+     move:'Hold forward until you reach sword range.',
+     strike:'Get closer before you swing.',
+     bow:'Wait for full draw before releasing Bow.',
+     guard:'Hold Guard before Ren starts swinging.',
+     dodge:'Dodge as soon as the circle appears.',
+     jump:'Jump as Talha rises and stay in range.',
+     parry:'Wait for the cue, then hold Guard through impact.',
+     feint:'Press Guard earlier, just after tapping Strike.',
+     counter:'Hold forward and dodge just before the hit.',
+     buffer:'Tap Dodge once during the first stun, on the cue.',
+     breaker:'Press Guard and Dodge together after a hit.',
+     mirror:'Wait for Yura to draw her bow before reflecting.',
+     veil:'Use Veil Step as Kaien starts to swing.',
+     promotion:'Let the crown appear, then land a strike.',
+     rollback:'Let the stun end, then use Rollback right away.',
+     calm:'Use Still Water just before the hit.'
+   }[id]||'Stay at the starting distance and use '+skill.name+'.'
+ }
+ function tick(a=STILL()){
+   if(drill.done||drill.miss)return;
+   const guarding=q.action==='guard';
+   duel.tick([a,opponent()]);t++;
+   // Read only contacts produced on this tick, once. A previous attack or a
+   // missed, blocked or parried cut must never count toward a later objective.
+   const fx=g.fx.filter(f=>f.at===g.t);
+   const event=(type,i=0)=>fx.some(f=>f.type===type&&f.i===i);
+   const trace=fx.find(f=>f.type==='trace'&&f.i===0);
+   const incoming=fx.find(f=>f.type==='trace'&&f.i===1);
+   const landed=trace&&['hit','heavy'].includes(trace.outcome);
+   const cut=move=>landed&&trace.move===move;
+   let win=false,late=false;
+   if(slot===3||id==='combo'){
+     if(trace?.move==='swing')hits=landed&&!trace.counter?1:0;
+     if(trace?.move==='follow')hits=landed&&hits===1?2:0;
+     if(slot===3){
+       const finisher=moveTable[hero].chain[3];
+       if(hits>=2&&(cut(finisher.id)||event('ice',1)))hits++;
+       win=hits===2+finisher.hits.length;
+       late=event('whiff')
+     }else win=hits===2
+   }else switch(id){
+     case 'move':win=p.action==='idle'&&a.z>0&&distance()<=3;break;
+     case 'strike':win=cut('swing')&&!trace.counter;break;
+     case 'bow':
+       if(event('loose'))setup=p.action==='shoot'&&p.charge===1;
+       win=setup&&fx.some(f=>f.type==='hit'&&f.i===1&&f.amount===roster[hero].arrow);
+       break;
+     case 'guard':win=event('block')&&p.action==='guard';late=!!incoming;break;
+     case 'dodge':{
+       const blast=fx.find(f=>f.type==='deadline'&&f.i===1);
+       if(event('dash')&&g.traps.some(m=>m.i===1&&len(p.x-m.x,p.z-m.z)<=1.7))setup=true;
+       late=!!blast;
+       win=late&&setup&&len(p.x-blast.x,p.z-blast.z)>1.7;
+       break;
+     }
+     case 'jump':
+       if(event('jump')&&a.jump)setup=true;
+       late=!!incoming;
+       win=late&&setup&&incoming.outcome==='miss'&&p.y>.45&&!p.inv&&distance()<=incoming.reach;
+       break;
+     case 'parry':win=event('parry')&&p.action==='guard';late=!!incoming;break;
+     case 'feint':
+       win=event('feint');
+       late=canFeint(p)&&p.elapsed+STEP+1e-9>=FEINT.window;
+       break;
+     case 'counter':case 'calm':
+       if(incoming){
+         setup=id==='counter'?event('perfect'):event('parry')&&p.counter>0;
+         late=!setup
+       }
+       win=setup&&landed&&trace.counter;
+       if(setup&&((p.counter<=STEP+1e-9&&!p.counterStrike)||trace?.counter))late=true;
+       break;
+     case 'buffer':
+       late=incoming?.part===1;
+       win=late&&incoming.outcome==='miss'&&event('dash')&&p.dashLead>0;
+       break;
+     case 'breaker':win=event('breaker');break;
+     case 'mirror':
+       if(event('reflect'))setup=true;
+       win=setup&&event('hit',1);
+       break;
+     case 'cleave':win=cut(id)&&event('break',1);break;
+     case 'fan':case 'recoil':case 'quarters':
+       if(event('draw')&&p.action==='skill'&&p.skill===slot){hits=0;setup=false}
+       if(event('loose'))setup=p.action==='skill'&&p.skill===slot;
+       if(setup&&event('hit',1))hits++;
+       win=hits===skill.hits.length;
+       late=setup&&!g.arrows.length&&p.action!=='skill';
+       break;
+     case 'snare':win=event('snare',1)&&q.rooted>0;break;
+     case 'veil':
+       if(incoming)setup=incoming.outcome==='miss'&&p.action==='skill'&&p.skill===slot;
+       win=setup&&p.phase>=.91;
+       late=!!incoming&&!setup;
+       break;
+     case 'promotion':win=p.boost>0&&cut('swing');break;
+     case 'deadline':win=event('deadline')&&q.rooted>0;break;
+     case 'drift':win=guarding&&cut(id);break;
+     case 'rollback':win=fx.some(f=>f.i===0&&f.type==='undo'&&f.amount>0);break;
+     default:
+       if(cut(id)&&trace.part===hits)hits++;
+       late=trace?.move===id&&!landed;
+       win=hits===skill.hits.length
+   }
+   const limit=({breaker:160,mirror:145,veil:142,rollback:230}[id]|| (go?250:720));
+   drill.done=!!win;
+   drill.miss=!win&&(late||g.stage!=='fight'||t>=limit);
+   drill.cue=win?'Well done':drill.miss?retryHint():cue()
+ }
+ drill.cue=cue();
+ return drill
+}
+
+;
+// A guide opened from pause can only read the fight. A lesson owns its own duel.
+let coach=null, tutorialFilm=null;
+const lessonRecord='dusk.tutorial.done.v1', completedDrills=new Set();
+try{
+ const saved=JSON.parse(localStorage.getItem(lessonRecord));
+ if(Array.isArray(saved))for(const d of drillList)if(saved.includes(d.id))completedDrills.add(d.id)
+}catch{}
+function stopTutorialView(){
+ panel.classList.remove('tutorial');
+ if(!tutorialFilm)return;
+ cancelAnimationFrame(tutorialFilm.frame);tutorialFilm=null;
+ game.prepend($('arena'));$('arena').setAttribute('aria-label','Third-person duel')
+}
+const lessonNo=i=>String(i+1).padStart(2,'0');
+const trainingVenue=(d,arena)=>d.group==='fighter'?d.hero%venues.length:arena;
+function openTutorial(tab='learn',reference=false,index){
+ if(!reference&&(link||mode!=='home'||!ensureWorld()))return;
+ if(index===undefined)index=Math.max(0,drillList.findIndex(d=>!completedDrills.has(d.id)));
+ const page={reference,index,hero:reference?picks[me]:preference,venue:reference?currentVenue():homeArena};
+ function show(tab,focus){
+   if(reference&&tab==='learn')return;
+   const tabs=[
+     ['learn','target','Lessons'],['roster','mask','Fighters'],
+     ['keys','book','Controls'],['stages','join','Arenas & modes'],
+     ['invite','swords','Online']
+   ].filter(([t])=>t!=='learn'||!reference);
+   const tabId=t=>'t'+t[0].toUpperCase()+t.slice(1);
+   const head='<div class="tTabs">'+tabs.map(([t,s,label])=>'<button id="'+tabId(t)+'" aria-pressed="'+(t===tab)+'">'+icon(s)+label+'</button>').join('')+'</div>';
+   modal(reference?'Quick reference':'Tutorial',head+'<div id="tBody"></div>',reference?pauseMenu:hideModal);
+   panel.classList.add('tutorial');
+   for(const [t] of tabs)on(tabId(t),()=>show(t,tabId(t)));
+   const choose=i=>{page.index=i;show('learn','tStart')};
+   if(tab==='learn')lessonPicker(page,choose);
+   if(tab==='roster')fighterGuide(page,choose);
+   if(tab==='keys')controlGuide();
+   if(tab==='stages')arenaGuide(page);
+   if(tab==='invite')onlineGuide(reference);
+   if(focus)$(focus).focus({preventScroll:true})
+ }
+ show(tab)
+}
+function lessonPicker(page,choose){
+ const {index}=page,d=drillList[index],n=completedDrills.size;
+ const groups={0:'First steps',4:'Defense & timing'};
+ const rows=drillList.map((l,i)=>{
+   const heading=groups[i]||(l.slot===0&&roster[l.hero].name);
+   const done=completedDrills.has(l.id);
+   return (heading?'<div class="tGroup">'+heading+'</div>':'')+
+     '<button id="lesson'+i+'" aria-pressed="'+(index===i)+'" class="'+(done?'tDone':'')+'">'+
+     '<span>'+lessonNo(i)+'</span>'+l.title+(done?'<b aria-label="Completed">✓</b>':'')+'</button>'
+ }).join('');
+ const hero=roster[d.hero].name;
+ $('tBody').innerHTML='<div class="tGrid">'+
+   '<section class="tCourse"><div class="tCount">Completed <b>'+n+' / '+drillList.length+'</b></div>'+
+   '<div class="tProgress"><i style="width:'+100*n/drillList.length+'%"></i></div><div id="tList">'+rows+'</div></section>'+
+   '<section class="tLesson" style="--tone:'+tones[d.hero]+'">'+
+   '<div id="tFilm"><span>'+hero+' <small>vs</small> '+roster[d.rival].name+'</span><button id="tPlay"></button><div id="tDemoCue"></div></div>'+
+   '<div class="tHeadline"><span class="eyebrow">Lesson '+lessonNo(index)+'</span>'+
+   '<strong>'+d.title+'</strong></div>'+
+   '<div class="tKeys"><kbd>'+d.keys+'</kbd><span>Touch · '+d.touch+'</span></div>'+
+   '<p>'+d.tip+'</p>'+action('tStart',icon('target')+'Try it'+(d.timed?' · 0.35×':''))+
+   '</section></div>';
+ const list=$('tList'),active=$('lesson'+index);
+ const target=active.offsetTop-list.clientHeight*.35;
+ const start=Array.from(list.children).find(el=>el.offsetTop>=target);
+ list.scrollTop=target>0&&start?start.offsetTop:0;
+ drillList.forEach((_,i)=>on('lesson'+i,()=>choose(i)));
+ on('tStart',()=>launchDrill(index));
+ runFilm(index,trainingVenue(d,homeArena))
+}
+// Use a second instance of the lesson for the demonstration. No stored video,
+// synthetic hit events, player inputs, sound or completion writes.
+function runFilm(index,venue){
+ const stage=$('tFilm'),canvas=$('arena'),d=drillList[index];
+ const play=$('tPlay'),reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ let active=!reduced,run=createDrill(index),tick=0,elapsed=0,seen=0,hold=0,last=0,size='',reset=true;
+ const film=tutorialFilm={};
+ stage.prepend(canvas);canvas.setAttribute('aria-label','Demonstration · '+d.title);
+ function toggle(){
+   play.innerHTML=active?icon('pause'):'<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M9 5 26 16 9 27Z"/></svg>';
+   play.setAttribute('aria-label',active?'Pause preview':'Play preview')
+ }
+ toggle();on('tPlay',()=>{active=!active;last=0;toggle()});
+ if(!window.THREE)return;
+ const advance=()=>run.tick(drillExample(index,tick++));
+ if(reduced)while(!run.done&&!run.miss)advance();
+ function draw(now){
+   if(film!==tutorialFilm)return;
+   film.frame=requestAnimationFrame(draw);
+   const w=stage.clientWidth,h=stage.clientHeight,newSize=w+'x'+h;
+   if(document.hidden||!w||!h||(!active&&!reset&&size===newSize))return;
+   size=newSize;
+   const dt=last&&active?clamp((now-last)/1000,0,.2):0;last=now;
+   const start=run.g.t;
+   if(run.done||run.miss){
+     hold+=dt;
+     if(hold>=.85){
+       run=createDrill(index);tick=seen=elapsed=hold=0;reset=true
+     }
+   }else{
+     elapsed+=dt*(d.timed ? .35 : .7);
+     while(elapsed>=STEP&&!run.done&&!run.miss){advance();elapsed-=STEP}
+   }
+   for(const f of run.g.fx)if(f.id>seen){world.collision(f);seen=f.id}
+   const view=exhibitView(run.g,w/h,{id:d.id,combo:d.slot===3});
+   world.draw(run.g,0,reset?0:run.g.t-start,reset,view,venue);reset=false;
+   label($('tDemoCue'),run.done?d.keys:run.cue)
+ }
+ film.frame=requestAnimationFrame(draw)
+}
+
+function notes(rows){
+ return rows.map(r=>'<article><strong>'+r.title+'</strong><div>'+r.body+'</div></article>').join('')
+}
+function controlGuide(){
+ const combat=handbook.topics[0];
+ $('tBody').innerHTML='<div class="tColumns"><section><div class="eyebrow">Keyboard & mouse · Touch</div>'+
+   handbook.controls.map(c=>'<article><div class="tControls"><strong>'+c.action+'</strong><kbd>'+c.key+'</kbd><small>'+c.touch+'</small></div><div>'+c.help+'</div></article>').join('')+
+   '</section><section><div class="eyebrow">'+combat.title+'</div>'+notes(combat.rows)+'</section></div>'
+}
+function fighterGuide(page,choose){
+ $('tBody').innerHTML='<div class="tFaces">'+roster.map((h,i)=>
+   '<button id="tHero'+i+'" style="--tone:'+tones[i]+'">'+(faces[i]?'<img alt="" src="'+faces[i]+'">':'')+h.name+'</button>').join('')+'</div><div id="tProfile"></div>';
+ function detail(hero){
+   page.hero=hero;
+   roster.forEach((_,i)=>$('tHero'+i).setAttribute('aria-pressed',String(i===hero)));
+   const f=roster[hero],guide=handbook.fighters[hero],profile=$('tProfile');
+   profile.style.setProperty('--tone',tones[hero]);
+   const moves=[...f.skills,{name:f.finisher,id:finals[hero].icon}];
+   profile.innerHTML='<section><div class="tName">'+f.name+' <small>'+f.title+'</small></div>'+
+     '<div class="tStats">'+f.life+' HP · '+f.speed+' m/s · Reach '+f.reach+' m</div>'+
+     notes([{title:'Game plan',body:guide.plan},
+            {title:'How to defend',body:guide.defend}])+
+     '<article><strong>Counter · '+counterNames[hero]+'</strong>Shift → J · Dodge → Strike</article></section>'+
+     '<section>'+moves.map((m,i)=>{
+       const caption=i===3?'Combo finisher':m.cost+' stamina · '+m.cd+'s cooldown';
+       const body=mark(m.id)+'<span><strong>'+m.name+'</strong><span>'+(i===3?guide.finish:guide.skills[i])+'</span><small>'+caption+'</small></span><kbd>'+(keys[i]||'J ×3')+'</kbd>';
+       return page.reference?'<div class="move">'+body+'</div>':'<button class="move" id="tSkill'+i+'">'+body+'</button>'
+     }).join('')+(page.reference?'':'<p class="sub">Choose a move to see it in action and practice it.</p>')+'</section>';
+   if(!page.reference)moves.forEach((_,slot)=>on('tSkill'+slot,()=>choose(drillList.findIndex(d=>d.hero===hero&&d.slot===slot))))
+ }
+ roster.forEach((_,i)=>on('tHero'+i,()=>detail(i)));detail(page.hero)
+}
+function arenaGuide(page){
+ const modes=handbook.topics[1],title='Arenas';
+ const places=venues.map((v,i)=>({title:venueName(i),body:handbook.arenas[i]}));
+ $('tBody').innerHTML='<div class="tColumns"><section>'+(page.reference?'':arenaMarkup(title))+
+   '<div id="tPlaces">'+notes(places)+'</div></section>'+
+   '<section><div class="eyebrow">'+modes.title+'</div>'+notes(modes.rows)+'</section></div>';
+ if(page.reference)return;
+ function select(i){
+   page.venue=i;
+   Array.from($('tPlaces').children).forEach((a,j)=>a.hidden=j!==i)
+ }
+ select(page.venue);
+ showVenues(page.venue,select);
+ panel.classList.remove('journey');
+}
+function onlineGuide(reference){
+ const rows=handbook.topics[2].rows;
+ $('tBody').innerHTML='<div class="tColumns"><section><div class="eyebrow">Invite a friend</div>'+notes(rows.slice(0,4))+
+   (reference?'':action('tHost',icon('swords')+'Set up a duel'))+
+   '</section><section><div class="eyebrow">Connection & rematches</div>'+notes(rows.slice(4))+'</section></div>';
+ if(!reference)on('tHost',hostMenu)
+}
+
+function clearCoach(){
+ $('coachHud')?.remove();game.classList.remove('practicing');
+ game.querySelectorAll('.tHint').forEach(b=>b.classList.remove('tHint'));coach=null
+}
+function backToLessons(){
+ const index=coach.index;
+ menu();openTutorial('learn',false,index)
+}
+function repeatDrill(){launchDrill(coach.index,coach.slow)}
+function nextDrill(){
+ if(coach.index+1===drillList.length)backToLessons();
+ else launchDrill(coach.index+1)
+}
+function launchDrill(index,slow=drillList[index].timed){
+ if(link||(!coach&&mode!=='home')||!ensureWorld())return;
+ clearCoach();solo=null;
+ const d=drillList[index];
+ coach={index,slow,run:createDrill(index),venue:trainingVenue(d,homeArena)};
+ picks=[d.hero,d.rival];
+ game.classList.add('practicing');
+ start(0);
+ const end=index===drillList.length-1;
+ game.insertAdjacentHTML('beforeend','<section id="coachHud" aria-label="Lesson controls">'+
+   '<div class="tBar"><button id="coachMenu">'+icon('book')+'Lessons</button>'+
+   '<button id="coachSpeed" title="Change speed" aria-label="Slow motion"></button>'+
+   '<button id="coachRetry">Retry</button><button id="coachSkip">'+(end?'Done':'Skip')+'</button></div>'+
+   '<div class="tAdvice"><div class="tObjective"><b>'+lessonNo(index)+' · '+d.title+'</b><kbd>'+d.keys+'</kbd>'+
+   (d.title===d.touch?'':'<span>'+d.touch+'</span>')+'</div><div id="coachTip">'+d.tip+'</div></div>'+
+   '<div id="coachCue" role="status">'+coach.run.cue+'</div></section>');
+ function rate(){
+   $('coachSpeed').textContent=coach.slow?'0.35×':'1×';
+   $('coachSpeed').setAttribute('aria-pressed',String(!!coach.slow))
+ }
+ rate();on('coachMenu',backToLessons);on('coachSkip',nextDrill);on('coachRetry',repeatDrill);
+ on('coachSpeed',()=>{coach.slow=!coach.slow;rate();$('arena').focus({preventScroll:true})});
+ const touch=document.querySelectorAll('.touchkeys button');
+ ['Strike','Bow','Guard','Dodge','Jump'].forEach((name,i)=>{
+   if(d.touch.includes(name))touch[i].classList.add('tHint')
+ });
+ if(d.touch.includes('Stick'))$('stick').classList.add('tHint');
+ if(d.slot<3)$('cast'+d.slot).classList.add('tHint')
+}
+function coachPause(){
+ modal('Lesson paused','<p>'+drillList[coach.index].tip+'</p>'+action('resume','Resume')+
+   action('showHelp','Quick reference',true)+action('repeat','Restart lesson',true)+
+   action('toggle',muted?'Enable sound':'Mute sound',true)+action('quit','Back to lessons',true),resume);
+ on('resume',resume);on('repeat',repeatDrill);on('quit',backToLessons);
+ on('showHelp',()=>openTutorial('keys',true));on('toggle',()=>{toggleSound();coachPause()})
+}
+function updateCoach(now){
+ const {index,run}=coach;
+ label($('coachCue'),run.cue);
+ if(!run.done&&!run.miss)return false;
+ if(coach.resultAt===undefined){
+   coach.resultAt=now+550;
+   if(run.done){
+     completedDrills.add(drillList[index].id);
+     try{localStorage.setItem(lessonRecord,JSON.stringify([...completedDrills]))}catch{}
+   }
+   $('coachCue').classList.add(run.done?'tWin':'tMiss')
+ }
+ if(now<coach.resultAt)return false;
+ mode='over';clearControls();stopScore();
+ const d=drillList[index],next=drillList[index+1],finished=completedDrills.size===drillList.length;
+ const title=run.done?(finished?'All lessons complete':'Lesson complete'):'Try again';
+ const feedback=run.done?completedDrills.size+' of '+drillList.length+' complete':run.cue;
+ const advance=run.done&&next;
+ modal(title,'<div class="eyebrow">'+lessonNo(index)+' · '+d.title+'</div><p>'+feedback+'</p>'+
+   (run.miss?'<p>'+d.tip+'</p>':'')+(advance?action('tNext','Next · '+next.title):'')+
+   action('tRetry',run.done?'Practice again':'Retry',!!advance)+
+   (run.miss&&!coach.slow?action('tSlow','Try in slow motion',true):'')+
+   action('tReturn','Back to lessons',true),backToLessons);
+ if(advance)on('tNext',nextDrill);
+ if($('tSlow'))on('tSlow',()=>launchDrill(index,true));
+ on('tRetry',repeatDrill);on('tReturn',backToLessons);
+ return true
+}
+
+;
 const $=id=>document.getElementById(id), on=(id,fn)=>$(id).onclick=fn, icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const home=$('home'), game=$('game'), panel=$('panel'), shade=$('shade');
 let preference=0, me=0, link=null, world=null, mode='home', sim, state, muted=false,ac, noiseBuf, toastId, cancelModal, focusBack;
@@ -6224,7 +7057,7 @@ document.onfullscreenchange=()=>{
 };
 const action=(id,label,second=false)=>'<button id="'+id+'" class="'+(second?'second':'action')+'">'+label+'</button>';
 function modal(title,body,close=hideModal){
- stopPan();endDemo();
+ stopTutorialView();stopPan();endDemo();
  if(shade.hidden)focusBack=document.activeElement;
  home.inert=game.inert=$('tools').inert=true;
  cancelModal=close;shade.hidden=false;
@@ -6232,27 +7065,18 @@ function modal(title,body,close=hideModal){
  if(close)on('closePanel',close);panel.scrollTop=0;$('paneltitle').focus({preventScroll:true});
 }
 function hideModal(){
- stopPan();endDemo();
+ stopTutorialView();stopPan();endDemo();
  shade.hidden=true;home.inert=game.inert=$('tools').inert=false;cancelModal=null;panel.innerHTML='';
  if(mode==='match')$('arena').focus({preventScroll:true});else if(focusBack?.isConnected)focusBack.focus({preventScroll:true})
 }
 shade.addEventListener('click',e=>{if(e.target===shade)cancelModal?.()});
-function guide(back=hideModal){
- const rows=[['Move and strafe','W A S D'],['Melee strike','J / left click'],['Feint','Strike → Guard'],['Combo finisher','3 timed strikes'],['Special abilities','Q E R / 1 2 3'],['Draw bow, release to fire','K / right click'],['Hold guard','L / F'],['Dodge in a direction','Shift'],['Combo breaker','Guard + Dodge'],['Jump','Space'],['Game menu','Esc']];
- modal('How to play','<p>Knock out your rival or lead on health percentage after 75 seconds. Classic Duel and online World Tour are first to two wins.</p><p>In World Tour, host and guest each pick a home arena. The decider takes place on neutral ground. Solo, face the five other fighters in five countries. In Survival, keep your remaining health and recover up to 20 HP after a win.</p>'+rows.map(r=>'<div class="line"><span>'+r[0]+'</span><kbd class="key">'+r[1]+'</kbd></div>').join('')+
- '<h3>Escape a combo</h3><p>Press Dodge in the last 150 ms of stun to roll away as soon as you recover. Each quick follow-up stuns you for less time. For an immediate escape, press Guard and Dodge together while stunned by a hit. Use F or L with Shift on a keyboard. Breaking costs 50 stamina and recharges in 12 seconds.</p>'+
- '<h3>Feint a strike</h3><p>Start your first strike, then tap Guard during the first 200 ms. You spend the full 14 stamina and leave yourself open for 200 ms. Counters, follow-ups and abilities always commit. Try it in Fighters &amp; moves.</p>'+
- '<h3>Turn defense into attack</h3><p>Time a dodge just before impact to regain 12 stamina. Press Strike while Counter is lit for a faster attack. Sidestep once a rival commits to a slash. A missed combo finisher leaves them open for half a second.</p>'+
- '<h3>Facing the new fighters</h3><p>Move out of Merve’s marked circle before Deadline lands. Jump over Talha’s Bass Drop. Wait for Enes to lower his guard after Still Water before attacking.</p>'+
- '<h3>Find your opening</h3><p>Tap Strike again when the next diamond lights up. Chain three swings for a different finisher with each fighter. The camera and bow track your rival. Sidestep after an arrow leaves the string. Tap guard just before a hit to parry and stun a sword attacker.</p><p class="sub">Each fighter has three special moves. Open Fighters &amp; moves to see their timing. The gold bar is stamina. Ease off attacks and guard to refill it. On touchscreens, drag the left stick and use the action buttons. Landscape gives you more room.</p>'+action('ok','Got it'),back);
- on('ok',back)
-}
-on('how',()=>guide());
+on('how',()=>openTutorial());
 on('select',fighters);
 function disconnect(){
  clearTimeout(timer);link?.close();link=null;paired=false;localPause=peerPause=localReady=peerReady=false;ping=pingAt=0;nextGame=0;
 }
 function menu(){
+ clearCoach();
  stopScore();solo=null;format='classic';route=[homeArena];
  cancelAnimationFrame(frameId);disconnect();mode='home';clearControls();game.hidden=true;home.hidden=$('tools').hidden=false;$('notice').hidden=true;hideModal();busy=false
 }
@@ -6312,6 +7136,12 @@ function pair(host,key){
  peer.message=msg=>{if(peer===link)receive(msg)}
 }
 function openInvitation(){
+ const lessonLink=location.hash.match(/^#tutorial(?:\/([a-z0-9-]+))?$/);
+ if(lessonLink&&mode==='home'&&!link){
+   const index=drillList.findIndex(d=>d.id===lessonLink[1]);
+   history.replaceState(null,'',location.pathname+location.search);
+   openTutorial('learn',false,index<0?undefined:index);return
+ }
  if(!location.hash.startsWith('#join='))return;
  const k=ticket(location.hash);history.replaceState(null,'',location.pathname);
  if(mode==='home'&&!link)joinMenu(k)
@@ -6443,6 +7273,11 @@ for(const [id,sym,txt] of [['atk','sword','Strike'],['bow','bow','Bow'],['guard'
  document.querySelector('.touchkeys').append(b)
 }
 const stick=$('stick');let stickID=null;
+// A held control can outlive the lesson. Its synthetic tap would otherwise
+// click through to the result dialog when the player lifts their finger.
+game.addEventListener('touchstart',e=>{
+ if(coach&&e.target.closest('#touch,#specials'))e.preventDefault()
+},{passive:false});
 function stickMove(e){
  if(e.pointerId!==stickID)return;const r=stick.getBoundingClientRect();
  let a=(e.clientX-r.x-r.width/2)/(r.width*.36),b=(r.y+r.height/2-e.clientY)/(r.height*.36),l=Math.max(1,len(a,b));
@@ -6454,10 +7289,11 @@ stick.onlostpointercapture=()=>{stickX=stickZ=0;stickID=null;stick.firstChild.st
 function pauseMenu(){
  if(!peerPause&&!localPause){hideModal();lastFrame=performance.now();lastIn=lastFrame;return}
  stopScore();
+ if(coach){coachPause();return}
  modal(localPause?'Paused':'Rival paused','<p>'+modeNames[format]+' · '+venueName(currentVenue())+'</p>'+
  (localPause?action('resume','Resume'):'<p class="sub">Play resumes when your rival returns.</p>')+action('showHelp','How to play',true)+action('toggle',muted?'Enable sound':'Mute sound',true)+(link?'':action('repeat',solo?(format==='survival'?'Restart run':'Retry this stop'):'Restart practice',true))+action('quit','Leave duel',true),localPause?resume:null);
  if(localPause)on('resume',resume);
- on('showHelp',()=>guide(pauseMenu));
+ on('showHelp',()=>openTutorial('keys',true));
  on('toggle',()=>{toggleSound();$('toggle').textContent=muted?'Enable sound':'Mute sound'});
  if(!link)on('repeat',solo?(format==='survival'?()=>startSolo(format):continueRun):practice);on('quit',menu)
 }
@@ -6542,7 +7378,7 @@ function start(i){
  heldPose=null;
  cancelAnimationFrame(frameId);mode='match';me=i;localPause=peerPause=localReady=peerReady=false;
  clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;
- $('arena').focus({preventScroll:true});sim=solo?solo.begin():createDuel(picks);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
+ $('arena').focus({preventScroll:true});sim=coach?coach.run:solo?solo.begin():createDuel(picks);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
  for(const [id,k] of [['mine',me],['theirs',1-me]]){
@@ -6565,7 +7401,7 @@ function finish(){
 }
 function frame(now){
  if(mode!=='match')return;
- const dt=clamp((now-lastFrame)/1000,.001,.19);lastFrame=now;
+ const dt=clamp((now-lastFrame)/1000,.001,.19)*(coach?.slow ? .35 : 1);lastFrame=now;
  if(link&&now-pingAt>1800){pingAt=now;link.send({k:'ping',v:now})}
  if((localPause||peerPause)&&now-lastIn<20000){frameId=requestAnimationFrame(frame);return}
  if(!link&&localPause){frameId=requestAnimationFrame(frame);return}
@@ -6579,6 +7415,10 @@ function frame(now){
  }else{
    acc+=dt;
    while(acc>=STEP){
+     if(coach){
+       if(coach.run.done||coach.run.miss){acc=0;break}
+       coach.run.tick(localInput());acc-=STEP;continue
+     }
      const ins=[null,null];ins[me]=localInput();
      if(link){ins[1-me]=remote;if(now-lastIn>1100)ins[1-me]=STILL()}
      sim.tick(ins);remote.skill=-1;remote.hitToken=0;remote.guardTap=remote.atk=remote.jump=remote.dash=remote.breaker=false;acc-=STEP
@@ -6621,6 +7461,7 @@ function frame(now){
  const venue=currentVenue();
  world.draw(pose,me,dt,state.round!==lastRound,null,venue);lastRound=state.round;hud();
  scoreMusic(venue);
+ if(coach&&updateCoach(now))return;
  if(state.stage==='over'){finish();return}
  frameId=requestAnimationFrame(frame)
 }

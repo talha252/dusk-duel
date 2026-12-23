@@ -12,6 +12,7 @@ The host browser runs combat at 60 ticks per second. The guest sends inputs and 
 | Controls, HUD, match loop or snapshot validation | [main.js](../v07/main.js) and [extras.css](../v07/extras.css) |
 | Arena audio or combat cues | [soundscape.js](../v06/soundscape.js) and [main.js](../v07/main.js) |
 | Fighter selection, move previews or skill buttons | [showcase.js](../v07/showcase.js) · `sequence()` records a simulated fight for playback. |
+| Lesson goals, demonstrations or reference | [drills.js](../v07/drills.js), [handbook.js](../v07/handbook.js), [tutorial.js](../v07/tutorial.js) and [tutorial.css](../v07/tutorial.css) |
 | Character models, poses or blade trails | [fighters.js](../v07/fighters.js) · `createFighter(hero)` returns `root`, `cue` and `pose(player, time, dt, composure = 0)`. |
 | Camera, effects, scenery or rendering fallback | [world.js](../v07/world.js), [arena.js](../v06/arena.js) and [software.js](../v06/software.js) |
 | Pairing, direct transport or relay | [online.js](../v05/online.js) and [rooms.py](../deploy/rooms.py) |
@@ -21,6 +22,14 @@ The host browser runs combat at 60 ticks per second. The guest sends inputs and 
 ```text
 python3 v07/pack.py deploy/template.html work/v07/index.html
 ```
+
+## Tutorial
+
+The main menu and `#tutorial` open the lesson picker. A fragment such as `#tutorial/breaker` selects a drill by ID and never starts it automatically. During a paused match, **How to play** opens the read-only reference. `handbook.js` stores reference text in roster, skill and venue order.
+
+`drillList` defines 12 fundamentals and four drills per fighter. `createDrill(index)` starts a local `createDuel()` and supplies scripted rival inputs. A player must meet the objective in the simulated state or contact events. `drillExample(index, tick)` supplies player inputs for demonstrations and regression tests. Slow playback scales elapsed time by 0.35 in `main.js`. The engine still advances in 1/60 s steps.
+
+Save only completed drill IDs in the local JSON array `dusk.tutorial.done.v1`. Keep IDs stable when reordering lessons and ignore unknown IDs on load. Demonstrations, retries and skips grant no credit. Tutorial progress is separate from Survival records and never enters a match snapshot.
 
 ## Match formats
 
@@ -79,6 +88,7 @@ Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 1. Define the skill in `roster` and its combat data in `moveTable`. `moveSpec(p)` exposes duration in seconds, normalized `hits` (0.30 and 0.65 for Twin Fangs), reach in metres and cone half-angle in degrees. `range` sets the preview's starting distance. Only `reach` sets the melee distance limit.
 2. Set commitment in `cast()` and movement in `technique()`. Melee skills with `damage` use the shared contact path. Projectiles and traps have separate branches in `resolve()`.
 3. Pose the move using the shared hit phases. Add any world effects and sound, then update the glyph and demo inputs in `showcase.js`. A fourth skill slot also needs changes to cooldown arrays, controls, preview slot numbers and network validation.
+4. Update the reference, lesson cue, objective and `drillExample()` inputs. Check both a successful attempt and a failed one against the new contact timing.
 
 ## Network ownership
 
@@ -97,6 +107,7 @@ When changing a message, check both `receive()` and `takeSnapshot()` in `main.js
 | Change | Checks from the repository root |
 | --- | --- |
 | Modes or routes | `node test/modes06.cjs` for solo rules and routes. Rebuild and run `python3 test/check05.py tour06.cjs` for online World Tour. |
+| Tutorial | `node test/drills07.cjs` exercises lesson goals. Rebuild, then run `node test/tutorial07.cjs` for the interface and saved progress. |
 | Combat or timing | `node test/combat05.cjs` exercises both slots. Add detailed cases to `engine05.cjs`, `timing05.cjs` or `combos05.cjs` under `test/`. Preserve `v04/engine.js` as the comparison baseline. |
 | Animation | `node test/poses05.cjs --render` samples 15, 30 and 60 fps and writes review boards under `tmp/`. Check contact at maximum reach and a miss 1 cm beyond it. It also covers jumps, falls, composed poses and scarf length. |
 | Input or networking | Rebuild, then run `python3 test/check05.py --all`. This exercises two clients on a loopback relay with a stub renderer. Verify visual changes separately in the browser. |

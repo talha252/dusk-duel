@@ -9,7 +9,8 @@ modules = [
     base / 'engine.js', base.parent / 'v05' / 'online.js', base / 'modes.js',
     *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura'.split()),
     base / 'people.js', base / 'fighters.js', arenas / 'software.js', base / 'world.js',
-    base / 'showcase.js', base / 'menu.js', arenas / 'soundscape.js', base / 'main.js'
+    base / 'showcase.js', base / 'menu.js', arenas / 'soundscape.js',
+    base / 'handbook.js', base / 'drills.js', base / 'tutorial.js', base / 'main.js'
 ]
 a, b = s.index('// World units are metres.'), s.index('</script>\n<!-- LICENSES')
 s = s[:a] + '\n;\n'.join(p.read_text() for p in modules) + '\n' + s[b:]
@@ -19,11 +20,13 @@ def replace(old, new):
     assert s.count(old) == 1, old
     s = s.replace(old, new)
 
-replace('</style></head>', (base/'extras.css').read_text() + (base/'journey.css').read_text() + '</style></head>')
+replace('</style></head>', ''.join((base / css).read_text() for css in
+        ('extras.css', 'journey.css', 'tutorial.css')) + '</style></head>')
 replace('\n-->\n</body>', '\n\n' + (base/'MEDIAPIPE.txt').read_text() + '\n-->\n</body>')
 replace('Dusk Duel · A two-player samurai game', 'Dusk Duel · World Tour')
 replace('>v0.2</small>', '>v0.7</small>')
 replace('</svg>Fighters</button>', '</svg>Fighters &amp; moves</button>')
+replace('</svg>How to play</button>', '</svg>Tutorial</button>')
 replace('<div id="touch">','<div id="breaker" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4 4 7v9l2 5 6 6-1-8 5-4-4-2 5-9M21 5l7 2v9l-3 6-9 7 3-10-3-2 6-5-3-2z"/></svg><span>Breaker</span><b></b></div><div id="burst"></div><div id="chain" hidden><i></i><i></i><i></i><b></b></div><div id="specials" aria-label="Special abilities"></div><div id="touch">')
 replace('<kbd>J</kbd> Slash','<kbd>J</kbd> Strike')
 replace('<button type="button" class="menuAction" id="practice"><svg><use href="#target"/></svg>Practice</button>', '''

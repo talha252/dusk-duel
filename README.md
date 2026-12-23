@@ -10,6 +10,8 @@ A third-person, one-on-one fighting game in the browser. Pick one of six fighter
 
 ## Play
 
+**Start with [Tutorial](docs/v0.7.md#tutorial).** Open it from the main menu in the standalone build. Try 12 fundamentals, then practice the three skills and finisher of any fighter. Watch a demonstration and try the move yourself. Progress stays in your browser. During a match, pause and choose **How to play** to look up a move without leaving the duel.
+
 | Mode | Solo | With a friend |
 | --- | --- | --- |
 | **Classic Duel** | Practice against a computer rival. Win two rounds to take the match. | The host picks one arena. The first player to win two rounds takes the match. |
@@ -26,11 +28,11 @@ A third-person, one-on-one fighting game in the browser. Pick one of six fighter
 
 | Action | Keyboard or mouse |
 | --- | --- |
-| Move and strafe | W A S D |
+| Move and strafe | W A S D or arrow keys |
 | Strike and chain attacks | J or left click. Tap again when the next diamond lights up. |
 | Aim and fire | Hold K or right click, then release |
 | Skills | Q, E, R or 1, 2, 3 |
-| Guard and parry | Hold F or L. Press just before impact to parry. |
+| Guard and parry | Hold F, L or the middle mouse button. Press just before impact to parry. |
 | Dodge and jump | Shift to dodge, Space to jump |
 | Feint | J, then a fresh F or L press during the first 200 ms |
 | Break a combo | Guard + Dodge while stunned by a hit |

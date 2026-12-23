@@ -56,7 +56,9 @@ def main():
     for suite in ("engine", "combos", "timing", "combat", "poses"):
         run("node", f"test/{suite}05.cjs")
     run("node", "test/modes06.cjs")
+    run("node", "test/drills07.cjs")
     if args.full:
+        run("node", "test/tutorial07.cjs")
         run(sys.executable, "test/relay05.py")
         run(sys.executable, "test/check05.py", "--all")
     print("All selected checks passed.")
