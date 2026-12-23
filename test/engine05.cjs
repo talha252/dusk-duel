@@ -6,7 +6,7 @@ let seed=0x89abcdef;
 math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
 const {createDuel,roster,moveSpec,STILL,STEP}=new Function('Math',src+';return {createDuel,roster,moveSpec,STILL,STEP}')(math);
 let d,g,p,q,n=0;
-const [kaienHP,yuraHP,renHP,,talhaHP,enesHP]=roster.map(r=>r.life);
+const [kaienHP,yuraHP,renHP,,talhaHP,enesHP,,seaHP]=roster.map(r=>r.life);
 const seen=(type,who)=>g.fx.some(f=>f.type===type&&(who===undefined||f.i===who));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const eq=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b);
@@ -33,15 +33,15 @@ function reach(phase,opp={}){
 function check(desc,fn){
  try{fn();console.log('PASS',desc);n++}catch(e){console.error('FAIL',desc,e.stack);process.exitCode=1}
 }
-check('18 unique skills, safe roster selection and two seat identities',()=>{
- assert.deepEqual(roster.map(r=>r.life),[115,100,95,100,98,107],'maximum HP in roster order');
- assert.equal(new Set(roster.map(r=>r.name)).size,6);
- assert.ok(roster.every(r=>[0,1,2].includes(r.style)));assert.equal(new Set(roster.flatMap(r=>r.skills.map(s=>s.id))).size,18);
+check('24 unique skills, safe roster selection and two seat identities',()=>{
+ assert.deepEqual(roster.map(r=>r.life),[115,100,95,100,98,107,100,104],'maximum HP in roster order');
+ assert.equal(new Set(roster.map(r=>r.name)).size,roster.length);
+ assert.ok(roster.every(r=>[0,1,2].includes(r.style)));assert.equal(new Set(roster.flatMap(r=>r.skills.map(s=>s.id))).size,24);
  assert.equal(STILL().skill,-1);
  for(const hero of roster){assert.equal(hero.skills.length,3);for(const s of hero.skills){
   assert.ok(s.desc&&s.name&&s.cost>0&&s.cd>s.duration&&s.range>0&&s.impact>0&&s.impact<1)
  }}
- for(const pair of [[2,2],[5,5],[1,'1'],[6,0],[3,-1],[4,1.5],[NaN,0],null,[9],[]])assert.deepEqual(createDuel(pair).g.players.map(v=>v.hero),[0,1]);
+ for(const pair of [[2,2],[5,5],[1,'1'],[roster.length,0],[3,-1],[4,1.5],[NaN,0],null,[9],[]])assert.deepEqual(createDuel(pair).g.players.map(v=>v.hero),[0,1]);
  start(1,2);assert.deepEqual([p.i,q.i,p.hero,q.hero,p.hp,q.hp],[0,1,1,2,yuraHP,renHP]);
 });
 check('Mirror Edge reflects a full charged shot, preserving damage',()=>{
@@ -227,17 +227,66 @@ for(const seat of [0,1]){
   face(5,1,3.6);use(2);finish();assert.equal(q.hp,yuraHP-3*7);
   const yaws=g.fx.filter(f=>f.type==='trace'&&f.move==='ideas').map(f=>f.attackYaw);assert.equal(yaws.length,3);
   assert.ok(Math.max(...yaws.map(a=>Math.abs(Math.atan2(Math.sin(a-yaws[0]),Math.cos(a-yaws[0])))))>.2)
+ });
+ check('Firestarter burns through a guard, spares a rival who steps out and turns on its owner when reflected'+on,()=>{
+  const lost=foe=>{face(6,0,7);use(0);step(260,{},foe);assert.equal(g.traps.length,0);return kaienHP-q.hp};
+  assert.equal(lost({}),12+6*4);assert.equal(lost({guard:true}),6*4);assert.equal(lost({x:1}),0);
+  face(6,0,7);use(0);step(12,{},{});step(1,{},{skill:0});const hp=p.hp;step(120);
+  assert.ok(g.fx.some(f=>f.type==='reflect'));assert.equal(q.hp,kaienHP);assert.ok(p.hp<=hp-12-4,'his own fire burns him')
+ });
+ check('Flames finish a fight and never stagger'+on,()=>{
+  face(6,0,7);q.hp=14;use(0);let k=0;while(q.hp>2&&k++<60)step(1);
+  k=0;while(q.action==='stun'&&k++<40)step(1);step(1,{},{guard:true});assert.equal(q.action,'guard');
+  while(g.stage==='fight'&&k++<200){assert.equal(q.action,'guard');step(1,{},{guard:true})}
+  assert.equal(q.hp,0);assert.equal(g.stage,'result');assert.equal(g.winner,p.i)
+ });
+ check('Campfire gives back 20 health at most, only nearby, until a rival stamps it out'+on,()=>{
+  const healed=(hp,move={},foe={})=>{face(6,0,8);p.hp=hp;use(1);finish();step(330,move,foe);return p.hp-hp};
+  assert.equal(healed(50),20);assert.equal(healed(95),5);assert.ok(healed(50,{z:-1})<=4);
+  assert.ok(healed(50,{},{z:1})<20);assert.ok(seen('douse'))
+ });
+ check('Zip Line kicks from eight metres, not nine. Guard stops it and a snare holds it'+on,()=>{
+  for(const metres of [2.4,8]){face(6,0,metres);const c=use(2);let top=0;while(p.action==='skill'){step(1);top=Math.max(top,p.y)}assert.equal(q.hp,kaienHP-c.damage);assert.ok(top>1)}
+  face(6,0,9);use(2);finish();assert.equal(q.hp,kaienHP);
+  face(6,0,7);use(2);finish({guard:true});assert.equal(q.hp,kaienHP);assert.ok(seen('block',q.i));
+  face(6,0,7);p.rooted=1;step(1,{skill:2});assert.equal(p.action,'idle')
+ });
+ check('Rogue Wave throws a rival back. A jump, a sidestep or a guard answers it'+on,()=>{
+  const ride=foe=>{
+   face(7,0,6.4);use(0);let k=0,last=null;
+   while(p.action==='skill'||g.traps.length){last=g.traps[0]?.z??last;step(1,{},foe(g.traps[0]));assert.ok(++k<160)}
+   step(20);return [kaienHP-q.hp,dist(p,q),Math.abs(last-q.z)]
+  };
+  const [lost,far]=ride(()=>({}));assert.equal(lost,20);assert.ok(far>8,'thrown to '+far);assert.ok(seen('splash'));
+  const [dry,,past]=ride(t=>({jump:!!t&&dist(t,q)<2}));assert.equal(dry,0);assert.ok(past>2,'the wave rolls on underneath');
+  assert.equal(ride(()=>({x:1}))[0],0);
+  assert.equal(ride(()=>({guard:true}))[0],0);assert.ok(seen('block',q.i))
+ });
+ check('Unsinkable halves blows for three seconds and cannot be finished off'+on,()=>{
+  const struck=wait=>{step(wait);p.x=q.x=0;p.z=1.1;q.z=-1.1;const hp=p.hp;step(1);step(1,{},{atk:true});step(20);const out=[hp-p.hp,p.action];step(40);return out};
+  face(7,0,2.6);use(1);finish();assert.ok(p.afloat>2.5&&p.afloat<=3);
+  assert.deepEqual(struck(0),[12,'idle']);p.hp=5;assert.deepEqual(struck(0),[4,'idle']);
+  assert.equal(p.hp,1);assert.equal(g.stage,'fight');p.hp=seaHP;
+  while(p.afloat)step(1);assert.deepEqual(struck(20),[23,'stun']);
+  face(7,0,2.6);use(1);finish();step(1,{guard:true},{skill:2});step(45,{guard:true});assert.equal(p.action,'stun','a broken guard still staggers')
+ });
+ check('Riptide drags a rival in from eight metres. A guard or a jump holds'+on,()=>{
+  const pull=(metres,foe={},from=0)=>{face(7,0,metres);use(2);for(let k=1;k<45;k++)step(1,{},k>=from?foe:{});return [kaienHP-q.hp,dist(p,q)]};
+  for(const metres of [3.4,7.9]){const [lost,near]=pull(metres);assert.equal(lost,12);assert.ok(near<2.2,'left at '+near)}
+  assert.deepEqual(pull(8.3)[0],0);eq(pull(8.3)[1],8.3);
+  const [safe,held]=pull(7,{guard:true});assert.equal(safe,0);assert.ok(held>6.9);
+  const [air,still]=pull(7,{jump:true},12);assert.equal(air,0);eq(still,7)
  })
 }
-check('All 30 ordered practice matchups beat an idle player',()=>{
- for(let a=0;a<6;a++)for(let b=0;b<6;b++)if(a!==b){
+check('All 56 ordered practice matchups beat an idle player',()=>{
+ for(const a of roster.keys())for(const b of roster.keys())if(a!==b){
   start(a,b);let steps=15000;while(g.stage!=='over'&&steps-->0)tick(1,null,{});
   assert.equal(g.stage,'over');assert.equal(g.winner,0);
  }
 });
-check('78 seeded bot duels finish within bounds and use every skill',()=>{
+check('104 seeded bot duels finish within bounds and use every skill',()=>{
  const skills=new Set(),wins=roster.map(()=>0);let maxBytes=0,frames=0;
- for(let run=0;run<9;run++)for(let a=0;a<6;a++)for(let b=0;b<6;b++)if(a!==b&&(run===8||Math.max(a,b)<3)){
+ for(let run=0;run<9;run++)for(const a of roster.keys())for(const b of roster.keys())if(a!==b&&(run===8||Math.max(a,b)<3)){
   start(a,b);let steps=18500;
   while(g.stage!=='over'&&steps-->0){
    tick(1,null,null);frames++;
@@ -247,10 +296,10 @@ check('78 seeded bot duels finish within bounds and use every skill',()=>{
     if(f.action==='skill')skills.add(roster[f.hero].skills[f.skill].id);else assert.equal(f.skill,-1);
    }
    if(steps%30===0)maxBytes=Math.max(maxBytes,Buffer.byteLength(JSON.stringify(g)));
-   assert.ok(g.arrows.length<=20&&g.fx.length<=24&&g.traps.length<=2)
+   assert.ok(g.arrows.length<=20&&g.fx.length<=24&&g.traps.length<=4)
   }
   assert.equal(g.stage,'over');assert.equal(Math.max(...g.score),2);wins[g.players[g.winner].hero]++;
  }
- console.log({wins,skills:[...skills],frames,maxBytes});assert.equal(skills.size,18);assert.ok(maxBytes<32768)
+ console.log({wins,skills:[...skills],frames,maxBytes});assert.equal(skills.size,24);assert.ok(maxBytes<32768)
 });
 console.log(n+' checks passed.');

@@ -4,7 +4,7 @@ function makeWorld(canvas){
  const {PI,sin,cos,max,min,abs}=Math, TAU=2*PI, up=V(0,1,0), tmp=V();
  const unit=x=>min(1,max(0,x)), eased=x=>{x=unit(x);return x*x*(3-2*x)}, envelope=(t,inTime=.14,outTime=.20)=>unit(t/inTime)*unit((1-t)/outTime);
  const short=(a,b)=>Math.atan2(sin(b-a),cos(b-a));
- const tint=[0xff893d,0x5bebff,0xbd80ff,0xff7fa6,0xffcf3a,0x7fdc62],light=[0xffe5a1,0xd1fcff,0xf5deff,0xffe0ea,0xfff3c4,0xe2ffd4];
+ const tint=[0xff893d,0x5bebff,0xbd80ff,0xff7fa6,0xffcf3a,0x7fdc62,0xff7a3c,0x4d9bff],light=[0xffe5a1,0xd1fcff,0xf5deff,0xffe0ea,0xfff3c4,0xe2ffd4,0xffdcc4,0xd3e6ff];
  const owner=[0,1],seats=[],which=q=>q.hero??q.i;
  // A committed strike can miss when its target sidesteps. Keep the camera
  // locked to the opponent while the weapon and its trails follow the strike.
@@ -79,6 +79,83 @@ function makeWorld(canvas){
    return geometry(xyz,idx);
  }
  const frost=engraving(0),teeth=engraving(1),faults=engraving(2);
+ // A wave after Hokusai: striped back, hollow face, foam reaching out like claws. It runs towards -Z.
+ const swell=(()=>{
+   const rows=[[1.35,0,0x0f3a70],[.74,.3,0x17508f],[.3,.76,0x2670b0],[0,1.12,0x6fb7de],[-.26,1.3,0xf0faff],[-.53,1.24,0xffffff],[-.73,1.01,0xcfeaf7],[-.54,.9,0x5aa9d6],[-.33,.66,0x2a78b8],[-.27,.36,0x1a5595],[-.46,.1,0x8ecbe8],[-.86,0,0xffffff]];
+   const n=18,xyz=[],rgb=[],c=new T.Color();
+   const at=(i,j)=>{const u=i/n*2-1,h=max(.02,cos(u*1.53))**.6*(1+.07*sin(9*u+1));return V(1.95*u,rows[j][1]*h,rows[j][0]*(.5+.5*h)+.62*u*u)};
+   const face=(hex,k,...p)=>{c.setHex(hex).multiplyScalar(k);for(const q of p){xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b)}};
+   for(let i=0;i<n;i++){
+     for(let j=0;j<rows.length-1;j++){
+       const a=at(i,j),b=at(i+1,j),d=at(i,j+1),e=at(i+1,j+1),k=j<3?(i%3?1.12:.72):j>6&&j<10?(i%2?1.12:.82):1;
+       face(rows[j+(j>3)][2],k,a,b,d);face(rows[j+1][2],k*.95,b,e,d)
+     }
+     for(const s of [.3,.8]){
+       const q=t=>at(i,6).lerp(at(i+1,6),t),l=.12+.13*abs(sin(i*4.7+s*9)),m=q(s).add(V(0,-l*.62,-l)),r=q(s+.05).add(V(.02,-l*1.7,-l*.72));
+       face(0xffffff,1,q(s-.26),q(s+.26),m);face(0xe4f5ff,1,q(s-.1),m,r)
+     }
+   }
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));return g
+ })();
+ // The crown of a splash, one unit wide and tall: clear at the foot, white at the tips.
+ const splash=(()=>{
+   const xyz=[],rgba=[],idx=[],n=36;
+   for(let i=0;i<=n;i++){
+     const a=TAU*i/n,h=[1,.42,.74,.36,.9,.5][i%6];
+     for(const [r,y,k] of [[.7,0,0],[.76+.08*h,.5*h,1],[.86+.16*h,h,2]]){xyz.push(r*sin(a),y,r*cos(a));rgba.push(...[[.1,.42,.75,.5],[.3,.7,.95,.8],[1,1,1,.95]][k])}
+     if(i)for(let j=0;j<2;j++){const q=i*3+j;idx.push(q-3,q-2,q,q,q-2,q+1)}
+   }
+   const g=geometry(xyz,idx);g.setAttribute('color',new T.Float32BufferAttribute(rgba,4));return g
+ })();
+ // One licking tongue of fire, a unit tall: the body from orange to red, then its pale core.
+ const [tongue,ember]=[[[1,.8,.3,0],[1,.7,.16,.95],[1,.5,.07,.95],[1,.33,.05,.92],[.93,.19,.04,.8],[.75,.08,.03,.1]],[[1,.97,.75,0],[1,.97,.72,1],[1,.9,.45,1],[1,.8,.26,.9],[1,.66,.15,.6],[1,.55,.1,0]]].map(tones=>{
+   const xyz=[],rgba=[],idx=[],n=6;
+   [[0,1.05],[.07,1],[.28,.86],[.54,.52],[.79,.21],[1,0]].forEach(([y,r],j)=>{for(let i=0;i<=n;i++){const a=TAU*i/n+y;xyz.push(.5*r*sin(a)+.13*sin(4.4*y),y,.5*r*cos(a)+.07*sin(3*y+1));rgba.push(...tones[j]);if(i&&j){const q=j*(n+1)+i;idx.push(q-n-2,q-n-1,q-1,q-1,q-n-1,q)}}});
+   const g=geometry(xyz,idx);g.setAttribute('color',new T.Float32BufferAttribute(rgba,4));return g
+ });
+ function flame(x,y,z,h,w,j=0){
+   for(const g of [tongue,ember]){
+     const k=g===ember?.56:1,o=fx(g,0xffffff,w,x,y,z,1,over);o.material.vertexColors=true;
+     o.rotation.set(.13*sin(clock*7+j*2.3),clock*1.3+j*1.9,.13*cos(clock*6+j*3.1));o.scale.set(.46*h*k+.02,h*k*(g===ember?1.12:1),.46*h*k+.02)
+   }
+ }
+ // Ferit's hearth: a ring of stones and four crossed logs, lit from inside.
+ const hearth=(()=>{
+   const xyz=[],rgb=[],c=new T.Color(),m=new T.Matrix4(),q=new T.Quaternion();
+   const part=(geo,p,dir,s,hex)=>{
+     const a=geo.toNonIndexed().applyMatrix4(m.compose(p,q.setFromUnitVectors(up,dir.normalize()),s)).attributes.position,v=[V(),V(),V()];
+     for(let i=0;i<a.count;i+=3){
+       v.forEach((w,k)=>w.fromBufferAttribute(a,i+k));const mid=v[0].clone().add(v[1]).add(v[2]).divideScalar(3),n=v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).normalize();
+       const warm=max(0,-(n.x*mid.x+n.z*mid.z)/(Math.hypot(mid.x,mid.z)||1));
+       c.setHex(hex).multiplyScalar(.5+.45*max(0,n.y));c.r+=.5*warm;c.g+=.17*warm;c.b+=.03*warm;
+       for(const w of v){xyz.push(w.x,w.y,w.z);rgb.push(c.r,c.g,c.b)}
+     }
+   };
+   for(let j=0;j<8;j++){const a=TAU*j/8;part(new T.IcosahedronGeometry(1,0),V(.44*sin(a),.055,.44*cos(a)),V(sin(j*3),2,cos(j*5)),V(.105+.02*sin(j*7),.085+.02*cos(j*4),.1),j%2?0x8b8791:0x6f6b78)}
+   for(let j=0;j<4;j++){const a=TAU*j/4+.4;part(new T.CylinderGeometry(.036,.05,.62,7),V(.15*sin(a),.17,.15*cos(a)),V(-sin(a),.95,-cos(a)),V(1,1,1),j%2?0x7a4a2c:0x623a24)}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));return g
+ })();
+ const line=new T.CylinderGeometry(1,1,2,6,1,true);
+ // A forked bolt in the XY plane, one unit tall and striking the origin. First the core, then its glow.
+ const bolts=[.0055,.0165].map(wide=>{
+   const xyz=[],idx=[],strip=(p,w)=>p.forEach((q,i)=>{
+     const a=p[max(0,i-1)],b=p[min(p.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=(b[1]-a[1])/l,v=(a[0]-b[0])/l,k=w*(1-.55*i/(p.length-1)),n=xyz.length/3;
+     xyz.push(q[0]+u*k,q[1]+v*k,0,q[0]-u*k,q[1]-v*k,0);if(i)idx.push(n-2,n-1,n,n,n-1,n+1)
+   });
+   strip([[.2,1],[.15,.9],[.19,.86],[.09,.72],[.135,.68],[.04,.53],[.09,.49],[.02,.35],[.06,.31],[-.02,.16],[.02,.13],[0,0]],wide);
+   strip([[.04,.53],[-.04,.47],[-.02,.44],[-.1,.35],[-.08,.32],[-.13,.22]],wide*.55);strip([[.135,.68],[.21,.6],[.19,.57],[.27,.47],[.25,.44],[.29,.36]],wide*.5);
+   return geometry(xyz,idx)
+ });
+ // Running water on the deck, one unit long and fading towards +Z.
+ const stream=(()=>{
+   const xyz=[],rgba=[],idx=[];
+   for(let i=0;i<=16;i++)for(let j=0;j<=8;j++){
+     const v=j/8,edge=1-(i/8-1)**4;
+     xyz.push((i/8-1)*(1+.05*sin(j*2.6+i)),0,v);rgba.push(1,1,1,edge*(1-v)*(i%3?.38:1));
+     if(i&&j){const k=i*9+j;idx.push(k-10,k-9,k-1,k-1,k-9,k)}
+   }
+   const g=geometry(xyz,idx);g.setAttribute('color',new T.Float32BufferAttribute(rgba,4));return g
+ })();
  // Bending the shield around the fighter leaves their silhouette readable.
  function shieldArc(h){
    const xyz=[],idx=[];
@@ -91,7 +168,7 @@ function makeWorld(canvas){
  }
  const shield=shieldArc(.59),edge=shieldArc(.026);
  // Guests share the finisher effects of their style in a color of their own.
- const flair=[0,0,0,0xffc24a,0xffd23d,0xa4f26c];let paint=0;
+ const flair=[0,0,0,0xffc24a,0xffd23d,0xa4f26c,0xff8a45,0x6cb0ff];let paint=0;
  function repaint(c){
    const [r,g,b]=[c>>16,c>>8&255,c&255],v=max(r,g,b),keep=1-min(r,g,b)/(v||1);
    return [16,8,0].reduce((sum,k)=>sum+(Math.round(v*(1-keep+keep*(paint>>k&255)/255))<<k),0)
@@ -180,6 +257,25 @@ function makeWorld(canvas){
    }
    ground(shape.boundary,color,w*w*(miss?.14:.32),x,z,reach,yaw,add,.035);
  }
+ // The arena's sun casts real shadows. Its map follows the fighters, so it stays sharp.
+ let sun=null,pace=1/60;
+ const cast=soft?null:new T.Mesh(new T.CircleGeometry(14.3,72),new T.ShadowMaterial({color:0x140c1c,opacity:.46,depthWrite:false}));
+ if(cast){renderer.shadowMap.enabled=true;cast.rotation.x=-PI/2;cast.position.y=.012;cast.receiveShadow=true;scene.add(cast)}
+ function follow(x,z,reach,dt){
+   if(soft)return;
+   if(!sun?.parent?.parent){
+     sun?.dispose();sun=null;
+     scene.traverse(o=>{if(o.isDirectionalLight&&o.intensity>(sun?.intensity||0))sun=o});
+     sun.userData.way=sun.position.clone().normalize();sun.castShadow=cast.visible;
+     sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0007;sun.shadow.normalBias=.016;sun.shadow.radius=2.4;
+     sun.parent.add(sun.target)
+   }
+   // A phone that cannot keep up drops the shadows for the rest of the visit.
+   pace+=(dt-pace)*.012;
+   if(cast.visible&&pace>.031)sun.castShadow=cast.visible=false;
+   sun.target.position.set(x,.9,z);sun.position.copy(sun.userData.way).multiplyScalar(14).add(sun.target.position);
+   const c=sun.shadow.camera;c.left=c.bottom=-reach;c.right=c.top=reach;c.near=.5;c.far=30;c.updateProjectionMatrix()
+ }
  function clearFX(){
    for(const p of pools){
      for(let i=0;i<p.count;i++)p.items[i].visible=false;
@@ -250,8 +346,8 @@ function makeWorld(canvas){
  const finishTime={solar:.67,ice:.61,frost:.44,phantom:.37};
  const defenseTime={breaker:.47,perfect:.32,whiff:.3,feint:.216};
  const contactTime={hit:.178,cut:.181,block:.235,break:.32,parry:.29,reflect:.245};
- const burstTime={bass:.55,deadline:.5,crown:.75,undo:.42};
- const kinds=new Set(['trace',...Object.keys(burstTime),'dash','snare','smoke','rush',...Object.keys(contactTime),...Object.keys(finishTime),...Object.keys(defenseTime)]);
+ const burstTime={bass:.55,deadline:.5,crown:.75,undo:.42,splash:.5,afloat:.7,kindle:.5,burn:.42,douse:.6,warm:.75};
+ const kinds=new Set(['trace','wave','riptide',...Object.keys(burstTime),'dash','snare','smoke','rush',...Object.keys(contactTime),...Object.keys(finishTime),...Object.keys(defenseTime)]);
  function collision(e){if(kinds.has(e.type))pending.push(e)}
  function makeImpact(m){
    if(impacts.length>=24)impacts.shift();
@@ -262,6 +358,14 @@ function makeWorld(canvas){
      const a=TAU*(i+random())/count,s=power*(.7+random()),life=.32+.24*random();
      if(particles.length>=84)particles.shift();
      particles.push({x:x+.2*sin(a),y:.07,z:z+.2*cos(a),v:V(sin(a)*s,.3+.5*random(),cos(a)*s),age:0,life,color:0xd8b592,smoke:true,size:.5})
+   }
+ }
+ function spray(x,z,count,power,yaw,random,pale=0xffffff,deep=0x9adcff){
+   for(let i=0;i<count;i++){
+     const a=TAU*random(),s=power*(.2+.8*random());
+     if(particles.length>=84)particles.shift();
+     particles.push({x:x+.5*sin(a),y:.12+.4*random(),z:z+.5*cos(a),v:V(sin(a)*s*.6-sin(yaw)*power*.5,power*(.7+.9*random()),cos(a)*s*.6-cos(yaw)*power*.5),
+       age:0,life:.4+.4*random(),color:i%3?deep:pale})
    }
  }
  // A fighter is composed (1) before the round and after winning it, ready (0)
@@ -288,6 +392,8 @@ function makeWorld(canvas){
        move:e.move,counter:e.counter,part:e.part||0,outcome:e.outcome,age:elapsed,duration:e.outcome==='miss'?.142:.184});
      return;
    }
+   if(elapsed<.05){const water={wave:[14,2.6],splash:[26,3.7],afloat:[16,2.7],riptide:[10,1.9]}[type];if(water)spray(e.x,e.z,...water,yaw,random);if(type==='kindle')spray(e.x,e.z,14,2.3,yaw,random,0xffe9a8,0xff8a2e);if(type==='douse')dust(e.x,e.z,9,1.5,random)}
+   if(type==='wave'||type==='riptide')return;
    if(burstTime[type]){
      makeImpact({type,x:e.x,y:e.y,z:e.z,hero,age:elapsed,duration:burstTime[type]});
      if(elapsed<.05&&(type==='bass'||type==='deadline')){
@@ -331,7 +437,7 @@ function makeWorld(canvas){
      const life=(smoke?.48:fin?.34:.15)+random()*.216;
      if(elapsed>=life)continue;
      if(particles.length>=84)particles.shift();
-     particles.push({x:x+v.x*elapsed,y:y+vy*elapsed-.5*g*elapsed*elapsed,z:z+v.z*elapsed,v,age:elapsed,life,color:c,smoke,crystal:type==='ice'&&i%3===2});
+     particles.push({x:x+v.x*elapsed,y:y+vy*elapsed-.5*g*elapsed*elapsed,z:z+v.z*elapsed,v,age:elapsed,life,color:c,smoke,crystal:type==='ice'&&roster[hero].finisher!=='Signal Flare'&&i%3===2});
      v.y-=g*elapsed;
    }
  }
@@ -406,6 +512,26 @@ function makeWorld(canvas){
      // Rings climb from the deck to the crown.
      for(let j=0;j<3;j++){const q=unit(r*1.25-j*.14);if(q>0)ground(j?fine:ring,j%2?0xfff0b8:0xffc24a,a,x,z,.95-.5*q,0,add,2.35*q)}
      for(let j=0;j<8;j++){const q=j*TAU/8+3*t,h=.2+2.1*r;shard(x+.55*sin(q),h,z+.55*cos(q),0,.16*a,0,.03,0xffdf8a,a)}
+   }else if(type==='kindle'||type==='burn'){
+     // It catches with a rush of flame, or licks at whoever stands in it.
+     const big=type==='kindle';
+     if(big){ground(ring,0xff8a3a,a,x,z,1.5*r,0,over,.05);ground(disk,0xffa04a,.4*a,x,z,1.1*r)}
+     for(let j=0;j<(big?7:4);j++){
+       const q=j*2.4+x,d=big?.25+.75*r:.4,h=(big?1.15:.75)*sin(PI*min(1,t*1.2+.12))*(.7+.3*sin(j*3));
+       if(h>.02)flame(x+d*sin(q),big?.01:.15+.35*t,z+d*cos(q),h,a,j)
+     }
+   }else if(type==='douse'){
+     for(let j=0;j<7;j++){const q=j*2.4,o=fx(puff,j%2?0xb9b2b0:0x857f82,.55*a,x+.3*sin(q)*(1+r),.15+r*(.7+.12*j),z+.3*cos(q)*(1+r),.14+.22*r,over);o.rotation.set(j+t,j*2,t)}
+   }else if(type==='warm'){
+     ground(fine,0xffc078,.8*a,x,z,.5+.5*r,0,over,.05);
+     for(let j=0;j<7;j++){const q=j*2.4+2*t;shard(x+.5*sin(q),.3+1.5*r+.12*(j%3),z+.5*cos(q),0,.07*a,0,.025,j%2?0xffd9a0:0xffa655,a,over)}
+   }else if(type==='splash'||type==='afloat'){
+     // Two rings run out. Around the unsinkable one the water also climbs.
+     for(let j=0;j<2;j++){const q=unit(r*1.2-j*.2);if(q>0)ground(j?fine:band,j?shine:0x59bcf2,a*(.8-.3*j),x,z,(type==='splash'?2.5:1.9)*q,0,over,.04+.02*j)}
+     for(let j=0;j<2;j++){
+       const h=(type==='splash'?1.25:.95)*(1-.3*j)*sin(PI*unit(t*1.12-.1*j)),q=(.5+.75*r)*(1-.3*j);if(h<.02)continue;
+       const o=fx(splash,0xffffff,a,x,.02,z,1,over);o.material.vertexColors=true;o.scale.set(q,h,q);o.rotation.y=j+x
+     }
    }else{
      // Time runs backwards: everything folds in.
      const q=1.7*w+.08;
@@ -547,6 +673,7 @@ function makeWorld(canvas){
    if(m.miss)w*=.57*unit(1.26-t*2.1);
    if(w<=.003)return;
    const {x,y,z,type,yaw}=m,s=sin(yaw),c=cos(yaw),a=unit(w*1.48);
+   if(roster[m.hero].finisher==='Signal Flare'&&type!=='solar'){flare(x,y,z,t,a,r,type==='ice');return}
    if(type==='solar'){
      const rise=.21+.79*unit(t*5.7),base=.99*rise;
      ground(faults,0x942318,w*.95,x,z,base+.53,0,over);
@@ -598,10 +725,28 @@ function makeWorld(canvas){
             a*[.86,.72,.97][j],rot+j*.018,j===0?over:add);
          o.scale.set([.178,.096,.034][j]*w,radius*(j===2?1.11:1),.047);
        }
+       if(roster[m.hero].finisher==='Perfect Storm')tempest(x,z,t,a,side);
        const q=side*r*1.51;
        fx(puff,0x290939,w*.56,x+c*q,y+.65*r,z-s*q,.21+.34*r,over);
      }
    }
+ }
+ // A distress flare: a hard white core, then streaks in every direction that burn out as they fall.
+ function flare(x,y,z,t,a,r,hit){
+   const size=hit?1:.4,open=eased(t*2.6);paint=0; // its own colors, not a tinted copy of the ice
+   sigil(disk,x,y,z,size*(.2+.75*r),0xff7a2c,.42*a*(1-t),0,over);sigil(disk,x,y,z,size*.34*(1-open)+.04,0xfffaf0,a,0,over);
+   sigil(fine,x,y,z,size*1.7*r,0xffb45a,a,0,over);if(hit){ground(disk,0xff9a45,.3*a,x,z,1.7*r);ground(fine,0xffb066,a,x,z,2.2*r,0,over)}
+   for(let j=0;j<(hit?34:10);j++){
+     const q=j*2.4,e=1-2*(j+.5)/(hit?34:10),k=Math.sqrt(1-e*e),d=size*(.2+1.65*open)*(.72+.28*abs(sin(j*5))),l=size*(.07+.3*(1-t)),fall=hit?1.5*t*t:0;
+     shard(x+d*k*sin(q),y+.15+d*e-fall,z+d*k*cos(q),l*k*sin(q),l*e-fall*l,l*k*cos(q),(.036*a+.01)*size**.5,[0xff4a22,0xff9a2e,0xffd873,0xfff6d8][j%4],a,over)
+   }
+   if(hit)for(let j=0;j<5;j++){const q=j*TAU/5+1;fx(puff,j%2?0x8a7672:0x6a5c60,.34*a*unit(t*4),x+.6*r*sin(q),y+.4+.7*t+.2*sin(j*4),z+.6*r*cos(q),.16+.3*r,over).rotation.set(q,t,j)}
+ }
+ // One bolt per cut, and a gust of rain. The light fades evenly, it never flickers.
+ function tempest(x,z,t,a,side){
+   for(const j of [1,0]){const n=Math.atan2(camera.position.x-x,camera.position.z-z),d=j?0:.06,o=fx(bolts[j],j?0x3f9bff:0xffffff,j?.7*a:a,x+d*sin(n),0,z+d*cos(n),1,over);o.rotation.y=n;o.scale.set(5.4*side,5.4,1)}
+   ground(disk,0xaadcff,.26*a,x,z,.4+.7*t);ground(fine,0xe6f5ff,a,x,z,.5+1.1*t);
+   for(let j=0;j<18;j++){const q=j*2.4,d=.5+.13*j,y=3.4*((j*.37+3-2.1*t)%1);shard(x+d*sin(q),y,z+d*cos(q),.05*side,-.24,0,.011,0xcfeaff,.75*a)}
  }
  function comboWindup(p,h){
    const {x,y,z,phase:t}=p,yaw=facing(p),s=sin(yaw),c=cos(yaw);
@@ -615,6 +760,11 @@ function makeWorld(canvas){
        const q=j*TAU/7+v*2.7,d=(1.12-.68*v);
        shard(x+cos(q)*d,y+v*1.98+.26*sin(j*4)+.25,z+sin(q)*d,0,.14,0,.026,0xffb720,w);
      }
+   }else if(form===1&&roster[h].finisher==='Signal Flare'){
+     // The flare already burns on the string.
+     const ax=x-.64*s,az=z-.64*c;paint=0;
+     sigil(disk,ax,y+1.42,az,.1+.1*v,0xfff4d0,w,0,over);sunWheel(ax,y+1.42,az,.16+.4*v,.8*w,v*3);
+     for(let j=0;j<6;j++){const n=(clock*2.2+j/6)%1;shard(ax+.12*sin(j*2.4),y+1.4-.9*n,az+.12*cos(j*2.4),0,.06,0,.02,j%2?0xffd27a:0xff6a2a,w*(1-n))}
    }else if(form===1){
      const r=.25+v*.91,ax=x-.64*s,az=z-.64*c;
      sigil(frost,ax,y+1.42,az,r,0x89faff,w*.86,-v*1.35);
@@ -626,6 +776,11 @@ function makeWorld(canvas){
        const a=fx(puff,0x300845,w*.57,x+q*c,y+1,z-q*s);
        a.scale.set(.29,.69,.29);
        shard(x+c*q,y+1.26,z-s*q,.54*side*c,.79,-.54*side*s,.076,0xe475ff,w);
+     }
+     // The seafarer brings his own weather.
+     if(roster[h].finisher==='Perfect Storm')for(let j=0;j<7;j++){
+       const q=j*TAU/7+.5*clock,d=j?.62:0,o=fx(puff,j%2?0x46566e:0x2c384c,w*.95,x-1.3*s+d*cos(q),y+2.75+.1*sin(j*3),z-1.3*c+d*sin(q),1,over);
+       o.scale.set(.5*v+.1,.24*v+.05,.42*v+.1);o.rotation.y=q
      }
    }
  }
@@ -640,6 +795,18 @@ function makeWorld(canvas){
      shard(x+.62*sin(turn),.07,z+.62*cos(turn),.62*sin(turn),0,.62*cos(turn),.045,0xffffff,1);
      return
    }
+   if(q.wave){surf(q);return}
+   if(q.fire||q.camp){
+     const w=unit(a/.16)*unit(q.life/.35),n=q.camp?2.2:1.4,glow=.85+.15*sin(clock*9);
+     if(q.camp){const o=fx(hearth,0xffffff,1,x,0,z,1,over);o.material.vertexColors=o.material.depthWrite=true;o.scale.setScalar(.55+.45*unit(a/.16))}
+     else ground(disk,0x190a08,.66*w,x,z,1.36,0,over,.02);
+     ground(disk,0xff8a36,(q.camp?.17:.3)*w*glow,x,z,n,0,add,.03);ground(fine,q.camp?0xffd9a0:0xff7a30,(q.camp?.6:1)*w,x,z,n,0,over,.035);
+     flames(x,z,q.camp?.2:1.15,q.camp?7:26,(q.camp?.82:.86)*w,q.camp?.1:0);
+     for(let j=0;j<8;j++){const m=(clock*.8+j*.29)%1,b=j*2.4+m*2,d=(q.camp?.16:.9)*(.4+.6*abs(sin(j*3)));shard(x+d*sin(b),.3+1.3*m,z+d*cos(b),0,.035,0,.016,j%2?0xffc65a:0xff7a2a,w*(1-m),over)}
+     if(q.camp)for(let j=0;j<3;j++){const m=(clock*.4+j/3)%1;fx(puff,0xa59c9c,.2*w*sin(PI*m),x+.14*sin(j*4+m*2),.9+1.2*m,z+.1*cos(j*3),.1+.17*m,over).rotation.set(m*2,j,m)}
+     return
+   }
+   if(q.tide){const o=seats[q.i],p=seats[1-q.i];if(o&&p)current(o,p,unit(q.life/.12)*unit(a/.05),q.held);return}
    const color=arm<1?0xffc36e:tint[owner[q.i]??1],p=arm<1?.52:breathe;
    ground(disk,0x073451,w*(.11+.22*arm),x,z,r,0,over);
    ground(ring,0x192d4a,w*.74,x,z,r,0,over);
@@ -652,6 +819,54 @@ function makeWorld(canvas){
      const o=fx(gem,color,w*p,x+r*.82*cos(t),.105+.038*sin(k+clock*5),z+r*.82*sin(t));
      o.scale.set(.047,.125,.047);
    }
+ }
+ function flames(x,z,radius,n,height,y=0){
+   for(let j=0;j<n;j++){
+     const q=j*2.4+.6,d=radius*Math.sqrt((j+.35)/n),h=height*(.7+.3*sin(clock*(9+j%4)+j*2.1))*(1.12-.55*d/(radius||1));
+     if(h>.02)flame(x+d*sin(q),y+.01,z+d*cos(q),h,unit(height*4),j)
+   }
+ }
+ // From his hands to the hook. The line runs out, bites, and shortens as he flies in.
+ function lifeline(p,o,t){
+   const s=sin(facing(p)),c=cos(facing(p)),out=eased((t-.08)/.18),from=V(p.x-.46*s,p.y+1.42,p.z-.46*c),to=V(o.x,o.y+1.2,o.z);
+   const reach=min(1,7.6/(from.distanceTo(to)||1))*out;to.sub(from).multiplyScalar(reach).add(from);to.y+=.5*sin(PI*out)*(1-out);
+   const half=to.clone().sub(from).multiplyScalar(.5),w=unit((.72-t)*16);
+   if(half.length()<.05||w<=0)return;
+   const rope=fx(line,0xffdca6,w,from.x+half.x,from.y+half.y,from.z+half.z,1,over);
+   rope.quaternion.setFromUnitVectors(up,tmp.copy(half).normalize());rope.scale.set(.017,half.length(),.017);
+   for(const d of [-1,1])shard(to.x+d*.06*c,to.y+.02,to.z-d*.06*s,d*.07*c,.1,-d*.07*s,.026,0xd9dee8,w,over)
+ }
+ function breaker(x,z,dx,dz,rise){
+   const o=fx(swell,0xffffff,1,x,0,z,1,over);
+   o.material.vertexColors=o.material.depthWrite=true;o.rotation.y=Math.atan2(-dx,-dz);o.scale.set(.45+.55*rise,rise,.6+.4*rise);
+   return o
+ }
+ function water(x,z,dx,dz,width,length,color,alpha){
+   const o=fx(stream,color,alpha,x,.031,z,1,over);
+   o.material.vertexColors=true;o.rotation.y=Math.atan2(dx,dz);o.scale.set(width,1,length);
+   return o
+ }
+ function surf({x,z,dx=0,dz=-1,age=0,life=1}){
+   const rise=(.3+.7*eased(age/.17))*eased(life/.16)*(1+.035*sin(age*15)),show=unit(life/.16);
+   breaker(x,z,dx,dz,rise);
+   water(x-.3*dx,z-.3*dz,-dx,-dz,1.75,min(4.2,.4+8*age),0xa9e4ff,show);
+   for(let j=0;j<15;j++){
+     // Foam tumbles along the foot. Drops fly off the crest and fall behind.
+     const u=j/7-1,h=cos(u*1.4)**.6,l=1.95*u,b=.62*u*u-.86*(.5+.5*h),n=(age*2.3+j*.37)%1;
+     const o=fx(puff,j%2?0xffffff:0xd8f1ff,.92*show,x-dz*l-dx*b,.05+.07*abs(sin(age*13+j*2)),z+dx*l-dz*b,.085+.035*sin(j*5),over);o.rotation.set(age*7+j,j,0);
+     shard(x-dz*l*.8+dx*(.2-1.1*n),rise*(1.15*h+.5*n-1.3*n*n)+.12,z+dx*l*.8+dz*(.2-1.1*n),-.05*dx,.05,-.05*dz,.026,0xffffff,show*(1-n))
+   }
+ }
+ // The current runs from the rival to the caster, faster as it takes hold.
+ function current(o,p,w,held){
+   const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d;
+   water(o.x,o.z,ux,uz,1.1,min(8,d)*1.6,0x3fb0f0,w);
+   for(let j=0;j<16;j++){
+     const n=(clock*3.1+j*.31)%1,l=min(8,d)*(1-n),side=.62*sin(j*2.4)*(1-.7*n);
+     shard(o.x+ux*l-uz*side,.05+.1*sin(PI*n),o.z+uz*l+ux*side,-.26*ux,.015,-.26*uz,.032,j%3?0xa9e2ff:0xffffff,w*sin(PI*n),over)
+   }
+   for(let j=0;j<3;j++)ground(crescent,j%2?0xe9f8ff:0x59bcf2,w,o.x,o.z,1.55-.36*j,-clock*(7+2*j)+j*2,over,.045+.01*j);
+   if(held)for(let j=0;j<2;j++)ground(crescent,j?0xffffff:0x59bcf2,w,p.x,p.z,.85-.2*j,clock*9+j*PI,over,.05)
  }
  function poseFX(p,f,h){
    const {x,y,z,phase:t,action}=p,yaw=facing(p),s=sin(yaw),c=cos(yaw);
@@ -682,6 +897,21 @@ function makeWorld(canvas){
      ground(teeth,0xffc24a,.55*q,x,z,.82,clock*.7);
      for(let j=0;j<3;j++){const a=j*TAU/3+clock*1.6,n=(clock*.6+j/3)%1;shard(x+.6*sin(a),y+.2+1.7*n,z+.6*cos(a),0,.07,0,.022,0xffe6a0,q*(1-n))}
    }
+   if(p.afloat>0&&p.hp>0){
+     // The sea holds him up: a collar of water, foam circling at his feet and drops that rise.
+     const q=unit(p.afloat*2)*unit((3-p.afloat)*5+.2),o=fx(front,0x2f8fd6,.3*q,x,y+.32,z,1,over);
+     o.scale.set(.86,.5+.05*sin(clock*6),.86);o.rotation.y=clock;
+     for(let j=0;j<3;j++)ground(crescent,j?0xe4f6ff:0x59bcf2,q,x,z,.95-.1*j,(j%2?1:-1)*clock*(3.2+j)+j*2,over,y+.05+.13*j);
+     for(let j=0;j<9;j++){const n=(clock*.55+j/9)%1,b=j*2.4+clock*2.2,e=.72+.1*sin(j);shard(x+e*sin(b),y+.1+1.75*n,z+e*cos(b),.03*cos(b),.06,-.03*sin(b),.026,j%3?0x9adcff:0xffffff,q*sin(PI*n),over)}
+   }
+   if(skill==='wave'&&t<.45){
+     const n=eased(t/.45);
+     if(n>.02)breaker(x-(.75+.35*n)*s,z-(.75+.35*n)*c,-s,-c,.3*n);
+     ground(crescent,0xbfe9ff,n,x,z,1.5-.5*n,yaw+clock*5,over,.04)
+   }
+   if(skill==='zip'){const o=seats[1-p.i];if(o)lifeline(p,o,t)}
+   if(skill==='camp'&&t>.18&&t<.58&&sin((t-.2)/.38*3*PI)**2>.72)for(let j=0;j<5;j++)shard(x-.52*s+.1*sin(j*2.4),y+.42+.05*j,z-.52*c+.1*cos(j*2.4),.05*sin(j*5),.05,.05*cos(j*5),.012,j%2?0xffffff:0xffc14a,1);
+   if(skill==='riptide'&&t<.45){const o=seats[1-p.i];if(o)current(p,o,.55*eased(t/.4),false)}
    if(skill==='calm')for(let j=0;j<4;j++){
      // Ripples on still water. The steady ring marks the window.
      const n=(clock*.5+j/4)%1,on=aura*+(t<.88);
@@ -706,9 +936,10 @@ function makeWorld(canvas){
    }
    telegraph(p,h);
    if(action==='swing'&&p.combo===3){paint=flair[h];comboWindup(p,h);paint=0}
-   if(action==='draw'||['fan','recoil','snare','quarters','deadline'].includes(skill)){
+   if(action==='draw'||['fan','recoil','snare','quarters','deadline','ember'].includes(skill)){
      const hit=skill==='quarters'?moveSpec(p).hits.find(q=>q>t)??.001:skill==='recoil'?.45:.46;
      const w=action==='draw'?unit(p.charge):unit(t/hit)*unit((hit+.068-t)/.068);
+     if(skill==='ember'&&w>.05)flame(x-.98*s,y+1.38,z-.98*c,.3*w*(.85+.15*sin(clock*40)),w,clock*3);
      if(w>.02)for(let i=skill==='fan'?-1:0;i<=(skill==='fan'?1:0);i++){
        const a=yaw+i*.26,r=.86;
        const o=fx(gem,i===0?shine:color,w*.9,x-r*sin(a),y+1.42,z-r*cos(a));
@@ -782,15 +1013,15 @@ function makeWorld(canvas){
       const view=!lead||reduceMotion?.matches?0:eased(state.stage==='ready'?(state.count-.7)/1.2:(2.75-state.count)/1.2);
       if(view>0){
         const x=camera.position.x-lead.x,z=camera.position.z-lead.z,from=Math.atan2(x,z),front=lead.yaw+PI,
-          // Guests have faces worth a close-up. Follow the head as it was last posed.
-          hero=which(lead),near=hero>2,body=models[hero].root,face=body.worldToLocal(body.getObjectByName('Head').getWorldPosition(V())),
+          // Faces are worth a close-up. Follow the head as it was last posed, but step back for Ren's backflip.
+          hero=which(lead),near=hero!==2,body=models[hero].root,face=body.worldToLocal(body.getObjectByName('Head').getWorldPosition(V())),
           a=from+view*short(from,front+(short(front,from)<0?-1:1)*(near?.44:.68)),
-          r=Math.hypot(x,z)*(1-view)+view*(near?1.12+(1-narrow)*.7:2.9+(1-narrow)*1.7),
+          r=Math.hypot(x,z)*(1-view)+view*(near?(hero>2?1.12:1.62)+(1-narrow)*.7:2.9+(1-narrow)*1.7),
           aside=camera.aspect>1?(near?.24:.19)*r*camera.aspect:0; // left third on wide screens, clear of the round text
         focus.lerp(face,restart?1:1-Math.exp(-dt*7));if(near)eyes=lead;
         const f=near?focus:V(0,1.28,0),yaw=facing(lead),cx=lead.x+f.x*cos(yaw)+f.z*sin(yaw),cz=lead.z+f.z*cos(yaw)-f.x*sin(yaw);
         head3.set(cx,0,cz);
-        camera.position.set(lead.x+view*(cx-lead.x)+sin(a)*r,camera.position.y*(1-view)+(near?f.y+.1:1.55)*view,lead.z+view*(cz-lead.z)+cos(a)*r);
+        camera.position.set(lead.x+view*(cx-lead.x)+sin(a)*r,camera.position.y*(1-view)+(near?f.y+(hero?.1:-.2):1.55)*view,lead.z+view*(cz-lead.z)+cos(a)*r);
         // Blend directions, not targets, so the fighter stays in frame all the way round.
         look.sub(camera.position).normalize()
           .lerp(V(cx+aside*cos(a),near?f.y+.02:1.28,cz-aside*sin(a)).sub(camera.position).normalize(),eased(view*2)).add(camera.position)
@@ -798,12 +1029,18 @@ function makeWorld(canvas){
       camera.lookAt(look);
     }
     camera.updateMatrixWorld();
+    if(eyes)follow(head3.x,head3.z,1.6,dt);else follow((p.x+o.x)/2,(p.z+o.z)/2,2+min(8,Math.hypot(p.x-o.x,p.z-o.z)/2),dt);
     for(const q of players){
        if(!q||q.hidden)continue;
        const hero=which(q),f=models[hero];
        f.root.visible=f.shadow.visible=true;
        f.root.position.set(q.x,q.y,q.z);f.root.rotation.y=facing(q);
-       f.shadow.position.set(q.x,.014,q.z);f.shadow.rotation.z=facing(q);f.shadow.material.opacity=unit(.95-q.y*.31);
+       f.shadow.position.set(q.x,.014,q.z);f.shadow.rotation.z=facing(q);f.shadow.material.opacity=unit(.95-q.y*.31)*(cast?.visible?.5:1);
+       // From a few steps away half the hairs look the same and cost half as much.
+       if(f.hairs){
+         const all=f.hairs.geometry.index.count,close=camera.position.distanceTo(f.root.position)<2.9;
+         f.hairs.geometry.setDrawRange(0,close?all:all*.55|0);f.hairs.castShadow=close
+       }
        const goal=composure(state,q),step=dt*(state.stage==='fight'?5:.86);
        f.composure=restart?goal:f.composure+max(-step,min(step,goal-f.composure));
        const eye=eyes===q?head3:q,gaze=short(q.yaw+PI,Math.atan2(camera.position.x-eye.x,camera.position.z-eye.z));
@@ -822,7 +1059,12 @@ function makeWorld(canvas){
       a.tip.material.color.setHex(light[hero]);a.feather.material.color.setHex(tint[hero]);
       a.trail.material.color.setHex(tint[hero]);a.trail.material.opacity=.62+.14*cos(i*5+clock*21);
       a.trail.scale.setScalar(b.frost?1.8:1);
-      if(b.frost){
+      if(b.fire||b.frost&&roster[hero].finisher==='Signal Flare'){
+        // Flames stream back from the head of the arrow.
+        const way=tmp.set(-b.vx,-b.vy,-b.vz).normalize().clone();
+        for(let j=0;j<8;j++){const n=j>>1,o=fx(j%2?ember:tongue,0xffffff,.95,b.x+way.x*.17*n,b.y+way.y*.17*n,b.z+way.z*.17*n,1,over),k=(b.frost?1.7:1)*(1-.17*n)*(j%2?.6:1);o.material.vertexColors=true;o.quaternion.setFromUnitVectors(up,way);o.rotateY(clock*14+n);o.scale.set(.24*k,(.5+.1*sin(clock*37+n))*k,.24*k)}
+        if(b.frost){sigil(disk,b.x,b.y,b.z,.2,0xffffff,1,0,over);sigil(teeth,b.x,b.y,b.z,.62,0xffb050,.9,clock*9)}
+      }else if(b.frost){
         paint=flair[hero];sigil(frost,b.x,b.y,b.z,.51,0x8dfaff,.93,clock*9);
         shard(b.x,b.y,b.z,b.vx*.021,b.vy*.021,b.vz*.021,.115,0xcdffff,.88);paint=0;
       }
@@ -839,7 +1081,8 @@ function makeWorld(canvas){
    clearFX();renderer.setSize(size,size,false);camera.aspect=1;camera.fov=25;camera.updateProjectionMatrix();
    const studio=new T.Scene(),key=new T.DirectionalLight(0xffe2cd,2.15),rim=new T.DirectionalLight(0xc5e4ff,1.7);
    key.position.set(2,4,-6);rim.position.set(-4,3,4);
-   studio.add(key,rim,new T.HemisphereLight(0xfff7ed,0xb3cae2,1.65));
+   studio.add(key,rim,new T.HemisphereLight(0xfff7ed,0xb3cae2,1.5));
+   if(!soft){key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.006;key.shadow.bias=-.0005;key.shadow.radius=3;studio.add(key.target)}
    // A radial falloff drawn as vertex colors also works on the CPU.
    const plane=new T.PlaneGeometry(2,2,26,26),points=plane.attributes.position,colors=[];
    for(let j=0;j<points.count;j++){
@@ -851,16 +1094,18 @@ function makeWorld(canvas){
    const backdrop=new T.Mesh(plane,new T.MeshBasicMaterial({vertexColors:true}));
    studio.add(backdrop);
    const shots=models.map((f,hero)=>{
-     studio.add(f.root);
+     studio.add(f.root);f.hairs?.geometry.setDrawRange(0,Infinity);
      f.root.visible=true;f.root.position.set(0,0,0);f.root.rotation.y=0;
-     f.pose({hero,action:'idle',x:0,y:0,z:0,yaw:0,phase:0,gaze:-.3},0,0,hero>2&&hero!==4?1:0);f.root.updateMatrixWorld(true);
-     const at=f.root.getObjectByName('Head').getWorldPosition(V()).add(V(0,[.065,.115,.15,.13,.08,.116][hero],0)),r=[2.08,2.05,2.15,2,1.74,1.99][hero];
-     camera.position.set(at.x+.46*r,at.y+.05*r,at.z-.89*r);camera.lookAt(at);camera.updateMatrixWorld();
+     f.pose({hero,action:'idle',x:0,y:0,z:0,yaw:0,phase:0,gaze:-.3},0,0,hero>2&&roster[hero].style!==2?1:0);f.root.updateMatrixWorld(true);
+     const at=f.root.getObjectByName('Head').getWorldPosition(V()).add(V(0,[.065,.115,.15,.13,.08,.116,.085,.112][hero],0)),r=[2.08,2.05,2.15,2,1.74,1.99,1.78,1.97][hero];
+     if(!soft){key.target.position.copy(at);key.position.set(2,3,-6).add(at);const c=key.shadow.camera;c.left=c.bottom=-.75;c.right=c.top=.75;c.near=1;c.far=14;c.updateProjectionMatrix()}
+     camera.position.set(at.x+.46*r,at.y+(hero?.05:-.2)*r,at.z-.89*r); // look up under Kaien's hat
+     camera.lookAt(at);camera.updateMatrixWorld();
      backdrop.position.set(0,0,-4).applyMatrix4(camera.matrixWorld);backdrop.quaternion.copy(camera.quaternion);
      renderer.render(studio,camera);
      f.root.visible=false;scene.add(f.root);return canvas.toDataURL('image/jpeg',.9)
    });
-   plane.dispose();backdrop.material.dispose();
+   plane.dispose();backdrop.material.dispose();key.dispose();
    width=height=0;return shots
  }
  return {draw,collision,place,portraits,soft,panorama};

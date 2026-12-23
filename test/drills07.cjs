@@ -50,7 +50,7 @@ for(const [index,def] of drillList.entries()){
  if(slot<3)play(id,false,t=>({skill:t===20?(slot+1)%3:-1}))
 }
 assert.equal(JSON.stringify(untouched),initial);
-console.log('PASS 36 drills, deterministic demonstrations, idle timeouts, wrong skills and frozen results');
+console.log('PASS '+drillList.length+' drills, deterministic demonstrations, idle timeouts, wrong skills and frozen results');
 
 // Check combat evidence independently of the drill's own success flag.
 const fx=(id,type,i=0)=>results[id].fx.filter(f=>f.type===type&&f.i===i);
@@ -76,8 +76,15 @@ assert.equal(fx('promotion','cut',1)[0].amount,Math.round(roster[3].power*1.2));
 assert(results.deadline.players[1].rooted>0);
 assert.equal(fx('rollback','undo').at(-1).amount,20);
 assert.equal(fx('calm','parry').length,1);
+assert.equal(fx('ember','burn',1).length,2);
+assert.equal(results.camp.players[0].hp,roster[6].life-20+6);
+assert.equal(fx('wave','splash').length,1);
+assert.equal(results.afloat.players[0].hp,roster[7].life-12);
+assert.deepEqual(traces('afloat').map(f=>f.move),['swing']);
+assert.equal(fx('riptide','hit',1)[0].amount,12);
+assert.deepEqual(traces('riptide').map(f=>f.move),['swing']);
 assert(traces('calm')[0].counter);
-for(const [id,n] of Object.entries({flash:1,cleave:1,fangs:2,dance:3,drift:1,bass:1,ahead:1,ideas:3}))
+for(const [id,n] of Object.entries({flash:1,cleave:1,fangs:2,dance:3,drift:1,bass:1,ahead:1,ideas:3,zip:1}))
  assert.equal(traces(id).filter(f=>f.move===id).length,n,id);
 for(const [h,f] of roster.entries()){
  const id='finisher-'+h;
@@ -87,7 +94,7 @@ for(const [h,f] of roster.entries()){
  if(f.style===1)assert.equal(fx(id,'ice',1).length,1);
  play(id,false,t=>({atk:t===20||t===39}))
 }
-console.log('PASS grounded hits, projectile damage, defense, escape costs, buffs, roots, recovery and six finisher chains');
+console.log('PASS grounded hits, projectile damage, defense, escape costs, buffs, roots, recovery and every finisher chain');
 
 // Casts, stale inputs and near misses cannot bypass the requested action.
 play('strike',false,t=>({z:t<40?-1:0,atk:t===45}));
@@ -110,6 +117,10 @@ play('promotion',false,t=>({skill:t===20?1:-1})); // no boosted hit
 play('rollback',false,t=>({skill:t===30?1:-1})); // no HP recovered
 play('calm',false,t=>({skill:t===83?0:-1})); // no riposte
 play('calm',false,t=>({guard:t>=100&&t<=105,atk:t===116})); // ordinary parry
+play('camp',false,t=>({skill:t===20?1:-1,z:t>70?-1:0})); // walked away from the fire
+play('afloat',false,t=>({skill:t===75?1:-1})); // no strike back
+play('afloat',false,t=>({skill:t===120?1:-1,atk:t===160})); // cast after the hit
+play('riptide',false,t=>({skill:t===20?2:-1})); // no strike after the drag
 console.log('PASS rejected missed hits, premature inputs, wrong defenses and incomplete follow-ups');
 
 // Slow practice changes wall time only. Probe every legal input tick, including
@@ -139,7 +150,8 @@ for(const [id,first,last,input] of [
  ['mirror',45,99,(t,at)=>({skill:t===at?0:-1})],
  ['veil',80,105,(t,at)=>({skill:t===at?1:-1})],
  ['rollback',120,212,(t,at)=>({skill:t===at?1:-1})],
- ['calm',60,105,(t,at)=>({skill:t===at?0:-1,atk:t===116})]
+ ['calm',60,105,(t,at)=>({skill:t===at?0:-1,atk:t===116})],
+ ['afloat',60,97,(t,at)=>({skill:t===at?1:-1,atk:t===130})]
 ]){
  assert.equal(drillList[ids.indexOf(id)].go,first,id);
  for(let at=first;at<=last;at++)play(id,true,t=>input(t,at))

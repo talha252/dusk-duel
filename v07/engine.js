@@ -36,10 +36,21 @@ for(const [style,name,title,finisher,life,skills] of [
    {id:"calm",name:"Still Water",desc:"Stand calm for a moment. Turn the next attack aside and open a counter.",cd:10,cost:18,duration:.9,impact:.5,range:2.6},
    {id:"ahead",name:"Two Moves Ahead",desc:"Vanish, appear behind the rival and cut.",cd:9,cost:28,duration:.75,impact:.62,range:6},
    {id:"ideas",name:"Chain of Ideas",desc:"Cut three times in a row, each from a new angle.",cd:9,cost:32,duration:1.05,impact:.24,range:3.6}
+ ]],
+ [1,"Ferit","The Trailblazer","Signal Flare",100,[
+   {id:"ember",name:"Firestarter",desc:"Shoot a burning arrow. The ground stays on fire for three seconds where it lands.",cd:7,cost:24,duration:.78,impact:.46,range:7},
+   {id:"camp",name:"Campfire",desc:"Light a fire and win back up to 20 health beside it. A rival can stamp it out.",cd:16,cost:18,duration:.8,impact:.6,range:6.4},
+   {id:"zip",name:"Zip Line",desc:"Hook a rival up to 8 metres away and swing in feet first.",cd:8,cost:27,duration:.9,impact:.68,range:6.4,
+    arc:{begin:.28,end:.76,top:1.05}}
+ ]],
+ [2,"Ahmet Hakan","The Seafarer","Perfect Storm",104,[
+   {id:"wave",name:"Rogue Wave",desc:"Send a wave rolling across the deck to throw a rival back. Jump it or dodge aside.",cd:7,cost:26,duration:.8,impact:.45,range:6.4},
+   {id:"afloat",name:"Unsinkable",desc:"Take half damage, keep your footing and stay above zero health for three seconds.",cd:16,cost:22,duration:.5,impact:.2,range:2.6},
+   {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your blades. Guard, jump or dodge to escape.",cd:9,cost:24,duration:.7,impact:.45,range:6.4}
  ]]
 ])roster.push({...roster[style],name,title,finisher,life,skills});
 // Skills that travel. A snared fighter cannot start them.
-const mobility=['flash','veil','recoil','drift','ahead'];
+const mobility=['flash','veil','recoil','drift','ahead','zip'];
 const styleOf=p=>roster[p.hero].style;
 const clamp=(x,m,M)=>Math.max(m,Math.min(M,x)), len=(x,z)=>Math.hypot(x,z);
 const STILL=()=>({x:0,z:0,bow:false,guard:false,guardTap:false,atk:false,jump:false,dash:false,breaker:false,skill:-1});
@@ -54,7 +65,7 @@ const moveTable=roster.map(r=>{
    {id:'frost',duration:.90,hits:[.47],impact:.47,reach:11,cone:0,arc:{begin:.12,end:.80,top:1.45}},
    melee('phantom',.70,[.34,.62],3.45,40,14,3)][r.style];
  const cuts={flash:[2.95,31,25],cleave:[3.35,29,34,12,true],fangs:[2.90,37,13,3],dance:[3.35,180,11,2.6],
-   drift:[3.05,40,20,6],bass:[4.3,180,22,13],ahead:[3.1,36,14],ideas:[3.05,38,7,3]};
+   drift:[3.05,40,20,6],bass:[4.3,180,22,13],ahead:[3.1,36,14],ideas:[3.05,38,7,3],zip:[2.6,40,20,13]};
  for(const skill of r.skills){
    const {id,impact,duration}=skill,hits=[impact,...({fangs:[.65],dance:[.52,.78],ideas:[.5,.76],quarters:[.45,.6,.75]}[id]||[])];
    Object.assign(skill,cuts[id]?melee(id,duration,hits,...cuts[id]):{hits,reach:0,cone:0})
@@ -97,7 +108,7 @@ function createDuel(pair=[0,1]){
      attackYaw:null,hitStun:false,stunId:0,breakCd:0,counter:0,counterStrike:false,flurry:0,pressure:0,
      react:'',reactTime:0,reactSide:1,
      dodgeQueued:false,dashLead:0,perfected:false,dashX:0,dashZ:0,finishLanded:false,
-     combo:0,queued:false,chainTime:0,chain:0,skill:-1,cool:[0,0,0],rooted:0,boost:0,moveX:0,moveZ:0,vy:0,action:'idle',phase:0,charge:0,elapsed:0,
+     combo:0,queued:false,chainTime:0,chain:0,skill:-1,cool:[0,0,0],rooted:0,boost:0,afloat:0,moveX:0,moveZ:0,vy:0,action:'idle',phase:0,charge:0,elapsed:0,
      duration:0,cd:0,wait:0,rest:0,kx:0,kz:0,dx:0,dz:0,inv:0}));
  }
  reset();
@@ -183,10 +194,14 @@ function createDuel(pair=[0,1]){
    // Successive impacts inside one second use 100%, 67%, 47%, then 33% hitstun.
    // Extra hits during an existing stun never restart its timer.
    p.flurry=p.pressure>0?Math.min(4,p.flurry+1):1;p.pressure=DEFENSE.pressure;
-   const stunFrames=(sword?[0,15,10,7,5]:[0,9,6,4,3])[p.flurry];
-   p.hit=1;p.hp=Math.max(0,p.hp-n);p.kx=dx*push;p.kz=dz*push;
+   // Riptide holds on for the whole drag.
+   const stunFrames=move==='riptide'?24:(sword?[0,15,10,7,5]:[0,9,6,4,3])[p.flurry];
+   // Unsinkable halves the blow and keeps its owner standing. A broken guard still staggers.
+   const afloat=p.afloat>0;
+   if(afloat){n=Math.ceil(n/2);push*=.3}
+   p.hit=1;p.hp=Math.max(+afloat,p.hp-n);p.kx=dx*push;p.kz=dz*push;
    if(!p.hp)set(p,'dead',.62);
-   else if(p.action!=='stun'){set(p,'stun',stunFrames*STEP);p.hitStun=true}
+   else if(!afloat&&p.action!=='stun'){set(p,'stun',stunFrames*STEP);p.hitStun=true}
    if(p.hitStun&&!p.stunId){
      p.stunId=evt+1;
      queues[p.i].until=g.t+p.duration-p.elapsed+DEFENSE.lateBreak
@@ -194,11 +209,22 @@ function createDuel(pair=[0,1]){
    const outcome=heavy?'heavy':'hit';
    react(p,outcome,side);contact(sword?'cut':'hit',n);return outcome
  }
- function arrow(p,o,v,damage,spread=0,frost=false){
+ function arrow(p,o,v,damage,spread=0,frost=false,fire=false){
    const dx=o.x-p.x,dz=o.z-p.z,d=dist(p,o)||.1;
    const a=(p.attackYaw==null?Math.atan2(dx,dz):p.attackYaw+Math.PI)+spread,ux=Math.sin(a),uz=Math.cos(a),fly=Math.max(.02,(d-.38)/v),y=p.y+1.44;
    g.arrows.push({id:++serial,i:p.i,x:p.x+.38*ux,z:p.z+.38*uz,y,vx:v*ux,vz:v*uz,
-     vy:(o.y+1.1-y)/fly+4.9*fly,age:0,damage,frost})
+     vy:(o.y+1.1-y)/fly+4.9*fly,age:0,damage,frost,...(fire&&{fire})})
+ }
+ // A burning arrow sets the ground alight where it ends, hit or miss.
+ function kindle(b){
+   const t={x:b.x,z:b.z,i:b.i,life:3,age:0,fire:true};
+   arena(t);g.traps.push(t);fx('kindle',g.players[b.i],0,t.x,t.z,.12)
+ }
+ // Flames hurt through a guard, but never stagger.
+ function burn(p,n){
+   const afloat=p.afloat>0;if(afloat)n=Math.ceil(n/2);
+   p.hit=Math.max(p.hit,.5);p.hp=Math.max(+afloat,p.hp-n);fx('burn',p,n);
+   if(!p.hp)set(p,'dead',.62)
  }
  function missiles(h){
    const prev=g.arrows;g.arrows=[];
@@ -208,28 +234,62 @@ function createDuel(pair=[0,1]){
      const height=b.y>p.y+.05&&b.y<p.y+2.03;
      if(height&&onTime(p)&&len(p.dashX-b.x,p.dashZ-b.z)<.58)perfect(p);
      if(dist(p,b)<.58&&height){
-       if(p.inv>0){perfect(p);if(b.frost)whiff(o);continue}
+       if(p.inv>0){perfect(p);if(b.frost)whiff(o);if(b.fire)kindle(b);continue}
        if(b.frost&&o.action==='swing'&&o.combo===3)o.finishLanded=true;
        if(ability(p)==='mirror'&&p.hp>0){
          fx('reflect',p,0,b.x,b.z,b.y);
-         arrow(p,o,len(b.vx,b.vz),b.damage,0,b.frost)
+         arrow(p,o,len(b.vx,b.vz),b.damage,0,b.frost,b.fire)
        }else{
          const hp=p.hp;damage(o,p,b.damage,false,4,false,Math.atan2(-b.vx,-b.vz),b);
-         if(b.frost&&hp>p.hp)fx('ice',p)
+         if(b.frost&&hp>p.hp)fx('ice',p);
+         if(b.fire)kindle(b)
        }
      }else if((!b.frost||b.age*len(b.vx,b.vz)<11)&&b.age<1.8&&b.y>0&&len(b.x,b.z)<19)g.arrows.push(b);
-     else if(b.frost)whiff(o)
+     else if(b.frost)whiff(o);
+     else if(b.fire)kindle(b)
    }
  }
  function snares(h){
    g.traps=g.traps.filter(t=>{
      t.life-=h;t.age+=h;
-     const q=g.players[1-t.i],o=g.players[t.i];
+     const q=g.players[1-t.i],o=g.players[t.i],beat=Math.round(t.age*60)%30===0; // twice a second
      if(t.late){
        if(t.life>0)return true;
        fx('deadline',o,0,t.x,t.z,.12);
        if(dist(q,t)<=1.7&&q.y<.9&&['hit','heavy'].includes(damage(o,q,16,false,3))&&q.hp)q.rooted=1;
        return false
+     }
+     if(t.wave){
+       // It rolls straight on and breaks over anyone still standing in its way.
+       t.x+=9.5*t.dx*h;t.z+=9.5*t.dz*h;
+       const x=q.x-t.x,z=q.z-t.z;
+       if(q.hp>0&&q.y<.8&&Math.abs(x*t.dx+z*t.dz)<.6&&Math.abs(x*t.dz-z*t.dx)<1.9){
+         if(q.inv<=0){
+           if(['hit','heavy'].includes(damage(o,q,20,false,0))){q.kx=17*t.dx;q.kz=17*t.dz}
+           fx('splash',o,0,t.x,t.z,.12);return false
+         }
+         perfect(q)
+       }
+       return t.life>0&&len(t.x,t.z)<13.5
+     }
+     if(t.tide){
+       // It grabs once. A guard or a dodge later on still digs the heels in.
+       const d=dist(q,o);
+       if(t.age<1.5*h)t.held=d<=8&&q.y<.8&&['hit','heavy'].includes(damage(o,q,12,false,0,false,o.yaw,null,'riptide'));
+       if(t.held&&d>2.1&&q.y<.8&&q.inv<=0&&q.action!=='guard'){
+         const v=Math.min(17*h,d-2.1)/d;q.x+=(o.x-q.x)*v;q.z+=(o.z-q.z)*v
+       }
+       return t.life>0
+     }
+     if(t.fire){
+       if(beat&&q.hp>0&&q.y<.5&&q.inv<=0&&dist(q,t)<=1.4)burn(q,4);
+       return t.life>0
+     }
+     if(t.camp){
+       if(q.hp>0&&q.y<.4&&dist(q,t)<.95){fx('douse',o,0,t.x,t.z,.12);return false}
+       const n=Math.min(2,stats(o).life-o.hp);
+       if(beat&&n>0&&o.hp>0&&dist(o,t)<=2.2){o.hp+=n;fx('warm',o,n)}
+       return t.life>0
      }
      if(t.life<=0)return false;
      if(t.age>=.38&&q.inv<=0&&q.y<.38&&dist(q,t)<=1.3&&q.hp>0){
@@ -251,7 +311,9 @@ function createDuel(pair=[0,1]){
      p.dx=dir*Math.cos(p.yaw);p.dz=-dir*Math.sin(p.yaw);
      p.inv=k.duration;fx('smoke',p)
    }
-   else if(['fan','recoil','quarters'].includes(k.id))fx('draw',p);
+   else if(['fan','recoil','quarters','ember'].includes(k.id))fx('draw',p);
+   else if(k.id==='camp')fx('flint',p);
+   else if(k.id==='zip')fx('hook',p);
    else if(k.id==='mirror')fx('guard',p);
    else if(k.id==='calm')fx('calm',p);
    else if(k.id==='rollback')p.inv=.3;
@@ -306,6 +368,12 @@ function createDuel(pair=[0,1]){
      }
      if(cross(.5))p.attackYaw=p.yaw
    }
+   if(k.id==='zip'){
+     // The hook bites, the rope goes tight and carries him over traps and low waves.
+     if(cross(k.arc.begin)){p.attackYaw=p.yaw;p.dz=clamp(d-1.75,0,5.7);fx('rush',p)}
+     leap(p,k.arc,was);forward=glide(k.arc.begin,k.impact,p.dz)
+   }
+   if(k.id==='afloat'&&cross(k.impact)){p.afloat=3;fx('afloat',p)}
    if(k.id==='promotion'&&cross(.5)){p.boost=4;p.sp=Math.min(100,p.sp+20);fx('crown',p)}
    if(k.id==='rollback'&&cross(.4)){
      const [x,z,hp]=past[p.i][0]||[p.x,p.z,p.hp],back=clamp(hp-p.hp,0,20);
@@ -351,6 +419,11 @@ function createDuel(pair=[0,1]){
        fx('loose',p);break;
      case 'recoil':arrow(p,o,37,23);fx('loose',p);break;
      case 'quarters':arrow(p,o,35,7);fx('loose',p);break;
+     case 'ember':arrow(p,o,31,12,0,false,true);fx('loose',p);break;
+     case 'camp':{
+       const t={x:p.x-.9*Math.sin(yaw),z:p.z-.9*Math.cos(yaw),i,life:5,age:0,camp:true};
+       arena(t);g.traps.push(t);fx('kindle',p,0,t.x,t.z,.12);break
+     }
      case 'deadline':{
        // Under the rival's feet, up to nine metres away.
        const k=Math.min(1,9/(dist(p,o)||1)),t={x:p.x+(o.x-p.x)*k,z:p.z+(o.z-p.z)*k,i,life:1.2,age:0,late:true};
@@ -360,6 +433,11 @@ function createDuel(pair=[0,1]){
        const t={x:p.x-2.25*Math.sin(yaw),z:p.z-2.25*Math.cos(yaw),i,life:6,age:0};
        arena(t);g.traps.push(t);break
      }
+     case 'wave':{
+       const dx=-Math.sin(yaw),dz=-Math.cos(yaw);
+       g.traps.push({x:p.x+1.1*dx,z:p.z+1.1*dz,i,life:1.15,age:0,wave:true,dx,dz});fx('wave',p);break
+     }
+     case 'riptide':g.traps.push({x:p.x,z:p.z,i,life:.4,age:0,tide:true,held:false});fx('riptide',p)
    }
  }
  function applyContact({p,o,n,push,breaker,landed,trace}){
@@ -391,7 +469,7 @@ function createDuel(pair=[0,1]){
  }
  function player(p,a,h){
    const s=stats(p),stepDown=t=>t<=h+1e-9?0:t-h;
-   for(const k of ['rest','cd','wait','inv','rooted','boost','breakCd','pressure','counter'])p[k]=stepDown(p[k]);
+   for(const k of ['rest','cd','wait','inv','rooted','boost','afloat','breakCd','pressure','counter'])p[k]=stepDown(p[k]);
    for(let j=0;j<3;j++)p.cool[j]=stepDown(p.cool[j]);
    p.hit=Math.max(0,p.hit-4.5*h);
    p.reactTime=stepDown(p.reactTime);if(!p.reactTime)p.react='';
@@ -518,16 +596,19 @@ function createDuel(pair=[0,1]){
      else if(p.action==='idle'||p.action==='guard'){
        // Use only the visible windup at the bot's normal reaction interval.
        // Parry late against Drift and clear the incoming shockwave with a jump.
-       if((tell==='drift'||tell==='ahead')&&o.phase>.42&&o.phase<.62&&d<4&&p.sp>=7&&r<.5){a.guard=true;ai.until=g.t+.2}
+       if((tell==='drift'||tell==='ahead'||tell==='zip')&&o.phase>.42&&o.phase<.62&&d<(tell==='zip'?6:4)&&p.sp>=7&&r<.5){a.guard=true;ai.until=g.t+.2}
        else if(tell==='bass'&&o.phase>.24&&o.phase<.51&&d<5.1&&p.sp>=12&&!p.rooted&&r<.38)a.jump=true;
        else if(tell==='calm'&&o.phase<.68&&d<4&&r<.8){a.x=ai.side;a.z=-.4}
+       else if(tell==='riptide'&&o.phase>.12&&o.phase<.45&&d<8&&p.sp>=16&&r<.5){a.guard=true;ai.until=g.t+.2}
+       else if(o.afloat>.3&&d<4.2&&r<.55){a.z=-.8;a.x=.6*ai.side}
        else if(g.t<ai.until)a.guard=true;
        else if(rival===0&&o.combo===3&&o.phase>.2&&o.phase<.6&&d<4.5&&r<.56)a.dash=true;
        else if(p.chainTime>0&&d<3.5&&r<.62)a.atk=true;
-       else if(g.traps.some(t=>t.late&&t.i!==i&&dist(t,p)<1.9)&&!p.rooted&&r<.7){a.dash=!p.cd;a.x=ai.side;a.z=.4}
-       else if(g.traps.some(t=>!t.late&&t.i!==i&&dist(t,p)<2.4)&&!p.rooted&&r<.58){a.jump=true;a.z=1}
+       else if(g.traps.some(t=>(t.late||t.fire)&&t.i!==i&&dist(t,p)<1.9)&&!p.rooted&&r<.7){a.dash=!p.cd;a.x=ai.side;a.z=.4}
+       else if(g.traps.some(t=>!t.late&&!t.tide&&!t.fire&&!t.camp&&t.i!==i&&dist(t,p)<(t.wave?3.4:2.4))&&!p.rooted&&r<.58){a.jump=true;a.z=1}
        else if(style===0&&(has(0,'calm')?(danger||incoming)&&r<.2:(incoming||windup)&&r<.74)&&ready(0))a.skill=0;
        else if(has(1,'rollback')&&ready(1)&&past[i][0]?.[2]-p.hp>=12&&r<.75)a.skill=1;
+       else if(has(1,'afloat')&&ready(1)&&danger&&r<(p.hp<60?.7:.25))a.skill=1;
        else if(has(0,'drift')&&(incoming||o.action==='guard')&&d<8&&ready(0)&&r<.5){a.skill=0;a.x=ai.side}
        else if(style===2&&((ability(o)==='flash'&&d<7&&o.phase<.56)||(incoming&&r<.8)||(ability(o)==='cleave'&&o.phase<.62&&d<4))&&ready(1)&&has(1,'veil')){a.skill=1;a.x=ai.side}
        else if(style===2&&o.action==='swing'&&o.phase<.42&&d<4&&r<.72&&p.sp>8){a.guard=true;ai.until=g.t+.22}
@@ -538,11 +619,13 @@ function createDuel(pair=[0,1]){
        else if(style===0&&d<3.45&&ready(2)&&(o.action==='guard'||r<.41))a.skill=2;
        else if(style===0&&d>3.45&&d<7&&ready(1)&&r<.61)a.skill=1;
        else if(style===1&&ability(o)==='mirror'&&o.phase<.68&&d>2.9){a.bow=!p.wait;a.x=.45*ai.side}
-       else if(style===1&&(has(1,'promotion')?d>2.5:d<4.4)&&ready(1)&&r<.49)a.skill=1;
-       else if(style===1&&d<5.8&&ready(2)&&r<.52)a.skill=2;
+       else if(style===1&&(has(1,'camp')?d>4.6&&p.hp<stats(p).life-9:has(1,'promotion')?d>2.5:d<4.4)&&ready(1)&&r<.49)a.skill=1;
+       else if(style===1&&(has(2,'zip')?d>3&&d<8&&o.action!=='guard':d<5.8)&&ready(2)&&r<.52)a.skill=2;
        else if(style===1&&d>2.9&&ready(0)&&r<.31)a.skill=0;
-       else if(style===2&&d<3.45&&ready(2)&&r<.65)a.skill=2;
-       else if(style===2&&d<3.1&&ready(0)&&r<.85)a.skill=0;
+       // Stay by his own fire and shoot from there.
+       else if(d>3.4&&p.hp<stats(p).life&&g.traps.some(t=>t.camp&&t.i===i&&dist(t,p)<1.9))a.bow=!p.wait;
+       else if(style===2&&(has(2,'riptide')?d>3.3&&d<7.8&&o.action!=='guard':d<3.45)&&ready(2)&&r<.65)a.skill=2;
+       else if(style===2&&(has(0,'wave')?d>2.2&&d<9&&r<.6:d<3.1)&&ready(0)&&r<.85)a.skill=0;
        else if(d<stats(p).reach+.36){
          if(r<.67)a.atk=true;
          else if(r<.79&&!p.cd){a.dash=true;a.x=ai.side}

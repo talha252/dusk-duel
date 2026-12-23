@@ -25,7 +25,7 @@ for(const seat of [0,1])assert.deepEqual(trade(seat,createDuel),[roster[0].life-
 console.log('PASS reproduced Mountain Cleave slot defect on v0.4 and verified v0.7 in both slots');
 // v0.6 used the v0.5 engine. Replay the same seeded bots in both builds,
 // changing only the historical test instance's Kaien HP for a like-for-like
-// comparison. Add the new boost field (always zero for the original trio).
+// comparison. Add the guests' boost and afloat fields (always zero for the original trio).
 function seededEngine(version){
  const math=Object.create(Math);let seed=433667183;
  math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
@@ -39,7 +39,7 @@ for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j){
  const a=previous([i,j]),b=current([i,j]);
  for(let n=0;n<18500&&a.g.stage!=='over';n++){
    a.tick();b.tick();ticks++;
-   for(const p of a.g.players)p.boost=0;
+   for(const p of a.g.players)p.boost=p.afloat=0;
    assert.deepEqual(b.g,a.g);
  }
  assert.equal(a.g.stage,'over')
@@ -111,6 +111,12 @@ for(const hero of roster.keys())for(const rival of roster.keys())if(hero!==rival
  if(move.id==='deadline')assert(events.some(f=>f.type==='mark')&&events.some(f=>f.type==='deadline'));
  if(move.id==='calm')assert(events.some(f=>f.type==='parry')&&events.some(f=>f.type==='counter'));
  if(move.id==='drift')assert(events.some(f=>f.move==='drift'&&f.outcome==='hit'));
+ if(move.id==='ember')assert(events.some(f=>f.type==='kindle')&&frames.some(g=>g.fx.some(f=>f.type==='burn'&&f.i===1)));
+ if(move.id==='camp')assert(events.some(f=>f.type==='warm'&&f.amount>0));
+ if(move.id==='zip')assert(events.some(f=>f.move==='zip'&&f.outcome==='hit'));
+ if(move.id==='wave')assert(events.some(f=>f.type==='splash')&&frames.at(-1).players[1].hp<roster[rival].life);
+ if(move.id==='afloat')assert(frames.some(g=>g.players[0].afloat>2));
+ if(move.id==='riptide')assert(events.some(f=>f.move==='swing'&&f.outcome==='hit'),'the drag sets up a strike');
  if(slot===4)assert(events.some(f=>f.type==='trace'&&f.counter&&f.outcome==='hit'));
  if(slot===5)assert(events.some(f=>f.type==='feint')&&!events.some(f=>f.type==='trace'));
  for(const f of events.filter(f=>f.type==='trace')){
@@ -119,4 +125,4 @@ for(const hero of roster.keys())for(const rival of roster.keys())if(hero!==rival
    assert.ok(Number.isFinite(f.attackYaw)&&f.reach>0);
  }
 }
-console.log('PASS all 180 fighter, opponent and move preview combinations');
+console.log('PASS all 336 fighter, opponent and move preview combinations');

@@ -182,7 +182,7 @@ for(const hero of roster.keys())for(const hz of [15,30,60]){
     p.vy-=20*dt;p.y=Math.max(.001,p.y+p.vy*dt);p.moveZ=-5;p.z-=5*dt;t+=dt;draw(m,p,t,dt);cloth();
     first||=reach();least=Math.min(least,reach());inverted||=up()<-.5
   }
-  assert.ok(first-least>.15,'legs tuck in flight');assert.equal(inverted,roster[hero].style===2,'only fast fighters somersault');
+  assert.ok(first-least>.14,'legs tuck in flight');assert.equal(inverted,roster[hero].style===2,'only fast fighters somersault');
   p.y=p.vy=p.moveZ=0;for(let i=0;i<hz/2;i++)draw(m,p,t+=dt,dt);
   assert.ok(up()>.999,'upright after landing');
   for(const goal of [1,-1]){

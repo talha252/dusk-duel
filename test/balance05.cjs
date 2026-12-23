@@ -1,11 +1,11 @@
 'use strict';
 // node test/balance05.cjs [--quick | --duels=240] [--baseline | --candidate | --guests] [--cases] [--seed=123]
-// --guests plays the candidate with all six fighters.
+// --guests plays the candidate with all eight fighters.
 // Each scenario uses a fresh simulation. Only the engine's Math.random is replaced.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const args=process.argv.slice(2),has=s=>args.includes(s);
 assert(!(has('--baseline')&&has('--guests')), 'v0.4 has only the original three fighters. Use --guests without --baseline.');
-const heroes=['Kaien','Yura','Ren',...has('--guests')?['Merve','Talha','Enes']:[]];
+const heroes=['Kaien','Yura','Ren',...has('--guests')?['Merve','Talha','Enes','Ferit','Ahmet Hakan']:[]];
 const pairs=heroes.flatMap((_,a)=>heroes.map((_,b)=>[a,b])).filter(([a,b])=>a<b),lap=2*pairs.length;
 const count=has('--cases')?0:has('--quick')?4*lap:Number(args.find(s=>s.startsWith('--duels='))?.split('=')[1]||240);
 assert(Number.isInteger(count)&&count>=0&&count%lap===0,`Choose a multiple of ${lap} duels`);

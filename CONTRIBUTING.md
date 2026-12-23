@@ -38,7 +38,7 @@ On Windows, use `py -3.12 -m venv .venv` and substitute `.venv\Scripts\python.ex
 | `.venv/bin/python test/check05.py tour06.cjs` | Two-client World Tour, arena agreement, draws and rematches |
 | `.venv/bin/python test/check05.py --all` | All two-client cases against the packed v0.7 page |
 | `node test/engine05.cjs` | Skills, damage, both seats, knockout, timeout and bots |
-| `node test/combos05.cjs` | Chaining, stamina and all six finishers |
+| `node test/combos05.cjs` | Chaining, stamina and all eight finishers |
 | `node test/timing05.cjs` | Dodge buffer, stun, breaker timing, recovery and counters |
 | `node test/combat05.cjs` | Slot-order regression, feints, reactions and previews |
 | `node test/poses05.cjs --render` | Weapon reach, foot planting and review boards in `tmp/` after npm installation |
@@ -60,9 +60,9 @@ Test filenames keep their original version suffixes. The active suites exercise 
 Run all 15 pairings in both seat orders. Use the first seed for comparison and the two larger runs to check the result against other match sequences. The [v0.7 notes](docs/v0.7.md) describe the reference build and results. The [v0.5 results](docs/v0.5.md) are historical.
 
 ```sh
-node test/balance05.cjs --guests --duels=1800 --seed=433667183
-node test/balance05.cjs --guests --duels=3600 --seed=71653571
-node test/balance05.cjs --guests --duels=3600 --seed=94217129
+node test/balance05.cjs --guests --duels=1792 --seed=433667183
+node test/balance05.cjs --guests --duels=3584 --seed=71653571
+node test/balance05.cjs --guests --duels=3584 --seed=94217129
 ```
 
 Compare both slot orders, wins by matchup, round time and time stunned. Bot win rates help find regressions. Human matches are still needed to judge timing and readability.

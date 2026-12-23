@@ -112,22 +112,24 @@
  .journey .settings .eyebrow{margin:6px 0 4px}
 }
 @media(max-height:730px) and (orientation:portrait),(max-height:540px) and (orientation:landscape){
- #panel.journey .settings .roster button{font-size:13px;flex-direction:row;justify-content:start;gap:5px;padding:2px}
- .journey .settings .roster img{height:36px;width:36px;border-radius:3px}
+ #panel.journey .settings .roster button{font-size:13px;line-height:1.1;gap:2px;padding:0 0 3px}
+ .journey .settings .roster img{height:34px;width:100%}
  .journey .settings .roster{gap:4px}
  #panel.journey .action{margin-top:7px}
+ .journey #viewPort{aspect-ratio:2.7}
  #panel.journey .rules{font-size:13px;margin-top:6px}
  .journey .moveList summary{padding:1px 0;font-size:13px}
 }
 @media(max-height:540px) and (orientation:landscape){
- .journey .settings .roster img{height:30px;width:30px}
+ .journey .settings .roster img{height:30px;object-fit:contain;margin-top:1px}
+ #panel.journey .settings .roster button{font-size:12px}
  .journey .settings .eyebrow{display:none}
  .journey .switch{margin-bottom:5px}
  #panel.journey .rules{font-size:12px}
 }
 @media(max-width:675px) and (orientation:landscape),(max-width:330px) and (orientation:portrait){
- #panel.journey .settings .roster button{font-size:12px;gap:2px}
- .journey .settings .roster img{width:26px;height:26px}
+ #panel.journey .settings .roster button{font-size:11px}
+ .journey .settings .roster img{height:28px}
 }
 /* A guest joining Classic sees this picker without the arena column. */
 #panel:not(.journey):not(.dojo) .roster img{aspect-ratio:1.6;object-position:center}

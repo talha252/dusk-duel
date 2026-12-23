@@ -144,7 +144,7 @@ async function ready(first, second, match, expected) {
     const last = c.handshakes.at(-1);
     assert.equal(last.n, match);
     assert.equal(last.venue, c.name === 'host' ? 0 : 3);
-    assert.ok(c.handshakes.every(m => m.version === 7 && m.format === 'tour'));
+    assert.ok(c.handshakes.every(m => m.version === 8 && m.format === 'tour'));
     assert.equal(format, 'tour');
     assert.deepEqual(Array.from(route), expected);
     assert.equal(me, c.name === 'host' ? 1 : 0);
@@ -195,7 +195,7 @@ async function main() {
   guest.click('pick5');
   guest.click('site0');
   await ready(guest, host, 0, [3, 0, 4, 1, 2]);
-  console.log('PASS v7 invitation, Enes vs Yura, separate home choices, ready barrier and shared World Tour route');
+  console.log('PASS v8 invitation, Enes vs Yura, separate home choices, ready barrier and shared World Tour route');
 
   await round(host, 1, 3, 1, [0, 1]);
   await round(host, 2, 0, 0, [1, 1]);

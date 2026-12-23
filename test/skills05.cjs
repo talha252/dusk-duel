@@ -263,18 +263,25 @@ async function main() {
   if (errors.length) throw errors[0];
   console.log('PASS guest leaves, both clients exit the duel and close the connection');
   await guests();
+  await sea();
+  await fire();
 }
-// A second match with fighters whose skills carry extra state: the crown, a delayed mark and an undo.
-async function guests() {
+// Invite, accept and pick, up to the first fight.
+async function meet(first,second) {
   for(const c of clients.splice(0))c.close();
-  const merve=client('merve',origin+'/');
-  merve.click('host');merve.click('pick3');merve.click('makeInvite');
-  await waitFor('second invitation',()=>merve.el('code')?.value);
-  const talha=client('talha',new URL(merve.el('code').value).href);
-  await waitFor('second invite',()=>talha.el('acceptInvite'));talha.click('acceptInvite');
-  await waitFor('second selection',()=>talha.el('pick4'));talha.click('pick4');
-  await waitFor('Merve and Talha in the lobby',()=>merve.el('pairNames')?.textContent.includes('Merve against Talha'));
-  await ready(merve,talha);
+  const a=client('host '+first,origin+'/');
+  a.click('host');a.click('pick'+first);a.click('makeInvite');
+  await waitFor('invitation',()=>a.el('code')?.value);
+  const b=client('guest '+second,new URL(a.el('code').value).href);
+  await waitFor('invite',()=>b.el('acceptInvite'));b.click('acceptInvite');
+  await waitFor('selection',()=>b.el('pick'+second));b.click('pick'+second);
+  const name=k=>a.game.roster[k].name;
+  await waitFor('both names in the lobby',()=>a.el('pairNames')?.textContent.includes(name(first)+' against '+name(second)));
+  await ready(a,b);return [a,b]
+}
+// Fighters whose skills carry extra state: the crown, a delayed mark and an undo.
+async function guests() {
+  const [merve,talha]=await meet(3,4);
   const life=talha.game.roster[4].life;
   tap(merve,'KeyE');await checkCast(merve,1,'Promotion',16);
   await advance('the crown on both screens',()=>same(0,p=>p.boost>3),30);await idle();
@@ -288,6 +295,39 @@ async function guests() {
   await advance('health restored on both screens',()=>same(1,p=>p.hp===life),20);
   if (errors.length) throw errors[0];
   console.log('PASS Merve and Talha online: crown, Deadline and Rollback mirrored');
+}
+// The sea: a rolling wave, a current that drags and three seconds afloat.
+async function sea() {
+  const [hakan,yura]=await meet(7,1),life=yura.game.roster[1].life;
+  const gap=()=>{const [p,q]=yura.game.state.players;return Math.hypot(p.x-q.x,p.z-q.z)};
+  tap(hakan,'KeyE');await checkCast(hakan,1,'Unsinkable',16);
+  await advance('afloat on both screens',()=>same(0,p=>p.afloat>2),20);await idle();
+  await approach(hakan,7);
+  tap(hakan,'KeyQ');await checkCast(hakan,0,'Rogue Wave',7);
+  await advance('the wave on both screens',()=>both(g=>g.state.traps.length===1&&g.state.traps[0].wave===true),20);
+  await advance('the wave breaks for both',()=>same(1,p=>p.hp===life-20)&&both(g=>g.state.traps.length===0),40);
+  await idle();await approach(hakan,6);const before=gap();
+  tap(hakan,'KeyR');await checkCast(hakan,2,'Riptide',9);
+  await advance('the drag on both screens',()=>same(1,p=>p.hp===life-32)&&gap()<before-3,30);
+  if (errors.length) throw errors[0];
+  console.log('PASS Ahmet Hakan online: Rogue Wave, Unsinkable and Riptide mirrored');
+}
+// Fire: ground that burns, a campfire that heals and a rope to swing in on.
+async function fire() {
+  const [ferit,ren]=await meet(6,2),{life}=ren.game.roster[6],foe=ren.game.roster[2].life;
+  await approach(ferit,7);
+  tap(ferit,'KeyQ');await checkCast(ferit,0,'Firestarter',7);
+  await advance('burning ground on both screens',()=>both(g=>g.state.traps.some(t=>t.fire===true)),40);
+  await advance('two bites for both',()=>same(1,p=>p.hp===foe-20),50);await idle();
+  tap(ferit,'KeyR');await checkCast(ferit,2,'Zip Line',8);
+  await advance('the kick on both screens',()=>same(1,p=>p.hp<=foe-40),30);await idle();
+  await approach(ren,2.3);tap(ren,'KeyJ');
+  await advance('Ferit takes a hit',()=>same(0,p=>p.hp<life),20);await idle();
+  const hurt=ferit.game.state.players[0].hp;
+  tap(ferit,'KeyE');await checkCast(ferit,1,'Campfire',16);
+  await advance('warmth on both screens',()=>same(0,p=>p.hp>hurt)&&both(g=>g.state.traps.some(t=>t.camp===true)),60);
+  if (errors.length) throw errors[0];
+  console.log('PASS Ferit online: Firestarter, Zip Line and Campfire mirrored');
 }
 main().catch(error => {
   console.error(error.stack || error);

@@ -60,6 +60,26 @@ const handbook = {
         'Cut from three angles in quick succession. Hold left or right to pick the starting side.'
       ],
       finish: 'A heavy blow from above breaks Guard. Wait for your rival to spend their dodge before committing.'
+    },
+    { // Ferit
+      plan: 'Set fire to the ground behind your rival, then kick them back into it with Zip Line. Heal at Campfire while they keep away.',
+      defend: 'Step out of the flames, because Guard does not stop them. Run at Campfire to stamp it out. Block or sidestep the kick.',
+      skills: [
+        'Shoot a burning arrow for 12 damage. The ground where it lands burns for 4 more every half second, for three seconds.',
+        'Light a fire just ahead of you. Stay within 2.2 m to regain 2 HP every half second, up to 20 in total.',
+        'Hook a rival within 8 m and swing in with both boots for 20 damage. You fly over low attacks on the way.'
+      ],
+      finish: 'Leap back and fire a distress flare. Use the distance to set up Firestarter again.'
+    },
+    { // Ahmet Hakan
+      plan: 'Drag a rival in with Riptide and start your combo. Put up Unsinkable when they answer.',
+      defend: 'Jump over the wave or step aside. Guard as the current turns. Back away from Unsinkable until it wears off.',
+      skills: [
+        'Send a wave straight ahead for 20 damage. It throws your rival about two metres back.',
+        'Take half damage, keep your footing and stay above zero health for three seconds. A broken guard still stuns you.',
+        'Pull a rival in from up to 8 m away for 12 damage. They land in sword range, still off balance.'
+      ],
+      finish: 'Cross both blades and call down lightning with each cut. Start close enough to land both.'
     }
   ],
   controls: [
@@ -123,9 +143,9 @@ const handbook = {
       {title:'World Tour',
        body:'Solo takes you through five arenas against five rivals. Win once per stop and start the next at full health. After a loss choose Retry this stop. A draw repeats the stop.'},
       {title:'Survival',
-       body:'Face the same five rivals on repeat in solo play. Keep your remaining health and regain up to 20 HP per win. One loss ends the run. Your best streak stays in this browser.'},
+       body:'Face all seven rivals in turn, again and again, in solo play. Keep your remaining health and regain up to 20 HP per win. One loss ends the run. Your best streak stays in this browser.'},
       {title:'Pick your first rival',
-       body:'Solo World Tour and Survival follow roster order, skipping your fighter. As Kaien, start with Merve to face Talha, Enes, Yura and Ren next.'},
+       body:'Solo World Tour and Survival follow roster order, skipping your fighter. As Kaien, start with Merve to face Talha, Enes, Ferit and Ahmet Hakan next.'},
       {title:'Choose the scenery',
        body:'Choose a country and drag the preview to look around. Solo routes wrap from Japan to Türkiye. Scenery and music change, but all five arenas share the same boundaries and rules.'}
     ]},
