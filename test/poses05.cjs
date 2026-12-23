@@ -101,6 +101,37 @@ for(const hero of [0,1,2]){
   assert.ok(lifted>10,'missing pivot steps');
   console.log('PASS',roster[hero].name,'15/30/60 fps, reverse seeking, counter cue, feint, six reactions, half-turn and',locked,'locked run frames');
 }
+// Jumps, falls, composed stances and cloth, at every display rate.
+for(const hero of [0,1,2])for(const hz of [15,30,60]){
+  const m=models[hero],dt=1/hz,p=pose(hero,{vy:0,moveX:0,moveZ:0}),up=()=>V(0,1,0).transformDirection(part(m,'Pelvis').matrixWorld).y;
+  const tails=[];m.root.traverse(o=>{if(o.isMesh&&o.geometry.index&&o.geometry.attributes.position.count===60)tails.push(o)});
+  assert.equal(tails.length,2);
+  const length=o=>{let sum=0;const a=V(),b=V(),q=o.geometry.attributes.position;
+    for(let k=1;k<15;k++)sum+=a.fromBufferAttribute(q,4*k+1).distanceTo(b.fromBufferAttribute(q,4*k-3));return sum};
+  draw(m,p);const slack=tails.map(length);
+  const cloth=()=>tails.forEach((o,i)=>{
+    assert.ok(length(o)<slack[i]*1.25,'scarf stretched');
+    const q=o.geometry.attributes.position;for(let k=0;k<60;k++)assert.ok(q.getY(k)>-.12,'scarf under the deck')});
+  // Bend of the legs: tucked at the top of a jump, long at takeoff and landing.
+  const reach=()=>part(m,'Right sole').getWorldPosition(V()).distanceTo(part(m,'Pelvis').getWorldPosition(V()));
+  let t=0,least=9,first=0,inverted=false;
+  p.vy=8.2;
+  while(p.vy>-8.2){
+    p.vy-=20*dt;p.y=Math.max(.001,p.y+p.vy*dt);p.moveZ=-5;p.z-=5*dt;t+=dt;draw(m,p,t,dt);cloth();
+    first||=reach();least=Math.min(least,reach());inverted||=up()<-.5
+  }
+  assert.ok(first-least>.15,'legs tuck in flight');assert.equal(inverted,hero===2,'only Ren somersaults');
+  p.y=p.vy=p.moveZ=0;for(let i=0;i<hz/2;i++)draw(m,p,t+=dt,dt);
+  assert.ok(up()>.999,'upright after landing');
+  for(const rest of [1,-1]){for(let i=1;i<=hz;i++)draw(m,{...p,rest:rest*i/hz},t+=dt,dt);assert.ok(up()>.999)}
+  for(const react of ['hit','heavy']){
+    draw(m,p);t=0;
+    for(let i=1;i<=hz;i++){draw(m,{...p,action:'dead',hp:0,react,phase:Math.min(1,i*dt/.62)},t+=dt,dt);cloth()}
+    assert.ok(part(m,'Pelvis').getWorldPosition(V()).y<.3,'body reaches the deck');
+    assert.ok(Math.abs(V(0,1,0).transformDirection(part(m,'Torso').matrixWorld).y)<.25,'lies flat')
+  }
+}
+console.log('PASS jumps, somersault, composed stances, knockout falls and scarf length at 15/30/60 fps');
 function sample(hero,slot,distance){
   const d=createDuel([hero,hero===0?2:0]),{g}=d,[p,q]=g.players;
   g.stage='fight';p.z=distance/2;q.z=-distance/2;

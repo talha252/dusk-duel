@@ -110,6 +110,17 @@ check('No priority bias for simultaneous fatal attacks and double KO redraw',()=
  start(0,1,2);p.hp=q.hp=1;tick(1,{atk:true},{atk:true});tick(20);assert.equal(g.stage,'result');assert.deepEqual(g.score,[0,0]);
  assert.equal(g.winner,-1);assert.equal(p.hp,0);assert.equal(q.hp,0);tick(200);assert.equal(g.round,2)
 });
+check('The deciding blow plays out after a knockout without landing again',()=>{
+ // Twin Fangs kills with its first cut. The second one is motion only.
+ start(2,0,2);q.hp=10;p.kz=0;tick(1,{skill:0});while(g.stage==='fight')tick();
+ assert.equal(g.stage,'result');assert.equal(p.action,'skill');assert.deepEqual(g.score,[1,0]);
+ const at=q.z,traces=g.fx.filter(f=>f.type==='trace').length,phase=p.phase;
+ tick(6);assert.ok(p.phase>phase&&p.phase<phase+.05,'the knockout starts in slow motion');
+ tick(80,{atk:true,skill:2},{atk:true});
+ assert.equal(p.action,'idle');assert.equal(q.action,'dead');assert.equal(q.phase,1);assert.ok(q.z<at-.1,'knockback carries on');
+ assert.equal(q.hp,0);assert.equal(p.hp,95);assert.deepEqual(g.score,[1,0]);assert.equal(g.fx.filter(f=>f.type==='trace').length,traces);
+ assert.equal(p.react,'');tick(120);assert.equal(g.round,2);assert.equal(g.stage,'ready')
+});
 check('Interrupted skills do not deliver future hits and still incur cooldowns',()=>{
  start(0,1,2.3);cast(2,{atk:true});tick(55);assert.equal(p.hp,92);assert.equal(q.hp,100);assert.ok(p.cool[2]>6);assert.equal(p.skill,-1)
 });

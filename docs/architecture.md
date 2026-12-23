@@ -25,6 +25,17 @@ python3 v05/pack.py deploy/template.html work/v05/index.html
 2. `player()` advances each fighter. `queueImpact()` captures the attack direction when a move crosses a contact phase. `physics()` moves both fighters before `resolve()` evaluates queued attacks. Keep melee reactions in `applyContact()` after all melee tests. Otherwise a stun can change the other fighter's pending strike. [The slot-order regression](v0.5.md#1-resolve-simultaneous-attacks-fairly) shows why.
 3. `main.js` uses `impactPose()` to display the contact even if a render frame skipped the hit tick. A heavy hit can hold the displayed pose while inputs and simulation continue. `world.js` positions the model using `attackYaw ?? yaw`. The local forward axis is −Z. `fighters.js` aligns the active edge to the move's reach and animates recoil from `react`, `reactTime` and `reactSide`.
 
+After a knockout the `result` stage plays out the deciding move, the knockback and the fall at `knockoutPace()`. No strike is resolved there.
+
+## Presentation-only motion
+
+These never enter the simulation or the snapshot. Host and guest each compute them from the same state.
+
+- **Composure** — `world.js` eases `rest` on the copy of the player it hands to `pose()`. 1 is a fighter's signature pose before a round and after a win, 0 is fighting, −1 is beaten on time.
+- **Camera** — During `ready` and `result` it swings round to the fighter or the winner. Reduced motion keeps it behind the player.
+- **Cloth** — `drape()` simulates the scarf in arena space. It restarts from a settled shape when `dt` is 0, so scrubbing a preview stays repeatable.
+- **Dust** — `pose()` sets `cue.dust` on a landing. `world.js` draws and clears it.
+
 ## Add a move
 
 Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
@@ -44,7 +55,7 @@ When changing a message, check both `receive()` and `takeSnapshot()` in `main.js
 | Change | Checks from the repository root |
 | --- | --- |
 | Combat or timing | `node test/combat05.cjs` exercises both slots. Add detailed cases to `engine05.cjs`, `timing05.cjs` or `combos05.cjs` under `test/`. Preserve `v04/engine.js` as the comparison baseline. |
-| Animation | `node test/poses05.cjs --render` samples 15, 30 and 60 fps and writes review boards under `tmp/`. Check contact at maximum reach and a miss 1 cm beyond it. |
+| Animation | `node test/poses05.cjs --render` samples 15, 30 and 60 fps and writes review boards under `tmp/`. Check contact at maximum reach and a miss 1 cm beyond it. It also covers jumps, falls, composed poses and scarf length. |
 | Input or networking | Rebuild, then run `python3 test/check05.py --all`. This exercises two clients on a loopback relay with a stub renderer. Verify visual changes separately in the browser. |
 
 See the [README](../README.md) for dependencies and seeded balance runs.

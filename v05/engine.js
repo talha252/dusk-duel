@@ -47,6 +47,12 @@ const canFeint=p=>p.action==='swing'&&p.combo===1&&!p.counterStrike&&p.elapsed+1
 const DEFENSE={buffer:9*STEP,breakCost:50,breakSeconds:12,breakRadius:4,lateBreak:9*STEP,
   perfect:6*STEP,refund:12,counter:25*STEP,whiff:30*STEP,pressure:1};
 const canBreak=p=>p.action==='stun'&&p.hitStun&&p.sp>=DEFENSE.breakCost&&p.breakCd<=0;
+// A knockout freezes, then eases from slow motion back to full speed within 0.7 s.
+function knockoutPace(g){
+ if(g.stage!=='result'||!g.players.some(p=>!p.hp))return 1;
+ const t=3.2-g.count;
+ return t<.1?.06:Math.min(1,.28+1.2*(t-.1))
+}
 function createDuel(pair=[0,1]){
  const valid=n=>Number.isInteger(n)&&n>=0&&n<roster.length;
  const heroes=Array.isArray(pair)&&pair.length===2&&valid(pair[0])&&valid(pair[1])&&pair[0]!==pair[1]?[...pair]:[0,1];
@@ -482,9 +488,18 @@ function createDuel(pair=[0,1]){
      return
    }
    if(g.stage==='result'){
+     // Play out the deciding move, the knockback and the fall. Strikes are only
+     // resolved during the fight, so nothing here can deal damage.
+     const v=h*knockoutPace(g);
      for(const p of g.players){
-       if(p.action==='dead')p.phase=Math.min(1,p.phase+h/.62);else set(p,'idle');
-       p.y=Math.max(0,p.y-6*h);p.hit=Math.max(0,p.hit-h*4);p.moveX=p.moveZ=p.rooted=0
+       if(p.action==='dead')p.phase=Math.min(1,p.phase+v/.62);
+       else if((p.action==='swing'||p.action==='skill')&&p.phase<1){
+         p.elapsed+=v;p.phase=Math.min(1,p.elapsed/p.duration)
+       }else set(p,'idle');
+       p.x+=p.kx*v;p.z+=p.kz*v;p.kx*=1-9*v;p.kz*=1-9*v;arena(p);
+       p.y=Math.max(0,p.y-6*h);p.vy=p.y?-6:0;p.hit=Math.max(0,p.hit-h*4);
+       p.reactTime=Math.max(0,p.reactTime-v);if(!p.reactTime)p.react='';
+       p.moveX=p.moveZ=p.rooted=p.counter=0
      }
      g.count-=h;
      if(g.count<=0){if(Math.max(...g.score)>=2)g.stage='over';else {g.round++;reset()}}
