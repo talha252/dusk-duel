@@ -59,7 +59,9 @@ def main():
     run("node", "test/drills07.cjs")
     run("node", "test/teamcombat08.cjs")
     if args.full:
-        run("node", "test/progress08.cjs")
+        for suite in ("picks082", "hud082", "latency082", "progress08"):
+            run("node", f"test/{suite}.cjs")
+        run(sys.executable, "test/reconnect082.py")
         run(sys.executable, "test/profile08.py")
         run(sys.executable, "test/teamnet08.py")
         run("node", "test/tutorial07.cjs")

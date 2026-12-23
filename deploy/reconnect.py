@@ -1,0 +1,90 @@
+"""Ephemeral, private seat reservations for matches already in progress."""
+import asyncio
+import secrets
+import time
+
+VERSION = 10
+GRACE = 15
+IDLE = 5
+# Keys are delivered only to their own socket, never in the shareable invitation.
+tickets = {}
+
+
+class Seats:
+    def __init__(self, room, peers, team):
+        self.room = room
+        self.peers = peers
+        self.team = team
+        self.lock = asyncio.Lock()
+        self.deadline = self.timer = None
+        self.keys = [secrets.token_urlsafe(32) for _ in peers]
+        for seat, key in enumerate(self.keys):
+            tickets[key] = (self, seat)
+
+    def remaining(self):
+        return max(0, self.deadline - time.monotonic()) if self.deadline else 0
+
+    async def notify(self, op):
+        msg = {"op": op, "remaining": round(1000 * self.remaining())}
+        # Do not let one stalled write keep the room locked past expiry.
+        await asyncio.gather(*(asyncio.wait_for(ws.send_json(msg), timeout=1)
+                               for ws in self.peers if ws is not None and not ws.closed),
+                             return_exceptions=True)
+
+    async def lost(self, ws):
+        async with self.lock:
+            if self.room.done or ws not in self.peers:
+                return
+            self.peers[self.peers.index(ws)] = None
+            if not self.deadline:
+                self.deadline = time.monotonic() + GRACE
+                self.timer = asyncio.create_task(self.expire())
+            await self.notify("hold")
+
+    async def expire(self):
+        await asyncio.sleep(self.remaining())
+        async with self.lock:
+            if self.timer is asyncio.current_task():
+                await self.end(4002)
+
+    async def end(self, code=4001):
+        if self.room.done:
+            return
+        self.room.done = True
+        for key in self.keys:
+            tickets.pop(key, None)
+        if self.timer and self.timer is not asyncio.current_task():
+            self.timer.cancel()
+        await asyncio.gather(*(ws.close(code=code) for ws in self.peers
+                               if ws is not None and not ws.closed), return_exceptions=True)
+
+    async def attach(self, ws, seat):
+        async with self.lock:
+            if (self.room.done or self.room.expires <= time.monotonic()
+                    or (self.deadline and not self.remaining())):
+                return False
+            old = self.peers[seat]
+            # A mobile network switch can leave the old TCP socket half-open.
+            # Replace its identity first, so late packets and cleanup are harmless.
+            self.peers[seat] = ws
+            if old is not None and not old.closed:
+                asyncio.create_task(old.close(code=4003))
+            if None in self.peers:
+                await self.notify("hold")
+            else:
+                if self.timer:
+                    self.timer.cancel()
+                self.deadline = self.timer = None
+                await self.notify("back")
+            return True
+
+
+async def resume(ws, hello, team):
+    key = hello.get("ticket")
+    entry = tickets.get(key) if isinstance(key, str) else None
+    if not entry or hello.get("version") != VERSION:
+        return None
+    seats, seat = entry
+    if seats.team != team or not await seats.attach(ws, seat):
+        return None
+    return seats.room

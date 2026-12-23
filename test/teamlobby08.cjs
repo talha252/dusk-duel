@@ -224,6 +224,23 @@ async function rematch(order) {
   assert.ok(clients.every(c => c.game.state.players[seat].target === previous));
 }
 
+async function reconnect(seat){
+  const host=clients[0], old=[...clients[seat].sockets][0];
+  const state=()=>JSON.stringify([host.game.state.t,host.game.state.clock,host.game.state.score,
+    host.game.state.players.map(p=>[p.hp,p.target,p.sp,p.cool,p.hero,p.x,p.z])]);
+  const before=state();
+  old.terminate();
+  await until('match on hold',()=>clients.every(c=>c.el('recoveryTime')?.textContent.includes('15s')));
+  for(let n=0;n<5;n++){now+=90;clients.forEach(c=>c.frame())}
+  assert.equal(state(),before);
+  await until('reconnected',()=>clients.every(c=>!c.el('reconnect') && c.sockets.size===1));
+  assert.ok(!clients[seat].sockets.has(old));
+  assert.equal(state(),before);
+  await until('host snapshot',()=>clients.every(c=>c.game.state.t===host.game.state.t));
+  assert.ok(clients.every((c,i)=>c.game.me===i && c.game.mode===host.game.mode));
+  console.log('PASS reconnect seat',seat,'of',clients.length,'freeze, state and seats retained');
+}
+
 async function main() {
   const solo = client();
   solo.click('team');
@@ -239,6 +256,7 @@ async function main() {
   await teardown();
 
   const coop = await party(2,true);
+  await reconnect(1);
   await finishMatch(1);
   await rematch([1,0]);
   clients[1].click('pauseGame');
@@ -253,8 +271,11 @@ async function main() {
   const guest = clients[3], original = host.game.state.players[3].target;
   guest.click('swapTarget');
   await until('guest target change', () => clients.every(c => c.game.state.players[3].target !== original), true);
+  await reconnect(3);
   guest.click('pauseGame');
   await until('shared pause', () => clients.every(c => !c.el('shade').hidden));
+  await reconnect(0);
+  assert.ok(clients.every(c=>!c.el('shade').hidden));
   guest.click('resume');
   await until('shared resume', () => clients.every(c => c.el('shade').hidden));
   await finishMatch(0);

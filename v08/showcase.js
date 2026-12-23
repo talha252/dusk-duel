@@ -42,8 +42,7 @@ const chooseMarkup=(taken=-1)=>'<div class="segment roster">'+roster.map((s,j)=>
 function chooser(cb){
  roster.forEach((_,j)=>on('pick'+j,()=>{
    if(preference===j)return;
-   const prev=preference;preference=j;
-   if(sparring===j)sparring=prev;
+   selectFighter(j);
    roster.forEach((_,k)=>$('pick'+k).setAttribute('aria-pressed',String(k===j)));cb()
  }));cb()
 }
@@ -215,7 +214,24 @@ function renderBreaker(p){
  const b=$('breaker'),c=p.breakCd,active=canBreak(p)&&state.stage==='fight',low=p.sp<DEFENSE.breakCost;
  b.hidden=state.stage!=='fight';
  b.classList.toggle('empty',c>0||low);b.classList.toggle('available',active);
- $('touch').classList.toggle('canEscape',active);
  label(b.querySelector('b'),c>0?(c<1?Math.max(.1,c).toFixed(1)+'s':Math.ceil(c)+'s'):low?'50 stamina':active?'Guard + Dodge':'Ready');
- b.style.setProperty('--charged',(100-100*c/DEFENSE.breakSeconds).toFixed(1)+'%')
+ b.style.setProperty('--charged',(100-100*c/DEFENSE.breakSeconds).toFixed(1)+'%');
+
+ // Read the host's stun clock, never the interpolated animation phase.
+ // A held Guard converts a Dodge press to a breaker, even on cooldown.
+ const stunned=state.stage==='fight'&&p.action==='stun';
+ const remaining=p.duration-p.elapsed;
+ const ready=stunned&&p.sp>=22&&!p.cd&&!p.rooted;
+ const queued=ready&&p.dodgeQueued;
+ const release=ready&&!active&&!queued&&held.guard;
+ const dodge=ready&&!active&&!queued&&!release&&remaining<=DEFENSE.buffer+1e-9;
+ const status=$('status'),touch=$('touch');
+ touch.classList.toggle('canEscape',active&&!queued);
+ touch.classList.toggle('canRoll',dodge);
+ status.classList.toggle('stunned',stunned);
+ status.classList.toggle('escapeNow',dodge||active);
+ status.classList.toggle('rollQueued',queued);
+ if(!stunned)return '';
+ status.style.setProperty('--recovery',clamp(p.elapsed/p.duration,0,1)*100+'%');
+ return queued?'Dodge queued':active?'Guard + Dodge':release?'Release Guard':dodge?'Dodge now':'Stunned'
 }

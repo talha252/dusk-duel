@@ -187,7 +187,9 @@ async function main() {
   await arrow(host, 31);
   console.log('PASS Still Water, bidirectional bow input, projectile and HP sync over WebRTC');
   assert.ok(both(g=>g.link.direct));
-  host.game.link.dropRTC();guest.game.link.dropRTC();
+  [...guest.sockets][0].terminate();
+  await waitFor('direct connection pause',()=>both((g,c)=>c.el('recoveryTime')));
+  await waitFor('direct fallback',()=>both((g,c)=>!c.el('reconnect') && !g.link.direct && c.sockets.size===1));
   console.log('PASS direct gameplay and return to relay');
   guest.click('pauseGame');
   await waitFor('remote pause', () => guest.game.localPause && host.game.peerPause);
@@ -215,12 +217,27 @@ async function main() {
   assert.ok(both(g => g.state.players[0].hero === 5 && g.state.players[0].cool[0] === 0));
   await arrow(guest, 25);
   console.log('PASS rematch, fresh score and guest input');
-  for (const socket of guest.sockets) socket.terminate();
-  await waitFor('disconnect notification', () =>
-    host.game.mode === 'home' && host.el('ending')?.textContent, 6500);
-  assert.ok(host.el('game').hidden);
+  const dropped = host;
+  const before = host.game.state, tick = before.t, frozenClock = before.clock;
+  const hp = before.players.map(p => p.hp).join();
+  const previous = [...dropped.sockets][0];
+  previous.terminate();
+  await waitFor('reconnect prompt', () => both((g,c) => c.el('recoveryTime')?.textContent.includes('15s')));
+  for (let i=0;i<4;i++) await frame();
+  assert.equal(host.game.state.t,tick);
+  assert.equal(host.game.state.clock,frozenClock);
+  await waitFor('auto resume', () => both((g,c) => !c.el('reconnect') && c.sockets.size===1));
+  assert.ok(!dropped.sockets.has(previous));
+  assert.ok(both(g => g.state.players.map(p => p.hp).join()===hp && g.state.score.join()==='0,0'));
+  await arrow(host,31);
+  console.log('PASS host lost transport, 15 s pause, same state, replacement socket and post-reconnect damage');
+  guest.click('pauseGame');
+  await waitFor('peer pause',()=>host.game.peerPause);
+  guest.click('quit');
+  await waitFor('explicit exit',()=>both((g,c)=>g.mode==='home'&&c.sockets.size===0));
+  assert.ok(host.el('game').hidden && host.el('ending').textContent);
   if (errors.length) throw errors[0];
-  console.log('PASS transport loss exits match and notifies host');
+  console.log('PASS intentional leave ends the duel immediately');
 }
 
 main().catch(error => {

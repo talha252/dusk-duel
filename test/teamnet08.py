@@ -12,11 +12,11 @@ from tools import serve
 
 ORIGIN = "https://127.0.0.1:8443"
 PATH = "/duel?teams=1"
-HOST = dict(op="host", version=9, count=4, picks=[0, 1, 2, 3], venue=4, upgraded=False)
+HOST = dict(op="host", version=10, count=4, picks=[0, 1, 2, 3], venue=4, upgraded=False)
 BUILD = dict(power=4, speed=5, guard=1, skills=[1, 5, 3], paths=[0, 1, 1])
 
 
-class Teams(AioHTTPTestCase):
+class TeamRelay(AioHTTPTestCase):
     async def get_application(self):
         serve.rooms.joins.clear()
         self.clients = []
@@ -39,16 +39,26 @@ class Teams(AioHTTPTestCase):
 
     async def snapshot(self, op="lobby"):
         entries = [await ws.receive_json(timeout=3) for ws in self.players]
+        self.tickets = []
         for i, entry in enumerate(entries):
             self.assertEqual(entry["op"], op)
             self.assertEqual(entry.pop("seat"), self.seats[i])
+            ticket = entry.pop("ticket")
+            if op == "start":
+                self.assertRegex(ticket, "^[a-zA-Z0-9_-]{43}$")
+                self.assertNotIn(ticket, self.tickets)
+                self.tickets.append(ticket)
+            else:
+                self.assertIsNone(ticket)
             key = entry.pop("key")
             if i == 0 and op == "lobby":
                 self.assertRegex(key, "^[a-zA-Z0-9_-]{32}$")
-                self.join = dict(op="join", version=9, key=key)
+                self.join = dict(op="join", version=10, key=key)
             else:
                 self.assertIsNone(key)
         self.assertTrue(all(e == entries[0] for e in entries))
+        for ticket in self.tickets:
+            self.assertNotIn(ticket, str(entries))
         self.current = entries[0]
         return self.current
 
@@ -68,6 +78,8 @@ class Teams(AioHTTPTestCase):
                                              hero=self.current["picks"][seat], build=build))
         return await self.snapshot("start" if starts else "lobby")
 
+
+class Teams(TeamRelay):
     async def test_invites(self):
         with self.assertRaises(WSServerHandshakeError) as denied:
             await self.client.ws_connect(PATH, origin="https://invalid.example")
@@ -145,7 +157,7 @@ class Teams(AioHTTPTestCase):
         await self.ready(1, build=dict(BUILD, privateData="unused"))
         start = await self.ready(0, starts=True)
         self.assertEqual(start["builds"], [BUILD, BUILD, None, None])
-        await self.players[0].close()
+        await self.players[0].send_json(dict(k="bye"))
         self.assertEqual((await self.players[1].receive(timeout=3)).type, WSMsgType.CLOSE)
 
 

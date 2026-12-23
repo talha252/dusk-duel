@@ -130,7 +130,7 @@ const handbook = {
       {title:'Perfect dodge',
        body:'Dodge less than 100 ms before impact to regain 12 stamina. Press Strike while Counter is lit to spend those 12 on a fast reply.'},
       {title:'Escape a combo',
-       body:'Rapid hits stun you for less time. Press Dodge in the last 150 ms of stun to roll on recovery. You still need 22 stamina and a ready Dodge.'},
+       body:'Rapid hits stun you for less time. Release Guard and tap Dodge when Dodge now appears in the last 150 ms of stun. Dodge queued confirms your roll. You still need 22 stamina and a ready Dodge.'},
       {title:'Break free immediately',
        body:'When a hit stuns you, press Guard + Dodge together to break free and push nearby rivals back. Costs 50 stamina. Recharges in 12 seconds.'},
       {title:'Read the skill icons',
@@ -169,7 +169,7 @@ const handbook = {
       {title:'Rematch',
        body:'Select Rematch to play again in the same room. Team Duel shows how many players are ready. Once everyone agrees, the score resets and you keep your fighters and sides. World Tour rotates the neutral arena.'},
       {title:'Reconnect',
-       body:'If someone leaves or the invitation expires, the host must send a fresh link. If your versions differ, everyone should refresh the game first.'}
+       body:'Keep your tab open. A lost connection in a 1v1 or 2v2 match pauses play for up to 15 seconds. You rejoin automatically. Leaving or refreshing means you need a new invitation.'}
     ]}
   ],
   arenas: [

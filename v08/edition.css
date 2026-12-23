@@ -42,6 +42,16 @@
 .squadTime b{font-size:1.18em;letter-spacing:.06em;color:#ffdb9f}.squadTime span{font:700 2.25em Dusk,serif}
 .unitName{position:absolute;transform:translate(-50%,-100%);color:var(--side);padding:2px 7px;background:#07111dd9;font-size:13px;font-weight:bold;border-radius:3px;border-bottom:2px solid currentColor;white-space:nowrap}
 .unitName.targeted{color:#ffe5a7}.unitName.targeted:after{content:'';position:absolute;border:6px solid transparent;border-top-color:currentColor;top:100%;left:calc(50% - 6px)}
+.unitName.reporting{font-size:0;padding:0;border:none}
+#clock{position:relative}
+#clock[data-ping]:not([data-ping=""])::after{content:attr(data-ping);position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#08161ed9;color:#ffe0a0;font:700 11px/1.5 DM,sans-serif;padding:0 5px;border-radius:3px;white-space:nowrap}
+#status:empty{display:none}
+#status.stunned{min-width:114px;padding:5px 12px 7px;border-radius:4px;line-height:1.3;background:#0b1824ed;color:#ffc19d;box-shadow:0 1px 4px #08141e70}
+#status.stunned::after{content:'';position:absolute;left:0;bottom:0;width:var(--recovery);height:3px;background:currentColor}
+#status.escapeNow{color:#073c32;background:#b3ffe7;text-shadow:none}
+#status.rollQueued{color:#bcffeb;background:#0a403b}
+#touch.canRoll .touchkeys button:nth-child(4){background:#b3ffe7;color:#073c32;border-color:white;box-shadow:0 0 0 3px #49cba3b0;text-shadow:none}
+#feedback .effectFX{font:700 clamp(14px,1.35vw,23px)/1.1 DM,sans-serif;background:#071726e3;border-radius:3px;padding:.28em .6em}
 #swapTarget{position:absolute;right:3vw;top:calc(5vh + 68px);gap:5px;font-size:13px;font-weight:bold;min-height:44px;padding:6px 10px;touch-action:manipulation}
 .squads #breaker{top:calc(2.5% + 83px);left:max(11%,calc(50% - 540px))}
 .squads #locationName{display:none}
@@ -51,17 +61,24 @@
  #career small{font-size:12px}#career span{display:grid;gap:1px}
  #tools{display:grid;grid-template-columns:repeat(2,39px);gap:6px}
  #profile{padding:0;height:39px}#accountLabel{display:none}
- #teamBoard{width:95%;gap:6px;font-size:11px}
+ #teamBoard{width:95%;gap:6px;font-size:12px}
  .unitBar{padding:2px 5px 10px}.squadTime{min-width:42px}
- .squads #breaker{top:calc(2.5% + 70px);left:3%}
+ .squads #breaker{top:calc(max(2.5%,env(safe-area-inset-top)) + 78px);left:3%}
  .squads #pauseGame{top:calc(max(2.5%,env(safe-area-inset-top)) + 78px);right:3%}
- .squads #breaker{top:calc(max(2.5%,env(safe-area-inset-top)) + 78px)}
- #swapTarget{right:calc(3% + 48px);top:calc(max(2.5%,env(safe-area-inset-top)) + 76px);font-size:12px}
+ #swapTarget{right:calc(3% + 52px);top:calc(max(2.5%,env(safe-area-inset-top)) + 78px);font-size:12px}
  #swapTarget kbd{display:none}
  nav{gap:12px}nav button{font-size:14px}
 }
 @media(pointer:coarse),(max-width:840px){
  #swapTarget kbd{display:none}
+ #game:not(.practicing) #pauseGame{width:44px}
+ #status{bottom:max(3%,env(safe-area-inset-bottom));background:#091723db;padding:3px 9px;border-radius:4px;line-height:1.3}
+ #chain{bottom:max(3%,env(safe-area-inset-bottom));padding:5px 10px}
+ #feedback span:not(.defenseFX,.effectFX){font:700 17px/1.2 DM,sans-serif;text-shadow:0 1px 2px #190903,0 0 4px #190903}
+ #feedback .defenseFX,#feedback .effectFX{font-size:13px;padding:4px 7px}
+ .unitBar,.unitName,#breaker,#specials button{background-color:#08141eeb}
+ .unitBar strong{font-variant-numeric:tabular-nums}
+ .touchkeys button{background-color:#0a151fe3}
 }
 @media(orientation:landscape) and (max-height:540px){
  .mainBlock{left:max(env(safe-area-inset-left),5vw);width:min(34vw,62vh);bottom:12%}
@@ -72,15 +89,15 @@
  #profile{height:36px;padding:0 9px;font-size:12px}
  #career{bottom:14%;padding:6px 12px;font-size:16px;gap:9px}
  #career small{font-size:12px;margin-top:1px}
- #teamBoard{top:2%;gap:7px;font-size:11px;width:76%}
+ #teamBoard{top:max(2%,env(safe-area-inset-top));gap:7px;font-size:12px;width:76%}
  .unitBar{padding:0 5px 8px}.unitBar span,.unitBar i{height:5px}
  #teamBoard section{gap:3px}
- #teamBoard .unitBar{min-height:27px}
- .squads #breaker{top:calc(2% + 61px)}
- .unitName{font-size:10px;padding:1px 4px}
- .squads #breaker{left:12%}
- #pauseGame{right:max(2vw,env(safe-area-inset-right));top:3%}
- #swapTarget{top:calc(3% + 44px);right:max(1.7vw,env(safe-area-inset-right));flex-direction:column;gap:1px;font-size:11px;padding:5px}
+ #teamBoard .unitBar{min-height:30px}
+ #game:not(.squads,.practicing) :is(#locationName,#breaker){top:calc(2% + 50px)}
+ .squads #breaker{top:calc(max(2%,env(safe-area-inset-top)) + 67px);left:12%}
+ .unitName{font-size:11px;padding:1px 4px}
+ #pauseGame{right:max(2vw,env(safe-area-inset-right));top:max(3%,env(safe-area-inset-top))}
+ #swapTarget{top:calc(max(3%,env(safe-area-inset-top)) + 51px);right:max(2vw,env(safe-area-inset-right));min-width:44px;flex-direction:column;gap:1px;font-size:11px;padding:5px}
  #swapTarget span{line-height:1.08}
  #shade{padding:7px max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
  #panel{max-height:calc(100dvh - 14px);padding:12px 18px}
@@ -95,7 +112,12 @@
  .journey .switch button,.journey #countries button{padding:4px 1px;font-size:12px}
  .journey #countries svg{width:23px;height:23px}
  #panel .settings select{padding:5px}
- #status{font-size:12px}
+ #status{font-size:13px}
+ #announcer{top:29%;font-size:27px}
+ #announcer[data-prev="Fight"]{top:calc(max(2%,env(safe-area-inset-top)) + 67px);font-size:18px;line-height:1.1;padding:1px 7px;border-radius:3px;background:#091723cd;color:#ffdf98}
+ #announcer small{font-size:13px}
+ #burst{top:29%;font-size:clamp(16px,2.3vw,23px)}
+ #power{height:8px}
 }
 @media(orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-width:840px){
  #stick{left:max(5vw,env(safe-area-inset-left));bottom:max(8%,env(safe-area-inset-bottom));width:clamp(92px,24vh,152px)}
@@ -106,12 +128,30 @@
  #power{bottom:12%}
 }
 
-@media(max-width:360px) and (orientation:portrait){
+@media(max-aspect-ratio:4/5){
+ /* Below the health bars, the breaker and venue take the full width.
+    Put the latency next to Pause on this layout. */
+ #clock{position:static}
+ #clock[data-ping]:not([data-ping=""])::after{left:auto;right:54px;top:124px;transform:none}
+ #announcer{top:max(24%,calc(3% + 161px));font-size:clamp(28px,8vw,46px)}
+ #status,#chain{bottom:max(1%,env(safe-area-inset-bottom))}
+ .touchkeys{bottom:max(6%,calc(41px + env(safe-area-inset-bottom)))}
+ #specials{bottom:calc(max(6%,41px + env(safe-area-inset-bottom)) + clamp(44px,10vmin,78px)*2.93)}
+}
+@media(max-width:440px) and (orientation:portrait){
  #swapTarget{max-width:100px}
- .squads #breaker span{display:none}
+ #breaker span{display:none}
+ #board .names{gap:5px}
+ #board .names b{overflow:hidden;text-overflow:ellipsis}
+ #board .names i{flex-shrink:0;width:9px;height:9px}
+ #locationName{font-size:11px;padding:3px 5px}
+ #burst{font-size:17px}
 }
 @media(orientation:landscape) and (max-height:355px){
- #swapTarget{min-width:44px;min-height:44px;top:calc(3% + 42px)}
+ #swapTarget{min-height:44px;top:calc(max(3%,env(safe-area-inset-top)) + 48px)}
  #swapTarget span{display:none}
  #swapTarget svg{width:24px;height:24px}
+ #board .names{gap:5px}
+ #board .names small{display:none}
+ #breaker span{display:none}
 }

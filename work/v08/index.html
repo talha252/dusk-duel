@@ -847,6 +847,16 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 .squadTime b{font-size:1.18em;letter-spacing:.06em;color:#ffdb9f}.squadTime span{font:700 2.25em Dusk,serif}
 .unitName{position:absolute;transform:translate(-50%,-100%);color:var(--side);padding:2px 7px;background:#07111dd9;font-size:13px;font-weight:bold;border-radius:3px;border-bottom:2px solid currentColor;white-space:nowrap}
 .unitName.targeted{color:#ffe5a7}.unitName.targeted:after{content:'';position:absolute;border:6px solid transparent;border-top-color:currentColor;top:100%;left:calc(50% - 6px)}
+.unitName.reporting{font-size:0;padding:0;border:none}
+#clock{position:relative}
+#clock[data-ping]:not([data-ping=""])::after{content:attr(data-ping);position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#08161ed9;color:#ffe0a0;font:700 11px/1.5 DM,sans-serif;padding:0 5px;border-radius:3px;white-space:nowrap}
+#status:empty{display:none}
+#status.stunned{min-width:114px;padding:5px 12px 7px;border-radius:4px;line-height:1.3;background:#0b1824ed;color:#ffc19d;box-shadow:0 1px 4px #08141e70}
+#status.stunned::after{content:'';position:absolute;left:0;bottom:0;width:var(--recovery);height:3px;background:currentColor}
+#status.escapeNow{color:#073c32;background:#b3ffe7;text-shadow:none}
+#status.rollQueued{color:#bcffeb;background:#0a403b}
+#touch.canRoll .touchkeys button:nth-child(4){background:#b3ffe7;color:#073c32;border-color:white;box-shadow:0 0 0 3px #49cba3b0;text-shadow:none}
+#feedback .effectFX{font:700 clamp(14px,1.35vw,23px)/1.1 DM,sans-serif;background:#071726e3;border-radius:3px;padding:.28em .6em}
 #swapTarget{position:absolute;right:3vw;top:calc(5vh + 68px);gap:5px;font-size:13px;font-weight:bold;min-height:44px;padding:6px 10px;touch-action:manipulation}
 .squads #breaker{top:calc(2.5% + 83px);left:max(11%,calc(50% - 540px))}
 .squads #locationName{display:none}
@@ -856,17 +866,24 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #career small{font-size:12px}#career span{display:grid;gap:1px}
  #tools{display:grid;grid-template-columns:repeat(2,39px);gap:6px}
  #profile{padding:0;height:39px}#accountLabel{display:none}
- #teamBoard{width:95%;gap:6px;font-size:11px}
+ #teamBoard{width:95%;gap:6px;font-size:12px}
  .unitBar{padding:2px 5px 10px}.squadTime{min-width:42px}
- .squads #breaker{top:calc(2.5% + 70px);left:3%}
+ .squads #breaker{top:calc(max(2.5%,env(safe-area-inset-top)) + 78px);left:3%}
  .squads #pauseGame{top:calc(max(2.5%,env(safe-area-inset-top)) + 78px);right:3%}
- .squads #breaker{top:calc(max(2.5%,env(safe-area-inset-top)) + 78px)}
- #swapTarget{right:calc(3% + 48px);top:calc(max(2.5%,env(safe-area-inset-top)) + 76px);font-size:12px}
+ #swapTarget{right:calc(3% + 52px);top:calc(max(2.5%,env(safe-area-inset-top)) + 78px);font-size:12px}
  #swapTarget kbd{display:none}
  nav{gap:12px}nav button{font-size:14px}
 }
 @media(pointer:coarse),(max-width:840px){
  #swapTarget kbd{display:none}
+ #game:not(.practicing) #pauseGame{width:44px}
+ #status{bottom:max(3%,env(safe-area-inset-bottom));background:#091723db;padding:3px 9px;border-radius:4px;line-height:1.3}
+ #chain{bottom:max(3%,env(safe-area-inset-bottom));padding:5px 10px}
+ #feedback span:not(.defenseFX,.effectFX){font:700 17px/1.2 DM,sans-serif;text-shadow:0 1px 2px #190903,0 0 4px #190903}
+ #feedback .defenseFX,#feedback .effectFX{font-size:13px;padding:4px 7px}
+ .unitBar,.unitName,#breaker,#specials button{background-color:#08141eeb}
+ .unitBar strong{font-variant-numeric:tabular-nums}
+ .touchkeys button{background-color:#0a151fe3}
 }
 @media(orientation:landscape) and (max-height:540px){
  .mainBlock{left:max(env(safe-area-inset-left),5vw);width:min(34vw,62vh);bottom:12%}
@@ -877,15 +894,15 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #profile{height:36px;padding:0 9px;font-size:12px}
  #career{bottom:14%;padding:6px 12px;font-size:16px;gap:9px}
  #career small{font-size:12px;margin-top:1px}
- #teamBoard{top:2%;gap:7px;font-size:11px;width:76%}
+ #teamBoard{top:max(2%,env(safe-area-inset-top));gap:7px;font-size:12px;width:76%}
  .unitBar{padding:0 5px 8px}.unitBar span,.unitBar i{height:5px}
  #teamBoard section{gap:3px}
- #teamBoard .unitBar{min-height:27px}
- .squads #breaker{top:calc(2% + 61px)}
- .unitName{font-size:10px;padding:1px 4px}
- .squads #breaker{left:12%}
- #pauseGame{right:max(2vw,env(safe-area-inset-right));top:3%}
- #swapTarget{top:calc(3% + 44px);right:max(1.7vw,env(safe-area-inset-right));flex-direction:column;gap:1px;font-size:11px;padding:5px}
+ #teamBoard .unitBar{min-height:30px}
+ #game:not(.squads,.practicing) :is(#locationName,#breaker){top:calc(2% + 50px)}
+ .squads #breaker{top:calc(max(2%,env(safe-area-inset-top)) + 67px);left:12%}
+ .unitName{font-size:11px;padding:1px 4px}
+ #pauseGame{right:max(2vw,env(safe-area-inset-right));top:max(3%,env(safe-area-inset-top))}
+ #swapTarget{top:calc(max(3%,env(safe-area-inset-top)) + 51px);right:max(2vw,env(safe-area-inset-right));min-width:44px;flex-direction:column;gap:1px;font-size:11px;padding:5px}
  #swapTarget span{line-height:1.08}
  #shade{padding:7px max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
  #panel{max-height:calc(100dvh - 14px);padding:12px 18px}
@@ -900,7 +917,12 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  .journey .switch button,.journey #countries button{padding:4px 1px;font-size:12px}
  .journey #countries svg{width:23px;height:23px}
  #panel .settings select{padding:5px}
- #status{font-size:12px}
+ #status{font-size:13px}
+ #announcer{top:29%;font-size:27px}
+ #announcer[data-prev="Fight"]{top:calc(max(2%,env(safe-area-inset-top)) + 67px);font-size:18px;line-height:1.1;padding:1px 7px;border-radius:3px;background:#091723cd;color:#ffdf98}
+ #announcer small{font-size:13px}
+ #burst{top:29%;font-size:clamp(16px,2.3vw,23px)}
+ #power{height:8px}
 }
 @media(orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-width:840px){
  #stick{left:max(5vw,env(safe-area-inset-left));bottom:max(8%,env(safe-area-inset-bottom));width:clamp(92px,24vh,152px)}
@@ -911,15 +933,38 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #power{bottom:12%}
 }
 
-@media(max-width:360px) and (orientation:portrait){
+@media(max-aspect-ratio:4/5){
+ /* Below the health bars, the breaker and venue take the full width.
+    Put the latency next to Pause on this layout. */
+ #clock{position:static}
+ #clock[data-ping]:not([data-ping=""])::after{left:auto;right:54px;top:124px;transform:none}
+ #announcer{top:max(24%,calc(3% + 161px));font-size:clamp(28px,8vw,46px)}
+ #status,#chain{bottom:max(1%,env(safe-area-inset-bottom))}
+ .touchkeys{bottom:max(6%,calc(41px + env(safe-area-inset-bottom)))}
+ #specials{bottom:calc(max(6%,41px + env(safe-area-inset-bottom)) + clamp(44px,10vmin,78px)*2.93)}
+}
+@media(max-width:440px) and (orientation:portrait){
  #swapTarget{max-width:100px}
- .squads #breaker span{display:none}
+ #breaker span{display:none}
+ #board .names{gap:5px}
+ #board .names b{overflow:hidden;text-overflow:ellipsis}
+ #board .names i{flex-shrink:0;width:9px;height:9px}
+ #locationName{font-size:11px;padding:3px 5px}
+ #burst{font-size:17px}
 }
 @media(orientation:landscape) and (max-height:355px){
- #swapTarget{min-width:44px;min-height:44px;top:calc(3% + 42px)}
+ #swapTarget{min-height:44px;top:calc(max(3%,env(safe-area-inset-top)) + 48px)}
  #swapTarget span{display:none}
  #swapTarget svg{width:24px;height:24px}
+ #board .names{gap:5px}
+ #board .names small{display:none}
+ #breaker span{display:none}
 }
+#reconnect{position:fixed;inset:0;z-index:2000;background:#050e19ba;display:grid;place-items:center;text-align:center;touch-action:manipulation}
+#reconnect>div{background:#10202df5;border:1px solid #dfc7989e;border-radius:8px;padding:22px;width:min(90%,360px);box-shadow:0 12px 60px #040b13a6}
+#reconnect h2{font-size:23px;margin:0;color:var(--cream)}
+#recoveryTime{font-variant-numeric:tabular-nums;color:#ffdf99;margin:12px 0 18px}
+#recoveryQuit{min-height:44px;width:100%;background:#ffffff08;border:1px solid #e2be8275;border-radius:5px;font-weight:600}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -958,7 +1003,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 </div>
 <footer>
 <nav><button id="how"><svg><use href="#book"/></svg>Tutorial</button><i></i><button id="select"><svg><use href="#mask"/></svg>Fighters &amp; moves</button></nav>
-<small><svg><use href="#flower"/></svg>v0.8.1</small>
+<small><svg><use href="#flower"/></svg>v0.8.2</small>
 </footer>
 </main>
 <div id="tools">
@@ -1776,14 +1821,170 @@ function createDuel(pair=[0,1],builds=[]){
 ;
 
 ;
+// Each tab holds one private relay ticket in memory. Never put it in a link,
+// browser storage, a peer message or the shared world snapshot.
+const networkVersion=10;
+let recovering=null;
+class MatchSocket {
+ constructor(url){
+   this.url=url;
+   this.open(false)
+ }
+ get readyState(){return this.socket.readyState}
+ get bufferedAmount(){return this.socket.bufferedAmount}
+ send(raw){this.socket.send(raw)}
+ open(retry){
+   const ws=this.socket=new WebSocket(this.url);
+   ws.onopen=()=>{
+     if(retry)ws.send(JSON.stringify({op:'resume',version:networkVersion,ticket:this.ticket}));
+     else this.onopen?.()
+   };
+   ws.onmessage=e=>{
+     if(ws!==this.socket||this.closed)return;
+     let msg;
+     try{msg=JSON.parse(e.data)}catch{return}
+     if(!msg||typeof msg!=='object')return;
+     this.seen=Date.now();
+     if(msg.op==='pulse')return;
+     if(msg.op==='error'&&this.ticket){this.failed();return}
+     if(msg.op==='hold'||msg.op==='back'){
+       if(!this.ticket)return;
+       clearTimeout(this.attempt);this.attempt=null;
+       if(msg.op==='hold')this.pause(msg.remaining);
+       else this.resume();
+       return
+     }
+     if((msg.op==='seat'||msg.op==='start')&&/^[\w-]{43}$/.test(msg.ticket)){
+       this.ticket=msg.ticket;
+       this.heartbeat=setInterval(()=>this.check(),1500);
+       if(msg.op==='seat')return;
+       delete msg.ticket;
+       this.onmessage?.({data:JSON.stringify(msg)});
+       return
+     }
+     if(!this.deadline)this.onmessage?.(e)
+   };
+   ws.onclose=e=>{
+     if(this.closed||ws!==this.socket)return;
+     if(!this.ticket||[4001,4002,4003,1008].includes(e.code)){this.failed(e.code===4002);return}
+     this.retry()
+   };
+   if(retry)this.attempt=setTimeout(()=>this.retry(),2400)
+ }
+ check(){
+   if(this.closed||this.readyState!==1)return;
+   if(!this.attempt&&Date.now()-this.seen>4800){this.retry();return}
+   try{this.send('{"k":"ping","heartbeat":true}')}catch{this.retry()}
+ }
+ retry(){
+   if(this.closed)return;
+   this.detach();
+   this.pause(15000);
+   clearTimeout(this.retryTimer);
+   this.retryTimer=setTimeout(()=>{
+     if(this.closed)return;
+     try{this.open(true)}catch{this.retry()}
+   },Math.min(2200,350*2**Math.min(3,this.tries||0)));
+   this.tries=(this.tries||0)+1
+ }
+ detach(){
+   clearTimeout(this.attempt);this.attempt=null;
+   const ws=this.socket;
+   ws.onopen=ws.onmessage=ws.onclose=null;
+   if(ws.readyState<2)ws.close()
+ }
+ pause(ms){
+   this.deadline=Math.min(this.deadline||Infinity,Date.now()+ms);
+   if(recovering===this)return;
+   recovering=this;
+   clearControls();stopScore();link?.dropRTC();
+   if(teamMatch)teamMatch.inputs=picks.map(()=>STILL());
+   shade.inert=true;game.inert=true;
+   const card=document.createElement('section');
+   card.id='reconnect';card.setAttribute('role','alertdialog');
+   card.setAttribute('aria-labelledby','reconnectTitle');
+   card.innerHTML='<div><h2 id="reconnectTitle">Match paused</h2><p role="status" id="recoveryTime"></p><button class="second" id="recoveryQuit">Leave duel</button></div>';
+   document.body.append(card);
+   on('recoveryQuit',menu);$('recoveryQuit').focus({preventScroll:true});
+   const update=()=>{
+     const left=Math.ceil((this.deadline-Date.now())/1000);
+     if(left<=0){this.failed(true);return}
+     label($('recoveryTime'),(this.readyState===1?'Waiting for a player':'Reconnecting')+' · '+left+'s')
+   };
+   this.countdown=setInterval(update,200);update()
+ }
+ clearPause(){
+   clearInterval(this.countdown);this.deadline=null;
+   if(recovering!==this)return;
+   recovering=null;
+   $('reconnect')?.remove();shade.inert=false;game.inert=!shade.hidden
+ }
+ resume(){
+   this.clearPause();this.tries=0;link?.dropRTC();
+   clearControls();
+   lastFrame=lastIn=performance.now();lastOut=pingAt=acc=0;previous=buffer=null;
+   // Only the original host owns time, health, score, cooldowns and AI state.
+   // Send a fresh snapshot even if the game was manually paused before the drop.
+   if(mode==='match'){
+     if(document.hidden)localPause=true;
+     if(teamMatch){
+       teamMatch.inputs=picks.map(()=>STILL());
+       if(teamMatch.host){
+         if(teamMatch.restart)teamMatch.send(teamMatch.restart);
+         sendTeam(teamMatch,{k:'world',rematchAvailable:true,g:state})
+       }
+       syncPause()
+     }else if(link){
+       if(link.host){
+         // A guest may have missed our final rematch vote. Replay the agreed build.
+         confirmPick(nextGame);
+         link.send({k:'start',n:nextGame,pair:picks,route});
+         link.send({k:'world',g:state})
+       }
+       link.send({k:'pause',v:localPause})
+     }
+     pauseMenu()
+   }else if(mode==='over'){
+     // A lost final snapshot or vote must not leave a player in the previous game.
+     if(teamMatch){
+       const t=teamMatch;
+       if(t.host){
+         sendTeam(t,{k:'world',rematchAvailable:true,g:state});
+         sendTeam(t,{k:'world',rematch:true,ready:[...t.votes]})
+       }else if(t.wantsReplay)sendTeam(t,{k:'ctrl',rematch:true,build:t.upgraded?careerBuild(picks[me]):null})
+     }else if(link){
+       if(link.host)link.send({k:'world',g:state,roundId:nextGame-1});
+       if(localReady)confirmPick(nextGame)
+     }
+   }
+ }
+ failed(expired=false){
+   if(this.closed)return;
+   this.close(false);
+   if(expired&&mode==='match')trouble('The 15-second reconnect window ended. Create a fresh link to play again. No progress was awarded.');
+   else this.onclose?.()
+ }
+ close(leave=true){
+   if(this.closed)return;
+   this.closed=true;
+   this.clearPause();
+   clearInterval(this.heartbeat);clearTimeout(this.retryTimer);
+   if(leave&&this.readyState===1){
+     try{this.send('{"k":"bye"}')}catch{}
+   }
+   this.detach();this.ticket=null
+ }
+}
+
+;
 // Control messages stay on one reliable channel. High-rate updates can switch to WebRTC.
 class DuelLink {
  constructor(host,seat,key){
    this.host=host;this.seat=seat;this.closed=false;this.started=false;
    this.seq=0;this.received=0;this.inbound=Promise.resolve();this.pending=[];this.lastrtc=-Infinity;
-   this.via=new WebSocket('wss://'+location.host+'/duel');
+   this.via=new MatchSocket('wss://'+location.host+'/duel');
    this.wait=setTimeout(()=>this.fail('Could not reach the arena. Check your connection and try again.'),13000);
-   this.via.onopen=()=>this.relay(host?{op:'host',seat}:{op:'join',key});
+   this.via.onopen=()=>this.relay(host?{op:'host',seat,version:networkVersion}:{op:'join',key,version:networkVersion});
    this.via.onmessage=e=>{if(this.closed)return;try{this.handle(JSON.parse(e.data))}catch{}};
    this.via.onclose=()=>this.fail(this.started?'Your opponent left or the connection ended. Host another duel to play again.':'The invitation is no longer active. Create a fresh link and try again.');
  }
@@ -1795,7 +1996,7 @@ class DuelLink {
  handle(m){
     if(!m||typeof m!=='object')return;
     if(m.op==='error'){
-      this.fail(m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
+      this.fail(m.reason==='version'?'Both players need Dusk Duel v0.8.2. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
     }
     if(m.op==='created'&&this.host&&!this.started&&/^[A-Za-z0-9_-]{32}$/.test(m.key)){
       clearTimeout(this.wait);this.invited?.(location.origin+'/#join='+m.key);return
@@ -1851,12 +2052,12 @@ class DuelLink {
  }
  get direct(){return this.channel?.readyState==='open'&&performance.now()-this.lastrtc<1300}
  playData(m){
-   if(!m||m.k!==(this.host?'ctrl':'world')||m.roundId!==nextGame||mode!=='match'||!Number.isSafeInteger(m.seq)||m.seq<=this.received)return;
+   if(recovering||!m||m.k!==(this.host?'ctrl':'world')||m.roundId!==nextGame||mode!=='match'||!Number.isSafeInteger(m.seq)||m.seq<=this.received)return;
    this.received=m.seq;this.message?.(m)
  }
  send(m){
    if(!['world','ctrl'].includes(m.k))return this.relay(m);
-   m.seq=++this.seq;m.roundId=nextGame;
+   m.seq=++this.seq;m.roundId??=nextGame;
    // Ship decisive states through the ordered match channel, including the last point.
    const terminal=m.k==='world'&&m.g.stage==='over';
    if(this.direct&&!terminal&&this.channel.bufferedAmount<30000){
@@ -1866,7 +2067,7 @@ class DuelLink {
  }
  dropRTC(){
    clearInterval(this.probes);this.lastrtc=-Infinity;
-   if(this.channel)this.channel.onclose=null;
+   if(this.channel)this.channel.onmessage=this.channel.onopen=this.channel.onclose=null;
    this.pc?.close();this.pc=null;this.channel=null
  }
  close(){
@@ -6987,8 +7188,7 @@ const chooseMarkup=(taken=-1)=>'<div class="segment roster">'+roster.map((s,j)=>
 function chooser(cb){
  roster.forEach((_,j)=>on('pick'+j,()=>{
    if(preference===j)return;
-   const prev=preference;preference=j;
-   if(sparring===j)sparring=prev;
+   selectFighter(j);
    roster.forEach((_,k)=>$('pick'+k).setAttribute('aria-pressed',String(k===j)));cb()
  }));cb()
 }
@@ -7160,9 +7360,26 @@ function renderBreaker(p){
  const b=$('breaker'),c=p.breakCd,active=canBreak(p)&&state.stage==='fight',low=p.sp<DEFENSE.breakCost;
  b.hidden=state.stage!=='fight';
  b.classList.toggle('empty',c>0||low);b.classList.toggle('available',active);
- $('touch').classList.toggle('canEscape',active);
  label(b.querySelector('b'),c>0?(c<1?Math.max(.1,c).toFixed(1)+'s':Math.ceil(c)+'s'):low?'50 stamina':active?'Guard + Dodge':'Ready');
- b.style.setProperty('--charged',(100-100*c/DEFENSE.breakSeconds).toFixed(1)+'%')
+ b.style.setProperty('--charged',(100-100*c/DEFENSE.breakSeconds).toFixed(1)+'%');
+
+ // Read the host's stun clock, never the interpolated animation phase.
+ // A held Guard converts a Dodge press to a breaker, even on cooldown.
+ const stunned=state.stage==='fight'&&p.action==='stun';
+ const remaining=p.duration-p.elapsed;
+ const ready=stunned&&p.sp>=22&&!p.cd&&!p.rooted;
+ const queued=ready&&p.dodgeQueued;
+ const release=ready&&!active&&!queued&&held.guard;
+ const dodge=ready&&!active&&!queued&&!release&&remaining<=DEFENSE.buffer+1e-9;
+ const status=$('status'),touch=$('touch');
+ touch.classList.toggle('canEscape',active&&!queued);
+ touch.classList.toggle('canRoll',dodge);
+ status.classList.toggle('stunned',stunned);
+ status.classList.toggle('escapeNow',dodge||active);
+ status.classList.toggle('rollQueued',queued);
+ if(!stunned)return '';
+ status.style.setProperty('--recovery',clamp(p.elapsed/p.duration,0,1)*100+'%');
+ return queued?'Dodge queued':active?'Guard + Dodge':release?'Release Guard':dodge?'Dodge now':'Stunned'
 }
 
 ;
@@ -7221,8 +7438,18 @@ function routeBar(list,done=0){
 function moveDetails(){
  return '<details class="moveList"><summary>Fighter moves</summary><div id="quick"></div></details>'
 }
+// Team seats and the solo picker share one preferred fighter. When we take
+// the previous rival, leave the old fighter in their place for the next duel.
+function selectFighter(hero=preference){
+ const previous=preference;
+ if(!Number.isInteger(hero)||!roster[hero])hero=0;
+ preference=hero;
+ if(sparring===hero)sparring=previous;
+ if(sparring===hero||!Number.isInteger(sparring)||!roster[sparring])sparring=hero===0?1:0
+}
 function setup(kind,online=false){
  if(!ensureWorld())return;
+ selectFighter();
  format=kind;solo=null;
  const tour=kind==='tour',survival=kind==='survival';
  const tabs=!survival;
@@ -7258,7 +7485,9 @@ function setup(kind,online=false){
  }
 }
 function startSolo(kind){
+ selectFighter();
  format=kind;route=[homeArena];solo=kind==='classic'?null:soloFormat(kind,homeArena,preference,sparring);
+ if(solo){continueRun();return}
  picks=[preference,sparring];start(0)
 }
 function continueRun(){
@@ -7462,7 +7691,7 @@ const handbook = {
       {title:'Perfect dodge',
        body:'Dodge less than 100 ms before impact to regain 12 stamina. Press Strike while Counter is lit to spend those 12 on a fast reply.'},
       {title:'Escape a combo',
-       body:'Rapid hits stun you for less time. Press Dodge in the last 150 ms of stun to roll on recovery. You still need 22 stamina and a ready Dodge.'},
+       body:'Rapid hits stun you for less time. Release Guard and tap Dodge when Dodge now appears in the last 150 ms of stun. Dodge queued confirms your roll. You still need 22 stamina and a ready Dodge.'},
       {title:'Break free immediately',
        body:'When a hit stuns you, press Guard + Dodge together to break free and push nearby rivals back. Costs 50 stamina. Recharges in 12 seconds.'},
       {title:'Read the skill icons',
@@ -7501,7 +7730,7 @@ const handbook = {
       {title:'Rematch',
        body:'Select Rematch to play again in the same room. Team Duel shows how many players are ready. Once everyone agrees, the score resets and you keep your fighters and sides. World Tour rotates the neutral arena.'},
       {title:'Reconnect',
-       body:'If someone leaves or the invitation expires, the host must send a fresh link. If your versions differ, everyone should refresh the game first.'}
+       body:'Keep your tab open. A lost connection in a 1v1 or 2v2 match pauses play for up to 15 seconds. You rejoin automatically. Leaving or refreshing means you need a new invitation.'}
     ]}
   ],
   arenas: [
@@ -8444,11 +8673,11 @@ const teamLobby=(()=>{
    if(!['https:','http:'].includes(location.protocol)){
      dropped(c,'Open the hosted game to invite friends. Team Duel with an AI partner also works offline.');return
    }
-   try{c.ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel?teams=1')}
+   try{c.ws=new MatchSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel?teams=1')}
    catch{dropped(c,'Could not open a team connection. Please try again.');return}
    c.timer=setTimeout(()=>dropped(c,'Could not reach the team lobby. Check your connection and try again.'),13000);
    c.ws.onclose=()=>dropped(c);
-   c.ws.onopen=()=>{if(!send(c,{...hello,version:9}))dropped(c)};
+   c.ws.onopen=()=>{if(!send(c,{...hello,version:networkVersion}))dropped(c)};
    c.ws.onmessage=event=>{
      if(connection!==c)return;
      let data;
@@ -8457,7 +8686,7 @@ const teamLobby=(()=>{
        dropped(c,({
          expired:'The invitation expired or the match already started. Ask for a fresh link.',
          full:'This team lobby is full. Ask the host to make a new match.',
-         version:'Everyone needs Dusk Duel v0.8. Refresh the game and try a fresh team link.',
+         version:'Everyone needs Dusk Duel v0.8.2. Refresh the game and try a fresh team link.',
          limit:'The session reached its limit. Start a new Team Duel to continue.'
        })[data.reason]);return
      }
@@ -8479,7 +8708,7 @@ const teamLobby=(()=>{
    }
  }
  function valid(d,host){
-   return d?.version===9&&['lobby','start'].includes(d.op)&&typeof d.upgraded==='boolean'&&validVenue(d.venue)&&
+   return d?.version===networkVersion&&['lobby','start'].includes(d.op)&&typeof d.upgraded==='boolean'&&validVenue(d.venue)&&
      Array.isArray(d.picks)&&d.picks.length===4&&new Set(d.picks).size===4&&d.picks.every(i=>Number.isInteger(i)&&roster[i])&&
      Array.isArray(d.ready)&&[2,4].includes(d.ready.length)&&d.ready.every(v=>typeof v==='boolean')&&
      Array.isArray(d.humans)&&d.humans.includes(0)&&d.humans.includes(d.seat)&&d.humans.every(i=>Number.isInteger(i)&&i>=0&&i<d.ready.length)&&
@@ -8487,7 +8716,7 @@ const teamLobby=(()=>{
      (d.op==='start'?d.humans.length===d.ready.length&&d.ready.every(Boolean)&&Array.isArray(d.builds)&&d.builds.length===4:!host||keyOK(d.key))
  }
  function launch(c){
-   c.playing=true;preference=c.picks[c.seat];homeArena=c.venue;
+   c.playing=true;selectFighter(c.picks[c.seat]);homeArena=c.venue;
    const builds=c.picks.map((hero,i)=>cleanBuild(c.upgraded&&c.humans.includes(i)?
        (c.ws?c.builds[i]:careerBuild(hero)):null));
    beginTeam({picks:c.picks.slice(),seat:c.seat,host:c.seat===0,humans:c.humans.slice(),
@@ -8645,6 +8874,7 @@ function receiveTeam(from,m){
  if(mode!=='match')return;
  const now=performance.now();lastIn=now;
  if(m.k==='pause'){
+   const wasPaused=peerPause;
    if(t.host){
      if(typeof m.v!=='boolean')return;
      if(m.v)t.pauses.add(from);else t.pauses.delete(from);
@@ -8653,6 +8883,7 @@ function receiveTeam(from,m){
      if(!Array.isArray(m.seats))return;
      peerPause=m.seats.some(s=>t.humans.includes(s)&&s!==me)
    }
+   if(peerPause===wasPaused)return;
    for(const seat of t.humans)t.inputs[seat]=STILL();
    clearControls();if(teamMatch)pauseMenu();return
  }
@@ -8725,7 +8956,7 @@ function recordVote(t,seat,build){
  const update={k:'world',rematch:true,ready};
  if(all)update.builds=t.nextBuilds;
  if(!sendTeam(t,update)){teamDisconnect();teamDropped();return}
- if(all){t.builds=t.nextBuilds;beginTeam(t)}
+ if(all){t.restart={...update,matchNo:t.matchNo};t.builds=t.nextBuilds;beginTeam(t)}
  else showVotes(t)
 }
 function receiveReplay(t,from,m){
@@ -8755,7 +8986,7 @@ function teamResult(){
    if(t.rematchAvailable)showVotes(t);
    else{
      $('teamRematch').disabled=true;
-     label($('rematchCount'),'Everyone needs v0.8.1 for rematches. Refresh before starting a new room.')
+     label($('rematchCount'),'Everyone needs v0.8.2 for rematches. Refresh before starting a new room.')
    }
  }
 }
@@ -9029,16 +9260,19 @@ if(canSync()&&location.hash)profileReady.then(()=>{if(shade.hidden)openInvitatio
 else queueMicrotask(openInvitation);
 
 ;
-function sendPick(n=-1){
+function confirmPick(n){
  const venue=link.host?homeArena:guestArena;
+ return link.send({k:'ready',n,hero:picks[me],version:networkVersion,format,venue,upgraded,build:duelBuilds[me]})
+}
+function sendPick(n=-1){
  duelBuilds[me]=cleanBuild(upgraded?careerBuild(picks[me]):null);
- if(!link.send({k:'ready',n,hero:picks[me],version:9,format,venue,upgraded,build:duelBuilds[me]})){
+ if(!confirmPick(n)){
    trouble('Could not confirm your fighter. Reopen the game and try again.');return false
  }
  return true
 }
 function agree(m){
- if(m.version!==9){trouble('Both players need the newest Dusk Duel v0.8. Refresh both tabs and create a new invitation.');return}
+ if(m.version!==networkVersion){trouble('Both players need the newest Dusk Duel v0.8.2. Refresh both tabs and create a new invitation.');return}
  if(!Number.isInteger(m.hero)||!roster[m.hero]||!validVenue(m.venue)||!['classic','tour'].includes(m.format))return;
  if(!link.host&&!paired&&m.n===-1)upgraded=m.upgraded===true;
  if(m.upgraded!==upgraded)return;
@@ -9099,10 +9333,7 @@ function checkReady(){
  }
 }
 function practice(){
- solo=null;format='classic';route=[homeArena];
- if(sparring===preference)sparring=preference===0?1:0;
- picks=[preference,sparring];
- if(ensureWorld())start(0)
+ if(ensureWorld())startSolo('classic')
 }
 on('practice',()=>setup('classic'));
 function ensureWorld(){
@@ -9114,7 +9345,7 @@ function ensureWorld(){
 setTimeout(()=>{if(!world)try{world=makeWorld($('arena'));faces=world.portraits()}catch{world=null}},350);
 let held={}, pulses={}, stickX=0,stickZ=0,remote=STILL(),buffer=null,previous=null,blend=0,stableDelta=.05;
 const mapKeys={KeyQ:'s0',KeyE:'s1',KeyR:'s2',Digit1:'s0',Digit2:'s1',Digit3:'s2',KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyJ:'atk',KeyK:'bow',KeyL:'guard',KeyF:'guard',ShiftLeft:'dash',ShiftRight:'dash',Space:'jump'};
-function playing(){return mode==='match'&&!localPause&&!peerPause&&shade.hidden}
+function playing(){return !recovering&&mode==='match'&&!localPause&&!peerPause&&shade.hidden}
 function clearControls(){
  held={};pulses={};stickX=stickZ=0;remote=STILL();$('stick').firstChild.style.transform='';document.querySelectorAll('#touch button').forEach(el=>el.classList.remove('active'));
 }
@@ -9140,6 +9371,7 @@ function localInput(){
  swap:!!pulses.swap,aimAt:pulses.aimAt,skill:pulses.s0?0:pulses.s1?1:pulses.s2?2:-1,atk:!!pulses.atk,jump:!!pulses.jump,dash:!!pulses.dash&&!escape,breaker:!!pulses.breaker,hitToken:pulses.hitToken||0,bow:heldOr('bow'),guard:heldOr('guard'),guardTap:!!pulses.guard};pulses={};return a
 }
 document.addEventListener('keydown',e=>{
+ if(recovering)return;
  if(!shade.hidden&&e.key==='Tab'){
    const q=Array.from(panel.querySelectorAll('button:not(:disabled), textarea,select,input:not(:disabled)'));if(!q.length)return;
    let ix=q.indexOf(document.activeElement);if(e.shiftKey&&ix<=0){q.at(-1).focus();e.preventDefault()}else if(!e.shiftKey&&ix===q.length-1){q[0].focus();e.preventDefault()}return
@@ -9230,7 +9462,7 @@ function receive(m){
  const now=performance.now();lastIn=now;
  if(m.k==='ping')link.send({k:'pong',v:m.v});
  if(m.k==='pong'&&m.v===pingAt)ping=Math.round(now-m.v);
- if(m.k==='pause'&&typeof m.v==='boolean'){peerPause=m.v;clearControls();pauseMenu()}
+ if(m.k==='pause'&&typeof m.v==='boolean'&&peerPause!==m.v){peerPause=m.v;clearControls();pauseMenu()}
  if(m.k==='ctrl'&&link.host&&m.a&&typeof m.a==='object'){
    const a=m.a;
    if([0,1,2].includes(a.skill))remote.skill=a.skill;
@@ -9303,6 +9535,7 @@ function finish(){
 }
 function frame(now){
  if(mode!=='match')return;
+ if(recovering){frameId=requestAnimationFrame(frame);return}
  const dt=clamp((now-lastFrame)/1000,.001,.19)*(coach?.slow ? .35 : 1);lastFrame=now;
  if(link&&now-pingAt>1800){pingAt=now;link.send({k:'ping',v:now})}
  if((localPause||peerPause)&&(teamMatch||now-lastIn<20000)){frameId=requestAnimationFrame(frame);return}
@@ -9349,7 +9582,7 @@ function frame(now){
    }
    if(['perfect','breaker','counter','whiff','feint'].includes(f.type)){
      const msg={feint:'Feint',perfect:'Perfect dodge',breaker:'Combo break',counter:'Counter',whiff:'Miss'}[f.type];
-     const el=document.createElement('span');el.className='defenseFX';
+     const el=document.createElement('span');el.className='defenseFX';el.dataset.seat=f.i;
      el.textContent=msg+(f.type==='perfect'&&me===f.i?' +12':'');
      el.style.color=f.type==='whiff'?'#ffe199':'#9effe5';
      world.place(el,f.x,f.y+.96,f.z);$('feedback').append(el);
@@ -9357,10 +9590,14 @@ function frame(now){
      el.animate([{opacity:1,marginTop:'0'},{opacity:1,marginTop:'-16px',offset:.59},{opacity:0,marginTop:'-40px'}],{duration:740,easing:'ease-out',fill:'forwards'}).onfinish=()=>el.remove()
    }
    if(['cut','hit','burn','parry','block','break','reflect','snare','crown','deadline','afloat'].includes(f.type)||['undo','warm'].includes(f.type)&&f.amount){
-      const el=document.createElement('span');
+      const el=document.createElement('span');el.dataset.seat=f.i;
+      if(!f.amount)el.className='effectFX';
       el.textContent=['undo','warm'].includes(f.type)?'+'+f.amount:f.amount?'−'+f.amount:({afloat:'Unsinkable',crown:'Promoted',deadline:'Time’s up',break:'Guard break',block:'Block',parry:'Parry',reflect:'Reflected',snare:'Snared'})[f.type];
       el.style.color=['undo','warm'].includes(f.type)?'#9effe5':f.amount?(f.i===me?'#ff9171':'#fff3db'):'#ffe5a4';
+      // A guard break and its damage share one hit point. Stack the
+      // two readouts instead of drawing both lines on top of each other.
       world.place(el,f.x,f.y+.91,f.z);$('feedback').append(el);
+      if(f.type==='break')el.style.translate='0 -1.45em';
       el.animate([{opacity:1,marginTop:'0'},{opacity:0,marginTop:'-68px'}],{duration:870,easing:'ease-out',fill:'forwards'}).onfinish=()=>el.remove()
    }
  }
@@ -9385,11 +9622,25 @@ function hud(){
  $('hurt').style.opacity=p.hit*.72;label($('clock'),Math.ceil(g.clock));label($('rnum'),round);
  let msg='';
  if(g.stage==='ready')msg='<small>'+round+' · '+venues[currentVenue()].country+'</small>'+Math.ceil(g.count);
- if(g.stage==='fight'&&g.clock>74.4)msg='Fight';
+ // The first skill can land while the opening announcement is visible.
+ // Give that feedback priority and keep names off their own popups.
+ const feedback=$('feedback').children;
+ if(g.stage==='fight'&&g.clock>74.4&&!feedback.length)msg='Fight';
+ if(teamMatch){
+   let reporting=0;
+   for(const el of feedback)reporting|=1<<el.dataset.seat;
+   for(const q of g.players){
+     const tag=$('tag'+q.i);
+     if(msg)tag.hidden=true;
+     tag.classList.toggle('reporting',!!(reporting&(1<<q.i)))
+   }
+ }
  if(g.stage==='result')msg='<small>'+round+'</small>'+(g.winner===-1?'Draw':g.winner===(teamMatch?me>>1:me)?(solo?'Cleared':'Round won'):'Round lost');
  if($('announcer').dataset.prev!==msg){$('announcer').innerHTML=msg;$('announcer').dataset.prev=msg}
  renderSpecials(p);
- renderBreaker(p);
+ const defense=renderBreaker(p);
+ const latency=link&&ping?ping+' ms':'';
+ if($('clock').dataset.ping!==latency)$('clock').dataset.ping=latency;
  const chain=$('chain'),step=p.combo||(p.chainTime>0?p.chain:0);
  chain.hidden=!step||g.stage!=='fight';
  if(!chain.hidden){
@@ -9400,12 +9651,23 @@ function hud(){
  }
 
  const aim=p.action==='draw';
- $('focusRing').hidden=!!teamMatch||g.stage!=='fight';world.place($('focusRing'),o.x,o.y+2.35,o.z);
+ $('focusRing').hidden=!!teamMatch||g.stage!=='fight'||!!msg;world.place($('focusRing'),o.x,o.y+2.35,o.z);
  $('power').hidden=!aim;$('power').firstChild.style.transform='scaleX('+p.charge+')';
  if(teamMatch&&p.hp<=0&&g.stage==='fight'){
    label($('status'),'Knocked out · Watching '+faceName(me^1));return
  }
- label($('status'),(g.stage==='ready'?modeNames[format]+(solo?'':link&&link.direct?' · Direct':' · First to 2'):g.stage!=='fight'?'':p.dodgeQueued?'Dodge queued':p.action==='feint'?'Feint · Recovering':p.action==='recover'?'Finisher missed':p.hitStun?(canBreak(p)?'Guard + Dodge':p.sp>=22&&!p.cd&&!p.rooted?'Stunned · Dodge':'Stunned'):p.counter>0?'Counter · Strike now':o.action==='recover'&&chain.hidden?'Opening · Strike':p.rooted?'Snared · Guard or strike':!chain.hidden?'':p.action==='skill'?roster[p.hero].skills[p.skill].name:aim?(p.charge>=1?'Full draw · Release':'Drawing bow'):p.action==='guard'?'Guarding':p.sp<14?'Recovering stamina':(len(p.x-o.x,p.z-o.z)<=roster[p.hero].reach?'Melee range':Math.round(len(p.x-o.x,p.z-o.z))+' m'))+(link&&ping?'  ·  '+ping+' ms':''))
+ const distance=len(p.x-o.x,p.z-o.z);
+ label($('status'),
+   g.stage==='ready'?modeNames[format]+(solo?'':link&&link.direct?' · Direct':' · First to 2'):
+   g.stage!=='fight'||!chain.hidden?'':
+   defense?defense:
+   p.action==='feint'?'Feint · Recovering':p.action==='recover'?'Finisher missed':
+   p.counter>0?'Counter · Strike now':o.action==='recover'?'Opening · Strike':
+   p.rooted?'Snared · Guard or strike':
+   p.action==='skill'?roster[p.hero].skills[p.skill].name:
+   aim?(p.charge>=1?'Full draw · Release':'Drawing bow'):
+   p.action==='guard'?'Guarding':p.sp<14?'Recovering stamina':
+   distance<=roster[p.hero].reach?'Melee range':Math.round(distance)+' m')
 }
 
 </script>

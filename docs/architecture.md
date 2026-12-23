@@ -19,9 +19,9 @@ The host browser runs combat at 60 ticks per second. Guests send inputs and draw
 | Lesson goals, demonstrations or reference | [drills.js](../v07/drills.js), [handbook.js](../v08/handbook.js), [tutorial.js](../v07/tutorial.js) and [tutorial.css](../v07/tutorial.css) |
 | Character models, poses or blade trails | [fighters.js](../v07/fighters.js) · `createFighter(hero)` returns `root`, `cue` and `pose(player, time, dt, composure = 0)`. |
 | Camera, effects, scenery or rendering fallback | [world.js](../v08/world.js), [arena.js](../v06/arena.js) and [software.js](../v06/software.js) |
-| Pairing, direct transport or relay | [online.js](../v05/online.js) and [rooms.py](../deploy/rooms.py) |
+| Pairing, direct transport or relay | [online.js](../v08/online.js), [reconnect.js](../v08/reconnect.js), [reconnect.py](../deploy/reconnect.py) and [rooms.py](../deploy/rooms.py) |
 
-[pack.py](../v08/pack.py) joins the JavaScript files in one shared scope and inserts them into [template.html](../deploy/template.html), which includes Three.js, artwork and license notices. It imports duel transport from `v05/`, arenas, software rasterizer and music from `v06/`, and people, fighter models, lessons, tutorial logic and base styles from `v07/`. It also routes tutorial saves through `saveCareer()`. Edit the source modules and rebuild from the repository root before testing the browser client.
+[pack.py](../v08/pack.py) joins the JavaScript files in one shared scope and inserts them into [template.html](../deploy/template.html), which includes Three.js, artwork and license notices. It imports duel transport from `v08/`, arenas, software rasterizer and music from `v06/`, and people, fighter models, lessons, tutorial logic and base styles from `v07/`. It also routes tutorial saves through `saveCareer()`. Edit the source modules and rebuild from the repository root before testing the browser client.
 
 ```text
 python3 v08/pack.py deploy/template.html work/v08/index.html
@@ -122,7 +122,7 @@ Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
 `rooms.py` pairs two browsers and forwards allowed messages. The WebSocket stays open for signaling, lobby messages and the final match snapshot. `DuelLink` can carry guest `ctrl` and host `world` updates over WebRTC, falling back to the socket. Sequence numbers reject stale updates across both paths. `roundId` identifies the match across rematches, while `g.round` counts rounds within a match.
 
-Protocol **9** adds room upgrade rules, bounded builds, seat targets and use counts. Reject older versions during selection and ask players to reload. The host keeps the two-second Rollback history private. Send the resulting position and HP, Promotion timer (`boost`), Unsinkable timer (`afloat`), effect owner (`fx[].hero`) and everything on the deck (`traps`) with the normal snapshot. A trap without a flag is a snare. The flags are `late` for Deadline, `wave` with its direction `dx` and `dz`, `tide` with `held` for Riptide, `fire` for burning ground and `camp` for Campfire. Burning arrows carry `fire`.
+Protocol **10** adds seat recovery and retains room upgrade rules, bounded builds, seat targets and use counts. Reject older versions during selection and ask players to reload. The host keeps the two-second Rollback history private. Send the resulting position and HP, Promotion timer (`boost`), Unsinkable timer (`afloat`), effect owner (`fx[].hero`) and everything on the deck (`traps`) with the normal snapshot. A trap without a flag is a snare. The flags are `late` for Deadline, `wave` with its direction `dx` and `dz`, `tide` with `held` for Riptide, `fire` for burning ground and `camp` for Campfire. Burning arrows carry `fire`.
 
 1. `sendPick()` sends a `ready` message with the protocol version, fighter, format, venue ID, upgrade rule and build. `n = -1` announces a selection. A later message with `n = nextGame` confirms readiness for that match. `agree()` checks both picks. The host sets the room rules. The one-on-one path supports Classic and World Tour. Tour requires different home arenas.
 2. `versusRoute()` builds the route in host–guest order regardless of simulation slot. Classic uses the host's arena. Tour starts at the host's home, then the guest's. The neutral third pick rotates through the remaining venues using the match number. Extra stops cover draws.
@@ -132,11 +132,17 @@ Protocol **9** adds room upgrade rules, bounded builds, seat targets and use cou
 
 1. The host selects four distinct fighters, a venue, upgrade rules and a human player count. With one human, `team.js` launches locally. With two or four, it opens `/duel?teams=1` and shares the lobby key in a `#team=` fragment.
 2. `TeamRoom` in `teams.py` owns seat assignment. The host stays in seat 0 and can edit AI picks. A guest can move to a vacant guest seat or request a swap with another guest. Seat changes reset readiness. Each human confirms their seat, fighter and optional build. The relay removes the waiting key and sends `start` when everyone is ready.
-3. `beginTeam()` in `squad.js` initializes local state. The relay stamps messages with the sender's assigned seat. Only the host runs ticks and sends `world` snapshots. Guests send `ctrl` inputs. The host keeps a set of paused seats and broadcasts changes. If a player disconnects in combat, the room closes and the unfinished match grants no progress.
-4. In v0.8.1, the results screen keeps the socket open. Guests request a rematch through `ctrl`. The host counts each human seat once and sends the ready count and restart through `world`. These messages use the existing protocol 9 relay. The match number distinguishes fresh play from delayed packets for the previous match.
-5. Once every human agrees, the host starts a fresh simulation with the same seats, fighters, venue and rules. Refresh the human builds for Full upgrades and keep bots at base stats. A disconnect while waiting ends the rematch offer and preserves the finished match’s XP.
+3. `beginTeam()` in `squad.js` initializes local state. The relay stamps messages with the sender's assigned seat. Only the host runs ticks and sends `world` snapshots. Guests send `ctrl` inputs. The host keeps a set of paused seats and broadcasts changes. A disconnected player has 15 seconds to recover their seat.
+4. In v0.8.1, the results screen keeps the socket open. Guests request a rematch through `ctrl`. The host counts each human seat once and sends the ready count and restart through `world`. These messages use the ordered relay. The match number distinguishes fresh play from delayed packets for the previous match.
+5. Once every human agrees, the host starts a fresh simulation with the same seats, fighters, venue and rules. Refresh the human builds for Full upgrades and keep bots at base stats. Leaving while waiting ends the rematch offer and preserves the finished match’s XP.
 
 `takeSnapshot()` in `main.js` checks seat count, picks, targets, uses, scores and effects in both modes. Guests restore builds from the agreed settings. When changing messages, update `receive()`, `receiveTeam()`, validators and relay permissions together. For incompatible changes, coordinate the protocol in `main.js`, `team.js` and `teams.py`.
+
+## Reconnecting during a match
+
+At match start, the relay gives each connected browser a unique ticket separate from the consumed invitation. Teams get it with the private start message. Classic and Tour receive a separate seat message. `MatchSocket` strips the ticket before delivering game data. It never stores the ticket outside that tab or sends it to another player.
+
+A connection loss freezes the host simulation and clears held controls. The first lost seat starts a single 15-second deadline. Further losses share that deadline. The original tab retries automatically using its ticket over the same endpoint. The relay checks the role and replaces stale sockets. Once every seat returns, the host resends state and pause flags. The relay clears reservations on timeout, explicit exit or match-session expiry. No reconnect is possible across a page reload or service restart.
 
 ## Choose a regression test
 

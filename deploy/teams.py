@@ -7,8 +7,13 @@ import time
 
 from aiohttp import WSMsgType
 
+if __package__:
+    from . import reconnect
+else:
+    import reconnect
+
 waiting = {}
-VERSION = 9
+VERSION = reconnect.VERSION
 
 
 def index(value, count):
@@ -49,6 +54,7 @@ class TeamRoom:
         self.seats = [None] * hello["count"]
         self.lock = asyncio.Lock()
         self.started = self.done = False
+        self.recovery = None
         self.reset()
 
     def reset(self):
@@ -59,6 +65,7 @@ class TeamRoom:
     async def publish(self):
         if all(self.ready):
             self.started = True
+            self.recovery = reconnect.Seats(self, self.seats, True)
             self.expires = time.monotonic() + self.match_ttl
             waiting.pop(self.key, None)
         snapshot = dict(op="start" if self.started else "lobby", version=VERSION,
@@ -68,7 +75,8 @@ class TeamRoom:
         if self.started:
             snapshot["builds"] = self.builds
         await asyncio.wait_for(asyncio.gather(*(
-            peer.send_json(dict(snapshot, seat=i, key=self.key if i == 0 and not self.started else None))
+            peer.send_json(dict(snapshot, seat=i, ticket=self.recovery.keys[i] if self.started else None,
+                                key=self.key if i == 0 and not self.started else None))
             for i, peer in enumerate(self.seats) if peer is not None and not peer.closed
         )), timeout=3)
 
@@ -81,7 +89,13 @@ class TeamRoom:
             self.seats[self.seats.index(None)] = ws
             await self.publish()
 
-    async def leave(self, ws):
+    async def leave(self, ws, lost):
+        if self.recovery:
+            if ws not in self.seats:
+                return
+            if lost:
+                return await self.recovery.lost(ws)
+            return await self.recovery.end()
         async with self.lock:
             if self.done or ws not in self.seats:
                 return
@@ -152,12 +166,20 @@ class TeamRoom:
         seat = self.seats.index(ws)
         if msg.get("k") not in ("pause", "ping", "world" if seat == 0 else "ctrl"):
             return False
+        if msg.get("k") == "ping" and msg.get("heartbeat") is True:
+            await ws.send_json({"op": "pulse"})
+            return True
+        if self.recovery.deadline:
+            return True
         # Sender identity is assigned here, outside the user-supplied payload.
         frame = '{"from":%d,"msg":%s}' % (seat, raw)
         recipients = self.seats[1:] if seat == 0 else self.seats[:1]
-        await asyncio.wait_for(asyncio.gather(*(
-            peer.send_str(frame) for peer in recipients if peer is not None and not peer.closed
-        )), timeout=3)
+        async def deliver(peer):
+            try:
+                await asyncio.wait_for(peer.send_str(frame), timeout=3)
+            except (asyncio.TimeoutError, ConnectionError):
+                await self.recovery.lost(peer)
+        await asyncio.gather(*(deliver(peer) for peer in recipients if peer is not None and not peer.closed))
         return True
 
 
@@ -165,7 +187,13 @@ async def play(ws, hello, refuse, room_ttl, match_ttl):
     if hello.get("version") != VERSION:
         return await refuse(ws, "version")
     host = hello.get("op") == "host"
-    if host:
+    resume = hello.get("op") == "resume"
+    if resume:
+        room = await reconnect.resume(ws, hello, True)
+        if room is None:
+            return await refuse(ws, "expired")
+        host = room.seats[0] is ws
+    elif host:
         picks = hello.get("picks")
         if (type(hello.get("count")) is not int or hello["count"] not in (2, 4)
                 or type(hello.get("upgraded")) is not bool or not index(hello.get("venue"), 5)
@@ -181,8 +209,9 @@ async def play(ws, hello, refuse, room_ttl, match_ttl):
             return await refuse(ws, "expired")
     else:
         return await refuse(ws, "invalid")
+    lost = True
     try:
-        error = await room.enter(ws)
+        error = None if resume else await room.enter(ws)
         if error:
             return await refuse(ws, error)
         window = time.monotonic()
@@ -190,17 +219,21 @@ async def play(ws, hello, refuse, room_ttl, match_ttl):
         while not ws.closed and not room.done:
             remaining = room.expires - time.monotonic()
             if remaining <= 0:
+                lost = False
                 return await refuse(ws, "limit" if room.started else "expired")
             try:
-                msg = await ws.receive(timeout=min(10, remaining))
+                msg = await ws.receive(timeout=min(reconnect.IDLE if room.started else 10, remaining))
             except asyncio.TimeoutError:
+                if room.started:
+                    break
                 continue
-            if msg.type != WSMsgType.TEXT or room.done:
+            if msg.type != WSMsgType.TEXT or room.done or ws not in room.seats:
                 break
             now = time.monotonic()
             if now - window >= 1:
                 packets = size = 0
                 window = now
+            lost = False
             packets += 1
             length = len(msg.data.encode("utf-8"))
             size += length
@@ -209,10 +242,15 @@ async def play(ws, hello, refuse, room_ttl, match_ttl):
                     or (length > 2048 and not (room.started and host))):
                 return await refuse(ws, "limit")
             data = json.loads(msg.data, parse_constant=invalid_constant)
+            if isinstance(data, dict) and data.get("k") == "bye":
+                break
+            # The caller can disappear while awaiting a pulse or fan-out.
+            lost = True
             if not isinstance(data, dict) or not await room.route(ws, data, msg.data):
+                lost = False
                 return await refuse(ws, "invalid")
     finally:
         # aiohttp may cancel this handler as soon as the TCP connection closes.
         # The remaining clients still need a fresh lobby or a clean match end.
-        await asyncio.shield(room.leave(ws))
+        await asyncio.shield(room.leave(ws, lost))
     return ws

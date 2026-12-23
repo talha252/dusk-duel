@@ -34,11 +34,11 @@ For a LAN match, add `--address` followed by the server's private IPv4 address. 
 
 Choose **Team Duel → Co-op** for two players against the computer, or **Four players** for two human teams. Choose an arena and whether to allow upgrades. Select **Create team link** and share it privately. Each guest opens the same link and selects **Join lobby**. Once everyone is ready, the lobby closes to new arrivals and the host starts the match.
 
-All players need v0.8 for protocol 9. When upgrading, replace the served HTML and the three relay modules together. Restart the relay between matches, refresh every tab and create new links. If versions still differ, check the page cache at the proxy and browser.
+All players need v0.8.2 for protocol 10. When upgrading, replace the served HTML and the four relay modules together. Restart the relay between matches, refresh every tab and create new links. If versions still differ, check the page cache at the proxy and browser.
 
 ## Put the game behind a reverse proxy
 
-Serve only the built page at `/`. Install [rooms.py](../deploy/rooms.py), [teams.py](../deploy/teams.py) and [profiles.py](../deploy/profiles.py) together outside the web root. Forward **all** methods on the exact path `/duel` to one relay process. Preserve query strings, WebSocket upgrades, the browser's `Origin`, cookies and `Set-Cookie`. Overwrite `X-Duel-IP` with the actual client address for rate limiting. Keep the backend private. Review the [asset terms](../ASSETS.md) before distributing your build.
+Serve only the built page at `/`. Install [rooms.py](../deploy/rooms.py), [teams.py](../deploy/teams.py), [reconnect.py](../deploy/reconnect.py) and [profiles.py](../deploy/profiles.py) together outside the web root. Forward **all** methods on the exact path `/duel` to one relay process. Preserve query strings, WebSocket upgrades, the browser's `Origin`, cookies and `Set-Cookie`. Overwrite `X-Duel-IP` with the actual client address for rate limiting. Keep the backend private. Review the [asset terms](../ASSETS.md) before distributing your build.
 
 | Request | Purpose |
 | --- | --- |
@@ -72,7 +72,7 @@ To verify a deployment, create a test account in one browser profile, equip an u
 
 ## What the relay handles
 
-- Invitations expire after 15 minutes and matches last up to three hours. One-on-one links accept one guest. Team links admit one or three guests until the match starts. Rooms live in memory. A guest leaving a team lobby clears readiness and reopens the seat. A host leaving, a disconnect in play or a relay restart closes the room.
+- Invitations expire after 15 minutes and matches last up to three hours. One-on-one links accept one guest. Team links admit one or three guests until the match starts. Rooms live in memory. A guest leaving a team lobby clears readiness and reopens the seat. An explicit exit during play ends the room. Lost connections during play share a 15-second grace period. Seat tickets live only in memory on the relay and in each original tab. A relay restart invalidates all tickets. Keep WebSocket payloads out of logs.
 - The host browser simulates combat. Guests send inputs and receive snapshots. The relay checks message types, seats and limits. Combat results and career progress are self-reported, so this service is intended for casual play.
 - In one-on-one play, browsers try WebRTC for inputs and snapshots using Google's STUN service for address discovery. They fall back to the relay when the direct path is unavailable. Keep the WebSocket open for signaling, pause and final results. Team Duel uses the WebSocket for every message.
 

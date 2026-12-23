@@ -1,12 +1,12 @@
 # Dusk Duel
 
-[**Play online**](https://duel.021c3e6c.nip.io/) · [Download v0.8.1 for solo play](https://github.com/talha252/dusk-duel/raw/refs/heads/main/work/v08/index.html) · [What's new](docs/v0.8.md) · [Agent guide](AGENTS.md) · [Self-hosting](docs/self-hosting.md)
+[**Play online**](https://duel.021c3e6c.nip.io/) · [Download v0.8.2 for solo play](https://github.com/talha252/dusk-duel/raw/refs/heads/main/work/v08/index.html) · [What's new](docs/v0.8.md) · [Agent guide](AGENTS.md) · [Self-hosting](docs/self-hosting.md)
 
 A third-person browser fighting game with eight fighters and five arenas. Duel a friend, team up for 2v2, or see how far you can get on one life.
 
 [![Ferit, Merve, Talha, Ahmet Hakan and Enes in the arena](docs/guests.jpg)](docs/v0.7.md)
 
-**New in v0.8.1** · Rematch in the same room, tap an enemy’s health bar to target them and attack repeatedly without zooming the page. [See the rules and unlocks](docs/v0.8.md).
+**New in v0.8.2** · Automatic reconnection, clearer mobile controls and timed Dodge prompts. Your fighter and rival now stay consistent when switching modes. [See the rules and unlocks](docs/v0.8.md).
 
 ## Play
 
@@ -24,6 +24,8 @@ A third-person browser fighting game with eight fighters and five arenas. Duel a
 **Start a 2v2.** Choose **Team Duel → Co-op** or **Four players**. Pick an arena and decide whether to allow **Full upgrades**. Select **Create team link** and share the same private link with everyone. Guests can change seats before readying up. Once all human players select **Ready**, the fight starts.
 
 **Play again.** Select **Rematch** on the results screen. Online, the same room starts a fresh match once every human player agrees. In Practice and Team Duel with an AI partner, play resumes immediately with the same fighters.
+
+**Lost your connection?** Keep the game tab open. During a match, the game pauses for up to 15 seconds while players reconnect. Once everyone returns, the same fight continues. Refreshing, closing the tab or choosing Leave duel requires a new invitation.
 
 **Choose your rules.** Solo play uses your equipment and skill levels. Every online mode starts with **Balanced** rules, including Co-op. The host can enable **Full upgrades**. Both settings earn experience.
 
@@ -51,11 +53,11 @@ A third-person browser fighting game with eight fighters and five arenas. Duel a
 
 On touchscreens, use the stick and action buttons. Tap an enemy’s health bar to select them. Gold marks your current target. Choose landscape from the home or pause screen for fullscreen play. If your browser cannot lock the screen orientation, rotate the device manually.
 
-A **feint** costs 14 stamina and leaves you open for 200 ms. You can only feint the first regular strike. A **breaker** costs 50 stamina and recharges in 12 seconds. If it is unavailable, tap Dodge in the final 150 ms of stun to queue a roll. A **perfect dodge** refunds 12 stamina. Press Strike at the glint for your fighter’s counter.
+A **feint** costs 14 stamina and leaves you open for 200 ms. You can only feint the first regular strike. A **breaker** costs 50 stamina and recharges in 12 seconds. If it is unavailable, release Guard and watch for **Dodge now** during the last 150 ms of stun. Tap Dodge once. **Dodge queued** confirms your roll. A **perfect dodge** refunds 12 stamina. Press Strike at the glint for your fighter’s counter.
 
 ## Start developing
 
-The active client lives in [v08/](v08/). It shares the [v0.7 fighter models](v07/fighters.js), [v0.6 arenas](v06/) and [v0.5 duel transport](v05/online.js). Use Python 3.12 and Node.js 24 for the same environment as CI. The build and core checks require no package installation.
+The active client lives in [v08/](v08/). It uses the [v0.7 fighter models](v07/fighters.js), [v0.6 arenas](v06/) and [v0.8.2 reconnect logic](v08/reconnect.js). Use Python 3.12 and Node.js 24 for the same environment as CI. The build and core checks require no package installation.
 
 ```sh
 git clone https://github.com/talha252/dusk-duel.git
@@ -77,7 +79,7 @@ python3 v08/pack.py deploy/template.html work/v08/index.html
 | Test a lobby or run your own HTTPS relay and profile service | [Self-hosting](docs/self-hosting.md) |
 | Reproduce the simultaneous-hit fix and compare bot results | [v0.5 results](docs/v0.5.md) |
 
-The host browser runs combat. One-on-one matches try a WebRTC data channel and fall back to the WebSocket relay. Team Duel uses the relay throughout. v0.8 uses protocol 9. If versions differ or a link expires, everyone should refresh and use a new invitation.
+The host browser runs combat. One-on-one matches try a WebRTC data channel and fall back to the WebSocket relay. Team Duel uses the relay throughout. v0.8.2 uses protocol 10. If versions differ or a link expires, everyone should refresh and use a new invitation.
 
 ## License
 

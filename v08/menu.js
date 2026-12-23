@@ -53,8 +53,18 @@ function routeBar(list,done=0){
 function moveDetails(){
  return '<details class="moveList"><summary>Fighter moves</summary><div id="quick"></div></details>'
 }
+// Team seats and the solo picker share one preferred fighter. When we take
+// the previous rival, leave the old fighter in their place for the next duel.
+function selectFighter(hero=preference){
+ const previous=preference;
+ if(!Number.isInteger(hero)||!roster[hero])hero=0;
+ preference=hero;
+ if(sparring===hero)sparring=previous;
+ if(sparring===hero||!Number.isInteger(sparring)||!roster[sparring])sparring=hero===0?1:0
+}
 function setup(kind,online=false){
  if(!ensureWorld())return;
+ selectFighter();
  format=kind;solo=null;
  const tour=kind==='tour',survival=kind==='survival';
  const tabs=!survival;
@@ -90,7 +100,9 @@ function setup(kind,online=false){
  }
 }
 function startSolo(kind){
+ selectFighter();
  format=kind;route=[homeArena];solo=kind==='classic'?null:soloFormat(kind,homeArena,preference,sparring);
+ if(solo){continueRun();return}
  picks=[preference,sparring];start(0)
 }
 function continueRun(){

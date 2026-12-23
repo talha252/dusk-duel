@@ -3,14 +3,14 @@ import asyncio, json, secrets, socket, time, re
 from collections import Counter
 from aiohttp import web, WSMsgType
 if __package__:
-    from . import teams, profiles
+    from . import teams, profiles, reconnect
 else:
     # The isolated systemd process (-I) omits the script directory.
     if __name__ == "__main__":
         import sys
         from pathlib import Path
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import teams, profiles
+    import teams, profiles, reconnect
 
 ORIGIN = "https://duel.021c3e6c.nip.io"
 ROOM_TTL = 15*60
@@ -23,7 +23,10 @@ class Room:
         self.guest = None
         self.expires = time.monotonic()+ROOM_TTL
         self.done = False
+        self.recovery = None
     async def close(self):
+        if self.recovery:
+            return await self.recovery.end()
         if self.done:
             return
         self.done = True
@@ -66,6 +69,7 @@ async def duel(req):
         raise web.HTTPBadRequest()
     counts[ip] += 1
     room = None
+    lost = True
     try:
         await ws.prepare(req)
         raw = await ws.receive(timeout=8)
@@ -77,8 +81,14 @@ async def duel(req):
         if team:
             return await teams.play(ws, hello, refuse, ROOM_TTL, MATCH_TTL)
         host = hello.get("op") == "host"
-        if host and type(hello.get("seat")) is int and hello["seat"] in (0,1):
+        if hello.get("op") == "resume":
+            room = await reconnect.resume(ws, hello, False)
+            if room is None:
+                return await refuse(ws, "expired")
+            host = room.recovery.peers[0] is ws
+        elif host and type(hello.get("seat")) is int and hello["seat"] in (0,1):
             room=Room(hello["seat"],ws)
+            room.version = hello.get("version")
             pending[room.key]=room
             await ws.send_json({"op":"created","key":room.key})
         elif hello.get("op") == "join" and isinstance(hello.get("key"),str) and re.fullmatch('[A-Za-z0-9_-]{32}',hello["key"]):
@@ -86,6 +96,8 @@ async def duel(req):
             room=pending.pop(hello["key"],None)
             if not room or room.done or room.host.closed or time.monotonic() > room.expires:
                 return await refuse(ws,"expired")
+            if room.version != hello.get("version"):
+                return await refuse(ws, "version")
             room.guest=ws
             room.expires=time.monotonic()+MATCH_TTL
             event={"op":"paired","seat":room.seat}
@@ -100,12 +112,17 @@ async def duel(req):
             kinds.add('world')
         while not room.done and not ws.closed:
             if time.monotonic() > room.expires:
+                lost = False
                 return await refuse(ws, "expired" if room.guest is None else "limit")
             try:
-                msg=await ws.receive(timeout=10)
+                msg=await ws.receive(timeout=reconnect.IDLE if room.recovery else 10)
             except asyncio.TimeoutError:
+                if room.recovery:
+                    break
                 continue
             if msg.type != WSMsgType.TEXT:
+                break
+            if room.recovery and ws not in room.recovery.peers:
                 break
             now=time.monotonic()
             if now-window>1:
@@ -113,6 +130,7 @@ async def duel(req):
                 msgs=size=0
             msgs+=1
             size+=len(msg.data)
+            lost = False
             if msgs>150 or size>490000:
                 return await refuse(ws,"limit")
             data=json.loads(msg.data)
@@ -120,9 +138,28 @@ async def duel(req):
                 return await refuse(ws,"invalid")
             if data["k"]=='bye':
                 break
-            target=room.guest if host else room.host
+            lost = True
+            if (data["k"] == "start" and room.guest is not None and not room.recovery
+                    and room.version == reconnect.VERSION):
+                room.recovery = reconnect.Seats(room, [room.host, room.guest], False)
+                for peer, key in zip(room.recovery.peers, room.recovery.keys):
+                    await peer.send_json({"op":"seat","ticket":key})
+            if room.recovery:
+                if data["k"] == "ping" and data.get("heartbeat") is True:
+                    await ws.send_json({"op":"pulse"})
+                    continue
+                if room.recovery.deadline:
+                    continue
+                target = room.recovery.peers[int(host)]
+            else:
+                target=room.guest if host else room.host
             if target is not None and not target.closed:
-                await asyncio.wait_for(target.send_str(msg.data), timeout=3)
+                try:
+                    await asyncio.wait_for(target.send_str(msg.data), timeout=3)
+                except (ConnectionError, asyncio.TimeoutError):
+                    if not room.recovery:
+                        break
+                    await room.recovery.lost(target)
     except (asyncio.TimeoutError,ConnectionError,ValueError,TypeError,RecursionError):
         pass
     finally:
@@ -130,7 +167,12 @@ async def duel(req):
         if not counts[ip]:
             del counts[ip]
         if room is not None:
-            await room.close()
+            if room.recovery and ws not in room.recovery.peers:
+                pass
+            elif room.recovery and lost:
+                await asyncio.shield(room.recovery.lost(ws))
+            else:
+                await asyncio.shield(room.close())
         if not ws.closed:
             await ws.close()
     return ws

@@ -13,7 +13,7 @@ python3 tools/check.py
 
 Open `work/v08/index.html` to play any solo mode or study a move offline. For multiplayer and profile sync see [self-hosting](docs/self-hosting.md).
 
-The [v0.8 packer](v08/pack.py) imports duel transport from `v05/`, arenas, software renderer and music from `v06/`, and character models, lessons and base styles from `v07/`. Rebuild every client that uses a changed file. A change to `deploy/template.html` needs all five builds. The [source map](AGENTS.md) lists the dependencies.
+The [v0.8 packer](v08/pack.py) uses duel transport from `v08/`, arenas, software renderer and music from `v06/`, and character models, lessons and base styles from `v07/`. Rebuild every client that uses a changed file. A change to `deploy/template.html` needs all five builds. The [source map](AGENTS.md) lists the dependencies.
 
 ## Full suite
 
@@ -47,6 +47,9 @@ On Windows, use `py -3.12 -m venv .venv` and substitute `.venv\Scripts\python.ex
 | `node test/timing05.cjs` | Dodge buffer, stun, breaker timing, recovery and counters |
 | `node test/combat05.cjs` | Slot-order regression, feints, reactions and previews |
 | `node test/poses05.cjs --render` | Weapon reach, foot planting and review boards in `tmp/` after npm installation |
+| `node test/picks082.cjs` and `node test/hud082.cjs` | Team-to-solo selections, Dodge prompts and combat cues |
+| `node test/latency082.cjs` | Timed guest and host defenses with simulated delay and jitter |
+| `.venv/bin/python test/reconnect082.py` | Private tickets, multiple missing seats, timeout, replacement and leave |
 | `.venv/bin/python test/check05.py direct05.cjs` | WebRTC upgrade, relay fallback, rematch and disconnect |
 | `.venv/bin/python test/check05.py defense05.cjs` | Keyboard and touch defense, feints and mirrored outcomes |
 

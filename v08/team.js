@@ -51,11 +51,11 @@ const teamLobby=(()=>{
    if(!['https:','http:'].includes(location.protocol)){
      dropped(c,'Open the hosted game to invite friends. Team Duel with an AI partner also works offline.');return
    }
-   try{c.ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel?teams=1')}
+   try{c.ws=new MatchSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel?teams=1')}
    catch{dropped(c,'Could not open a team connection. Please try again.');return}
    c.timer=setTimeout(()=>dropped(c,'Could not reach the team lobby. Check your connection and try again.'),13000);
    c.ws.onclose=()=>dropped(c);
-   c.ws.onopen=()=>{if(!send(c,{...hello,version:9}))dropped(c)};
+   c.ws.onopen=()=>{if(!send(c,{...hello,version:networkVersion}))dropped(c)};
    c.ws.onmessage=event=>{
      if(connection!==c)return;
      let data;
@@ -64,7 +64,7 @@ const teamLobby=(()=>{
        dropped(c,({
          expired:'The invitation expired or the match already started. Ask for a fresh link.',
          full:'This team lobby is full. Ask the host to make a new match.',
-         version:'Everyone needs Dusk Duel v0.8. Refresh the game and try a fresh team link.',
+         version:'Everyone needs Dusk Duel v0.8.2. Refresh the game and try a fresh team link.',
          limit:'The session reached its limit. Start a new Team Duel to continue.'
        })[data.reason]);return
      }
@@ -86,7 +86,7 @@ const teamLobby=(()=>{
    }
  }
  function valid(d,host){
-   return d?.version===9&&['lobby','start'].includes(d.op)&&typeof d.upgraded==='boolean'&&validVenue(d.venue)&&
+   return d?.version===networkVersion&&['lobby','start'].includes(d.op)&&typeof d.upgraded==='boolean'&&validVenue(d.venue)&&
      Array.isArray(d.picks)&&d.picks.length===4&&new Set(d.picks).size===4&&d.picks.every(i=>Number.isInteger(i)&&roster[i])&&
      Array.isArray(d.ready)&&[2,4].includes(d.ready.length)&&d.ready.every(v=>typeof v==='boolean')&&
      Array.isArray(d.humans)&&d.humans.includes(0)&&d.humans.includes(d.seat)&&d.humans.every(i=>Number.isInteger(i)&&i>=0&&i<d.ready.length)&&
@@ -94,7 +94,7 @@ const teamLobby=(()=>{
      (d.op==='start'?d.humans.length===d.ready.length&&d.ready.every(Boolean)&&Array.isArray(d.builds)&&d.builds.length===4:!host||keyOK(d.key))
  }
  function launch(c){
-   c.playing=true;preference=c.picks[c.seat];homeArena=c.venue;
+   c.playing=true;selectFighter(c.picks[c.seat]);homeArena=c.venue;
    const builds=c.picks.map((hero,i)=>cleanBuild(c.upgraded&&c.humans.includes(i)?
        (c.ws?c.builds[i]:careerBuild(hero)):null));
    beginTeam({picks:c.picks.slice(),seat:c.seat,host:c.seat===0,humans:c.humans.slice(),

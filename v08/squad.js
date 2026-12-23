@@ -45,6 +45,7 @@ function receiveTeam(from,m){
  if(mode!=='match')return;
  const now=performance.now();lastIn=now;
  if(m.k==='pause'){
+   const wasPaused=peerPause;
    if(t.host){
      if(typeof m.v!=='boolean')return;
      if(m.v)t.pauses.add(from);else t.pauses.delete(from);
@@ -53,6 +54,7 @@ function receiveTeam(from,m){
      if(!Array.isArray(m.seats))return;
      peerPause=m.seats.some(s=>t.humans.includes(s)&&s!==me)
    }
+   if(peerPause===wasPaused)return;
    for(const seat of t.humans)t.inputs[seat]=STILL();
    clearControls();if(teamMatch)pauseMenu();return
  }
@@ -125,7 +127,7 @@ function recordVote(t,seat,build){
  const update={k:'world',rematch:true,ready};
  if(all)update.builds=t.nextBuilds;
  if(!sendTeam(t,update)){teamDisconnect();teamDropped();return}
- if(all){t.builds=t.nextBuilds;beginTeam(t)}
+ if(all){t.restart={...update,matchNo:t.matchNo};t.builds=t.nextBuilds;beginTeam(t)}
  else showVotes(t)
 }
 function receiveReplay(t,from,m){
@@ -155,7 +157,7 @@ function teamResult(){
    if(t.rematchAvailable)showVotes(t);
    else{
      $('teamRematch').disabled=true;
-     label($('rematchCount'),'Everyone needs v0.8.1 for rematches. Refresh before starting a new room.')
+     label($('rematchCount'),'Everyone needs v0.8.2 for rematches. Refresh before starting a new room.')
    }
  }
 }

@@ -136,7 +136,19 @@ async function ready(first, second) {
     assert.ok(both((g,c)=>c.el('rival').textContent.includes('1 / 2 ready')));
     assert.equal(second.el('ready').textContent,'Rematch');
   }
-  second.click('ready');
+  if (again) {
+    // Lose the final vote and start before they reach the guest. The host
+    // has already started the next match locally and must replay both.
+    const socket = [...second.sockets][0];
+    const lost = [];
+    socket.send = raw => lost.push(JSON.parse(raw).k);
+    second.click('ready');
+    assert.equal(second.game.mode, 'match');
+    assert.equal(first.game.mode, 'over');
+    assert.deepEqual(lost.slice(0,2), ['ready','start']);
+    socket.terminate();
+    await waitFor('rematch interruption', () => both((g,c) => c.el('reconnect')));
+  } else second.click('ready');
   await waitFor('match', () => both(g => g.mode === 'match'));
   assert.ok(both(g => g.state.stage === 'ready' && g.state.score.join() === '0,0'));
   await advance('fight countdown', () => fighting(1));
@@ -207,13 +219,28 @@ async function main() {
   await ready(guest, host);
   assert.ok(both(g => g.state.players.every(p => p.build.power===0 && p.build.skills[0]===1)));
   await arrow(guest, 25);
-  console.log('PASS rematch, fresh score and guest input');
-  for (const socket of guest.sockets) socket.terminate();
-  await waitFor('disconnect notification', () =>
-    host.game.mode === 'home' && host.el('ending')?.textContent, 6500);
-  assert.ok(host.el('game').hidden);
+  console.log('PASS lost rematch vote and start replayed, fresh score and guest input');
+  const dropped = guest;
+  const before = host.game.state, tick = before.t, frozenClock = before.clock;
+  const hp = before.players.map(p => p.hp).join();
+  const previous = [...dropped.sockets][0];
+  previous.terminate();
+  await waitFor('reconnect prompt', () => both((g,c) => c.el('recoveryTime')?.textContent.includes('15s')));
+  for (let i=0;i<4;i++) await frame();
+  assert.equal(host.game.state.t,tick);
+  assert.equal(host.game.state.clock,frozenClock);
+  await waitFor('auto resume', () => both((g,c) => !c.el('reconnect') && c.sockets.size===1));
+  assert.ok(!dropped.sockets.has(previous));
+  assert.ok(both(g => g.state.players.map(p => p.hp).join()===hp && g.state.score.join()==='0,0'));
+  await arrow(host,31);
+  console.log('PASS guest lost transport, 15 s pause, same state, replacement socket and post-reconnect damage');
+  guest.click('pauseGame');
+  await waitFor('peer pause',()=>host.game.peerPause);
+  guest.click('quit');
+  await waitFor('explicit exit',()=>both((g,c)=>g.mode==='home'&&c.sockets.size===0));
+  assert.ok(host.el('game').hidden && host.el('ending').textContent);
   if (errors.length) throw errors[0];
-  console.log('PASS transport loss exits match and notifies host');
+  console.log('PASS intentional leave ends the duel immediately');
 }
 
 main().catch(error => {
