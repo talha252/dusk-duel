@@ -33,8 +33,8 @@ These never enter the simulation or the snapshot. Host and guest each compute th
 
 - **Composure** — `world.js` passes a separate fourth argument to `pose()`. Use 1 for a signature pose, 0 for combat and −1 for defeat on time. The engine's `player.rest` only controls stamina recovery.
 - **Move viewer** — A seek rebuilds blade trails and resets the cloth, lean and skirt motion. Rotating a paused preview reuses the current pose, including the exact frame where playback stopped.
-- **Camera** — During `ready` and `result` it swings round to the fighter or the winner. Reduced motion keeps it behind the player.
-- **Cloth** — `drape()` simulates the scarf in arena space. It restarts from a settled shape when `dt` is 0, so scrubbing a preview stays repeatable.
+- **Camera** — During `ready` and `result` it swings round to the fighter or the winner. Guests get a close-up that follows the head. Reduced motion keeps it behind the player.
+- **Cloth** — `drape()` simulates scarves, sashes and long hair in arena space. It restarts from a settled shape when `dt` is 0, so scrubbing a preview stays repeatable.
 - **Dust** — `pose()` sets `cue.dust` on a landing. `world.js` draws and clears it.
 
 ## Add a move
@@ -42,8 +42,19 @@ These never enter the simulation or the snapshot. Host and guest each compute th
 Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
 1. Define the skill in `roster` and its combat data in `moveTable`. `moveSpec(p)` exposes duration in seconds, normalized `hits` (0.30 and 0.65 for Twin Fangs), reach in metres and cone half-angle in degrees. `range` sets the preview's starting distance. Only `reach` sets the melee distance limit.
-2. Set commitment in `cast()` and movement in `technique()`. Melee skills with `damage` use the shared contact path. Projectiles and traps have separate branches in `resolve()`.
-3. Pose the move using the shared hit phases. Add any world effects and sound, then update the glyph and demo inputs in `showcase.js`. A fourth skill slot also needs changes to cooldown arrays, controls, preview slot numbers and network validation.
+2. Set commitment in `cast()` and movement in `technique()`. Melee skills with `damage` use the shared contact path. Projectiles and traps have separate branches in `resolve()`. Two pieces of skill state travel in the snapshot: `boost` on a player (Promotion) and `late` on a trap (Deadline). The two second history behind Rollback stays on the host.
+3. Pose the move using the shared hit phases. Add any world effects and sound, then update the glyph and demo inputs in `showcase.js`. Bursts that belong to one skill live in `burst()` (`world.js`). A fourth skill slot also needs changes to cooldown arrays, controls, preview slot numbers and network validation.
+
+## Add a fighter
+
+`roster` in `engine.js` holds everyone who can be picked. `style` chooses the weapon, moves, finisher and bot: 0 heavy, 1 ranged, 2 fast. Guests share the numbers of their style and bring their own skills.
+
+1. Add the entry to `roster`, then one color each to `tones` (`showcase.js`), `tint` and `light` (`world.js`), and a palette, frame and trail hue in `fighters.js`.
+2. Sculpt the person in `people.js`. `FACES` holds a shared triangle list and 468 leveled surface points per face, `who` the colors and `wear` the clothes. `sheet()` lays a smooth surface, `strand()` draws one hair, `grow()` scatters hairs by a growth map and `clump()` combs long hair. The CPU renderer builds the same person with coarser sheets and fewer hairs.
+3. List sashes and ribbons in `strands`, long loose hair in `tresses`.
+4. Bump the handshake version. An older client cannot draw a fighter it does not know.
+
+The picker photographs the models itself through `portraits()`. Guests are likenesses of real people. Get their consent before a version with them goes public, and never commit reference photos.
 
 ## Network ownership
 

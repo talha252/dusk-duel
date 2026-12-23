@@ -4,7 +4,7 @@ const src=fs.readFileSync(path.join(__dirname,'../v05/engine.js'),'utf8');
 const math=Object.create(Math);
 let seed=0x89abcdef;
 math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
-const {createDuel,roster,STILL,STEP}=new Function('Math',src+';return {createDuel,roster,STILL,STEP}')(math);
+const {createDuel,roster,moveSpec,STILL,STEP}=new Function('Math',src+';return {createDuel,roster,moveSpec,STILL,STEP}')(math);
 let d,g,p,q,n=0;
 const seen=(type,who)=>g.fx.some(f=>f.type===type&&(who===undefined||f.i===who));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -32,8 +32,9 @@ function reach(phase,opp={}){
 function check(desc,fn){
  try{fn();console.log('PASS',desc);n++}catch(e){console.error('FAIL',desc,e.stack);process.exitCode=1}
 }
-check('9 unique skills, safe roster selection and two seat identities',()=>{
- assert.equal(roster.length,3);assert.equal(new Set(roster.flatMap(r=>r.skills.map(s=>s.id))).size,9);
+check('18 unique skills, safe roster selection and two seat identities',()=>{
+ assert.equal(roster.length,6);assert.equal(new Set(roster.map(r=>r.name)).size,6);
+ assert.ok(roster.every(r=>[0,1,2].includes(r.style)));assert.equal(new Set(roster.flatMap(r=>r.skills.map(s=>s.id))).size,18);
  assert.equal(STILL().skill,-1);
  for(const hero of roster){assert.equal(hero.skills.length,3);for(const s of hero.skills){
   assert.ok(s.desc&&s.name&&s.cost>0&&s.cd>s.duration&&s.range>0&&s.impact>0&&s.impact<1)
@@ -166,15 +167,70 @@ check('Timeout uses relative HP, resets all state and stops after a two-round wi
  g.clock=STEP;g.players[1].hp=40;tick(210);assert.equal(g.stage,'over');assert.deepEqual(g.score,[2,0]);
  const t=g.t;tick(30);eq(t,g.t)
 });
-check('All 6 ordered practice matchups beat an idle player',()=>{
- for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(a!==b){
+// The guests' own skills, from either seat.
+for(const seat of [0,1]){
+ const face=(a,b,metres)=>{start(...(seat?[b,a]:[a,b]),metres);if(seat)[p,q]=[q,p]};
+ const step=(frames,a={},b={})=>{for(let i=0;i<frames;i++)d.tick(seat?[b,a]:[a,b])};
+ const use=(j,foe={})=>{const c=roster[p.hero].skills[j],sp=p.sp;step(1,{skill:j},foe);assert.equal(p.skill,j);eq(p.sp,sp-c.cost);return c};
+ const finish=(foe={})=>{let k=200;while(p.action==='skill'&&k-->0)step(1,{},foe)};
+ const on=seat?' (slot 1)':' (slot 0)';
+ check('Quarterly Targets aims each of four arrows again'+on,()=>{
+  face(3,0,7);use(0);finish();step(20);assert.equal(q.hp,110-4*8);
+  face(3,0,12);use(0);const seen=new Set();for(let k=0;k<75;k++){step(1,{},{x:1});for(const b of g.arrows)seen.add(b.id+':'+Math.atan2(b.vx,b.vz).toFixed(3))}
+  assert.equal(seen.size,4);assert.equal(new Set([...seen].map(v=>v.split(':')[1])).size,4)
+ });
+ check('Promotion: stamina back, 20% harder for four seconds'+on,()=>{
+  face(3,0,14);p.sp=40;use(1);finish();assert.ok(p.boost>3.6&&p.boost<=4);assert.ok(p.sp>=50);
+  const hit=()=>{p.x=q.x=0;p.z=1.2;q.z=-1.2;q.hp=110;step(1);step(1,{atk:true});step(40);return 110-q.hp};
+  assert.equal(hit(),22);step(240);assert.equal(p.boost,0);assert.equal(hit(),18)
+ });
+ check('Deadline waits 1.2 s, roots anyone inside and spares a runner'+on,()=>{
+  face(3,0,5);const c=use(2);let k=0;while(!g.traps.length&&k++<60)step(1);
+  assert.ok(g.traps[0].late);step(70);assert.equal(q.hp,110);step(4);
+  assert.equal(q.hp,94);assert.ok(q.rooted>.9);assert.equal(g.traps.length,0);
+  face(3,0,5);use(2);k=0;while(!g.traps.length&&k++<60)step(1);step(80,{},{x:1});assert.equal(q.hp,110);assert.equal(q.rooted,0)
+ });
+ check('Drift circles the rival and cuts past a guard'+on,()=>{
+  face(4,0,4);const from=Math.atan2(p.x-q.x,p.z-q.z);use(0,{guard:true});finish({guard:true});
+  const to=Math.atan2(p.x-q.x,p.z-q.z),turn=Math.abs(Math.atan2(Math.sin(to-from),Math.cos(to-from)));
+  assert.equal(q.hp,110-moveSpec({hero:4,action:'skill',skill:0}).damage);assert.ok(turn>1.8,'turned '+turn);assert.ok(dist(p,q)<3.6)
+ });
+ check('Rollback restores the place and at most 20 health'+on,()=>{
+  face(4,0,2.6);step(130);const x=p.x,z=p.z;step(1,{},{atk:true});step(30);assert.equal(p.hp,95-23);
+  step(20,{x:1});assert.ok(Math.hypot(p.x-x,p.z-z)>1);use(1);finish();
+  assert.equal(p.hp,92);assert.ok(Math.hypot(p.x-x,p.z-z)<.4);
+  face(4,0,9);step(130);use(1);finish();assert.equal(p.hp,95)
+ });
+ check('Bass Drop hits on every side and passes under a jump'+on,()=>{
+  face(4,0,3.2);const c=use(2);finish();assert.equal(q.hp,110-c.damage);
+  face(4,0,3.2);use(2);step(23);step(1,{},{jump:true});finish();assert.equal(q.hp,110)
+ });
+ check('Still Water turns a strike and an arrow aside, then ends'+on,()=>{
+  face(5,0,2.6);use(0,{atk:true});let k=0;while(p.action==='skill'&&k++<60)step(1);
+  assert.equal(p.hp,110);assert.equal(q.action,'stun');assert.ok(p.counter>0);
+  step(1,{atk:true});assert.ok(p.counterStrike);step(25);assert.equal(q.hp,110-23);
+  face(5,1,9);step(47,{},{bow:true});use(0);step(40);assert.equal(p.hp,110);assert.ok(g.fx.some(f=>f.type==='parry'));
+  face(5,0,2.6);use(0);finish();step(1,{},{atk:true});step(20);assert.equal(p.hp,110-23)
+ });
+ check('Two Moves Ahead appears behind the rival, never while snared'+on,()=>{
+  face(5,0,6);const side=Math.sign(p.z-q.z),c=use(1);finish();assert.equal(Math.sign(p.z-q.z),-side);assert.equal(q.hp,110-c.damage);
+  face(5,0,6);p.rooted=1;step(1,{skill:1});assert.equal(p.action,'idle')
+ });
+ check('Chain of Ideas cuts from three angles'+on,()=>{
+  face(5,1,3.6);const c=use(2);finish();assert.equal(q.hp,100-3*c.damage);
+  const yaws=g.fx.filter(f=>f.type==='trace'&&f.move==='ideas').map(f=>f.attackYaw);assert.equal(yaws.length,3);
+  assert.ok(Math.max(...yaws.map(a=>Math.abs(Math.atan2(Math.sin(a-yaws[0]),Math.cos(a-yaws[0])))))>.2)
+ })
+}
+check('All 30 ordered practice matchups beat an idle player',()=>{
+ for(let a=0;a<6;a++)for(let b=0;b<6;b++)if(a!==b){
   start(a,b);let steps=15000;while(g.stage!=='over'&&steps-->0)tick(1,null,{});
   assert.equal(g.stage,'over');assert.equal(g.winner,0);
  }
 });
-check('48 seeded bot duels finish within bounds and use every skill',()=>{
- const skills=new Set(),wins=[0,0,0];let maxBytes=0,frames=0;
- for(let run=0;run<8;run++)for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(a!==b){
+check('78 seeded bot duels finish within bounds and use every skill',()=>{
+ const skills=new Set(),wins=roster.map(()=>0);let maxBytes=0,frames=0;
+ for(let run=0;run<9;run++)for(let a=0;a<6;a++)for(let b=0;b<6;b++)if(a!==b&&(run===8||Math.max(a,b)<3)){
   start(a,b);let steps=18500;
   while(g.stage!=='over'&&steps-->0){
    tick(1,null,null);frames++;
@@ -184,10 +240,10 @@ check('48 seeded bot duels finish within bounds and use every skill',()=>{
     if(f.action==='skill')skills.add(roster[f.hero].skills[f.skill].id);else assert.equal(f.skill,-1);
    }
    if(steps%30===0)maxBytes=Math.max(maxBytes,Buffer.byteLength(JSON.stringify(g)));
-   assert.ok(g.arrows.length<=20&&g.fx.length<=24&&g.traps.length<=1)
+   assert.ok(g.arrows.length<=20&&g.fx.length<=24&&g.traps.length<=2)
   }
   assert.equal(g.stage,'over');assert.equal(Math.max(...g.score),2);wins[g.players[g.winner].hero]++;
  }
- console.log({wins,skills:[...skills],frames,maxBytes});assert.equal(skills.size,9);assert.ok(maxBytes<32768)
+ console.log({wins,skills:[...skills],frames,maxBytes});assert.equal(skills.size,18);assert.ok(maxBytes<32768)
 });
 console.log(n+' checks passed.');

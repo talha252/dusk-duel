@@ -24,8 +24,8 @@ assert.deepEqual(trade(0,old),[93,95]);assert.deepEqual(trade(1,old),[93,61]);
 for(const seat of [0,1])assert.deepEqual(trade(seat,createDuel),[93,95]);
 console.log('PASS reproduced Mountain Cleave slot defect on v0.4 and verified v0.5 in both slots');
 let cases=0;
-for(const seat of [0,1])for(const hero of [0,1,2]){
- const make=()=>setup(seat,hero,(hero+1)%3);
+for(const seat of [0,1])for(const hero of roster.keys()){
+ const make=()=>setup(seat,hero,(hero+1)%roster.length);
  for(const n of [1,7,11,12,14,15,20]){
    const {step,p,q,fx}=make(),hp=q.hp;
    for(let t=0;t<=n;t++)step({atk:t===0,guard:t===n,guardTap:t===n});
@@ -79,7 +79,7 @@ for(const seat of [0,1])for(const hero of [0,1,2]){
  }
 }
 console.log('PASS',cases,'slot and fighter checks for feint boundaries, punishment, reactions and counters');
-for(let hero=0;hero<3;hero++)for(let rival=0;rival<3;rival++)if(hero!==rival)for(let slot=0;slot<6;slot++){
+for(const hero of roster.keys())for(const rival of roster.keys())if(hero!==rival)for(let slot=0;slot<6;slot++){
  const {frames}=sequence(hero,slot,rival);
  const events=frames.at(-1).fx.filter(e=>e.i===0);
  if(slot===4)assert(events.some(f=>f.type==='trace'&&f.counter&&f.outcome==='hit'));
@@ -90,4 +90,4 @@ for(let hero=0;hero<3;hero++)for(let rival=0;rival<3;rival++)if(hero!==rival)for
    assert.ok(Number.isFinite(f.attackYaw)&&f.reach>0);
  }
 }
-console.log('PASS all 36 fighter, opponent and move preview combinations');
+console.log('PASS all 180 fighter, opponent and move preview combinations');

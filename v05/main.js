@@ -34,6 +34,12 @@ function sound(type){
  }
  if(type==='perfect'){play(812,1220,.21,.075);play(1624,1624,.39,.058,.04)}
  if(type==='whiff')play(970,220,.31,.13,0,'noise');
+ if(type==='crown')[523,659,784,1047].forEach((f,i)=>play(f,f,.5,.09,i*.07,'triangle'));
+ if(type==='mark')for(const k of [0,.4,.8,1.05])play(1250,1180,.05,.12,k,'triangle');
+ if(type==='deadline'){play(230,48,.5,.34);play(2400,300,.32,.3,0,'noise')}
+ if(type==='bass'){play(74,27,1.1,.6);play(148,40,.4,.24,0,'triangle');play(620,90,.4,.34,0,'noise')}
+ if(type==='undo'){play(260,1500,.26,.12,0,'triangle');play(300,2600,.3,.16,0,'noise')}
+ if(type==='calm')for(const f of [262,393,524])play(f,f*.998,1.1,.05)
  if(type==='counter')play(300,930,.28,.19,0,'noise');
  if(type==='solar')play(1110,220,.38,.19,0,'noise');
  if(type==='feint')play(1550,470,.13,.11,0,'noise');
@@ -106,6 +112,7 @@ function trouble(msg){
 }
 const note='<p class="sub">Only the first person to accept can join. The game tries a direct connection and uses the game server if needed.</p>';
 function hostMenu(){
+ if(!ensureWorld())return;
  modal('Host duel','<p>Choose your fighter, then send a private link to a friend.</p>'+chooseMarkup()+'<div id="quick"></div>'+action('makeInvite','Create match link')+note,menu);
  chooser(quickProfile);on('makeInvite',()=>pair(true))
 }
@@ -167,11 +174,11 @@ queueMicrotask(openInvitation);
 
 ;
 function sendPick(n=-1){
- if(!link.send({k:'ready',n,hero:picks[me],version:5})){trouble('Could not confirm your fighter. Reopen the game and try again.');return false}
+ if(!link.send({k:'ready',n,hero:picks[me],version:6})){trouble('Could not confirm your fighter. Reopen the game and try again.');return false}
  return true
 }
 function agree(m){
- if(m.version!==5){trouble('This match needs Dusk Duel v0.5. Refresh both tabs and create a new invitation.');return}
+ if(m.version!==6){trouble('This match needs Dusk Duel v0.5. Refresh both tabs and create a new invitation.');return}
  if(!Number.isInteger(m.hero)||!roster[m.hero])return;
  if(m.n===-1&&mode==='lobby'&&!peerReady){
    if(link.host&&m.hero===picks[me])return;
@@ -220,7 +227,7 @@ function practice(){
 on('practice',fighters);
 function ensureWorld(){
  initSound();if(world)return true;
- try{world=makeWorld($('arena'));return true}
+ try{world=makeWorld($('arena'));faces=world.portraits?.()||[];return true}
  catch(e){console.error(e);trouble('The graphics could not start. Open the game directly in an up-to-date desktop browser.');return false}
 }
 let held={}, pulses={}, stickX=0,stickZ=0,remote=STILL(),buffer=null,previous=null,blend=0,stableDelta=.05;
@@ -296,7 +303,7 @@ function resume(){lastIn=performance.now();localPause=false;link?.send({k:'pause
 on('pauseGame',pause);
 function takeSnapshot(g){
  if(!g||!Number.isInteger(g.round)||g.round<1||g.round>999||![-1,0,1].includes(g.winner)||!Array.isArray(g.players)||g.players.length!==2||!Array.isArray(g.arrows)||!Array.isArray(g.fx)||g.arrows.length>20||g.fx.length>24||!Array.isArray(g.score)||g.score.length!==2||g.score.some(x=>!Number.isInteger(x)||x<0||x>2))return;
- if(!['ready','fight','result','over'].includes(g.stage)||!['t','clock','round','count','winner'].every(k=>Number.isFinite(g[k]))||g.players.some((p,i)=>!p||p.i!==i||p.hero!==picks[i]||![0,1,2,3].includes(p.combo)||!Number.isFinite(p.chainTime)||!Array.isArray(p.cool)||p.cool.length!==3||!p.cool.every(Number.isFinite)||!Number.isFinite(p.rooted)||(p.action==='skill'&&![0,1,2].includes(p.skill))||!Number.isFinite(p.breakCd)||!Number.isFinite(p.counter)||typeof p.hitStun!=='boolean'||typeof p.dodgeQueued!=='boolean'||(p.attackYaw!==null&&!Number.isFinite(p.attackYaw))||!['feint','recover','skill','idle','swing','guard','dash','jump','draw','shoot','stun','dead'].includes(p.action)||!['yaw','x','y','z','vy','hp','sp','hit','moveX','moveZ','phase','charge'].every(k=>Number.isFinite(p[k]))))return;
+ if(!['ready','fight','result','over'].includes(g.stage)||!['t','clock','round','count','winner'].every(k=>Number.isFinite(g[k]))||g.players.some((p,i)=>!p||p.i!==i||p.hero!==picks[i]||![0,1,2,3].includes(p.combo)||!Number.isFinite(p.chainTime)||!Array.isArray(p.cool)||p.cool.length!==3||!p.cool.every(Number.isFinite)||!Number.isFinite(p.rooted)||!Number.isFinite(p.boost)||(p.action==='skill'&&![0,1,2].includes(p.skill))||!Number.isFinite(p.breakCd)||!Number.isFinite(p.counter)||typeof p.hitStun!=='boolean'||typeof p.dodgeQueued!=='boolean'||(p.attackYaw!==null&&!Number.isFinite(p.attackYaw))||!['feint','recover','skill','idle','swing','guard','dash','jump','draw','shoot','stun','dead'].includes(p.action)||!['yaw','x','y','z','vy','hp','sp','hit','moveX','moveZ','phase','charge'].every(k=>Number.isFinite(p[k]))))return;
  if(g.players.some(p=>!Number.isFinite(p.reactTime)||![-1,1].includes(p.reactSide)||
     !['','hit','heavy','block','parry','deflect','rebound'].includes(p.react)))return;
  if(g.players.some(p=>p.stunId!==undefined&&(!Number.isSafeInteger(p.stunId)||p.stunId<0)))return;
@@ -432,10 +439,10 @@ function frame(now){
      el.style.left=clamp(parseFloat(el.style.left)||innerWidth/2,Math.min(140,innerWidth/2),Math.max(innerWidth/2,innerWidth-140))+'px';
      el.animate([{opacity:1,marginTop:'0'},{opacity:1,marginTop:'-16px',offset:.59},{opacity:0,marginTop:'-40px'}],{duration:740,easing:'ease-out',fill:'forwards'}).onfinish=()=>el.remove()
    }
-   if(['cut','hit','parry','block','break','reflect','snare'].includes(f.type)){
+   if(['cut','hit','parry','block','break','reflect','snare','crown','deadline'].includes(f.type)||f.type==='undo'&&f.amount){
       const el=document.createElement('span');
-      el.textContent=f.amount?'−'+f.amount:({break:'Guard break',block:'Block',parry:'Parry',reflect:'Reflected',snare:'Snared'})[f.type];
-      el.style.color=f.amount?(f.i===me?'#ff9171':'#fff3db'):'#ffe5a4';
+      el.textContent=f.type==='undo'?'+'+f.amount:f.amount?'−'+f.amount:({crown:'Promoted',deadline:'Time’s up',break:'Guard break',block:'Block',parry:'Parry',reflect:'Reflected',snare:'Snared'})[f.type];
+      el.style.color=f.type==='undo'?'#9effe5':f.amount?(f.i===me?'#ff9171':'#fff3db'):'#ffe5a4';
       world.place(el,f.x,f.y+.91,f.z);$('feedback').append(el);
       el.animate([{opacity:1,marginTop:'0'},{opacity:0,marginTop:'-68px'}],{duration:870,easing:'ease-out',fill:'forwards'}).onfinish=()=>el.remove()
    }

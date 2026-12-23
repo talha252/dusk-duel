@@ -2,9 +2,11 @@
 
 [**Play v0.5**](https://duel.021c3e6c.nip.io/) · [Agent guide](AGENTS.md) · [Architecture](docs/architecture.md) · [Host your own match](docs/self-hosting.md) · [Release notes](docs/v0.5.md)
 
-A third-person, one-on-one fighting game in the browser. Choose **Kaien** for heavy cuts and arrow reflection, **Yura** for ranged pressure and traps, or **Ren** for evasive close combat. Win two rounds to take the match.
+A third-person, one-on-one fighting game in the browser. Choose **Kaien** for heavy cuts and arrow reflection, **Yura** for ranged pressure and traps, or **Ren** for evasive close combat. Three guests bring their own skills: **Merve** controls the range and the clock, **Talha** drifts, rewinds and drops the bass, and **Enes** waits, reads and answers. Win two rounds to take the match.
 
 [![Kaien starting Dawn Cut against Ren in the sunset arena](docs/dawn-cut.jpg)](https://duel.021c3e6c.nip.io/)
+
+![Merve, Talha and Enes in the sunset arena](docs/guests.jpg)
 
 ## Play
 
@@ -28,7 +30,7 @@ A third-person, one-on-one fighting game in the browser. Choose **Kaien** for he
 
 On touchscreens, use the stick and action buttons. Landscape leaves more room for both hands.
 
-A **feint** costs 14 stamina and leaves you open for 200 ms. You can only feint the first regular strike. A **breaker** costs 50 stamina and recharges in 12 seconds. If it is unavailable, tap Dodge in the final 150 ms of stun to queue a roll. A **perfect dodge** refunds 12 stamina. Press Strike at the glint for Dawn Cut, Crescent Turn or Shadow Fang.
+A **feint** costs 14 stamina and leaves you open for 200 ms. You can only feint the first regular strike. A **breaker** costs 50 stamina and recharges in 12 seconds. If it is unavailable, tap Dodge in the final 150 ms of stun to queue a roll. A **perfect dodge** refunds 12 stamina. Press Strike at the glint for your fighter's counter.
 
 ## Start developing
 

@@ -260,6 +260,31 @@ async function main() {
   assert.ok(host.el('ending')?.textContent);
   if (errors.length) throw errors[0];
   console.log('PASS guest leaves, both clients exit the duel and close the connection');
+  await guests();
+}
+// A second match with fighters whose skills carry extra state: the crown, a delayed mark and an undo.
+async function guests() {
+  for(const c of clients.splice(0))c.close();
+  const merve=client('merve',origin+'/');
+  merve.click('host');merve.click('pick3');merve.click('makeInvite');
+  await waitFor('second invitation',()=>merve.el('code')?.value);
+  const talha=client('talha',new URL(merve.el('code').value).href);
+  await waitFor('second invite',()=>talha.el('acceptInvite'));talha.click('acceptInvite');
+  await waitFor('second selection',()=>talha.el('pick4'));talha.click('pick4');
+  await waitFor('Merve and Talha in the lobby',()=>merve.el('pairNames')?.textContent.includes('Merve against Talha'));
+  await ready(merve,talha);
+  tap(merve,'KeyE');await checkCast(merve,1,'Promotion',16);
+  await advance('the crown on both screens',()=>same(0,p=>p.boost>3),30);await idle();
+  await approach(merve,8);
+  tap(merve,'KeyR');await checkCast(merve,2,'Deadline',10);
+  await advance('the mark on both screens',()=>both(g=>g.state.traps.length===1&&g.state.traps[0].late===true),30);
+  await advance('Deadline damage and root mirrored',()=>same(1,p=>p.hp<95&&p.rooted>0),50);
+  const hurt=merve.game.state.players[1].hp;assert.ok(hurt===79||hurt===76);
+  await advance('the root wears off',()=>same(1,p=>p.action==='idle'&&p.rooted===0),45);
+  tap(talha,'KeyE');await checkCast(talha,1,'Rollback',10);
+  await advance('health restored on both screens',()=>same(1,p=>p.hp===95),20);
+  if (errors.length) throw errors[0];
+  console.log('PASS Merve and Talha online: crown, Deadline and Rollback mirrored');
 }
 main().catch(error => {
   console.error(error.stack || error);

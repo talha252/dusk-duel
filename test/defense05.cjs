@@ -476,10 +476,10 @@ async function main(){
   await ready(host,guest);
   for(const c of clients){
     const messages=c.packets.filter(p=>p.k==='ready');
-    assert.ok(messages.length&&messages.every(p=>p.version===5),'protocol v5');
+    assert.ok(messages.length&&messages.every(p=>p.version===6),'protocol v6');
   }
   await defenseReset();
-  console.log('PASS real relay, version 5, distinct fighters, readiness and fresh HUD');
+  console.log('PASS real relay, version 6, distinct fighters, readiness and fresh HUD');
   await whiff();
   await breakout(1,'key',false);
   await rejectSecondAndDodge(1);
