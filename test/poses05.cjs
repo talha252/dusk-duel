@@ -1,0 +1,184 @@
+'use strict';
+// node test/poses05.cjs                 numerical pose checks, no dependencies
+// node test/poses05.cjs --render        also write the software-rendered boards
+//                                      to tmp/ (requires @napi-rs/canvas)
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const bundle=['work/v05/index.html','work/v04/index.html','deploy/template.html'].find(s=>fs.existsSync(path.join(root,s)));
+const library=read(bundle).match(/<script>([\s\S]*?)<\/script>/)[1], T={};
+Function('module','exports',library)({exports:T},T);
+const modules=['engine','fighters','software'].map(f=>read('v05/'+f+'.js')).join('\n;\n');
+const {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer}=Function('THREE',modules+
+  '\n;return {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer}')(T);
+const V=(...a)=>new T.Vector3(...a),rate=60;
+const models=roster.map((_,i)=>createFighter(i));
+const pose=(hero,over={})=>({hero,action:'idle',combo:0,hp:roster[hero].life,x:0,y:0,z:0,yaw:0,phase:0,...over});
+const strike=(hero,n,extra={})=>pose(hero,{action:'swing',combo:n,...extra});
+const skill=(hero,slot)=>pose(hero,{action:'skill',skill:slot});
+const part=(m,id)=>m.root.getObjectByName(id);
+let frames=0,contacts=0;
+function draw(m,p,time=0,dt=0){
+  m.root.position.set(p.x,p.y,p.z);m.root.rotation.y=p.attackYaw??p.yaw;
+  m.pose(p,time,dt);m.root.updateMatrixWorld();
+  m.root.traverseVisible(n=>{
+    assert.ok(n.matrixWorld.elements.every(Number.isFinite),'nonfinite matrix '+n.name);
+    if(n.isMesh&&!n.frustumCulled)assert.ok(n.geometry.attributes.position.array.every(Number.isFinite),'nonfinite dynamic geometry');
+  });
+  frames++;
+}
+function contact(m,p,s){
+  const ok=['Right edge','Left edge'].some(name=>{
+    const edge=part(m,name);if(!edge?.visible||edge.material.opacity<.4)return false;
+    const tip=V().fromBufferAttribute(edge.geometry.attributes.position,5).applyMatrix4(edge.matrixWorld);
+    const yaw=p.attackYaw??p.yaw;
+    return tip.distanceTo(V(p.x-s.reach*Math.sin(yaw),p.y+1.05,p.z-s.reach*Math.cos(yaw)))<1e-4
+  });
+  assert.ok(ok,roster[p.hero].name+' '+s.id+' at '+p.phase+' missing visible edge at '+s.reach+' m');
+  contacts++;
+}
+for(const hero of [0,1,2]){
+  const m=models[hero], clips=[strike(hero,1),strike(hero,2),strike(hero,3),strike(hero,1,{counterStrike:true}),
+    skill(hero,0),skill(hero,1),skill(hero,2)];
+  for(const p of clips){
+    const s=moveSpec(p);p.duration=s.duration;p.x=-1.91;p.z=3.12;p.yaw=-.46;p.attackYaw=1.14;
+    for(const hz of [15,30,60]){
+      let prev=-1;
+      for(let j=0;j<=Math.ceil(s.duration*hz);j++){
+        p.phase=Math.min(1,j/(hz*s.duration));
+        draw(m,p,j/hz,j?1/hz:0);
+        for(const t of s.hits)if(s.cone>0&&t>prev+1e-7&&t<=p.phase+1e-7)contact(m,p,s);
+        prev=p.phase
+      }
+    }
+    for(const t of [...s.hits].reverse()){
+      p.phase=t;draw(m,p,t*s.duration,0);if(s.cone>0)contact(m,p,s)
+    }
+  }
+  const signatures=new Set();
+  for(const react of ['hit','heavy','block','parry','rebound','deflect']){
+    const a=['parry','block'].includes(react)?'guard':react==='rebound'?'swing':'stun';
+    const v=pose(hero,{action:a,combo:a==='swing'?1:0,phase:.23,react,reactTime:.18,reactSide:1});
+    draw(m,v,.06,0);
+    signatures.add(part(m,'Torso').quaternion.toArray().map(x=>x.toFixed(3)).join());
+    const roll=part(m,'Torso').rotation.z;
+    v.reactSide=-1;draw(m,v,.06,0);
+    assert.ok(Math.abs(roll-part(m,'Torso').rotation.z)>.01||
+      ['block','parry','rebound'].includes(react),'directional flinch');
+  }
+  assert.equal(signatures.size,6,'distinct outcomes');
+  draw(m,pose(hero,{counter:.15}));assert.ok(part(m,'Counter cue').visible);
+  const ph=pose(hero,{action:'feint',duration:.2});
+  for(let i=0;i<=12;i++){
+    ph.phase=i/12;draw(m,ph,i/60,i?1/60:0);
+    assert.ok(!part(m,'Counter cue').visible);
+    assert.ok(!part(m,'Right edge').visible&&!part(m,'Left edge')?.visible);
+  }
+  const p=pose(hero);draw(m,p);
+  const soles=['Right sole','Left sole'].map(name=>part(m,name));
+  const pins=soles.map(o=>o.getWorldPosition(V()));
+  for(let n=1;n<=6;n++){
+    p.z=-n*.01;p.yaw=n*.021;draw(m,p,n/60,1/60);
+    soles.forEach((o,i)=>assert.ok(o.getWorldPosition(V()).distanceTo(pins[i])<1e-6,'stationary foot slid with body'))
+  }
+  let locked=0;
+  for(let i=0;i<120;i++){
+    p.moveZ=-4.1;p.z-=4.1/60;
+    const prev=soles.map(o=>o.getWorldPosition(V()));
+    draw(m,p,.1+i/60,1/60);
+    soles.forEach((o,j)=>{if(o.userData.planted&&o.getWorldPosition(V()).distanceTo(prev[j])<.0001)locked++})
+  }
+  assert.ok(locked>34,'insufficient ground contacts during run, '+locked);
+  const pivot=pose(hero);draw(m,pivot);
+  let lifted=0;
+  for(let j=1;j<=114;j++){
+    pivot.yaw=Math.min(j/90,1)*Math.PI;
+    draw(m,pivot,j/60,1/60);
+    assert.ok(soles.some(o=>o.userData.planted),'both feet airborne while turning');
+    if(soles.some(o=>o.getWorldPosition(V()).y>.16))lifted++;
+    const [right,left]=soles.map(o=>m.root.worldToLocal(o.getWorldPosition(V())));
+    assert.ok(right.x>left.x,'crossed ankles while turning')
+  }
+  assert.ok(lifted>10,'missing pivot steps');
+  console.log('PASS',roster[hero].name,'15/30/60 fps, reverse seeking, counter cue, feint, six reactions, half-turn and',locked,'locked run frames');
+}
+function sample(hero,slot,distance){
+  const d=createDuel([hero,hero===0?2:0]),{g}=d,[p,q]=g.players;
+  g.stage='fight';p.z=distance/2;q.z=-distance/2;
+  const s=moveSpec(skill(hero,slot)),tick=Math.ceil(s.duration*s.impact*rate-1e-6);
+  const seq=[];
+  for(let j=0;j<=tick+6;j++){
+    d.tick([{skill:j?-1:slot},{}]);
+    seq.push(g.players.map(a=>({...a})))
+  }
+  const pair=seq[tick];
+  return {s,seq,tick,gap:pair[0].z-pair[1].z,hit:pair[1].hp<roster[q.hero].life};
+}
+const boards=[];
+for(const [hero,slot] of [[0,2],[2,0]]){
+  const probe=sample(hero,slot,10),maxRange=10-probe.gap+probe.s.reach;
+  for(const delta of [-.000001,.01]){
+    const x=sample(hero,slot,maxRange+delta),p=x.seq[x.tick][0];
+    assert.ok(Math.abs(x.gap-x.s.reach-delta)<1e-6);
+    assert.equal(x.hit,delta<0,'damage boundary '+x.s.id);
+    draw(models[hero],p,x.tick/60,0);contact(models[hero],p,x.s);
+    boards.push(x);
+  }
+  console.log('PASS',probe.s.name,'at reach and 1 cm outside');
+}
+console.log('Validated',frames,'poses and',contacts,'individual contacts');
+if(process.argv.includes('--render'))render();
+function render(){
+  const {createCanvas}=require('@napi-rs/canvas'),out=path.join(root,'tmp');
+  fs.mkdirSync(out,{recursive:true});
+  const w=400,h=282,panel=createCanvas(w,h),renderer=makeSoftwareRenderer(panel);
+  renderer.setSize(w,h);
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,w/h,.03,40);
+  const board=createCanvas(800,800),b=board.getContext('2d');
+  b.fillStyle='#283241';b.fillRect(0,0,800,800);b.strokeStyle='#434759';b.lineWidth=1.5;
+  for(let i=0;i<800;i+=40){b.beginPath();b.moveTo(0,i);b.lineTo(800,i);b.moveTo(i,0);b.lineTo(i,800);b.stroke()}
+  const deck=new T.Mesh(new T.CircleGeometry(10,48),new T.MeshBasicMaterial({map:new T.CanvasTexture(board)}));
+  deck.rotation.x=-Math.PI/2;scene.add(deck);
+  const bg=new T.Mesh(new T.CylinderGeometry(7,7,18,32,1,true),new T.MeshBasicMaterial({color:0x192438,side:T.DoubleSide,fog:false}));
+  scene.add(bg);
+  for(const m of models)scene.add(m.root);
+  function sheet(cols,rows,title,build){
+    const c=createCanvas(cols*(w+2)+34,rows*(h+36)+78),ctx=c.getContext('2d');
+    ctx.fillStyle='#0d1520';ctx.fillRect(0,0,c.width,c.height);
+    ctx.font='bold 23px sans-serif';ctx.fillStyle='#ffe5bf';ctx.fillText(title,18,36);
+    function panelAt(x,y,label,cast,yaw=1.21){
+      for(const m of models)m.root.visible=false;
+      for(const q of cast){
+        const m=models[q.hero];m.root.visible=true;
+        draw(m,q,q.elapsed??(q.duration||1)*q.phase,0)
+      }
+      const z=cast.length>1?(cast[0].z+cast[1].z)/2:-.54;
+      camera.position.set(5.73*Math.sin(yaw),2.31,z+5.73*Math.cos(yaw));camera.lookAt(0,1.26,z);
+      renderer.render(scene,camera);
+      const u=17+(w+2)*x,v=56+(h+36)*y;
+      ctx.drawImage(panel,u,v);ctx.fillStyle='#d5e3ef';ctx.font='16px sans-serif';ctx.fillText(label,u+2,v+h+23)
+    }
+    build(panelAt);return c.toBuffer('image/png')
+  }
+  const save=(name,bytes)=>{fs.writeFileSync(path.join(out,name),bytes);console.log('Rendered tmp/'+name)};
+  save('poses05-contact.png',sheet(4,4,'Opening, contact, follow-through and reverse angle',add=>{
+    boards.forEach(({s,tick,seq,hit},j)=>{
+      const label=s.name+(hit?' · in range':' · 1 cm out');
+      [tick-5,tick,tick+5,tick].forEach((n,i)=>add(i,j,label+' · tick '+n,seq[n],i===3?-1.86:1.26))
+    })
+  }));
+  save('poses05-counters.png',sheet(4,3,'Counter poses and feint recovery',add=>{
+    for(let i=0;i<3;i++){
+      const p=strike(i,1,{counterStrike:true,duration:.38}),s=moveSpec(p);
+      [.21,s.impact,.61,.41].forEach((phase,j)=>{
+        const q=j===3?pose(i,{action:'feint',phase,duration:.2}):{...p,phase};
+        add(j,i,roster[i].name+' · '+['Windup','Contact','Follow-through','Feint'][j],[q],1.77)
+      })
+    }
+  }));
+  save('poses05-reactions.png',sheet(3,2,'Directional impact reactions',add=>{
+    ['hit','heavy','deflect','block','parry','rebound'].forEach((react,i)=>{
+      const action=i===5?'swing':i>2?'guard':'stun';
+      add(i%3,Math.floor(i/3),react,[pose(0,{action,react,reactSide:1,reactTime:.18,phase:.27,combo:i===5?1:0})],2.33)
+    })
+  }));
+}

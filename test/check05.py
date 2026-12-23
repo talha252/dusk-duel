@@ -1,0 +1,59 @@
+"""Run Dusk Duel's two-client tests on a temporary loopback relay.
+
+Use python3 test/check05.py --all or select one file, e.g. direct05.cjs.
+"""
+import argparse
+import asyncio
+import os
+from pathlib import Path
+import socket
+import sys
+
+from aiohttp import web
+
+ROOT = Path(__file__).resolve().parents[1]
+CASES = ("defense05.cjs", "flow05.cjs", "skills05.cjs", "direct05.cjs")
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT / "deploy"))
+from rooms import application, ORIGIN
+
+
+async def check(scripts):
+    runner = web.AppRunner(application(), access_log=None)
+    await runner.setup()
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        listener.bind(("127.0.0.1", 0))
+        listener.setblocking(False)
+        port = listener.getsockname()[1]
+        await web.SockSite(runner, listener).start()
+        env = dict(os.environ, DUEL_TEST_PORT=str(port), DUEL_TEST_ORIGIN=ORIGIN)
+        async def run(script):
+            proc = await asyncio.create_subprocess_exec(
+                "node", str(ROOT / "test" / script), cwd=ROOT, env=env,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+            try:
+                output, _ = await asyncio.wait_for(proc.communicate(), timeout=180)
+                print(f"\n[{script}]\n{output.decode(errors='replace')}", flush=True)
+                return proc.returncode
+            except asyncio.TimeoutError:
+                print(f"{script} timed out", file=sys.stderr)
+                return 1
+            finally:
+                if proc.returncode is None:
+                    proc.kill()
+                    await proc.wait()
+        results = await asyncio.gather(*(run(s) for s in scripts))
+        return int(any(results))
+    finally:
+        await runner.cleanup()
+        listener.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--all", action="store_true", help="Run all four cases concurrently")
+    group.add_argument("script", nargs="?", choices=CASES, default=CASES[0])
+    args = parser.parse_args()
+    raise SystemExit(asyncio.run(check(CASES if args.all else (args.script,))))

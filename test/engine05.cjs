@@ -1,0 +1,157 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'../v05/engine.js'),'utf8');
+const math=Object.create(Math);
+let seed=0x89abcdef;
+math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+const {createDuel,roster,STILL,STEP}=new Function('Math',src+';return {createDuel,roster,STILL,STEP}')(math);
+let d,g,p,q,n=0;
+const seen=(type,who)=>g.fx.some(f=>f.type===type&&(who===undefined||f.i===who));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const eq=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b);
+function tick(frames=1,a={},b={}){for(let i=0;i<frames;i++)d.tick([a,b])}
+function start(a=0,b=1,metres=14){
+ d=createDuel([a,b]);g=d.g;[p,q]=g.players;
+ p.z=metres/2;q.z=-metres/2;
+ tick(164,{skill:0},{bow:true});assert.equal(g.stage,'ready');assert.equal(p.action,'idle');
+ while(g.stage==='ready')tick();
+ assert.equal(g.stage,'fight');
+}
+function cast(j,opp={},extra={}){
+ const s=roster[p.hero].skills[j],before=p.sp;
+ tick(1,{skill:j,...extra},opp);
+ assert.equal(p.action,'skill');assert.equal(p.skill,j);eq(p.cool[j],s.cd);eq(p.sp,before-s.cost);
+ return s
+}
+function reach(phase,opp={}){
+ let steps=150;
+ while(p.action==='skill'&&p.phase<phase&&steps-->0)tick(1,{},opp);
+ assert.equal(p.action,'skill');assert.ok(p.phase>=phase);
+ assert.ok(p.phase<=phase+STEP/p.duration+.00001);
+}
+function check(desc,fn){
+ try{fn();console.log('PASS',desc);n++}catch(e){console.error('FAIL',desc,e.stack);process.exitCode=1}
+}
+check('9 unique skills, safe roster selection and two seat identities',()=>{
+ assert.equal(roster.length,3);assert.equal(new Set(roster.flatMap(r=>r.skills.map(s=>s.id))).size,9);
+ assert.equal(STILL().skill,-1);
+ for(const hero of roster){assert.equal(hero.skills.length,3);for(const s of hero.skills){
+  assert.ok(s.desc&&s.name&&s.cost>0&&s.cd>s.duration&&s.range>0&&s.impact>0&&s.impact<1)
+ }}
+ for(const pair of [[2,2],[1,'1'],[NaN,0],null,[9],[]])assert.deepEqual(createDuel(pair).g.players.map(v=>v.hero),[0,1]);
+ start(1,2);assert.deepEqual([p.i,q.i,p.hero,q.hero,p.hp,q.hp],[0,1,1,2,100,95]);
+});
+check('Mirror Edge reflects a full charged shot, preserving damage',()=>{
+ start(0,1,9);tick(55,{},{bow:true});cast(0);tick(14);
+ assert.equal(g.arrows[0].i,0);assert.ok(seen('reflect',0));
+ tick(22);assert.equal(q.hp,69);assert.equal(p.hp,110);
+ tick(35);assert.equal(p.action,'skill');tick(1);assert.equal(p.action,'idle')
+});
+check('Flash Cut rush reaches a target six metres away at .56 and cannot be spammed',()=>{
+ start(0,1,6);const s=cast(1);
+ reach(s.impact-.03);assert.equal(q.hp,100);reach(s.impact);
+ assert.ok(seen('rush'));assert.equal(q.hp,75);assert.ok(p.z<0);
+ tick(26);tick(1,{skill:1});assert.equal(p.action,'idle');
+ tick(255);assert.equal(p.cool[1],0);cast(1)
+});
+check('Mountain Cleave breaks a sustained guard and a last-moment parry',()=>{
+ for(const guarded of [true,false]){
+  start(0,1,2.6);const s=cast(2,{guard:guarded});
+  reach(s.impact-.055,{guard:guarded});assert.equal(q.hp,100);
+  reach(s.impact,{guard:true});assert.equal(q.hp,66);assert.ok(seen('break'));assert.equal(q.action,'stun')
+ }
+});
+check('Fan Volley releases exactly three different trajectories at .46',()=>{
+ start(1,0,7.5);cast(0);reach(.43);assert.equal(g.arrows.length,0);reach(.46);
+ assert.equal(g.arrows.length,3);assert.equal(new Set(g.arrows.map(b=>b.vx)).size,3);
+ tick(30);assert.equal(q.hp,90);tick(120);assert.equal(g.arrows.length,0)
+});
+check('Recoil Shot follows takeoff, shot and landing phases',()=>{
+ start(1,0,4.5);cast(1);reach(.1);eq(p.y,0);reach(.15);assert.ok(p.y>0);
+ reach(.45);assert.ok(p.y>1.39&&p.z>3.7);assert.equal(g.arrows.length,1);
+ reach(.78);eq(p.y,0);eq(p.z,5.85);assert.equal(q.hp,87)
+});
+check('Snare places, arms, roots, permits guard, denies dodge and then releases',()=>{
+ start(1,2,2.3);cast(2);reach(.46);assert.equal(g.traps.length,1);eq(dist(p,g.traps[0]),2.25);
+ tick(20);assert.equal(q.rooted,0);tick(2);
+ assert.ok(seen('snare',1));assert.equal(g.traps.length,0);eq(q.rooted,1.6);
+ const z=q.z;tick(1,{},{skill:1,x:1});assert.equal(q.skill,-1);
+ tick(29,{},{z:1,dash:true,jump:true});eq(q.z,z);eq(q.y,0);
+ tick(1,{},{guard:true});assert.equal(q.action,'guard');
+ tick(66,{},{z:-1});assert.equal(q.rooted,0);assert.ok(q.z<z)
+});
+check('Snare respects radius, invulnerability, lifetime',()=>{
+ start(1,2,3.6);cast(2);tick(60);assert.equal(q.rooted,0);assert.equal(g.traps.length,1);
+ tick(350);assert.equal(g.traps.length,0);
+ start(1,2,2.3);cast(2);reach(.46);tick(16);tick(1,{},{skill:1});tick(25);
+ assert.equal(q.rooted,0);assert.equal(g.traps.length,1)
+});
+check('Twin Fangs lands separate cuts at .30 and .65',()=>{
+ start(2,0,2.4);cast(0);reach(.27);assert.equal(q.hp,110);reach(.3);assert.equal(q.hp,97);
+ reach(.62);assert.equal(q.hp,97);reach(.65);assert.equal(q.hp,84)
+});
+check('Veil Step travels laterally and ignores a sword impact',()=>{
+ start(2,0,2.7);tick(11,{},{atk:true});cast(1,{}, {x:-1});
+ tick(5);assert.equal(p.hp,95);assert.ok(p.inv>0);assert.ok(seen('smoke'));
+ tick(25);eq(p.inv,0);eq(p.x,-4.35);assert.equal(p.hp,95)
+});
+check('Blade Dance has three hit windows',()=>{
+ start(2,0,2.6);cast(2);
+ for(const [at,hp] of [[.26,99],[.52,88],[.78,77]]){reach(at);assert.equal(q.hp,hp)}
+});
+check('Original bow and sword damage, guard, parry, air guard and dodge',()=>{
+ start();tick(66,{bow:true},{bow:true});tick(38);assert.equal(q.hp,75);assert.equal(p.hp,79);
+ start(1,0,2);tick(1,{atk:true},{atk:true});tick(25);assert.equal(q.hp,92);assert.equal(p.hp,77);
+ start(0,1,2);tick(25,{atk:true},{guard:true});assert.equal(q.hp,100);assert.ok(seen('block'));
+ start(0,1,2);tick(10,{atk:true});tick(10,{},{guard:true});assert.ok(seen('parry'));assert.equal(p.action,'stun');
+ start();tick(1,{jump:true,guard:true},{dash:true,z:1});assert.equal(p.action,'idle');assert.ok(p.y>0&&q.inv>0)
+});
+check('No priority bias for simultaneous fatal attacks and double KO redraw',()=>{
+ start(0,1,2);p.hp=q.hp=1;tick(1,{atk:true},{atk:true});tick(20);assert.equal(g.stage,'result');assert.deepEqual(g.score,[0,0]);
+ assert.equal(g.winner,-1);assert.equal(p.hp,0);assert.equal(q.hp,0);tick(200);assert.equal(g.round,2)
+});
+check('Interrupted skills do not deliver future hits and still incur cooldowns',()=>{
+ start(0,1,2.3);cast(2,{atk:true});tick(55);assert.equal(p.hp,92);assert.equal(q.hp,100);assert.ok(p.cool[2]>6);assert.equal(p.skill,-1)
+});
+check('Skill stamina gate, motion input sanitization and invalid skill IDs',()=>{
+ start(0,1);p.sp=14;tick(1,{skill:0});assert.equal(p.action,'idle');
+ for(const bad of ['0',false,NaN,-1,3,Infinity,null,{},[]]){
+  tick(1,{x:'bad',z:NaN,skill:bad},{x:-Infinity,skill:bad,atk:'yes'});assert.equal(p.skill,-1);assert.equal(q.skill,-1);
+  assert.ok(Number.isFinite(p.yaw)&&Number.isFinite(q.z));assert.equal(q.action,'idle')
+ }
+});
+check('Timeout uses relative HP, resets all state and stops after a two-round win',()=>{
+ start(2,0);p.hp=76;q.hp=87;g.clock=STEP;tick(1,{skill:2},{skill:2});
+ assert.deepEqual(g.score,[1,0]);tick(200);
+ assert.equal(g.round,2);assert.equal(g.stage,'ready');assert.equal(g.clock,75);
+ assert.equal(g.fx.length,0);assert.equal(g.traps.length,0);assert.equal(g.arrows.length,0);
+ for(const f of g.players){assert.deepEqual(f.cool,[0,0,0]);assert.equal(f.rooted,0);assert.equal(f.skill,-1);assert.equal(f.hp,roster[f.hero].life)}
+ while(g.stage==='ready')tick();
+ g.clock=STEP;g.players[1].hp=40;tick(210);assert.equal(g.stage,'over');assert.deepEqual(g.score,[2,0]);
+ const t=g.t;tick(30);eq(t,g.t)
+});
+check('All 6 ordered practice matchups beat an idle player',()=>{
+ for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(a!==b){
+  start(a,b);let steps=15000;while(g.stage!=='over'&&steps-->0)tick(1,null,{});
+  assert.equal(g.stage,'over');assert.equal(g.winner,0);
+ }
+});
+check('48 seeded bot duels finish within bounds and use every skill',()=>{
+ const skills=new Set(),wins=[0,0,0];let maxBytes=0,frames=0;
+ for(let run=0;run<8;run++)for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(a!==b){
+  start(a,b);let steps=18500;
+  while(g.stage!=='over'&&steps-->0){
+   tick(1,null,null);frames++;
+   for(const f of g.players){
+    assert.ok(f.hp>=0&&f.hp<=roster[f.hero].life&&f.sp>=0&&f.sp<=100);
+    assert.ok(f.y>=0&&Math.hypot(f.x,f.z)<13.501&&Number.isFinite(f.yaw));assert.ok(f.phase>=0&&f.phase<=1);
+    if(f.action==='skill')skills.add(roster[f.hero].skills[f.skill].id);else assert.equal(f.skill,-1);
+   }
+   if(steps%30===0)maxBytes=Math.max(maxBytes,Buffer.byteLength(JSON.stringify(g)));
+   assert.ok(g.arrows.length<=20&&g.fx.length<=24&&g.traps.length<=1)
+  }
+  assert.equal(g.stage,'over');assert.equal(Math.max(...g.score),2);wins[g.players[g.winner].hero]++;
+ }
+ console.log({wins,skills:[...skills],frames,maxBytes});assert.equal(skills.size,9);assert.ok(maxBytes<32768)
+});
+console.log(n+' checks passed.');
