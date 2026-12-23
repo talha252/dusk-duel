@@ -1,0 +1,1 @@
+Read the repository root [AGENTS.md](../AGENTS.md) for the current source map, build rules and tests. Use [CONTRIBUTING.md](../CONTRIBUTING.md) for the full setup. Keep that guidance in the root files so all coding agents share the same instructions.

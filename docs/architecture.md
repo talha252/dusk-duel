@@ -1,0 +1,50 @@
+# Dusk Duel architecture
+
+The host browser runs combat at 60 ticks per second. The guest sends inputs and draws snapshots. Practice and move previews use the same simulation locally. If the two screens disagree, check the host's `g.fx` events first. A melee `trace` records the move, hit index, committed direction and outcome, including a miss.
+
+## Where to edit
+
+| Change | Start here |
+| --- | --- |
+| Damage, timing, movement, defense or bots | [engine.js](../v05/engine.js) · `createDuel(pair)` returns mutable state `g` and `tick(inputs)`. |
+| Controls, menus, sound, match loop or snapshot validation | [main.js](../v05/main.js) and [extras.css](../v05/extras.css) |
+| Fighter selection, move previews or skill buttons | [showcase.js](../v05/showcase.js) · `sequence()` records a simulated fight for playback. |
+| Character models, poses or blade trails | [fighters.js](../v05/fighters.js) · `createFighter(hero)` returns `root` and `pose(player, time, dt)`. |
+| Camera, effects, scenery or rendering fallback | [world.js](../v05/world.js), [arena.js](../v05/arena.js) and [software.js](../v05/software.js) |
+| Pairing, direct transport or relay | [online.js](../v05/online.js) and [rooms.py](../deploy/rooms.py) |
+
+[pack.py](../v05/pack.py) joins the JavaScript files in one shared scope and inserts them into [template.html](../deploy/template.html), which includes Three.js, artwork and license notices. Edit the source modules and rebuild from the repository root before testing the browser client.
+
+```text
+python3 v05/pack.py deploy/template.html work/v05/index.html
+```
+
+## Follow a hit through the engine
+
+1. `main.js` converts held controls and one-shot presses into inputs. Each slot receives one input per simulation tick. An omitted or null input invokes the bot. Use `STILL()` for an inactive opponent in tests.
+2. `player()` advances each fighter. `queueImpact()` captures the attack direction when a move crosses a contact phase. `physics()` moves both fighters before `resolve()` evaluates queued attacks. Keep melee reactions in `applyContact()` after all melee tests. Otherwise a stun can change the other fighter's pending strike. [The slot-order regression](v0.5.md#1-resolve-simultaneous-attacks-fairly) shows why.
+3. `main.js` uses `impactPose()` to display the contact even if a render frame skipped the hit tick. A heavy hit can hold the displayed pose while inputs and simulation continue. `world.js` positions the model using `attackYaw ?? yaw`. The local forward axis is −Z. `fighters.js` aligns the active edge to the move's reach and animates recoil from `react`, `reactTime` and `reactSide`.
+
+## Add a move
+
+Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
+
+1. Define the skill in `roster` and its combat data in `moveTable`. `moveSpec(p)` exposes duration in seconds, normalized `hits` (0.30 and 0.65 for Twin Fangs), reach in metres and cone half-angle in degrees. `range` sets the preview's starting distance. Only `reach` sets the melee distance limit.
+2. Set commitment in `cast()` and movement in `technique()`. Melee skills with `damage` use the shared contact path. Projectiles and traps have separate branches in `resolve()`.
+3. Pose the move using the shared hit phases. Add any world effects and sound, then update the glyph and demo inputs in `showcase.js`. A fourth skill slot also needs changes to cooldown arrays, controls, preview slot numbers and network validation.
+
+## Network ownership
+
+`rooms.py` pairs two browsers and forwards allowed messages. The WebSocket stays open for signaling, lobby messages and the final match snapshot. `DuelLink` can carry guest `ctrl` and host `world` updates over WebRTC, falling back to the socket. Sequence numbers reject stale updates across both paths. `roundId` identifies the match across rematches, while `g.round` counts rounds within a match.
+
+When changing a message, check both `receive()` and `takeSnapshot()` in `main.js`. For incompatible changes update the version in `sendPick()` and `agree()`. New message kinds also need relay approval in `rooms.py`.
+
+## Choose a regression test
+
+| Change | Checks from the repository root |
+| --- | --- |
+| Combat or timing | `node test/combat05.cjs` exercises both slots. Add detailed cases to `engine05.cjs`, `timing05.cjs` or `combos05.cjs` under `test/`. Preserve `v04/engine.js` as the comparison baseline. |
+| Animation | `node test/poses05.cjs --render` samples 15, 30 and 60 fps and writes review boards under `tmp/`. Check contact at maximum reach and a miss 1 cm beyond it. |
+| Input or networking | Rebuild, then run `python3 test/check05.py --all`. This exercises two clients on a loopback relay with a stub renderer. Verify visual changes separately in the browser. |
+
+See the [README](../README.md) for dependencies and seeded balance runs.

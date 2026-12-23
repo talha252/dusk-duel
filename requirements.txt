@@ -1,0 +1,2 @@
+# Python relay and local multiplayer tests. Offline builds use the standard library.
+aiohttp==3.14.5

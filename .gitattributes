@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.mp4 binary
+work/*/index.html linguist-generated=true
+work/*-logs/*.txt linguist-generated=true

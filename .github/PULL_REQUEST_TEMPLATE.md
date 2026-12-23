@@ -1,0 +1,11 @@
+## What changes for players or contributors?
+
+## How to reproduce or review
+
+Include the fighter pair, player slots, input sequence and starting distance for combat changes. Remove private match links from screenshots.
+
+## Verification
+
+- [ ] Ran `python3 tools/check.py` and committed any required rebuilt client.
+- [ ] For input or network changes, ran the full two-client suite or explained the gap.
+- [ ] For visual changes, inspected the game in a browser and described what changed.

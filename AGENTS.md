@@ -1,0 +1,35 @@
+# Working on Dusk Duel
+
+Start from the repository root. The current game is **v0.5**, network version **5**. Run `python3 tools/check.py` for a baseline with Python 3.12 and Node.js 24. This command needs no packages, production credentials or access to a live game.
+
+## Edit map
+
+| Goal | Source | Focused verification |
+| --- | --- | --- |
+| Combat, bot decisions or tuning | `v05/engine.js` | `node test/combat05.cjs`, `node test/timing05.cjs` |
+| Poses, movement or contact | `v05/fighters.js`, `v05/world.js` | `node test/poses05.cjs` and inspect the move viewer |
+| Stage, camera or CPU rendering | `v05/arena.js`, `v05/world.js`, `v05/software.js` | Compare WebGL and fallback at desktop and phone sizes |
+| Input, HUD or preview | `v05/main.js`, `v05/extras.css`, `v05/showcase.js` | Rebuild and run `python3 test/check05.py defense05.cjs` |
+| Transport, pairing or hosting | `v05/online.js`, `deploy/rooms.py`, `tools/serve.py` | `python3 tools/check.py --full` |
+
+Read [architecture](docs/architecture.md) before changing move timing or network state. The [contributor guide](CONTRIBUTING.md) covers install commands, test selection and review evidence.
+
+## Source and generated files
+
+- Start with `v05/` for active changes. `v04/` is a playable regression baseline. `next/engine.js` is the older v0.3 comparison engine despite its name.
+- The Python packer combines eight JavaScript modules in one shared scope. Avoid new globals with names already used by another module.
+- Rebuild changes with `python3 v05/pack.py deploy/template.html work/v05/index.html`. Commit the rebuilt HTML with client changes. Never patch the generated page by hand.
+- The large template contains the base page, art, fonts, Three.js and notices. Search for a precise marker before editing it. Both packers share the template. After a shared change also run `python3 v04/pack.py deploy/template.html work/v04/index.html`.
+- `work/v05-logs/` contains historical balance runs. Save experiments under `tmp/`. Record seeds and engine versions when a new comparison is part of the task.
+
+## Preserve game behavior
+
+- Keep combat at 60 ticks per second in the host engine. Drive visuals from shared move specs and events. Evaluate simultaneous contacts before applying reactions. Test both slot orders.
+- A missing input invokes the bot. Supply `STILL()` for an inactive test opponent. Keep presentation effects independent of the simulation clock.
+- A fresh Guard press can feint only the first ordinary strike. Guard + Dodge during hitstun remains the breaker. Check keyboard, touch and guest inputs together.
+- If network data changes, update the sender, receiver, validation and tests together. Bump the handshake for incompatible changes. Keep the relay and direct path working, including rematches.
+- Keep offline practice self-contained. Retain the embedded notices and respect [reserved assets](ASSETS.md). Avoid real invite links, keys, credentials and local machine paths in fixtures, reports or screenshots.
+
+## Before handing off
+
+Run `python3 tools/check.py` after rebuilding, and the full suite for multiplayer changes. The network suite stubs rendering. Check visible changes in a browser as well. Report changed behavior, tests run and any gaps. A repository push runs checks. Live deployment is a separate operation.
