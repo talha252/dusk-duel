@@ -362,7 +362,8 @@ const roster=[
  ]},
  {name:"Yura",finisher:"Frostfall",title:"The Huntress",life:100,speed:6.1,power:18,arrow:31,draw:.78,reach:2.9,skills:[
    {id:"fan",name:"Fan Volley",desc:"Loose three arrows in a spread to catch a sidestep.",cd:5,cost:23,duration:.8,impact:.46,range:7.5},
-   {id:"recoil",name:"Recoil Shot",desc:"Leap backward and shoot from the top of the jump.",cd:6,cost:25,duration:.96,impact:.45,range:4.5},
+   {id:"recoil",name:"Recoil Shot",desc:"Leap backward and shoot from the top of the jump.",cd:6,cost:25,duration:.96,impact:.45,range:4.5,
+    arc:{begin:.13,end:.78,top:1.43}},
    {id:"snare",name:"Snare",desc:"Set a trap ahead. It arms in 0.38 seconds and roots a rival for 1.6 seconds.",cd:8,cost:19,duration:.74,impact:.46,range:2.3}
  ]},
  {name:"Ren",finisher:"Phantom Cross",title:"The Shinobi",life:95,speed:6.7,power:17,arrow:22,draw:.92,reach:2.75,skills:[
@@ -381,7 +382,7 @@ const moveTable=roster.map((r,h)=>{
  const opener=melee('swing',.59,[.40],r.reach,35,r.power);
  const follow=melee('follow',.48,[.38],r.reach+.18,35,[15,13,12][h],5);
  const finisher=[melee('solar',.88,[.60],3.9,30,27,15,true),
-   {id:'frost',duration:.90,hits:[.47],impact:.47,reach:11,cone:0},
+   {id:'frost',duration:.90,hits:[.47],impact:.47,reach:11,cone:0,arc:{begin:.12,end:.80,top:1.45}},
    melee('phantom',.70,[.34,.62],3.45,40,14,3)][h];
  const cuts={flash:[2.95,31,25],cleave:[3.35,29,34,12,true],fangs:[2.90,37,13,3],dance:[3.35,180,11,2.6]};
  for(const skill of r.skills){
@@ -568,7 +569,13 @@ function createDuel(pair=[0,1]){
    else if(k.id==='fan'||k.id==='recoil')fx('draw',p);
    else if(k.id==='mirror')fx('guard',p)
  }
- // Drive motion from animation phase, including the exact takeoff and landing times.
+ // Sample the same jump in combat and slow motion without queuing another impact.
+ function leap(p,{begin,end,top},was=p.phase){
+   if(was<begin&&p.phase>=begin)fx('jump',p);
+   const v=clamp((p.phase-begin)/(end-begin),0,1);
+   p.y=4*top*v*(1-v);p.vy=v>0&&v<1?4*top*(1-2*v)/((end-begin)*p.duration):0;
+   return v
+ }
  function technique(p,was,h){
    const k=stats(p).skills[p.skill],u=p.phase;
    const cross=f=>was<f&&u>=f;
@@ -576,13 +583,8 @@ function createDuel(pair=[0,1]){
      const ramp=q=>{const v=clamp((q-from)/(to-from),0,1);return v*v*(3-2*v)};
      return (ramp(u)-ramp(was))*metres/h
    };
-   function arc(begin,end,top){
-     if(cross(begin))fx('jump',p);
-     const v=clamp((u-begin)/(end-begin),0,1);
-     p.y=4*top*v*(1-v);p.vy=v>0&&v<1?4*top*(1-2*v)/((end-begin)*k.duration):0
-   }
    let forward=0;
-   if(k.id==='recoil'){arc(.13,.78,1.43);forward=glide(.13,.78,-3.6)}
+   if(k.id==='recoil'){leap(p,k.arc,was);forward=glide(k.arc.begin,k.arc.end,-3.6)}
    if(k.id==='flash'){
      if(cross(.14))fx('rush',p);
      forward=glide(.14,k.impact,4.35)
@@ -746,10 +748,8 @@ function createDuel(pair=[0,1]){
    p.moveX=p.action==='dash'?p.dx*14:ax*speed-lunge*Math.sin(yaw);
    p.moveZ=p.action==='dash'?p.dz*14:az*speed-lunge*Math.cos(yaw);
    if(p.combo===3&&p.hero===1){
-     const v=clamp((p.phase-.12)/.68,0,1);
-     if(p.phase>=.12&&was<.12)fx('jump',p);
-     p.y=4*1.45*v*(1-v);p.vy=v>0&&v<1?5.8*(1-2*v)/(.68*.9):0;
-     const back=v*(1-v)*6*3.3/(.68*.9);
+     const {arc}=moveSpec(p),v=leap(p,arc,was);
+     const back=v*(1-v)*6*3.3/((arc.end-arc.begin)*p.duration);
      p.moveX=Math.sin(yaw)*back;p.moveZ=Math.cos(yaw)*back
    }else if(p.action==='skill')technique(p,was,h);
    else {p.vy-=20*h;p.y=Math.max(0,p.y+p.vy*h);if(p.y===0)p.vy=0}
@@ -851,7 +851,10 @@ function createDuel(pair=[0,1]){
          p.elapsed+=v;p.phase=Math.min(1,p.elapsed/p.duration)
        }else set(p,'idle');
        p.x+=p.kx*v;p.z+=p.kz*v;p.kx*=1-9*v;p.kz*=1-9*v;arena(p);
-       p.y=Math.max(0,p.y-6*h);p.vy=p.y?-6:0;p.hit=Math.max(0,p.hit-h*4);
+       const arc=moveSpec(p)?.arc;
+       if(p.y>0&&arc)leap(p,arc);
+       else {p.y=Math.max(0,p.y-6*v);p.vy=p.y?-6:0}
+       p.hit=Math.max(0,p.hit-h*4);
        p.reactTime=Math.max(0,p.reactTime-v);if(!p.reactTime)p.react='';
        p.moveX=p.moveZ=p.rooted=p.counter=0
      }
@@ -1827,6 +1830,7 @@ function createFighter(index) {
     }
   }
   const blade=bake(sword);
+  blade.name='Blade';
   if(ren)for(const m of [...sword.children])offhand.add(m.clone());
   let trap;
   if(yura){
@@ -2075,11 +2079,15 @@ function createFighter(index) {
   let gait=0,motion=0,headingX=0,headingZ=0,land=0,airborne=false,clock=0,previous='',blend=1,from=null,lastTime=-1,previousPhase=-1,
     rush=0,flow=0,fell=0,hard=false,tumble=0,flipping=0;
   const lastHands=[V(),V()],lastDir=[V(),V()];
-  function pose(p,time,dt=.016,seekSample=false){
+  function pose(p,time,dt=.016,composure=0,seekSample=false){
     if(!seekSample&&(dt===0||time<lastTime-.13)){
       // The move viewer can scrub to arbitrary frames in either direction.
       // Rebuild a short sweep from authored poses, never from a future frame.
       previous='';previousPhase=-1;blend=1;gait=motion=headingX=headingZ=land=rush=flow=fell=tumble=0;airborne=false;flipping=0;
+      // Seek samples advance the springs before the requested frame is drawn.
+      // Start them from neutral even if the last frame was a moving dodge.
+      for(const s of [leanX,leanZ,flareX,flareZ])s.x=s.v=0;
+      clock=0;cue.dust=0;hard=false;
       for(const leg of limbs)leg.pin=null;
       for(const q of tails)q.live=false;
       for(const clear of trails)if(clear)clear(clock,0,null,null,0,0);
@@ -2087,13 +2095,13 @@ function createFighter(index) {
         const frame={...p},n=min(11,Math.floor(p.phase*p.duration*60));
         for(let i=n;i>0;i--){
           frame.phase=p.phase-i/(60*p.duration);
-          pose(frame,time-i/60,1/60,true)
+          pose(frame,time-i/60,1/60,composure,true)
         }
         dt=1/60
       }
     }
     lastTime=time;dt=max(0,min(.18,dt));clock+=dt;
-    fell=p.action==='dead'?(p.phase<1?p.phase*.62:fell+dt):0;
+    fell=p.action==='dead'?(p.phase<1?p.phase*.62:max(.62,fell+dt)):0;
     if(fell<.1)hard=p.react==='heavy';
     const spec=typeof moveSpec==='function'?moveSpec(p.hero==null?{...p,hero:index}:p):null;
     const raw=sat(p.phase||0), a=p.action, yaw=p.attackYaw??p.yaw??0,vx=p.moveX||0,vz=p.moveZ||0,
@@ -2152,8 +2160,8 @@ function createFighter(index) {
     else{const whole=TAU*Math.round(tumble/TAU);tumble=whole+(tumble-whole)*Math.exp(-dt*20);if(Math.abs(tumble-whole)<.01)tumble=0}
     airborne=p.y>0;land*=Math.exp(-dt*9);
     flow=mix(flow,+(attack&&!!p.queued),dt?1-Math.exp(-dt*26):1);
-    // rest: 0 fighting, 1 composed before a round or after a win, below 0 beaten on time.
-    const rest=max(0,p.rest||0),slump=max(0,-(p.rest||0));
+    // The engine's p.rest is a stamina timer. Only the renderer knows the stance.
+    const rest=max(0,composure),slump=max(0,-composure);
     const locomotion=(skill>=0||finisher||a==='dash'||a==='recover'||feint?0:attack?.24:1)*(1-air)*(1-dead);
     motion=mix(motion,sat(speed/3.3)*locomotion,1-Math.exp(-dt*19));
     if(speed>.12){
@@ -2435,7 +2443,8 @@ function createFighter(index) {
       const daze=a==='stun'&&p.duration>.5?pulse(.16,.38,.72,1):0;
       if(daze){
         pitch-=.62*daze;roll+=.12*sin(time*10)*daze;lift-=.09*daze;snap-=.3*daze;
-        aim(1,V(.43,-.09,-.22),V(.42,-.72,-.55),daze);hands[0].lerp(V(-.4,-.05,-.2),daze)
+        // Lower the point by grip height, easing the angle for long blades and bent knees.
+        aim(1,V(.43,-.09,-.22),V(.48,(.19-lift)/length,-.78),daze);hands[0].lerp(V(-.4,-.05,-.2),daze)
       }
     }
     if(fell){
@@ -2479,7 +2488,7 @@ function createFighter(index) {
     }
     if(slump){
       pitch-=.24*slump;lift-=.05*slump;snap-=.42*slump;
-      aim(1,V(.37,-.03,-.27),V(.26,-.84,-.46),slump);hands[0].lerp(V(-.33,-.06,-.1),slump)
+      aim(1,V(.37,-.03,-.27),V(.34,-.8/length,-.75),slump);hands[0].lerp(V(-.33,-.06,-.1),slump)
     }
     blade.scale.y=1-sheathed;blade.position.y=.146*sheathed;
     if(kick){
@@ -2989,7 +2998,7 @@ function makeWorld(canvas){
  for(const f of models){
    f.shadow=new T.Mesh(sg,new T.MeshBasicMaterial({map,transparent:true,opacity:.95,depthWrite:false}));
    f.shadow.rotation.x=-PI/2;
-   f.path=[];f.ribbons=[];f.rest=0;
+   f.path=[];f.ribbons=[];f.composure=0;
    scene.add(f.root,f.shadow);
  }
  // Geometry is shared between repeated effects. A mesh is checked out only
@@ -3626,6 +3635,8 @@ function makeWorld(canvas){
     const players=state.players,p=players[me]||players[0],o=players[1-me]||p;
     dt=max(0,min(.2,dt||0));clock=state.t??clock+dt;
     const restart=reset||clock<lastT-.13;
+    // Orbiting a paused preview must preserve the exact pose from live playback.
+    const cameraOnly=exhibit&&!restart&&dt===0&&clock===lastT;
     if(restart){
       camAngle=p?.yaw||0;kick.age=1;kick.amount=0;particles.length=impacts.length=0;
       for(const f of models)f.path.length=0;
@@ -3687,8 +3698,8 @@ function makeWorld(canvas){
        f.root.position.set(q.x,q.y,q.z);f.root.rotation.y=facing(q);
        f.shadow.position.set(q.x,.014,q.z);f.shadow.rotation.z=facing(q);f.shadow.material.opacity=unit(.95-q.y*.31);
        const goal=composure(state,q),step=dt*(state.stage==='fight'?5:.86);
-       f.rest=restart?goal:f.rest+max(-step,min(step,goal-f.rest));
-       f.pose({...q,rest:f.rest},clock,restart?0:dt*knockoutPace(state));
+       f.composure=restart?goal:f.composure+max(-step,min(step,goal-f.composure));
+       if(!cameraOnly)f.pose(q,clock,restart?0:dt*knockoutPace(state),f.composure);
        if(f.cue.dust){
          const down=q.action==='dead'?.4:0;
          dust(q.x+down*sin(q.yaw),q.z+down*cos(q.yaw),7,f.cue.dust);f.cue.dust=0

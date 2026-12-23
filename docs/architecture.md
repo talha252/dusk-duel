@@ -9,7 +9,7 @@ The host browser runs combat at 60 ticks per second. The guest sends inputs and 
 | Damage, timing, movement, defense or bots | [engine.js](../v05/engine.js) · `createDuel(pair)` returns mutable state `g` and `tick(inputs)`. |
 | Controls, menus, sound, match loop or snapshot validation | [main.js](../v05/main.js) and [extras.css](../v05/extras.css) |
 | Fighter selection, move previews or skill buttons | [showcase.js](../v05/showcase.js) · `sequence()` records a simulated fight for playback. |
-| Character models, poses or blade trails | [fighters.js](../v05/fighters.js) · `createFighter(hero)` returns `root` and `pose(player, time, dt)`. |
+| Character models, poses or blade trails | [fighters.js](../v05/fighters.js) · `createFighter(hero)` returns `root`, `cue` and `pose(player, time, dt, composure = 0)`. |
 | Camera, effects, scenery or rendering fallback | [world.js](../v05/world.js), [arena.js](../v05/arena.js) and [software.js](../v05/software.js) |
 | Pairing, direct transport or relay | [online.js](../v05/online.js) and [rooms.py](../deploy/rooms.py) |
 
@@ -25,13 +25,14 @@ python3 v05/pack.py deploy/template.html work/v05/index.html
 2. `player()` advances each fighter. `queueImpact()` captures the attack direction when a move crosses a contact phase. `physics()` moves both fighters before `resolve()` evaluates queued attacks. Keep melee reactions in `applyContact()` after all melee tests. Otherwise a stun can change the other fighter's pending strike. [The slot-order regression](v0.5.md#1-resolve-simultaneous-attacks-fairly) shows why.
 3. `main.js` uses `impactPose()` to display the contact even if a render frame skipped the hit tick. A heavy hit can hold the displayed pose while inputs and simulation continue. `world.js` positions the model using `attackYaw ?? yaw`. The local forward axis is −Z. `fighters.js` aligns the active edge to the move's reach and animates recoil from `react`, `reactTime` and `reactSide`.
 
-After a knockout the `result` stage plays out the deciding move, the knockback and the fall at `knockoutPace()`. No strike is resolved there.
+After a knockout the `result` stage plays out the deciding move, knockback and fall at `knockoutPace()`. Recoil Shot and Frostfall use the same `arc` and `leap()` as in combat so landing stays synchronized with the move. The result timer runs at normal speed. No strike is resolved there.
 
 ## Presentation-only motion
 
 These never enter the simulation or the snapshot. Host and guest each compute them from the same state.
 
-- **Composure** — `world.js` eases `rest` on the copy of the player it hands to `pose()`. 1 is a fighter's signature pose before a round and after a win, 0 is fighting, −1 is beaten on time.
+- **Composure** — `world.js` passes a separate fourth argument to `pose()`. Use 1 for a signature pose, 0 for combat and −1 for defeat on time. The engine's `player.rest` only controls stamina recovery.
+- **Move viewer** — A seek rebuilds blade trails and resets the cloth, lean and skirt motion. Rotating a paused preview reuses the current pose, including the exact frame where playback stopped.
 - **Camera** — During `ready` and `result` it swings round to the fighter or the winner. Reduced motion keeps it behind the player.
 - **Cloth** — `drape()` simulates the scarf in arena space. It restarts from a settled shape when `dt` is 0, so scrubbing a preview stays repeatable.
 - **Dust** — `pose()` sets `cue.dust` on a landing. `world.js` draws and clears it.

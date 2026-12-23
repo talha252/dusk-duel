@@ -273,6 +273,7 @@ function createFighter(index) {
     }
   }
   const blade=bake(sword);
+  blade.name='Blade';
   if(ren)for(const m of [...sword.children])offhand.add(m.clone());
   let trap;
   if(yura){
@@ -521,11 +522,15 @@ function createFighter(index) {
   let gait=0,motion=0,headingX=0,headingZ=0,land=0,airborne=false,clock=0,previous='',blend=1,from=null,lastTime=-1,previousPhase=-1,
     rush=0,flow=0,fell=0,hard=false,tumble=0,flipping=0;
   const lastHands=[V(),V()],lastDir=[V(),V()];
-  function pose(p,time,dt=.016,seekSample=false){
+  function pose(p,time,dt=.016,composure=0,seekSample=false){
     if(!seekSample&&(dt===0||time<lastTime-.13)){
       // The move viewer can scrub to arbitrary frames in either direction.
       // Rebuild a short sweep from authored poses, never from a future frame.
       previous='';previousPhase=-1;blend=1;gait=motion=headingX=headingZ=land=rush=flow=fell=tumble=0;airborne=false;flipping=0;
+      // Seek samples advance the springs before the requested frame is drawn.
+      // Start them from neutral even if the last frame was a moving dodge.
+      for(const s of [leanX,leanZ,flareX,flareZ])s.x=s.v=0;
+      clock=0;cue.dust=0;hard=false;
       for(const leg of limbs)leg.pin=null;
       for(const q of tails)q.live=false;
       for(const clear of trails)if(clear)clear(clock,0,null,null,0,0);
@@ -533,13 +538,13 @@ function createFighter(index) {
         const frame={...p},n=min(11,Math.floor(p.phase*p.duration*60));
         for(let i=n;i>0;i--){
           frame.phase=p.phase-i/(60*p.duration);
-          pose(frame,time-i/60,1/60,true)
+          pose(frame,time-i/60,1/60,composure,true)
         }
         dt=1/60
       }
     }
     lastTime=time;dt=max(0,min(.18,dt));clock+=dt;
-    fell=p.action==='dead'?(p.phase<1?p.phase*.62:fell+dt):0;
+    fell=p.action==='dead'?(p.phase<1?p.phase*.62:max(.62,fell+dt)):0;
     if(fell<.1)hard=p.react==='heavy';
     const spec=typeof moveSpec==='function'?moveSpec(p.hero==null?{...p,hero:index}:p):null;
     const raw=sat(p.phase||0), a=p.action, yaw=p.attackYaw??p.yaw??0,vx=p.moveX||0,vz=p.moveZ||0,
@@ -598,8 +603,8 @@ function createFighter(index) {
     else{const whole=TAU*Math.round(tumble/TAU);tumble=whole+(tumble-whole)*Math.exp(-dt*20);if(Math.abs(tumble-whole)<.01)tumble=0}
     airborne=p.y>0;land*=Math.exp(-dt*9);
     flow=mix(flow,+(attack&&!!p.queued),dt?1-Math.exp(-dt*26):1);
-    // rest: 0 fighting, 1 composed before a round or after a win, below 0 beaten on time.
-    const rest=max(0,p.rest||0),slump=max(0,-(p.rest||0));
+    // The engine's p.rest is a stamina timer. Only the renderer knows the stance.
+    const rest=max(0,composure),slump=max(0,-composure);
     const locomotion=(skill>=0||finisher||a==='dash'||a==='recover'||feint?0:attack?.24:1)*(1-air)*(1-dead);
     motion=mix(motion,sat(speed/3.3)*locomotion,1-Math.exp(-dt*19));
     if(speed>.12){
@@ -881,7 +886,8 @@ function createFighter(index) {
       const daze=a==='stun'&&p.duration>.5?pulse(.16,.38,.72,1):0;
       if(daze){
         pitch-=.62*daze;roll+=.12*sin(time*10)*daze;lift-=.09*daze;snap-=.3*daze;
-        aim(1,V(.43,-.09,-.22),V(.42,-.72,-.55),daze);hands[0].lerp(V(-.4,-.05,-.2),daze)
+        // Lower the point by grip height, easing the angle for long blades and bent knees.
+        aim(1,V(.43,-.09,-.22),V(.48,(.19-lift)/length,-.78),daze);hands[0].lerp(V(-.4,-.05,-.2),daze)
       }
     }
     if(fell){
@@ -925,7 +931,7 @@ function createFighter(index) {
     }
     if(slump){
       pitch-=.24*slump;lift-=.05*slump;snap-=.42*slump;
-      aim(1,V(.37,-.03,-.27),V(.26,-.84,-.46),slump);hands[0].lerp(V(-.33,-.06,-.1),slump)
+      aim(1,V(.37,-.03,-.27),V(.34,-.8/length,-.75),slump);hands[0].lerp(V(-.33,-.06,-.1),slump)
     }
     blade.scale.y=1-sheathed;blade.position.y=.146*sheathed;
     if(kick){

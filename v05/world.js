@@ -26,7 +26,7 @@ function makeWorld(canvas){
  for(const f of models){
    f.shadow=new T.Mesh(sg,new T.MeshBasicMaterial({map,transparent:true,opacity:.95,depthWrite:false}));
    f.shadow.rotation.x=-PI/2;
-   f.path=[];f.ribbons=[];f.rest=0;
+   f.path=[];f.ribbons=[];f.composure=0;
    scene.add(f.root,f.shadow);
  }
  // Geometry is shared between repeated effects. A mesh is checked out only
@@ -663,6 +663,8 @@ function makeWorld(canvas){
     const players=state.players,p=players[me]||players[0],o=players[1-me]||p;
     dt=max(0,min(.2,dt||0));clock=state.t??clock+dt;
     const restart=reset||clock<lastT-.13;
+    // Orbiting a paused preview must preserve the exact pose from live playback.
+    const cameraOnly=exhibit&&!restart&&dt===0&&clock===lastT;
     if(restart){
       camAngle=p?.yaw||0;kick.age=1;kick.amount=0;particles.length=impacts.length=0;
       for(const f of models)f.path.length=0;
@@ -724,8 +726,8 @@ function makeWorld(canvas){
        f.root.position.set(q.x,q.y,q.z);f.root.rotation.y=facing(q);
        f.shadow.position.set(q.x,.014,q.z);f.shadow.rotation.z=facing(q);f.shadow.material.opacity=unit(.95-q.y*.31);
        const goal=composure(state,q),step=dt*(state.stage==='fight'?5:.86);
-       f.rest=restart?goal:f.rest+max(-step,min(step,goal-f.rest));
-       f.pose({...q,rest:f.rest},clock,restart?0:dt*knockoutPace(state));
+       f.composure=restart?goal:f.composure+max(-step,min(step,goal-f.composure));
+       if(!cameraOnly)f.pose(q,clock,restart?0:dt*knockoutPace(state),f.composure);
        if(f.cue.dust){
          const down=q.action==='dead'?.4:0;
          dust(q.x+down*sin(q.yaw),q.z+down*cos(q.yaw),7,f.cue.dust);f.cue.dust=0
