@@ -1,0 +1,759 @@
+// One flat-shaded, vertex-coloured mesh per rigid part. Units are metres.
+function createFighter(index) {
+  const T=THREE, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), PI=Math.PI, TAU=PI*2,
+    {sin,cos,min,max}=Math, sat=x=>max(0,min(x,1)), mix=(a,b,t)=>a+(b-a)*t;
+  const ease=x=>{x=sat(x);return x*x*(3-2*x)};
+  const kaien=index===0,yura=index===1,ren=index===2,
+    ink=0x111626, leather=0x37273a,wood=0x823f29;
+  const [dark,mid,cloth,silk,shade,steel,trim,gold,ribbon,sun,shadow]=[
+    [0x152835,0x20515a,0x26707a,0x4296a0,0x19444d,0x3b5463,0xf3ae53,0xffdc84,0xe02a16,0xff5c25,0x951827],
+    [0x2a2944,0x4b4970,0xe8e2d5,0xfff8eb,0x998fab,0x647198,0xe3d6ab,0xffefc6,0x28cef3,0x85faff,0x126095],
+    [0x261937,0x522364,0x903e97,0xda82eb,0x471c4f,0x72688e,0xbec8e4,0xfaf5ff,0xb476ff,0xffceff,0x7331b6],
+  ][index];
+  function group(parent,x=0,y=0,z=0){
+    const g=new T.Group();g.position.set(x,y,z);if(parent)parent.add(g);return g
+  }
+  const root=group(), base=group(root), hip=group(base), chest=group(hip), head=group(chest,0,.748,0);
+  if(yura)base.scale.set(.914,.991,.952);
+  if(ren)base.scale.set(.89,.968,.915);
+  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  const colors=new Map(), up=V(0,1,0), down=V(0,-1,0);
+  let xyz=[],rgb=[];
+  function tri(a,b,c,col){
+    if(!colors.has(col)) colors.set(col,new T.Color(col));
+    const h=colors.get(col);
+    for(const p of [a,b,c]) {xyz.push(p.x,p.y,p.z);rgb.push(h.r,h.g,h.b)}
+  }
+  function quad(a,b,c,d,col){tri(a,b,c,col);tri(c,d,a,col)}
+  function bake(parent) {
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+    g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+    g.computeVertexNormals();xyz=[];rgb=[];
+    const m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m
+  }
+  function loop(y,rx,rz,n=10,x=0,z=0) {
+    return Array.from({length:n},(_,i)=>V(x+rx*sin(TAU*(i+.5)/n),y,z+rz*cos(TAU*(i+.5)/n)))
+  }
+  function stitch(a,b,c,caps=true){
+    for(let i=0,n=a.length;i<n;i++){
+      const j=(i+1)%n;
+      quad(a[i],a[j],b[j],b[i],Array.isArray(c)?c[i%c.length]:c);
+      if(caps&&i>0&&j!==0){tri(a[0],a[j],a[i],Array.isArray(c)?c[0]:c);tri(b[0],b[i],b[j],Array.isArray(c)?c[0]:c)}
+    }
+  }
+  function band(y,h,w,d,c,w2=w,d2=d,x=0,z=0,n=10,x2=x,z2=z) {
+    stitch(loop(y,w,d,n,x,z),loop(y+h,w2,d2,n,x2,z2),c)
+  }
+  function rod(a,b,r,col,s=r,n=6) {
+    const q=new T.Quaternion().setFromUnitVectors(up,b.clone().sub(a).normalize());
+    stitch(loop(0,r,r,n).map(v=>v.applyQuaternion(q).add(a)),loop(0,s,s,n).map(v=>v.applyQuaternion(q).add(b)),col)
+  }
+  function patch(x,y,z,w,h,c){
+    quad(V(x-w,y,z),V(x,y+h,z),V(x+w,y,z),V(x,y-h,z),c)
+  }
+  // Layered wrap, breastplate, lapels and straps.
+  band(.01,.36,.17,.129,shade,.24,.147);
+  band(.37,.218,.24,.147,cloth,.282,.15);
+  band(.588,.107,.282,.15,silk,.14,.103);
+  for(const d of [-1,1]){
+    rod(V(-d*.19,.47,-.113),V(d*.045,.65,-.108),.048,d<0?dark:mid,.041,4);
+    rod(V(d*.2,.21,.074),V(-d*.174,.638,.102),.043,leather,.036,4);
+  }
+  for(let i=0;i<4;i++){
+    const w=.20+i*.016, y=.112+i*.079;
+    band(y,.081,w,.154,dark,w-.005,.15);
+    band(y,.009,w+.004,.158,i===3?trim:steel);
+    for(const s of [-1,1])patch(s*.091,y+.037,-.15,.009,.019,ribbon)
+  }
+  band(.426,.137,.257,.163,yura?mid:dark,.26,.155);
+  band(.556,.013,.262,.161,trim);
+  patch(0,.49,-.164,.059,.062,gold);patch(0,.49,-.165,.038,.041,dark);
+  band(.57,.173,.093,.088,ink);
+  // Only the archer and ronin carry full size bows on their backs.
+  if(kaien||yura){
+  const q0=V(-.075,.021,.162), q1=V(.274,.625,.203);
+  rod(q0,q1,.073,leather,.098,8);
+  rod(V(.25,.581,.2),q1,.105,trim,.104,8);
+  for(let i=0;i<5;i++){
+    const a=V(.25+.049*cos(i*2.5),.576,.211+.049*sin(i*2.5)),
+      b=V(.405+.043*cos(i*2.5),.812+.04*sin(i*11)+(yura?.167:0),.225+.057*sin(i*2.5)),
+      e=b.clone().lerp(a,.39);
+    rod(a,b,.005,trim,.005,4);rod(e,b,.022,i%2?ribbon:gold,.012,4)
+  }} else if(ren){
+    // Crossed blade sheaths below the tips of the scarf.
+    for(const d of [-1,1]){
+      const a=V(-d*.26,.027,.18),b=V(d*.32,.664,.194);
+      rod(a,b,.052,d>0?shade:mid,.049);
+      for(const t of [.02,.23,.79,.951])rod(a.clone().lerp(b,t),a.clone().lerp(b,t+.049),.054,trim)
+    }
+    patch(0,.33,.25,.096,.101,trim);patch(0,.33,.252,.071,.073,shadow);
+    patch(0,.33,.254,.033,.056,sun)
+  }
+  // Thick knotted cloth scarf.
+  band(.61,.109,.189,.152,shadow,.172,.141,0,0,12);
+  band(.638,.074,.184,.154,ribbon,.192,.164,0,0,12);
+  band(.695,.035,.194,.165,sun,.17,.15,0,0,12);
+  band(.635,.087,.085,.062,ribbon,.066,.073,-.118,.145,6);
+  bake(chest);
+  // Split overskirt, layers of black silk and braided belt.
+  band(-.25,.32,.289,.219,mid,.19,.131,0,0,14);
+  for(const s of [-1,1]){
+    const a=V(s*.205,.049,.108),b=V(s*.018,.049,.149),c=V(s*.055,-.363,.233),d=V(s*.263,-.319,.151);
+    quad(a,b,c,d,cloth);rod(d,c,.009,trim);
+    rod(c,b,.006,silk);
+    patch(.142*s,-.239,.218,.038,.06,yura?mid:trim)
+  }
+  band(.012,.114,.216,.166,leather,.208,.162);
+  for(const y of [.012,.112])band(y,.012,.22,.17,trim);
+  band(.053,.039,.223,.173,ribbon);
+  for(const d of [-1,1]){patch(0,.07,d*.169,.063,.063,gold);patch(0,.07,d*.17,.039,.041,ink)}
+  // Lacquered scabbard, ferrules and companion knife.
+  if(kaien||yura)for(let i=0;i<2;i++) {
+    const a=V(-.234-i*.046,.04-i*.044,-.224),b=V(-.365-i*.046,-.25+i*.14,.771-i*.396);
+    rod(a,b,.035,ink,.026,8);rod(a,a.clone().lerp(b,.077),.037,trim);
+    rod(b.clone().lerp(a,.036),b,.029,trim);
+    if(i){rod(a,V(-.255,.033,-.425),.021,leather);rod(a,V(-.281,.00,-.24),.057,trim)}
+  }
+  bake(hip);
+  // Face and veil.
+  band(-.028,.12,.078,.103,ink,.134,.129);
+  band(.086,.156,.134,.129,ink,.143,.141);
+  band(.242,.053,.143,.141,ink,.096,.105);
+  band(.077,.066,.128,.137,0xcc8162,.131,.142,0,-.008);
+  band(-.021,.112,.087,.118,dark,.143,.167,0,-.014,10);
+  band(.078,.012,.143,.168,mid,.144,.168,0,-.014);
+  for(const d of [-1,1]){
+    rod(V(d*.018,.106,-.153),V(d*.083,.117,-.133),.012,ink,.009);
+    rod(V(d*.046,.104,-.155),V(d*.058,.107,-.15),.006,gold);
+  }
+  if(ren){
+    // Porcelain kitsune mask. Two folded ears, carved muzzle and long eyes.
+    const pearl=0xfff6ef, blush=0xe83363;
+    band(-.014,.149,.105,.107,mid,.191,.15,0,.022);
+    band(.135,.123,.191,.15,shade,.14,.138,0,.022);
+    band(.258,.054,.14,.138,mid,.043,.061,0,.022);
+    const nose=V(0,.048,-.248),brow=V(0,.211,-.189),chin=V(0,-.071,-.185);
+    for(const d of [-1,1]){
+      const cheek=V(d*.192,.077,-.118), temple=V(d*.153,.235,-.119),
+        tip=V(d*.242,.507,-.036),baseL=V(d*.062,.195,-.1),baseR=V(d*.186,.166,-.061),
+        fold=V(d*.144,.256,.042);
+      tri(brow,temple,cheek,pearl);tri(brow,cheek,nose,pearl);
+      tri(nose,cheek,chin,0xcec1d7);tri(cheek,V(d*.11,0,.04),chin,trim);
+      tri(tip,baseL,baseR,pearl);tri(tip,baseL,fold,gold);tri(tip,baseR,fold,trim);
+      tri(tip.clone().lerp(fold,.2),baseL,baseR,shadow);
+      tri(V(d*.105,.217,-.11),V(d*.169,.216,-.09),V(d*.215,.426,-.065),blush);
+      tri(V(d*.105,.239,.045),V(d*.17,.217,.026),V(d*.222,.433,-.006),shadow);
+      tri(V(d*.011,.09,-.238),V(d*.159,.167,-.153),V(d*.092,.087,-.21),ink);
+      rod(V(d*.053,.105,-.226),V(d*.092,.118,-.202),.008,ribbon,.005,4);
+      tri(V(d*.018,.148,-.219),V(d*.15,.2,-.155),V(d*.064,.153,-.21),blush);
+      for(let j=0;j<2;j++){
+        const y=.055-j*.031;
+        tri(V(d*.055,y-.023,-.228),V(d*.136,y+.017,-.179),V(d*.106,y-.015,-.186),blush)
+      }
+      for(let j=0;j<4;j++){
+        const a=V(d*(.09+j*.023),.2-j*.03,.062),b=V(d*(.149+.023*j),.099-.056*j,.208);
+        rod(a,b,.064,mid,.009,4)
+      }
+      rod(V(d*.149,.105,.115),V(d*.021,.132,.191),.014,trim)
+    }
+    tri(brow,V(0,.303,-.068),V(.153,.235,-.119),pearl);
+    tri(brow,V(0,.303,-.068),V(-.153,.235,-.119),pearl);
+    tri(V(-.022,.059,-.247),V(.022,.059,-.247),V(0,.032,-.254),dark);
+    patch(0,.181,-.218,.019,.041,blush);patch(0,.132,.194,.04,.056,sun)
+  } else if(yura) {
+    // Folded pale hood, open at the front with turned-back lining.
+    const rings=[
+      loop(-.075,.197,.175,16,0,.048),loop(.097,.184,.189,16,0,.023),
+      loop(.246,.169,.193,16,0,.004),loop(.338,.089,.105,16,0,.046)
+    ];
+    for(let i=0;i<16;i++){
+      const j=(i+1)%16;
+      for(let k=0;k<3;k++){
+        if(i>=5&&i<=9&&k<2)continue;
+        quad(rings[k][i],rings[k][j],rings[k+1][j],rings[k+1][i],k===0?shade:cloth)
+      }
+      tri(rings[3][i],rings[3][j],V(0,.367,.084),silk)
+    }
+    for(const s of [-1,1]){
+      rod(V(.137*s,-.025,-.079),V(.119*s,.206,-.153),.038,silk,.029);
+      rod(V(.124*s,.206,-.153),V(0,.156,-.206),.038,cloth,.027);
+      const tip=V(0,.155,-.214),upper=V(0,.265,-.192),corner=V(.139*s,.201,-.16);
+      tri(corner,tip,upper,silk);
+      const outside=rings[2][s<0?10:5],middle=rings[2][s<0?8:7];
+      tri(corner,upper,outside,silk);tri(upper,middle,outside,cloth);
+      rod(V(.123*s,.191,-.179),V(0,.147,-.228),.009,trim);
+      rod(V(.117*s,.18,.171),V(0,.028,.23),.011,mid)
+    }
+    patch(0,.053,.236,.033,.056,trim);
+  } else {
+    // Woven kasa. Alternating wedges and concentric bindings show the weave.
+    const n=48, rim=loop(.176,.462,.462,n), cap=loop(.376,.065,.065,n);
+    stitch(rim,cap,[0xe9a649,0xd18a3a,0xe0a047,0xd9973c],false);
+    stitch(loop(.155,.461,.461,n),rim,0x70311d,false);
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n;
+      tri(rim[i],V(0,.225,0),rim[j],wood);
+      if(i%3===0)rod(rim[i],cap[i],.004,0xffcd75,.003,4)
+    }
+    band(.149,.009,.464,.464,trim,.466,.466,0,0,n);
+    band(.174,.01,.465,.465,gold,.451,.451,0,0,n);
+    band(.211,.012,.397,.397,wood,.375,.375,0,0,n);
+    band(.346,.019,.13,.13,leather,.093,.093,0,0,24);
+    band(.361,.026,.098,.098,trim,.048,.048,0,0,16);
+    band(.387,.014,.048,.048,dark,.034,.034,0,0,12);
+    for(const s of [-1,1])rod(V(s*.172,.172,-.049),V(s*.036,-.055,-.117),.006,gold);
+    band(.021,.156,.118,.086,ink,.149,.123,0,.073);
+    band(.023,.026,.115,.099,mid,.131,.102,0,.073)
+  }
+  bake(head);
+  // Separate leg, foot, arm and glove meshes, all pivoting around real joints.
+  const limbs=[];
+  for(const d of [-1,1]){
+    const thigh=group(hip), shin=group(hip), foot=group(hip), arm=group(hip),
+      fore=group(hip),hand=group(hip);
+    band(-.447,.385,.144,.155,yura?mid:dark,.122,.124);
+    band(-.47,.088,.102,.11,mid,.152,.158);
+    for(let j=0;j<(ren?2:4);j++){
+      const y=-.337+j*.078,x=d*(.076-j*.003);
+      band(y,.079,.136,.186,yura?cloth:mid,.12,.165,x,0,8);
+      band(y,.009,.138,.188,j===0?trim:yura?shade:steel,.137,.185,x,0,8)
+    }
+    bake(thigh);
+    band(-.413,.414,.068,.078,ink,.111,.111);
+    band(-.306,.27,.083,.101,steel,.126,.134,0,-.01,8);
+    for(const j of [-.316,-.258,-.072])band(j,.026,.094+(j+.3)*.17,.11+(j+.3)*.15,j===-.072?trim:leather,undefined,undefined,0,-.009,8);
+    bake(shin);
+    band(-.12,.043,.104,.187,leather,.101,.186,0,-.054,8);
+    band(-.077,.094,.101,.181,dark,.08,.096,0,-.054,8,0,-.003);
+    band(-.02,.058,.089,.096,ink);
+    bake(foot);
+    band(-.343,.317,.103,.109,yura?shade:mid,.105,.123);
+    band(-.357,.078,.1,.104,leather,.111,.118);
+    band(-.052,.144,.13,.143,cloth,.075,.091);
+    for(let j=0;j<(ren?1:3);j++){
+      const y=-.171+.077*j, x=d*.044;
+      band(y,.081,.114,.142,yura?cloth:ren?mid:dark,.097,.131,x,0,8);
+      band(y,.012,.116,.144,j===0?trim:steel,.112,.143,x,0,8)
+    }
+    bake(arm);
+    band(-.3,.315,.054,.066,ink,.086,.089);
+    band(-.261,.208,.068,.075,dark,.099,.108);
+    for(const y of [-.273,-.201,-.142,-.071]){
+      const w=.072+(y+.27)*.147;
+      band(y,.014,w,w+.01,y===-.201||y===-.142?steel:trim)
+    }
+    bake(fore);
+    band(-.078,.112,.064,.077,leather,.069,.072);
+    band(-.028,.063,.07,.081,dark,.067,.076);
+    band(.027,.016,.069,.078,trim);bake(hand);
+    limbs.push({d,thigh,shin,foot,arm,fore,hand})
+  }
+  // The blade's local +Y points to its tip. A curved, bevelled steel edge.
+  const sword=group(hip),offhand=ren?group(hip):null;
+  const length=ren?.884:yura?1.223:1.374;
+  {
+    const h=ren?.142:.282;
+    band(-h,h+.1,.025,.025,ink);
+    for(let j=0;j<8;j++)band(-h+j*(h+.085)/8,.011,.028,.028,j===0?trim:shadow);
+    band(.079,.026,.085,.085,trim,.085,.085,0,0,8);
+    band(.105,.044,.029,.038,wood);
+    const point=(t,x,z)=>V(x,.146+(length-.146)*t,(ren?.03:.094)*t*t+z);
+    for(let i=0;i<9;i++){
+      const a=i/9,b=(i+1)/9,g=i===8?0:1,width=ren?.062:.041;
+      for(const d of [-1,1]){
+        quad(point(a,0,-width),point(a,d*.017,0),point(b,d*.017*g,0),point(b,0,-width*g),0xf9fcff);
+        quad(point(a,d*.017,0),point(a,0,width),point(b,0,width*g),point(b,d*.017*g,0),ren?0xbc95ff:0x93b9d4)
+      }
+    }
+  }
+  const blade=bake(sword);
+  if(ren)offhand.add(blade.clone());
+  let trap;
+  if(yura){
+    trap=group(hip);
+    band(-.032,.064,.14,.14,steel,.143,.143,0,0,6);
+    band(-.011,.022,.149,.149,sun,.149,.149,0,0,6);
+    for(let i=0;i<6;i++)rod(V(),V(.178*sin(i*PI/3),.07,.178*cos(i*PI/3)),.049,gold,.002,4);
+    bake(trap)
+  }
+  const bow=group(hip), ends=[];
+  for(const s of [-1,1]){
+    const path=[[0,0],[.164,.008],[.342,.042],[.552,.155],[.714,.206],[.807,.182]].map(([y,z])=>V(0,y*s,z));
+    for(let j=0;j<5;j++){
+      const w=.029-j*.004;
+      rod(path[j],path[j+1],w,j===0?leather:j===4?trim:yura?mid:wood,w-.004);
+      rod(path[j],path[j].clone().lerp(path[j+1],.133),w+.003,trim,w+.002)
+    }
+    ends.push(path[5]);
+  }
+  bake(bow);
+  const strings=ends.map(e=>{
+    rod(V(),up,.003,gold,.003,4);const m=bake(bow);m.position.copy(e);return m
+  });
+  const arrow=group(bow);
+  rod(V(),V(0,0,-.979),.009,trim);rod(V(0,0,-.954),V(0,0,-1.066),.035,steel,0,4);
+  rod(V(0,0,-.025),V(0,0,-.126),.027,ribbon,.012,4);
+  const shaft=bake(arrow),fan=[];
+  if(yura)for(const d of [-1,1]){
+    const m=shaft.clone();m.rotation.y=.17*d;fan.push(m);arrow.add(m)
+  }
+  // Ribbons use continuous geometry, animated by a travelling wave.
+  const tails=[];
+  for(let j=0;j<2;j++){
+    const geo=new T.BufferGeometry(), steps=14, count=(steps+1)*4;
+    const pos=new T.BufferAttribute(new Float32Array(count*3),3), tint=[],ind=[];
+    for(let i=0;i<=steps;i++){
+      for(const c of [shadow,ribbon,ribbon,sun]){
+        const h=new T.Color(i===steps-2?sun:c);tint.push(h.r,h.g,h.b)
+      }
+      if(i>0)for(let k=0;k<3;k++){const a=4*i+k;ind.push(a-4,a-3,a,a-3,a+1,a)}
+    }
+    geo.setAttribute('position',pos);geo.setAttribute('color',new T.Float32BufferAttribute(tint,3));
+    geo.setIndex(ind);
+    const m=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+    m.frustumCulled=false;chest.add(m);tails.push({j,pos,steps})
+  }
+  // Sweep the actual weapon through time. The narrow bright edge tapers
+  // into a longer fading ribbon. Samples stay in root space while spinning.
+  function sweep(){
+    const geo=new T.BufferGeometry(),steps=18,verts=(steps+1)*3;
+    const pos=new T.BufferAttribute(new Float32Array(verts*3),3),tint=[],idx=[];
+    const hue=new T.Color([0xff9f3c,0x57dcff,0xcc79ff][index]);
+    for(let i=0;i<=steps;i++){
+      const u=(i/steps)**.84;
+      tint.push(hue.r,hue.g,hue.b,0,hue.r,hue.g,hue.b,u*.68,1,1,1,u);
+      if(i>0)for(let j=0;j<2;j++){
+        const a=i*3+j;idx.push(a-3,a-2,a,a-2,a+1,a)
+      }
+    }
+    geo.setAttribute('position',pos);geo.setAttribute('color',new T.Float32BufferAttribute(tint,4));geo.setIndex(idx);
+    const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+    mesh.frustumCulled=false;mesh.visible=false;root.add(mesh);
+    const history=[];
+    return function record(t,dt,grip,dir,power,reach){
+      if(power<=0||dt<=0||dt>.16){history.length=0;mesh.visible=false;return}
+      const at=grip.clone().add(hip.position).multiply(base.scale).applyQuaternion(base.quaternion);
+      const to=dir.clone().multiply(base.scale).applyQuaternion(base.quaternion);
+      history.push({t,at,to});const span=ren?.144:.152;
+      while(history.length>2&&history[1].t<t-span)history.shift();
+      if(history.length<2)return;
+      mesh.visible=true;mesh.material.opacity=power;
+      const start=max(t-span,history[0].t),axis=V(),anchor=V(),tip=V();
+      for(let i=0,j=0;i<=steps;i++){
+        const u=i/steps,x=mix(start,t,u);
+        while(j<history.length-2&&history[j+1].t<x)j++;
+        const a=history[j],b=history[j+1],s=sat((x-a.t)/max(.0001,b.t-a.t));
+        anchor.lerpVectors(a.at,b.at,s);
+        axis.lerpVectors(a.to,b.to,s).normalize();
+        for(let k=0;k<3;k++){
+          const r=k===0?.93-.59*u:k===1?.96:1;
+          tip.copy(anchor).addScaledVector(axis,r*reach);
+          pos.setXYZ(3*i+k,tip.x,max(.027,tip.y),tip.z)
+        }
+      }
+      pos.needsUpdate=true
+    }
+  }
+  const trails=[ren?sweep():null,sweep()];
+  // Each finisher charges the equipped weapon. The accents are local to
+  // the grip, so the charge and follow-through stay attached while pivoting.
+  const chargeParts=[];
+  function aura(parent){
+    const o=group(parent);
+    const m=bake(o);
+    m.material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,
+      depthWrite:false,blending:T.AdditiveBlending});
+    chargeParts.push(o);return o
+  }
+  if(kaien){
+    for(let i=0;i<14;i++){
+      const theta=TAU*i/14,x=sin(theta),z=cos(theta),k=.23+.97*((i*7)%13)/13;
+      tri(V(.04*x,k,.04*z),V(.185*x,k+.24,.185*z),
+          V(.035*x,k+.56+.12*sin(i),.068*z),i%2?0xff6d19:0xff370e);
+      tri(V(0,k,0),V(.131*x,k+.23,.131*z),V(0,k+.484,0),0xffbd43)
+    }
+    rod(V(0,.215,0),V(0,1.79,.079),.067,0xffdb62,.007,6);aura(sword)
+  }else if(yura){
+    for(let j=0;j<8;j++){
+      const theta=TAU*j/8,pt=(r,a=theta)=>V(r*sin(a),r*cos(a),-.16);
+      rod(pt(.34),pt(.34,theta+PI/4),.008,0x98ffff);
+      tri(pt(.263),pt(.417,theta-.106),pt(j%2?.532:.688),0x42beff);
+      tri(pt(.263),pt(.417,theta+.106),pt(j%2?.532:.688),0xcefaff)
+    }
+    aura(bow);rod(V(),V(0,0,-1.36),.062,0x72ecff,.004,6);aura(arrow)
+  }else{
+    for(const w of [sword,offhand]){
+      for(const d of [-1,1]){
+        tri(V(0,.12,0),V(d*.112,.593,0),V(0,1.421,0),0xce6cff);
+        tri(V(d*.127,.415,0),V(d*.174,.765,0),V(d*.062,1.19,0),0x9031ff)
+      }
+      rod(V(0,.15,0),V(0,1.4,0),.046,0xffb4fc,.01,6);aura(w)
+    }
+  }
+  // Analytical two-link chain. A pole fixes the bend plane. Soft-limit
+  // extensions to avoid snapping the elbow straight at maximum reach.
+  function chain(a,b,start,end,pole,l,m){
+    const dir=end.clone().sub(start),dist=max(.002,min(dir.length(),l+m-.00001));
+    dir.normalize();const along=(dist*dist+l*l-m*m)/(2*dist);
+    pole.addScaledVector(dir,-pole.dot(dir)).normalize();
+    const joint=start.clone().addScaledVector(dir,along).addScaledVector(pole,Math.sqrt(max(0,l*l-along*along)));
+    a.position.copy(start);a.quaternion.setFromUnitVectors(down,joint.clone().sub(start).normalize());
+    b.position.copy(joint);b.quaternion.setFromUnitVectors(down,end.clone().sub(joint).normalize());
+    b.scale.y=joint.distanceTo(end)/m
+  }
+  const smooth=(a,b,x)=>ease((x-a)/(b-a)),slide=(a,b,c,d,x)=>smooth(a,b,x)*(1-smooth(c,d,x));
+  let gait=0,motion=0,headingX=0,headingZ=0,land=0,airborne=false,clock=0,previous='',blend=1,from=null,lastTime=-1;
+  const lastHands=[V(),V()],lastDir=[V(),V()];
+  function pose(p,time,dt=.016,seekSample=false){
+    if(!seekSample&&(dt===0||time<lastTime-.13)){
+      // The move viewer can scrub to arbitrary frames in either direction.
+      // Rebuild a short sweep from authored poses, never from a future frame.
+      previous='';blend=1;gait=motion=headingX=headingZ=land=0;airborne=false;
+      for(const clear of trails)if(clear)clear(clock,0,null,null,0,0);
+      if(p.duration&&(p.action==='swing'||p.action==='skill')&&p.phase>.14){
+        const frame={...p},n=min(11,Math.floor(p.phase*p.duration*60));
+        for(let i=n;i>0;i--){
+          frame.phase=p.phase-i/(60*p.duration);
+          pose(frame,time-i/60,1/60,true)
+        }
+        dt=1/60
+      }
+    }
+    lastTime=time;dt=max(0,min(.18,dt));clock+=dt;
+    const a=p.action,t=sat(p.phase||0),yaw=p.attackYaw??p.yaw??0,vx=p.moveX||0,vz=p.moveZ||0,
+      speed=Math.hypot(vx,vz),dx=(cos(yaw)*vx-sin(yaw)*vz)/max(1,speed),dz=(sin(yaw)*vx+cos(yaw)*vz)/max(1,speed),
+      skill=a==='skill'?p.skill:-1,s0=skill===0,s1=skill===1,s2=skill===2,
+      chainHit=a==='swing'?(p.combo||1):0,second=chainHit===2,finisher=chainHit===3,
+      solar=finisher&&kaien,frost=finisher&&yura,cross=finisher&&ren,
+      mirror=kaien&&s0,flash=kaien&&s1,slam=kaien&&s2,
+      volley=yura&&s0,recoil=yura&&s1||frost,snare=yura&&s2,
+      twin=ren&&s0,veil=ren&&s1,dance=ren&&s2,
+      attack=chainHit>0&&!finisher,firing=a==='shoot',aiming=a==='draw'||firing||volley||recoil,
+      hit=sat(p.hit||0),stun=a==='stun'?sin(PI*t):hit*.18,dead=a==='dead'?ease(t):0,
+      air=smooth(0,.47,p.y||0),breath=sin(time*(ren?3.69:2.95)+index);
+    const ramp=(x,y)=>smooth(x,y,t), pulse=(x,y,z,w)=>slide(x,y,z,w,t),
+      guard=a==='guard'?1:mirror?pulse(0,.14,.85,1):0,
+      // Recovery folds forward and settles into the lead foot. The direction
+      // is deliberately opposite to a stagger after being struck.
+      recover=a==='recover'?(1-ramp(.56,1))*(.48+.52*ramp(0,.23)):0,
+      spent=recover*(1-.76*air),
+      dash=a==='dash'?pulse(0,.29,.57,1):veil?pulse(.02,.24,.68,1):0,
+      drawAt=frost?.47:recoil?.45:.46, letGo=firing?t*.29:volley||recoil?t-drawAt:-1,
+      aimingWeight=volley||recoil?pulse(0,.17,.66,.96):+aiming,
+      release=letGo>=0?slide(0,.056,.078,.29,letGo):0,
+      tension=aiming?(volley||recoil?ramp(.08,drawAt-.04):.18+.82*sat(p.charge||0))*(1-smooth(0,.045,letGo)):0;
+    // Smooth interruptions (e.g. getting struck mid-draw) without delaying
+    // contact frames. The final few frames of each move recover to neutral.
+    const kind=a+skill+':'+chainHit;
+    if(previous!==kind){
+      if(previous&&dt>0&&t<.23){
+        from={hip:hip.position.clone(),body:chest.quaternion.clone(),head:head.quaternion.clone(),
+              hands:lastHands.map(v=>v.clone()),dir:lastDir.map(v=>v.clone())};
+        blend=0
+      }else blend=1;
+      previous=kind
+    }
+    blend=min(1,blend+dt/(a==='stun'||firing?.047:a==='idle'?.118:.078));
+    const fade=ease(blend);
+    if(airborne&&!(p.y>0))land=1;
+    airborne=p.y>0;land*=Math.exp(-dt*11);
+    const locomotion=(skill>=0||finisher||a==='dash'||a==='recover'?0:attack?.24:1)*(1-air)*(1-dead);
+    motion=mix(motion,sat(speed/3.3)*locomotion,1-Math.exp(-dt*19));
+    if(speed>.12){
+      headingX=mix(headingX,dx,1-Math.exp(-dt*22));
+      headingZ=mix(headingZ,dz,1-Math.exp(-dt*22))
+    }
+    const stride=1.36+.54*motion;
+    gait=(gait+dt*min(3.8,speed/stride)*locomotion)%1;
+    const rhythm=TAU*gait,sway=sin(rhythm)*motion,step=cos(rhythm)*motion;
+    let lift=(ren?.818:.896)+.011*breath-.042*motion-.026*motion*cos(2*rhythm-.72)
+      -.128*land-.071*guard-.196*dash-.057*stun-.413*dead+.016*air,
+      shift=.026*sway+.038*headingX*motion,drive=.067*headingZ*motion+.093*stun-.081*guard,
+      pitch=(ren?-.19:-.057)-.219*motion-.487*dash+.39*stun-.93*dead-.14*guard+.012*breath,
+      twist=(yura?-.32:ren?.24:.22)+.23*step-.21*stun,
+      roll=-.124*motion*headingX-.057*sway-.196*stun,spin=0,stance=.042*guard,
+      strideBias=0;
+    const hands=
+      ren?[V(-.376,.27,-.388),V(.399,.014,.146)]:
+      yura?[V(-.329,.209,-.363),V(.366,.066,-.011)]:
+      [V(-.327,.145,-.139),V(.414,.132,-.318)];
+    const dirs=[V(-.91,.16,-.29).normalize(),
+      (ren?V(.721,.303,.714):yura?V(.788,-.387,-.54):V(.672,.268,-.762)).normalize()];
+    const trailsPower=[0,0];
+    const aim=(i,v,d,w=1)=>{
+      hands[i].lerp(v,w);dirs[i].lerp(d,w).normalize()
+    };
+    const brace=(v,d,w,offset)=>{
+      const u=d.normalize();
+      aim(1,v,u,w);hands[0].lerp(v.clone().addScaledVector(u,offset),w)
+    };
+    hands[0].z-=step*.218;hands[0].y+=motion*.131;
+    hands[1].z+=step*.139;hands[1].y+=motion*.106;
+    hands[0].y+=.014*breath;hands[1].y-=.019*breath;
+    if(dash>0){
+      const x=dx||.002;
+      shift+=.138*x*dash;roll-=.54*x*dash;pitch+=.351*max(0,dz)*dash;
+      twist+=.482*x*dash;drive+=.102*dz*dash;strideBias+=.21*dash;
+      for(let i=0;i<2;i++){
+        const d=i*2-1;
+        aim(i,V(.426*d-.07*x,.139+.05*d,.088),V(.63*d,.126,.77),dash)
+      }
+      if(veil){pitch-=.19*dash;roll-=x*.21*dash}
+    }
+    if(guard>0){
+      twist=mix(twist,mirror?.42:-.29,guard);
+      if(ren){
+        for(const [i,d] of [[0,-1],[1,1]])aim(i,V(.227*d,.317,-.461),V(-.647*d,.734,-.19),guard)
+      }else{
+        const parry=mirror?sin(t*PI*3)*.15:0;
+        brace(V(.166,.414,-.461),V(-.88+parry,.53+parry,-.193),guard,.174)
+      }
+    }
+    // Sweeps have a separate wind-up, fast cut, deceleration and recovery.
+    // Each strike's weapon passes the forward axis on its simulation frame.
+    if(attack||twin||flash){
+      const cut=(side,at,span)=>{
+        const i=side>0?1:0,hand=ren?side:1;
+        const w=pulse(at-span*2.42,at-.99*span,at+.93*span,at+2.72*span),
+          pass=smooth(at-span,at+span,t),theta=side*mix(1.66,-1.48,pass),
+          slope=(yura?-.46:flash?.115:.565)*(second?-1:1)*(1-2*pass),across=sin(theta),forward=cos(theta);
+        if(w===0)return;
+        const v=V(.076*hand+.401*across,.351+.342*slope,-.206-.39*forward);
+        const d=V(across,slope,-forward);
+        if(flash){
+          const draw=1-ramp(.39,.542);
+          v.lerp(V(-.218,.083,-.216),draw);d.lerp(V(-.201,-.193,.952),draw)
+        }
+        const pindex=ren?i:1;
+        aim(pindex,v,d,w);trailsPower[pindex]=pulse(at-span*(flash?.61:.99),at-.08*span,at+span*.81,at+1.93*span);
+        if(!ren){
+          hands[0].lerp(flash?V(-.305,.083,-.193):V(-.436,.265,.16),w)
+        }
+        const bias=mix(-.563,.749,pass)*side;
+        twist=mix(twist,bias,w);roll-=.148*w*side;
+        shift+=.088*across*w;pitch-=w*(.08+.22*forward);
+        lift-=w*(flash?.214:.086);drive-=w*.211*max(0,forward);
+        strideBias+=w*.183*side
+      };
+      if(twin){
+        cut(1,.3,.121);cut(-1,.65,.121)
+      }else if(flash){
+        cut(-1,.56,.175);
+        const tuck=pulse(.02,.19,.36,.53);pitch-=.302*tuck;lift-=.067*tuck;twist+=.52*tuck
+      }else{
+        cut(second?-1:1,second?.38:.4,ren?.148:.165);
+        const plant=pulse(0,.32,.59,.96);
+        drive-=.062*plant;lift-=.082*plant;stance+=.048*plant;
+        roll+=(second?.171:-.104)*plant;
+        if(second)twist+=.187*pulse(0,.19,.244,.384)
+      }
+    }
+    if(solar){
+      // Draw the sun back over the crown. Hold it, then drop body weight
+      // onto the lead leg and drive the burning edge through the floor.
+      const high=ramp(.025,.305),drop=ramp(.407,.605),ground=pulse(.424,.601,.715,.977),
+        w=high*(1-ramp(.731,.994)),angle=mix(2.56,-.834,drop);
+      brace(V(.217-.193*drop,mix(1.038,.353,drop),mix(-.138,-.743,drop)),
+            V(.109*(1-drop),sin(angle),-cos(angle)),w,-.241);
+      const coil=pulse(.0,.118,.139,.282);
+      pitch+=.269*w-.998*ground-.374*coil;
+      twist=mix(twist,-.512+.849*drop,w);roll-=.108*ground;
+      lift+=.042*w-.226*coil-.281*ground;
+      drive+=.094*w-.333*ground;strideBias+=.211*ground;
+      stance+=.127*w;trailsPower[1]=pulse(.403,.513,.669,.822)
+    }
+    if(cross){
+      // Both hands trace diagonals through the same point in quick succession.
+      const w=pulse(.012,.174,.724,.995),first=ramp(.19,.496),next=ramp(.467,.778);
+      for(let i=0;i<2;i++){
+        const side=i*2-1,pass=i?first:next,z=sin(pass*PI),v=1-2*pass;
+        aim(i,V(side*(.346*v+.099),.357+.318*v,-.231-.456*z),
+            V(side*.84*v,.78*v,-.224-.784*z),w);
+        trailsPower[i]=i?pulse(.171,.301,.506,.737):pulse(.441,.619,.789,.912)
+      }
+      twist=mix(twist,-.763+1.571*first-1.338*next,w);
+      lift-=.229*pulse(.01,.155,.173,.289)+.116*w+.092*next*w;
+      drive-=.222*w;pitch-=.327*w;roll+=.216*w*(first-next-.5);
+      strideBias+=.189*w*(1-2*next);stance+=.063*w
+    }
+    if(slam){
+      const rise=ramp(.015,.344),fall=ramp(.43,.63),hard=pulse(.459,.616,.658,.912),
+        w=rise*(1-ramp(.69,.995)),squat=pulse(.005,.098,.109,.288),
+        angle=mix(2.22,-.741,fall),over=sin(angle);
+      const grip=V(.218-.174*fall,mix(.909,.321,fall),mix(-.196,-.688,fall));
+      const d=V(.081*(1-fall),over,-cos(angle));
+      brace(grip,d,w,-.194);trailsPower[1]=pulse(.426,.55,.647,.791);
+      twist=mix(twist,-.119,w);lift-=.154*squat+.188*hard;
+      pitch+=.116*w-.724*hard-.226*squat;drive-=.149*hard;
+      stance+=.103*w;strideBias+=.101*w
+    }
+    if(dance){
+      const w=pulse(.016,.181,.824,.995);
+      // Three successive contacts alternate hands, then the feet pivot home.
+      spin=t<.26?mix(-.35*ease(t/.078),PI*.5,ramp(.072,.26)):
+           t<.78?(.5+(t-.26)/.26)*PI:mix(2.5*PI,4*PI,ramp(.78,1));
+      pitch=mix(pitch,-.136,w);twist=mix(twist,0,w);lift-=.091*w+.062*sin(PI*t/.26)*w;
+      for(let i=0;i<2;i++){
+        const d=2*i-1,y=d*.18*cos(t*14);
+        aim(i,V(d*.762,.412+y,-.119),V(d,y*1.36,-.017),w);
+        trailsPower[i]=pulse(.139,.252,.786,.929);
+      }
+    }
+    if(snare){
+      const w=pulse(.023,.295,.603,.94),toss=ramp(.229,.497);
+      lift-=.255*w;pitch-=.382*w;twist=mix(twist,mix(-.457,.652,toss),w);
+      hands[0].lerp(V(-.421,.329,.05),w);
+      hands[1].lerp(V(.498-.421*toss,.057+.313*toss,.223-.923*toss),w);
+      strideBias+=.206*w
+    }
+    if(trap){trap.visible=snare&&t<.46;trap.position.copy(hands[1])}
+    if(aiming){
+      twist=mix(twist,-.871,aimingWeight);
+      pitch=mix(pitch,-.022+.175*release,aimingWeight);
+      roll+=.056*aimingWeight-.116*release;drive+=.086*release;
+      if(recoil){lift-=.15*pulse(0,.092,.108,.238);pitch+=.14*pulse(.127,.352,.537,.826)}
+      hands[0].lerp(V(-.062,.556+.056*release,-.655-.153*tension+.066*release),aimingWeight);
+      hands[1].lerp(V(-.036,.536,-.394+.298*tension),aimingWeight);
+      if(letGo>=0)hands[1].lerp(V(.282,.514,.111),smooth(0,.064,letGo)*aimingWeight)
+      if(frost){
+        const apex=pulse(.117,.387,.474,.766);
+        pitch-=.303*apex-.174*release;roll+=.367*apex-.238*release;
+        twist-=.204*apex;lift-=.082*pulse(0,.068,.103,.19);
+        hands[0].y-=.236*apex;hands[1].y+=.096*apex
+      }
+    }
+    if(recover>0){
+      // Keep both knees flexed in flight. Height comes from the simulation.
+      // On landing, absorb the last part of the drop before standing up.
+      const settle=spent*(.96+.07*sin(PI*t*2)),drop=land*spent;
+      lift-=(ren?.115:.158)*settle+.027*drop;
+      drive-=.125*settle;shift-=.051*settle;
+      pitch-=.616*settle+.096*drop;twist=mix(twist,.076,spent);
+      roll+=.104*settle;stance+=.061*settle;
+      strideBias+=.166*settle;
+      // The weapon stays low and clear of the deck. The open hand braces
+      // near the knee while the second blade of a paired set stays outside.
+      aim(0,V(ren?-.416:-.236,ren?-.014:-.101,-.39),V(-.724,-.38,-.597),spent);
+      aim(1,V(.451,-.034,-.426),V(.469,-.376,-.797),spent);
+      if(air>.001){
+        aim(0,V(-.491,.164,-.323),V(-.799,-.039,-.524),air*recover);
+        aim(1,V(.513,.167,.057),V(.874,-.189,.348),air*recover);
+      }
+    }
+    if(stun||dead){
+      for(let i=0;i<2;i++){
+        const d=2*i-1;
+        hands[i].lerp(V(d*.456,.199,.229),stun);
+        aim(i,V(.321*d,-.289,-.488),V(.677*d,-.053,-.738),dead)
+      }
+    }
+    hip.position.set(shift,lift,drive);
+    base.rotation.y=spin;
+    chest.rotation.set(pitch,twist,roll,'YXZ');
+    head.rotation.set(-.067-.498*pitch-.62*dead-.352*spent,-twist*.682,-.376*roll+.032*breath);
+    if(fade<1&&from){
+      hip.position.lerp(from.hip,1-fade);
+      chest.quaternion.slerp(from.body,1-fade);head.quaternion.slerp(from.head,1-fade);
+      for(let i=0;i<2;i++){
+        hands[i].lerp(from.hands[i],1-fade);dirs[i].lerp(from.dir[i],1-fade).normalize()
+      }
+    }
+    const magic=finisher?pulse(.05,.286,frost?.47:.692,frost?.676:.957):0;
+    for(const part of chargeParts){
+      part.visible=magic>.01;
+      if(!part.visible)continue;
+      part.children[0].material.opacity=magic*(.81+.168*sin(t*53));
+      const width=magic*(.94+.122*cos(t*42));
+      if(frost){part.rotation.z=t*5.69;part.scale.set(width,width,1)}
+      else{part.rotation.y=t*(solar?11:6);part.scale.set(width,1,width)}
+    }
+    mat.emissive.setRGB(hit*.85+.048*guard+magic*(solar?.201:cross?.075:0),hit*.31+(mirror?.099:.007)*guard+magic*(frost?.092:.021),hit*.196+(mirror?.148:.012)*guard+magic*(solar?0:.189));
+    // Lock the sole through the stance part of each stride. The return
+    // phase lifts the trailing heel and travels forward on a curved path.
+    for(let i=0;i<2;i++){
+      const {d,arm,fore,hand,thigh,shin,foot}=limbs[i];
+      const phase=(gait+.5*i)%1, planted=.345, swing=sat((phase-planted)/(1-planted)),
+        liftFoot=sin(PI*swing)**2*motion,
+        travel=(phase<planted?planted*.5-phase:(ease(swing)-.5)*planted)*stride*motion;
+      const width=(ren?.254:.218)+stance;
+      const ankle=V(d*width+travel*headingX*.57,
+        .12+liftFoot*(.144+.094*motion),
+        d*((yura?.16:-.141)*(1-motion)-strideBias)+travel*headingZ);
+      ankle.z+=d*.164*dash;
+      ankle.y+=air*(i?.131:.294);ankle.z+=air*(i?.163:-.223);
+      if(attack||solar){
+        const lead=second?0:1,stepIn=solar?.598:second?.374:.398;
+        const plant=pulse(.008,stepIn,.633,.972);
+        if(i===lead){
+          ankle.y+=(solar?.224:.163)*pulse(.012,stepIn*.6,stepIn*.67,stepIn);
+          ankle.z-=plant*(solar?.536:.36)
+        }else{
+          ankle.z+=plant*.171;ankle.y+=.066*plant
+        }
+      }
+      if(frost){ankle.z+=air*(i?.232:-.212);ankle.y+=i?air*.063:air*.116}
+      if(cross){ankle.y+=.161*(i?pulse(.029,.173,.201,.334):pulse(.376,.493,.517,.614))}
+      if(dance)ankle.y+=.077*max(0,d*sin(spin));
+      if(snare&&i===0)ankle.z+=.244*pulse(0,.26,.61,.928);
+      ankle.lerp(V(.211*d,.259,.411),dead).sub(hip.position);
+      const socket=V(.119*d,0,0);
+      const leg=ankle.clone().sub(socket);
+      const span=Math.sqrt(max(.001,.867**2-leg.y**2));
+      if(Math.hypot(leg.x,leg.z)>span){
+        const q=span/Math.hypot(leg.x,leg.z);ankle.x=socket.x+leg.x*q;ankle.z=leg.z*q
+      }
+      chain(thigh,shin,socket,ankle,V(.363*d,0,-1),.438,.414);
+      foot.position.copy(ankle);foot.rotation.set(-.618*liftFoot-.405*air-.817*dead,-d*.18-.3*motion*headingX,0);
+      const shoulder=V(d*.243,.552,0).applyQuaternion(chest.quaternion);
+      const reach=hands[i].clone().sub(shoulder),dist=reach.length();
+      if(dist>.629)hands[i].copy(shoulder).addScaledVector(reach,(.629+.072*Math.tanh((dist-.629)/.072))/dist);
+      chain(arm,fore,shoulder,hands[i],V(d*.69,aiming&&i?.44:-.99,.71),.343,.316);
+      hand.position.copy(hands[i]);hand.quaternion.copy(fore.quaternion);
+      lastHands[i].copy(hands[i]);lastDir[i].copy(dirs[i]);
+      const weapon=i?sword:offhand;
+      if(weapon){
+        weapon.visible=!aiming&&!snare;
+        weapon.position.copy(hands[i]);weapon.quaternion.setFromUnitVectors(up,dirs[i]);
+        const power=trailsPower[i];
+        trails[i](clock,dt,hands[i],dirs[i],power,length*(cross?2.82:solar?1.942:dance?2.06:ren?1.96:flash?1.43:1.34))
+      }
+    }
+    bow.visible=aiming||kaien||yura;
+    if(aiming){
+      bow.position.copy(hands[0]);bow.rotation.set(frost?-.431*air:.126*release,0,frost?-.96*air:volley?1.01:recoil?-.572:.117)
+    }else{
+      bow.position.set(.067,.364,.323).applyQuaternion(chest.quaternion);
+      bow.rotation.set(0,PI,-.928);bow.quaternion.premultiply(chest.quaternion)
+    }
+    const nock=V(0,0,aiming?.199+.492*tension+.033*sin(85*letGo)*release:.186);
+    arrow.visible=aiming&&letGo<0;arrow.position.copy(nock);
+    for(let i=0;i<2;i++){
+      if(fan[i])fan[i].visible=volley;
+      const line=nock.clone().sub(ends[i]);strings[i].scale.y=line.length();
+      strings[i].quaternion.setFromUnitVectors(up,line.normalize())
+    }
+    // Trailing silk bends opposite velocity and catches up in travelling
+    // waves. Ren's longer split tails splay in opposite directions.
+    for(const {j,pos,steps} of tails){
+      const side=ren&&j?1:-1,
+        reach=ren?(j?1.316:1.524):(j?.878:1.19),
+        wind=sat(motion+.624*dash+.28*air+.66*max(...trailsPower));
+      for(let k=0;k<=steps;k++){
+        const u=k/steps,f=time*(5.07+wind*3.15)-7*u+1.42*j,
+          x=-.121+side*u*reach*(.731-.419*wind)+u*(.113*sin(f)-.308*headingX*wind+.127*twist),
+          y=.687-u*(.277+.241*j-.174*wind)+u*.117*cos(1.22*f)-.053*sin(PI*u)+.19*u*dash,
+          z=.166+reach*(u*(.512+.445*wind)+.104*sin(u*PI))-.098*u*sin(f),
+          roll=.83*cos(f);
+        for(let m=0;m<4;m++){
+          const h=(m===0?-1:m===1?-.78:m===2?.77:1)*(j&&!ren?.046:.076)*(1-.318*u);
+          pos.setXYZ(4*k+m,x-.213*h,y+h*cos(roll),z+.786*h*sin(roll))
+        }
+      }
+      pos.needsUpdate=true
+    }
+  }
+  pose({action:'idle'},0,0);
+  return {root,pose}
+}
+;
