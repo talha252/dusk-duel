@@ -56,7 +56,7 @@ async def check(scripts):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--all", action="store_true", help="Run all four cases concurrently")
+    group.add_argument("--all", action="store_true", help="Run all cases, up to four concurrently")
     group.add_argument("script", nargs="?", choices=CASES, default=CASES[0])
     args = parser.parse_args()
     raise SystemExit(asyncio.run(check(CASES if args.all else (args.script,))))

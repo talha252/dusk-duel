@@ -3,9 +3,10 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const read=file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8');
 const {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFormat}=
-  Function(read('v05/engine.js')+'\n;'+read('v06/modes.js')+
+  Function(read('v07/engine.js')+'\n;'+read('v07/modes.js')+
     '\n;return {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFormat}')();
 const ids=venues.map((_,i)=>i);
+assert.deepEqual(roster.map(r=>r.name),['Kaien','Yura','Ren','Merve','Talha','Enes']);
 assert.deepEqual(venues.map(v=>v.country),['Türkiye','Russia','USA','China','Japan']);
 for(const bad of [-1,5,1.5,null,undefined,NaN,'0',false]){
   assert(!validVenue(bad));
@@ -66,8 +67,8 @@ function finish(duel,winner,stage='over'){
 }
 // Classic and a first tour stop must produce identical contact, stamina, HP
 // and animations on the same input. Only the handoff after the KO differs.
-for(const hero of [0,1,2]){
-  const rival=(hero+1)%3,run=soloFormat('tour',0,hero,rival);
+for(const hero of roster.keys()){
+  const rival=(hero+1)%roster.length,run=soloFormat('tour',0,hero,rival);
   const classic=createDuel([hero,rival]),solo=run.begin();
   for(const duel of [classic,solo]){
     fight(duel);
@@ -95,7 +96,7 @@ for(const hero of [0,1,2]){
   finish(classic,0);
   assert.deepEqual(classic.g.score,[2,0]);
 }
-console.log('PASS v0.5 strike parity, KO animation, Classic draws and first to two');
+console.log('PASS strike parity across six fighters, KO animation, Classic draws and first to two');
 
 for(const kind of ['tour','survival']){
   // Run all 75 seconds. Prevent early knockouts without bypassing the bot.
@@ -108,9 +109,11 @@ for(const kind of ['tour','survival']){
   finish(duel,0);
   assert.equal(run.resolve(duel.g),'next');
 
-  for(const hero of [0,1,2])for(const first of [0,1,2])if(first!==hero){
+  for(const hero of roster.keys())for(const first of roster.keys())if(first!==hero){
     const start=(hero+first)%5,life=roster[hero].life;
     const run=soloFormat(kind,start,hero,first),tour=kind==='tour';
+    const order=[...roster.keys()].filter(i=>i!==hero);
+    const offset=order.indexOf(first);
     let hp=life;
     // Set up just the last tick of close rounds. The engine computes the
     // winner by remaining health fraction, including ties across hero classes.
@@ -120,13 +123,13 @@ for(const kind of ['tour','survival']){
       assert.equal(run.venue(),(start+wins)%5);
       assert.equal(p.hero,hero);
       assert.notEqual(q.hero,hero);
-      assert.equal(q.hero,wins%2?roster.findIndex((_,i)=>i!==hero&&i!==first):first);
+      assert.equal(q.hero,order[(offset+wins)%order.length]);
       assert.equal(p.hp,hp);
       assert.equal(q.hp,roster[q.hero].life);
       fight(duel);
       const winner=expected==='draw'?-1:expected==='lost'?1:0;
-      p.hp=winner===-1?life/5:winner===1?1:wins?hp:life-50;
-      q.hp=winner===-1?q.hp/5:winner===1?q.hp:1;
+      p.hp=winner===-1?life/2:winner===1?1:wins?hp:life-50;
+      q.hp=winner===-1?q.hp/2:winner===1?q.hp:1;
       g.clock=STEP;duel.tick([STILL()]);
       finish(duel,winner);
       assert.equal(run.resolve(g),expected);
@@ -142,7 +145,7 @@ for(const kind of ['tour','survival']){
     if(!tour)round(11,'lost');
   }
 }
-console.log('PASS 75-second rounds, tour retries, survival +20 HP cap, draws and rival rotation');
+console.log('PASS 75-second rounds, tour retries, survival +20 HP cap, draws and five-rival rotation for all 30 pairings');
 
 // Use the bundled Three.js and the real stage switcher. Only texture painting
 // is stubbed, since these checks exercise geometry and animated transforms.

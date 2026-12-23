@@ -6,20 +6,20 @@ The host browser runs combat at 60 ticks per second. The guest sends inputs and 
 
 | Change | Start here |
 | --- | --- |
-| Damage, timing, movement, defense or bots | [engine.js](../v05/engine.js) · `createDuel(pair)` returns mutable state `g` and `tick(inputs)`. |
-| Arena order, opponents, health recovery or win conditions | [modes.js](../v06/modes.js) |
-| Match setup, preview, run results or local best streak | [menu.js](../v06/menu.js) and [journey.css](../v06/journey.css) |
-| Controls, HUD, match loop or snapshot validation | [main.js](../v06/main.js) and [extras.css](../v05/extras.css) |
-| Arena audio or combat cues | [soundscape.js](../v06/soundscape.js) and [main.js](../v06/main.js) |
-| Fighter selection, move previews or skill buttons | [showcase.js](../v05/showcase.js) · `sequence()` records a simulated fight for playback. |
-| Character models, poses or blade trails | [fighters.js](../v05/fighters.js) · `createFighter(hero)` returns `root`, `cue` and `pose(player, time, dt, composure = 0)`. |
-| Camera, effects, scenery or rendering fallback | [world.js](../v06/world.js), [arena.js](../v06/arena.js) and [software.js](../v06/software.js) |
+| Damage, timing, movement, defense or bots | [engine.js](../v07/engine.js) · `createDuel(pair)` returns mutable state `g` and `tick(inputs)`. |
+| Arena order, opponents, health recovery or win conditions | [modes.js](../v07/modes.js) |
+| Match setup, preview, run results or local best streak | [menu.js](../v07/menu.js) and [journey.css](../v07/journey.css) |
+| Controls, HUD, match loop or snapshot validation | [main.js](../v07/main.js) and [extras.css](../v07/extras.css) |
+| Arena audio or combat cues | [soundscape.js](../v06/soundscape.js) and [main.js](../v07/main.js) |
+| Fighter selection, move previews or skill buttons | [showcase.js](../v07/showcase.js) · `sequence()` records a simulated fight for playback. |
+| Character models, poses or blade trails | [fighters.js](../v07/fighters.js) · `createFighter(hero)` returns `root`, `cue` and `pose(player, time, dt, composure = 0)`. |
+| Camera, effects, scenery or rendering fallback | [world.js](../v07/world.js), [arena.js](../v06/arena.js) and [software.js](../v06/software.js) |
 | Pairing, direct transport or relay | [online.js](../v05/online.js) and [rooms.py](../deploy/rooms.py) |
 
-[pack.py](../v06/pack.py) joins the JavaScript files in one shared scope and inserts them into [template.html](../deploy/template.html), which includes Three.js, artwork and license notices. It imports the engine, fighters, online transport, move viewer and base UI styles directly from `v05/`. Edit the source modules and rebuild from the repository root before testing the browser client.
+[pack.py](../v07/pack.py) joins the JavaScript files in one shared scope and inserts them into [template.html](../deploy/template.html), which includes Three.js, artwork and license notices. It imports WebSocket and WebRTC transport from `v05/` and all arena modules, the software rasterizer and arena music from `v06/`. Edit the source modules and rebuild from the repository root before testing the browser client.
 
 ```text
-python3 v06/pack.py deploy/template.html work/v06/index.html
+python3 v07/pack.py deploy/template.html work/v07/index.html
 ```
 
 ## Match formats
@@ -28,7 +28,7 @@ python3 v06/pack.py deploy/template.html work/v06/index.html
 
 For solo World Tour and Survival, `soloFormat()` owns progress between fights. `run.begin()` builds a fresh duel with the player in slot 0 and the current rival in slot 1. Its tick wrapper lets the result animation finish, then ends the duel after one round. Early rivals occasionally receive `STILL()` while idle. The pauses shorten with each win and disappear after four wins.
 
-`runResult()` asks `run.resolve()` whether to continue, retry or finish. A draw repeats the same stop. A win increments the run's win count, which selects the next arena and alternates the two rivals. Tour restores full health and ends at five wins. Survival carries over the winner's HP plus 20, capped at maximum health, and cycles through arenas until a loss. The current run lives in memory. Only the best Survival streak is saved by `bestWave()` in local storage.
+`runResult()` asks `run.resolve()` whether to continue, retry or finish. A draw repeats the same stop. A win increments the run's win count, which selects the next arena and rival. The rival list starts at the chosen opponent, wraps in roster order and skips the player. Survival repeats the list after five wins. Tour restores full health and ends at five wins. Survival carries over the winner's HP plus 20, capped at maximum health, and cycles through arenas until a loss. The current run lives in memory. Only the best Survival streak is saved by `bestWave()` in local storage.
 
 ## Arenas
 
@@ -66,6 +66,12 @@ These never enter the simulation or the snapshot. Host and guest each compute th
 - **Cloth** — `drape()` simulates the scarf in arena space. It restarts from a settled shape when `dt` is 0, so scrubbing a preview stays repeatable.
 - **Dust** — `pose()` sets `cue.dust` on a landing. `world.js` draws and clears it.
 
+## Guest models and moves
+
+The roster index identifies the fighter. `style` selects the inherited strike chain, movement and weapons. Each fighter has independent maximum HP. Merve shares Yura’s style, Talha shares Ren’s, and Enes shares Kaien’s. Use the hero ID for skill lookup, pose, UI, clothing and effects. The two combat slots are independent of hero ID.
+
+[people.js](../v07/people.js) builds the three guest faces and outfits. [fighters.js](../v07/fighters.js) attaches them to the animated skeleton. `portraits()` creates six picker images from the same models. The face layout notice ships in [MEDIAPIPE.txt](../v07/MEDIAPIPE.txt) and in the generated client. See [v0.7](v0.7.md) for the matchups and test seeds.
+
 ## Add a move
 
 Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
@@ -78,7 +84,7 @@ Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
 `rooms.py` pairs two browsers and forwards allowed messages. The WebSocket stays open for signaling, lobby messages and the final match snapshot. `DuelLink` can carry guest `ctrl` and host `world` updates over WebRTC, falling back to the socket. Sequence numbers reject stale updates across both paths. `roundId` identifies the match across rematches, while `g.round` counts rounds within a match.
 
-Protocol **6** adds match format and arena agreement.
+Protocol **7** retains match format and arena agreement and adds heroes 3–5. Both v0.6 and the unintegrated guest branch used version 6 for different payloads. Reject either during selection and ask both players to reload. The host keeps the two-second Rollback history private. Send the resulting position and HP, Promotion timer (`boost`), Deadline circles (`traps[].late`) and effect owner (`fx[].hero`) with the normal snapshot.
 
 1. `sendPick()` sends a `ready` message with the protocol version, fighter, format and venue ID. `n = -1` announces a selection. A later message with `n = nextGame` confirms readiness for that match. `agree()` checks both picks. Only Classic and World Tour can go online, and Tour requires different home arenas.
 2. `versusRoute()` builds the route in host–guest order regardless of simulation slot. Classic uses the host's arena. Tour starts at the host's home, then the guest's. The neutral third pick rotates through the remaining venues using the match number. Extra stops cover draws.

@@ -2,7 +2,7 @@
 // Run with node test/combat05.cjs. All scenarios use ordinary inputs.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
-const {createDuel,roster,moveSpec,sequence}=Function(read('v05/engine.js')+'\n;'+read('v05/showcase.js')+';return {createDuel,roster,moveSpec,sequence}')();
+const {createDuel,roster,moveSpec,sequence}=Function(read('v07/engine.js')+'\n;'+read('v07/showcase.js')+';return {createDuel,roster,moveSpec,sequence}')();
 const old=Function(read('v04/engine.js')+';return createDuel')();
 function setup(seat,a=0,b=2,d=2.2,make=createDuel){
  const match=make(seat?[b,a]:[a,b]),g=match.g;
@@ -21,11 +21,33 @@ function trade(seat,make){
  return [p.hp,q.hp]
 }
 assert.deepEqual(trade(0,old),[93,95]);assert.deepEqual(trade(1,old),[93,61]);
-for(const seat of [0,1])assert.deepEqual(trade(seat,createDuel),[93,95]);
-console.log('PASS reproduced Mountain Cleave slot defect on v0.4 and verified v0.5 in both slots');
+for(const seat of [0,1])assert.deepEqual(trade(seat,createDuel),[roster[0].life-17,roster[2].life]);
+console.log('PASS reproduced Mountain Cleave slot defect on v0.4 and verified v0.7 in both slots');
+// v0.6 used the v0.5 engine. Replay the same seeded bots in both builds,
+// changing only the historical test instance's Kaien HP for a like-for-like
+// comparison. Add the new boost field (always zero for the original trio).
+function seededEngine(version){
+ const math=Object.create(Math);let seed=433667183;
+ math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+ const engine=Function('Math',read(version+'/engine.js')+';return {createDuel,roster}')(math);
+ if(version==='v05')engine.roster[0].life=roster[0].life;
+ return engine.createDuel
+}
+const previous=seededEngine('v05'),current=seededEngine('v07');
+let ticks=0;
+for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j){
+ const a=previous([i,j]),b=current([i,j]);
+ for(let n=0;n<18500&&a.g.stage!=='over';n++){
+   a.tick();b.tick();ticks++;
+   for(const p of a.g.players)p.boost=0;
+   assert.deepEqual(b.g,a.g);
+ }
+ assert.equal(a.g.stage,'over')
+}
+console.log('PASS six original pairings with matching Kaien HP unchanged across',ticks,'simulation ticks');
 let cases=0;
-for(const seat of [0,1])for(const hero of [0,1,2]){
- const make=()=>setup(seat,hero,(hero+1)%3);
+for(const seat of [0,1])for(const hero of roster.keys()){
+ const make=()=>setup(seat,hero,(hero+1)%roster.length);
  for(const n of [1,7,11,12,14,15,20]){
    const {step,p,q,fx}=make(),hp=q.hp;
    for(let t=0;t<=n;t++)step({atk:t===0,guard:t===n,guardTap:t===n});
@@ -79,9 +101,16 @@ for(const seat of [0,1])for(const hero of [0,1,2]){
  }
 }
 console.log('PASS',cases,'slot and fighter checks for feint boundaries, punishment, reactions and counters');
-for(let hero=0;hero<3;hero++)for(let rival=0;rival<3;rival++)if(hero!==rival)for(let slot=0;slot<6;slot++){
- const {frames}=sequence(hero,slot,rival);
+for(const hero of roster.keys())for(const rival of roster.keys())if(hero!==rival)for(let slot=0;slot<6;slot++){
+ const {frames,move}=sequence(hero,slot,rival);
  const events=frames.at(-1).fx.filter(e=>e.i===0);
+ assert.deepEqual(frames[0].players.map(p=>p.hero),[hero,rival]);
+ if(slot<3)assert(frames.some(g=>g.players[0].action==='skill'&&g.players[0].skill===slot));
+ if(slot===3)assert(events.some(f=>f.type===move.id));
+ if(move.id==='rollback')assert(events.some(f=>f.type==='undo'&&f.amount>0));
+ if(move.id==='deadline')assert(events.some(f=>f.type==='mark')&&events.some(f=>f.type==='deadline'));
+ if(move.id==='calm')assert(events.some(f=>f.type==='parry')&&events.some(f=>f.type==='counter'));
+ if(move.id==='drift')assert(events.some(f=>f.move==='drift'&&f.outcome==='hit'));
  if(slot===4)assert(events.some(f=>f.type==='trace'&&f.counter&&f.outcome==='hit'));
  if(slot===5)assert(events.some(f=>f.type==='feint')&&!events.some(f=>f.type==='trace'));
  for(const f of events.filter(f=>f.type==='trace')){
@@ -90,4 +119,4 @@ for(let hero=0;hero<3;hero++)for(let rival=0;rival<3;rival++)if(hero!==rival)for
    assert.ok(Number.isFinite(f.attackYaw)&&f.reach>0);
  }
 }
-console.log('PASS all 36 fighter, opponent and move preview combinations');
+console.log('PASS all 180 fighter, opponent and move preview combinations');

@@ -1,30 +1,34 @@
 'use strict';
-// node test/balance05.cjs [--quick | --duels=240] [--baseline | --candidate] [--cases] [--seed=123]
+// node test/balance05.cjs [--quick | --duels=240] [--baseline | --candidate | --guests] [--cases] [--seed=123]
+// --guests plays the candidate with all six fighters.
 // Each scenario uses a fresh simulation. Only the engine's Math.random is replaced.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const args=process.argv.slice(2),has=s=>args.includes(s);
-const count=has('--cases')?0:has('--quick')?24:Number(args.find(s=>s.startsWith('--duels='))?.split('=')[1]||240);
-assert(Number.isInteger(count)&&count>=0&&count%6===0,'Choose a multiple of 6 duels');
+assert(!(has('--baseline')&&has('--guests')), 'v0.4 has only the original three fighters. Use --guests without --baseline.');
+const heroes=['Kaien','Yura','Ren',...has('--guests')?['Merve','Talha','Enes']:[]];
+const pairs=heroes.flatMap((_,a)=>heroes.map((_,b)=>[a,b])).filter(([a,b])=>a<b),lap=2*pairs.length;
+const count=has('--cases')?0:has('--quick')?4*lap:Number(args.find(s=>s.startsWith('--duels='))?.split('=')[1]||240);
+assert(Number.isInteger(count)&&count>=0&&count%lap===0,`Choose a multiple of ${lap} duels`);
 const baseSeed=Number(args.find(s=>s.startsWith('--seed='))?.split('=')[1]||0x19d93c6f)>>>0;
 const round=x=>Math.round(x*100)/100;
 function engine(ver){
  const math=Object.create(Math);let n=0;
  math.random=()=>((n=(Math.imul(1664525,n)+1013904223)>>>0)/4294967296);
- const script=fs.readFileSync(path.join(__dirname,'..',ver==='v0.4'?'v04/engine.js':'v05/engine.js'),'utf8');
+ const script=fs.readFileSync(path.join(__dirname,'..',ver==='v0.4'?'v04/engine.js':'v07/engine.js'),'utf8');
  const {createDuel,roster,STEP,canEscape}=new Function('Math',script+'\nreturn {createDuel,roster,STEP,canEscape:typeof canBreak==="function"?canBreak:()=>false}')(math);
  assert.equal(STEP,1/60);
+ assert.deepEqual(roster.slice(0,heroes.length).map(f=>f.name),heroes,'Unexpected fighter order');
  return {ver,roster,canEscape,seed:(pair,seed)=>{n=seed>>>0;return createDuel(pair)}};
 }
-const heroes=['Kaien','Yura','Ren'];
 function tournament(e){
- const wins=heroes.map(()=>[0,0,0]),seats=heroes.map(()=>[0,0]);
+ const wins=heroes.map(()=>heroes.map(()=>0)),seats=heroes.map(()=>[0,0]);
  const byHero=heroes.map(()=>({guard:0,block:0,parry:0,dash:0,perfect:0,counter:0,breaker:0,feint:0,whiff:0,break:0,reflect:0}));
  const lengths=[],traces=[],observed=[],locked=[],recoverTimes=[];
  let hardMax=0,ko=0,timeout=0,draw=0,firstSeat=0,clockTicks=0,rounds=0,totalStun=0;
  // Reuse the same random stream for a seat reversal, and the same independent
  // base seed per matchup on both releases. Outcomes may diverge after one decision.
- for(let k=0;k<count/6;k++)for(const [a,b] of [[0,1],[1,2],[0,2]]){
-  const seed=(baseSeed+Math.imul(k*3+a+b-1,0x9e3779b9))>>>0;
+ for(let k=0;k<count/lap;k++)for(const [n,[a,b]] of pairs.entries()){
+  const seed=(baseSeed+Math.imul(k*pairs.length+n,0x9e3779b9))>>>0;
   for(const pair of [[a,b],[b,a]]){
    const {tick,g}=e.seed(pair,seed);
    let steps=0,lastId=0,roundTicks=0;
@@ -77,7 +81,7 @@ function tournament(e){
  const result={engine:e.ver,baseSeed,matches:count,rounds,ko,timeout,draw,firstSeat,meanRoundSec:round(clockTicks/rounds/60),medianRoundSec:round(quant(lengths,.5)),
   playerTimeStunnedPct:round(100*totalStun/(2*clockTicks)),stunFrames:{displayedMax:quant(observed,1),ordinaryInputLockedP95:quant(locked,.95),ordinaryInputLockedMax:quant(locked,1),noBreakerMax:hardMax,recoveryMax:quant(recoverTimes,1)}};
  console.log(result);
- console.table(heroes.map((hero,i)=>({hero,vsKaien:wins[i][0],vsYura:wins[i][1],vsRen:wins[i][2],seat0:seats[i][0],seat1:seats[i][1],winPct:round((seats[i][0]+seats[i][1])*100/(2*count/3))})));
+ console.table(heroes.map((hero,i)=>({hero,...Object.fromEntries(heroes.map((h,j)=>['vs'+h,wins[i][j]])),seat0:seats[i][0],seat1:seats[i][1],winPct:round((seats[i][0]+seats[i][1])*100/(2*count/heroes.length))})));
  console.table(heroes.map((hero,i)=>({hero,...byHero[i]})));
  return traces;
 }
@@ -151,7 +155,7 @@ function scenarios(e){
  console.log('Distant J whiff frames:',offTarget.events.filter(([type])=>type==='whiff').map(([,n])=>n));
 }
 const runs=[];
-for(const ver of has('--baseline')?['v0.4']:has('--candidate')?['v0.5']:['v0.4','v0.5']){
+for(const ver of has('--baseline')?['v0.4']:has('--candidate')||has('--guests')?['v0.7']:['v0.4','v0.7']){
  const game=engine(ver);
  if(count)runs.push(tournament(game));
  if(typeof scenarios==='function')scenarios(game)

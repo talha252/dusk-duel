@@ -2,11 +2,12 @@
 
 ## Embedded software and fonts
 
-The [HTML template](deploy/template.html) and the [v0.4](work/v04/index.html) and [v0.5](work/v05/index.html) builds include the same library and fonts. The `LICENSES` comment at the end of each file contains the full MIT and SIL Open Font License texts. Keep that comment with the embedded assets.
+The [template](deploy/template.html) and [v0.4](work/v04/index.html), [v0.5](work/v05/index.html), [v0.6](work/v06/index.html) and [v0.7](work/v07/index.html) clients contain the same library and fonts. The v0.7 build also includes the Face Mesh triangle layout. Keep the full notices in the `LICENSES` comment at the end of the HTML.
 
 | Component | Copyright notice | License |
 | --- | --- | --- |
 | Three.js r160 | Copyright © 2010-2023 three.js authors | MIT |
+| MediaPipe Face Mesh triangle list (`FACES.tris` in [people.js](v07/people.js)) | Copyright 2020 [The MediaPipe Authors](https://github.com/google-ai-edge/mediapipe) | [Apache 2.0](v07/MEDIAPIPE.txt) |
 | Cinzel Bold 2.000 (WOFF2, CSS family `Dusk`) | Copyright 2020 [The Cinzel Project Authors](https://github.com/NDISCOVER/Cinzel) | SIL Open Font License 1.1 |
 | DM Sans Regular and Bold 4.004 (WOFF, CSS family `DM`) | Copyright 2014 [The DM Sans Project Authors](https://github.com/googlefonts/dm-fonts) | SIL Open Font License 1.1 |
 

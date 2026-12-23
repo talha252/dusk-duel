@@ -29,7 +29,7 @@ def check_docs():
 
 def check_builds():
     with tempfile.TemporaryDirectory() as tmp:
-        for release in ("v04", "v05", "v06"):
+        for release in ("v04", "v05", "v06", "v07"):
             dest = Path(tmp) / (release + ".html")
             packed = ROOT / "work" / release / "index.html"
             run(sys.executable, release + "/pack.py", "deploy/template.html", dest)
@@ -39,7 +39,9 @@ def check_builds():
             remarks = dest.read_bytes().split(b"<!-- LICENSES", 1)[-1]
             if (ROOT / "LICENSE").read_bytes().strip() not in remarks:
                 raise SystemExit(f"Original code notice missing in {packed.name}")
-    print("All three clients match their source and include the license", flush=True)
+            if release == "v07" and (ROOT / release / "MEDIAPIPE.txt").read_bytes().strip() not in remarks:
+                raise SystemExit("MediaPipe notice missing in v0.7")
+    print("All four clients match their source and include the required notices", flush=True)
 
 
 def main():

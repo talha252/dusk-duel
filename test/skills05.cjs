@@ -10,7 +10,7 @@ const port = Number(process.env.DUEL_TEST_PORT);
 assert.ok(Number.isInteger(port) && port > 0 && port <= 65535, 'Use python3 test/check05.py');
 const origin = process.env.DUEL_TEST_ORIGIN;
 const endpoint = 'ws://127.0.0.1:' + port + '/duel';
-const html = fs.readFileSync(path.join(__dirname, '../work/v06/index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../work/v07/index.html'), 'utf8');
 // Isolate the client from all artwork, CSS and the bundled Three.js script.
 const body = html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
   .replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/,'')
@@ -93,7 +93,7 @@ function client(name, url) {
   assert.ok(script, 'Missing inline game script');
   w.eval(script.textContent + `
     world = { draw(){}, collision(){}, place(){} };
-    window.__testGame = () => ({mode, me, state, localPause, peerPause, localReady, peerReady});
+    window.__testGame = () => ({mode, me, roster, state, localPause, peerPause, localReady, peerReady});
   `);
   return c;
 }
@@ -137,7 +137,7 @@ const same = (seat, predicate) => both(g => predicate(g.state.players[seat]));
 const idle = () => advance('action recovery',()=>both(g=>g.state.players.every(p=>p.action==='idle')),100);
 function checkReset(){
   assert.ok(both(g=>g.state.players.map(p=>p.hero).join()==='0,2'));
-  assert.ok(both(g=>g.state.players.map(p=>p.hp).join()==='110,95'));
+  assert.ok(both(g=>g.state.players.every(p=>p.hp===g.roster[p.hero].life)));
   assert.ok(both(g=>g.state.players.every(p=>p.sp===100&&p.cool.join()==='0,0,0'&&p.skill===-1)));
 }
 async function checkCast(client,index,name,cooldown){
@@ -218,25 +218,27 @@ async function main() {
   console.log('PASS simultaneous keyboard and cast button inputs, mirrored cooldowns and repeat rejection');
 
   await approach(host,6.1);
+  const ren=host.game.roster[2].life;
   host.click('cast1');
   await checkCast(host,1,'Flash Cut',5);
-  await advance('Flash Cut damage mirrored',()=>same(1,p=>p.hp===70),35);
+  await advance('Flash Cut damage mirrored',()=>same(1,p=>p.hp===ren-25),35);
   await idle();
   await approach(guest,2.3);
+  const kaien=host.game.roster[0].life;
   tap(guest,'Digit1');
   await checkCast(guest,0,'Twin Fangs',4);
-  await advance('first cut',()=>same(0,p=>p.hp===97),20);
-  await advance('second cut',()=>same(0,p=>p.hp===84),20);
+  await advance('first cut',()=>same(0,p=>p.hp===kaien-13),20);
+  await advance('second cut',()=>same(0,p=>p.hp===kaien-26),20);
   await idle();
   guest.click('cast2');
   await checkCast(guest,2,'Blade Dance',8);
-  await advance('three hits from Blade Dance',()=>same(0,p=>p.hp===51),40);
+  await advance('three hits from Blade Dance',()=>same(0,p=>p.hp===kaien-59),40);
   await idle();
   await approach(host,2.3);
   tap(host,'KeyR');
   await checkCast(host,2,'Mountain Cleave',8);
 
-  await advance('Mountain Cleave',()=>same(1,p=>p.hp===36),25);
+  await advance('Mountain Cleave',()=>same(1,p=>p.hp===ren-25-34),25);
   console.log('PASS six skills, both seats, keyboard and button casts, damage windows');
 
   await finishRound(host);
@@ -260,6 +262,32 @@ async function main() {
   assert.ok(host.el('ending')?.textContent);
   if (errors.length) throw errors[0];
   console.log('PASS guest leaves, both clients exit the duel and close the connection');
+  await guests();
+}
+// A second match with fighters whose skills carry extra state: the crown, a delayed mark and an undo.
+async function guests() {
+  for(const c of clients.splice(0))c.close();
+  const merve=client('merve',origin+'/');
+  merve.click('host');merve.click('pick3');merve.click('makeInvite');
+  await waitFor('second invitation',()=>merve.el('code')?.value);
+  const talha=client('talha',new URL(merve.el('code').value).href);
+  await waitFor('second invite',()=>talha.el('acceptInvite'));talha.click('acceptInvite');
+  await waitFor('second selection',()=>talha.el('pick4'));talha.click('pick4');
+  await waitFor('Merve and Talha in the lobby',()=>merve.el('pairNames')?.textContent.includes('Merve against Talha'));
+  await ready(merve,talha);
+  const life=talha.game.roster[4].life;
+  tap(merve,'KeyE');await checkCast(merve,1,'Promotion',16);
+  await advance('the crown on both screens',()=>same(0,p=>p.boost>3),30);await idle();
+  await approach(merve,8);
+  tap(merve,'KeyR');await checkCast(merve,2,'Deadline',10);
+  await advance('the mark on both screens',()=>both(g=>g.state.traps.length===1&&g.state.traps[0].late===true),30);
+  await advance('Deadline damage and root mirrored',()=>same(1,p=>p.hp<life&&p.rooted>0),50);
+  const hurt=merve.game.state.players[1].hp;assert.ok(hurt===life-16||hurt===life-19);
+  await advance('the root wears off',()=>same(1,p=>p.action==='idle'&&p.rooted===0),45);
+  tap(talha,'KeyE');await checkCast(talha,1,'Rollback',10);
+  await advance('health restored on both screens',()=>same(1,p=>p.hp===life),20);
+  if (errors.length) throw errors[0];
+  console.log('PASS Merve and Talha online: crown, Deadline and Rollback mirrored');
 }
 main().catch(error => {
   console.error(error.stack || error);

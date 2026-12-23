@@ -8,6 +8,7 @@ The following original creative material is excluded from that grant, wherever i
 
 - The title artwork, logo, background images, game icons and branding
 - Character, weapon and environment artwork, model and texture designs, and authored animation and visual effects assets
+- The faces and likenesses of the guest fighters, who are real people
 - Original sound assets, screenshots, illustrations and video
 
 The same distinction applies when an asset is encoded in HTML or represented procedurally in source. For example, the code that poses a skeleton is MIT licensed. The original fighter design shown by that code is reserved. The generated HTML contains both licensed code and reserved material.

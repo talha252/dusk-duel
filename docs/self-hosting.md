@@ -1,11 +1,11 @@
-# Self-host Dusk Duel v0.6
+# Self-host Dusk Duel v0.7
 
-Open `work/v06/index.html` directly for Practice, solo World Tour or Survival. For two players, [the shared transport](../v05/online.js) opens `wss://<page-host>/duel` and creates invitations at `/#join=…`. Serve the game at the HTTPS site root and the WebSocket on the same host and port.
+Open `work/v07/index.html` directly for Practice, solo World Tour or Survival. For two players, [the shared transport](../v05/online.js) opens `wss://<page-host>/duel` and creates invitations at `/#join=…`. Serve the game at the HTTPS site root and the WebSocket on the same host and port.
 
-Run these commands from the project root in a Python 3 virtual environment. The first command builds the page. Skip it if you already have the v0.6 build.
+Run these commands from the project root in a Python 3 virtual environment. The first command builds the page. Skip it if you already have the v0.7 build.
 
 ```sh
-python3 v06/pack.py deploy/template.html work/v06/index.html
+python3 v07/pack.py deploy/template.html work/v07/index.html
 python3 -m pip install -r requirements.txt
 ```
 
@@ -30,7 +30,7 @@ For a LAN match, add `--address` followed by the server's private IPv4 address. 
 3. In the other window or computer, open the full link, select **Join match** and choose a different fighter. For World Tour, choose a different home arena too.
 4. Both players select **Ready to fight**. Classic stays at the host's arena. World Tour visits each home in turn, then a neutral arena if a third round is needed.
 
-Both browsers must load v0.6 for protocol 6. When upgrading from v0.5, replace the served HTML with `work/v06/index.html`, refresh both tabs and create a fresh link. If the versions still differ, check the page cache at the proxy and browser.
+Both browsers must load v0.7 for protocol 7. When upgrading from an earlier release, replace the served HTML with `work/v07/index.html`, refresh both tabs and create a fresh link. If the versions still differ, check the page cache at the proxy and browser.
 
 ## Put the game behind a reverse proxy
 
@@ -52,4 +52,4 @@ python3 -c 'from aiohttp import web; from deploy import rooms; rooms.ORIGIN="htt
 
 ## Test without certificates
 
-With the Python dependencies above, Node.js and npm installed, run `npm ci --prefix test` followed by `python3 test/check05.py --all`. [The test runner](../test/check05.py) starts a temporary loopback relay and exercises both network paths with two simulated clients running the packed v0.6 page. Run `python3 test/check05.py tour06.cjs` to focus on World Tour. These checks skip rendering and public HTTPS configuration.
+With the Python dependencies above, Node.js and npm installed, run `npm ci --prefix test` followed by `python3 test/check05.py --all`. [The test runner](../test/check05.py) starts a temporary loopback relay and exercises both network paths with two simulated clients running the packed v0.7 page. Run `python3 test/check05.py tour06.cjs` to focus on World Tour. These checks skip rendering and public HTTPS configuration.

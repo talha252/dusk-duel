@@ -4,14 +4,19 @@
 //                                      to tmp/ (requires @napi-rs/canvas)
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
-const bundle=['work/v05/index.html','work/v04/index.html','deploy/template.html'].find(s=>fs.existsSync(path.join(root,s)));
+const bundle=['work/v07/index.html','work/v04/index.html','deploy/template.html'].find(s=>fs.existsSync(path.join(root,s)));
 const library=read(bundle).match(/<script>([\s\S]*?)<\/script>/)[1], T={};
 Function('module','exports',library)({exports:T},T);
-const modules=['engine','fighters','software','showcase'].map(f=>read('v05/'+f+'.js')).join('\n;\n');
+const modules=['v07/engine','v07/people','v07/fighters','v06/arena','v06/software','v07/showcase']
+  .map(f=>read(f+'.js')).join('\n;\n');
 const {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence}=Function('THREE',modules+
   '\n;return {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence}')(T);
 const V=(...a)=>new T.Vector3(...a),rate=60;
 const models=roster.map((_,i)=>createFighter(i));
+// Every surface is finite. The CPU renderer gets lighter guests.
+const triangles=m=>{let n=0;m.root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,a=g.attributes;n+=(g.index||a.position).count/3;
+  for(const k of ['position','normal'])assert.ok(!a[k]||a[k].array.every(Number.isFinite),'nonfinite '+k)});return n};
+models.forEach((m,i)=>{const full=triangles(m);assert.ok(i<3||triangles(createFighter(i,true))<full*.5,'light guest '+i)});
 const pose=(hero,over={})=>({hero,action:'idle',combo:0,hp:roster[hero].life,x:0,y:0,z:0,yaw:0,phase:0,...over});
 const strike=(hero,n,extra={})=>pose(hero,{action:'swing',combo:n,...extra});
 const skill=(hero,slot)=>pose(hero,{action:'skill',skill:slot});
@@ -36,7 +41,7 @@ function contact(m,p,s){
   assert.ok(ok,roster[p.hero].name+' '+s.id+' at '+p.phase+' missing visible edge at '+s.reach+' m');
   contacts++;
 }
-for(const hero of [0,1,2]){
+for(const hero of roster.keys()){
   const m=models[hero], clips=[strike(hero,1),strike(hero,2),strike(hero,3),strike(hero,1,{counterStrike:true}),
     skill(hero,0),skill(hero,1),skill(hero,2)];
   for(const p of clips){
@@ -102,7 +107,7 @@ for(const hero of [0,1,2]){
   console.log('PASS',roster[hero].name,'15/30/60 fps, reverse seeking, counter cue, feint, six reactions, half-turn and',locked,'locked run frames');
 }
 // A camera drag redraws the same paused frame. Prior movement must not change it.
-for(const hero of [0,1,2]){
+for(const hero of roster.keys()){
   const m=models[hero],{frames}=sequence(hero,4);
   const seek=i=>{
     const g=frames[i];
@@ -130,11 +135,11 @@ function checkBlades(m,hero){
     const a=o.geometry.attributes.position;
     for(let i=0;i<a.count;i++)low=Math.min(low,vertex.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).y)
   });
-  assert.equal(blades,hero===2?2:1);
+  assert.equal(blades,roster[hero].style===2?2:1);
   assert.ok(low>=-1e-5,roster[hero].name+' blade below deck at '+low+' m')
 }
 // Check real staggers, including the deeper knee bend on landing.
-for(const hero of [0,1,2])for(const hz of [15,30,60])for(const seat of [0,1]){
+for(const hero of roster.keys())for(const hz of [15,30,60])for(const seat of [0,1]){
   for(const scenario of ['parry','landing','break']){
     const m=models[hero],pair=[hero,hero===0?1:0];
     const {g,tick}=createDuel(seat?pair.reverse():pair),p=g.players[seat];
@@ -158,16 +163,17 @@ for(const hero of [0,1,2])for(const hz of [15,30,60])for(const seat of [0,1]){
 console.log('PASS blade clearance during parries, landings and guard breaks in both seats at 15/30/60 fps');
 
 // Jumps, falls, composed stances and cloth, at every display rate.
-for(const hero of [0,1,2])for(const hz of [15,30,60]){
+for(const hero of roster.keys())for(const hz of [15,30,60]){
   const m=models[hero],dt=1/hz,p=pose(hero,{vy:0,moveX:0,moveZ:0}),up=()=>V(0,1,0).transformDirection(part(m,'Pelvis').matrixWorld).y;
-  const tails=[];m.root.traverse(o=>{if(o.isMesh&&o.geometry.index&&o.geometry.attributes.position.count===60)tails.push(o)});
-  assert.equal(tails.length,2);
-  const length=o=>{let sum=0;const a=V(),b=V(),q=o.geometry.attributes.position;
-    for(let k=1;k<15;k++)sum+=a.fromBufferAttribute(q,4*k+1).distanceTo(b.fromBufferAttribute(q,4*k-3));return sum};
+  const tails=[];m.root.traverse(o=>{if(o.isMesh&&!o.frustumCulled&&o.geometry.index&&o.geometry.attributes.position.count%15===0)tails.push(o)});
+  assert.ok(tails.length>=2);
+  // Fifteen rows each, four columns of cloth or a sheaf of hair.
+  const length=o=>{let sum=0;const a=V(),b=V(),q=o.geometry.attributes.position,n=q.count/15;
+    for(let k=1;k<15;k++)sum+=a.fromBufferAttribute(q,n*k+1).distanceTo(b.fromBufferAttribute(q,n*k-n+1));return sum};
   draw(m,p);const slack=tails.map(length);
   const cloth=()=>tails.forEach((o,i)=>{
-    assert.ok(length(o)<slack[i]*1.25,'scarf stretched');
-    const q=o.geometry.attributes.position;for(let k=0;k<60;k++)assert.ok(q.getY(k)>-.12,'scarf under the deck')});
+    assert.ok(length(o)<slack[i]*1.25,'cloth stretched');
+    const q=o.geometry.attributes.position;for(let k=0;k<q.count;k++)assert.ok(q.getY(k)>-.12,'cloth under the deck')});
   // Bend of the legs: tucked at the top of a jump, long at takeoff and landing.
   const reach=()=>part(m,'Right sole').getWorldPosition(V()).distanceTo(part(m,'Pelvis').getWorldPosition(V()));
   let t=0,least=9,first=0,inverted=false;
@@ -176,7 +182,7 @@ for(const hero of [0,1,2])for(const hz of [15,30,60]){
     p.vy-=20*dt;p.y=Math.max(.001,p.y+p.vy*dt);p.moveZ=-5;p.z-=5*dt;t+=dt;draw(m,p,t,dt);cloth();
     first||=reach();least=Math.min(least,reach());inverted||=up()<-.5
   }
-  assert.ok(first-least>.15,'legs tuck in flight');assert.equal(inverted,hero===2,'only Ren somersaults');
+  assert.ok(first-least>.15,'legs tuck in flight');assert.equal(inverted,roster[hero].style===2,'only fast fighters somersault');
   p.y=p.vy=p.moveZ=0;for(let i=0;i<hz/2;i++)draw(m,p,t+=dt,dt);
   assert.ok(up()>.999,'upright after landing');
   for(const goal of [1,-1]){
@@ -195,7 +201,7 @@ for(const hero of [0,1,2])for(const hz of [15,30,60]){
     assert.ok(part(m,'Pelvis').getWorldPosition(V()).y<.3,'paused knockout stays down')
   }
 }
-console.log('PASS jumps, somersault, composed stances, knockout falls and scarf length at 15/30/60 fps');
+console.log('PASS jumps, somersault, composed stances, knockout falls and cloth length at 15/30/60 fps');
 function sample(hero,slot,distance){
   const d=createDuel([hero,hero===0?2:0]),{g}=d,[p,q]=g.players;
   g.stage='fight';p.z=distance/2;q.z=-distance/2;
@@ -269,8 +275,8 @@ function render(){
       [tick-5,tick,tick+5,tick].forEach((n,i)=>add(i,j,label+' · tick '+n,seq[n],i===3?-1.86:1.26))
     })
   }));
-  save('poses05-counters.png',sheet(4,3,'Counter poses and feint recovery',add=>{
-    for(let i=0;i<3;i++){
+  save('poses05-counters.png',sheet(4,roster.length,'Counter poses and feint recovery',add=>{
+    for(const i of roster.keys()){
       const p=strike(i,1,{counterStrike:true,duration:.38}),s=moveSpec(p);
       [.21,s.impact,.61,.41].forEach((phase,j)=>{
         const q=j===3?pose(i,{action:'feint',phase,duration:.2}):{...p,phase};

@@ -9,7 +9,7 @@ const WS = require('ws');
 const port = Number(process.env.DUEL_TEST_PORT);
 const origin = process.env.DUEL_TEST_ORIGIN;
 assert.ok(Number.isInteger(port) && port > 0 && port <= 65535, 'Use python3 test/check05.py');
-const html = fs.readFileSync(path.join(__dirname, '../work/v06/index.html'), 'utf8')
+const html = fs.readFileSync(path.join(__dirname, '../work/v07/index.html'), 'utf8')
   .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
   .replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/, '')
   .replace(/src="data:image\/[^"]+"/gi, 'src=""');
@@ -17,7 +17,7 @@ const clients = [], errors = [];
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let now = 1000;
 
-function client(name, url) {
+function client(name, url, legacy = false) {
   const log = new VirtualConsole();
   log.on('jsdomError', e => errors.push(e.detail || e));
   log.on('error', e => errors.push(e));
@@ -50,6 +50,19 @@ function client(name, url) {
         const msg = JSON.parse(data);
         if (msg.k === 'ready') handshakes.push(msg);
       });
+    }
+    send(data, ...args) {
+      if (legacy) {
+        // Both v0.6 and the separate guest-fighter branch used protocol 6.
+        // On the latter, the ready message omitted both arena fields.
+        const msg = JSON.parse(data);
+        if (msg.k === 'ready') {
+          msg.version = 6;
+          if (name === 'guest') { delete msg.venue; delete msg.format; }
+          data = JSON.stringify(msg);
+        }
+      }
+      return super.send(data, ...args);
     }
   };
   const el = id => w.document.getElementById(id);
@@ -131,11 +144,11 @@ async function ready(first, second, match, expected) {
     const last = c.handshakes.at(-1);
     assert.equal(last.n, match);
     assert.equal(last.venue, c.name === 'host' ? 0 : 3);
-    assert.ok(c.handshakes.every(m => m.version === 6 && m.format === 'tour'));
+    assert.ok(c.handshakes.every(m => m.version === 7 && m.format === 'tour'));
     assert.equal(format, 'tour');
     assert.deepEqual(Array.from(route), expected);
     assert.equal(me, c.name === 'host' ? 1 : 0);
-    assert.deepEqual(Array.from(state.players, p => p.hero), [0, 1]);
+    assert.deepEqual(Array.from(state.players, p => p.hero), [5, 1]);
     assert.equal(state.stage, 'ready');
     assert.deepEqual(Array.from(state.score), [0, 0]);
   }
@@ -148,6 +161,13 @@ async function round(host, number, site, winner, score) {
     assert.equal(g.drawn.round, number);
     assert.equal(g.drawn.site, site);
     assert.ok(g.state.players.every(p => p.hp > 0));
+  }
+  if (number === 1) {
+    const guest = clients.find(c => c.name === 'guest');
+    assert.equal(guest.el('cast0').getAttribute('aria-label'), 'Still Water');
+    guest.click('cast0');
+    await waitFor('Enes skill on both screens', () => both(g =>
+      g.state.players[0].action === 'skill' && g.state.players[0].skill === 0), true);
   }
   // Only induce a KO on the authoritative client. Scoring, round transitions
   // and guest snapshots must all be handled by the production game.
@@ -171,9 +191,11 @@ async function main() {
   guest.click('acceptInvite');
   await waitFor('paired lobby', () => both((g, c) => g.mode === 'lobby' && c.el('ready')));
   assert.equal(guest.el('site3').disabled, true, 'The guest must choose a different home');
+  assert.ok(guest.el('pick1').disabled);
+  guest.click('pick5');
   guest.click('site0');
   await ready(guest, host, 0, [3, 0, 4, 1, 2]);
-  console.log('PASS v6 invitation, separate home choices, ready barrier and shared World Tour route');
+  console.log('PASS v7 invitation, Enes vs Yura, separate home choices, ready barrier and shared World Tour route');
 
   await round(host, 1, 3, 1, [0, 1]);
   await round(host, 2, 0, 0, [1, 1]);
@@ -192,6 +214,21 @@ async function main() {
   await waitFor('rematch winner', () => both(g => g.mode === 'over'), true);
   assert.ok(both(g => g.state.winner === 0 && g.state.score.join() === '2,1'));
   console.log('PASS rematch keeps seats, rotates neutral venues and plays on after a double KO');
+  for (const oldHost of [true, false]) {
+    for (const c of clients.splice(0)) c.close();
+    const host = client('host', origin + '/', oldHost);
+    host.click('host');
+    host.click('makeInvite');
+    await waitFor('legacy invitation', () => host.el('code')?.value);
+    const guest = client('guest', host.el('code').value, !oldHost);
+    await waitFor('legacy join prompt', () => guest.el('acceptInvite'));
+    guest.click('acceptInvite');
+    const current = oldHost ? guest : host;
+    await waitFor('version mismatch', () => current.el('ending')?.textContent);
+    assert.match(current.el('ending').textContent, /v0\.7.*refresh/i);
+    assert.ok(both(g => g.mode !== 'match'));
+  }
+  console.log('PASS both incompatible v6 handshakes rejected with a refresh prompt');
 }
 
 main().catch(error => {

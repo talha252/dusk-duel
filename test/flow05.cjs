@@ -10,7 +10,7 @@ const port = Number(process.env.DUEL_TEST_PORT);
 assert.ok(Number.isInteger(port) && port > 0 && port <= 65535, 'Use python3 test/check05.py');
 const origin = process.env.DUEL_TEST_ORIGIN;
 const endpoint = 'ws://127.0.0.1:' + port + '/duel';
-const html = fs.readFileSync(path.join(__dirname, '../work/v06/index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../work/v07/index.html'), 'utf8');
 // Isolate the client from all artwork, CSS and the bundled Three.js script.
 const body = html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
   .replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/,'')
@@ -93,7 +93,7 @@ function client(name, url) {
   assert.ok(script, 'Missing inline game script');
   w.eval(script.textContent + `
     world = { draw(){}, collision(){}, place(){} };
-    window.__testGame = () => ({mode, me, state, localPause, peerPause, localReady, peerReady});
+    window.__testGame = () => ({mode, me, roster, state, localPause, peerPause, localReady, peerReady});
   `);
   return c;
 }
@@ -184,7 +184,8 @@ async function main() {
   for (let i = 0; i < 3; i++) await arrow(host, 31);
   assert.ok(both(g => g.state.score.join() === '0,1'));
   await advance('round two', () => fighting(2), 220);
-  assert.ok(both(g => g.state.players[0].hp === 110 && g.state.players[1].hp === 100));
+  assert.ok(both(g => g.state.players[0].hero === 0 && g.state.players[1].hero === 1 &&
+    g.state.players.every(p => p.hp === g.roster[p.hero].life)));
   for (let i = 0; i < 4; i++) await arrow(host, 31);
   await advance('end of match', () => both(g => g.mode === 'over'));
   assert.ok(both(g => g.state.score.join() === '0,2' && g.state.winner === 1));
