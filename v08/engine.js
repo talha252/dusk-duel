@@ -758,7 +758,10 @@ function createDuel(pair=[0,1],builds=[]){
    strikes.length=releases.length=contacts.length=0;
    for(const p of pl){
      const a=moves[p.i];
-     if(a.swap===true)retarget(p,true);
+     if(team&&a.aimAt!==undefined){
+       const target=opponents[p.i].find(q=>q.i===a.aimAt&&q.hp>0);
+       if(target&&p.target!==target.i){p.target=target.i;face(p,target)}
+     }else if(a.swap===true)retarget(p,true);
      player(p,a,h)
    }
    for(const p of releases)release(p);

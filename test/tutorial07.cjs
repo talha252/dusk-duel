@@ -251,13 +251,37 @@ async function run() {
     click(button);
     click('playSolo');
     frame(15);
-    assert.equal(stickTouch(), true, 'Regular matches keep the original touch behavior');
+    assert.equal(stickTouch(), false, 'A held movement stick must not synthesize a tap');
+    const gesture = (node, name) => node.dispatchEvent(new w.Event(name, {bubbles:true, cancelable:true}));
+    const strike = el('touch').querySelector('button');
+    for (const node of [strike,el('arena'),el('cast0')]) {
+      for (let i=0; i<8; i++) assert.equal(gesture(node,'touchstart'),false);
+      assert.equal(gesture(node,'dblclick'),false);
+      assert.equal(gesture(node,'gesturestart'),false);
+    }
+    assert.equal(gesture(el('pauseGame'),'touchstart'),true,'Preserve click-based controls');
+    assert.equal(gesture(el('how'),'dblclick'),true,'Scope gestures to the fight');
     assert.equal(view().format, kind);
     assert.equal(view().coach, null);
     assert.equal(!!view().solo, kind !== 'classic');
     assert.ok(!accessible('coachRetry'));
     assert.deepEqual(Array.from(view().state.players, p => p.hero), original.slice(0, 2));
     pausedHelp();
+    if (kind==='classic') {
+      for (let i=0;i<2;i++) {
+        frame(170);
+        assert.equal(view().state.stage, 'fight');
+        view().state.players[1].hp=0;
+        frame(195);
+      }
+      assert.equal(view().mode,'over');
+      const pair=Array.from(view().state.players,p=>p.hero);
+      assert.equal(el('again').textContent,'Rematch');
+      click('again');
+      assert.deepEqual(Array.from(view().state.players,p=>p.hero),pair);
+      assert.deepEqual(Array.from(view().state.score),[0,0]);
+      assert.equal(view().state.stage,'ready');
+    }
     click('pauseGame');
     click('quit');
     assert.equal(view().mode, 'home');

@@ -126,9 +126,16 @@ async function advance(desc, test, max = 160) {
 const both = predicate => clients.every(c => predicate(c.game, c));
 const fighting = round => both(g => g.mode === 'match' && g.state.round === round && g.state.stage === 'fight');
 async function ready(first, second) {
+  const again=first.game.mode==='over';
+  if(again)assert.ok(both((g,c)=>c.el('ready').textContent==='Rematch'));
   first.click('ready');
   await waitFor('rival ready', () => second.game.peerReady);
   assert.notEqual(first.game.mode, 'match', 'One player started the duel alone');
+  if(again){
+    assert.ok(first.el('ready').disabled);
+    assert.ok(both((g,c)=>c.el('rival').textContent.includes('1 / 2 ready')));
+    assert.equal(second.el('ready').textContent,'Rematch');
+  }
   second.click('ready');
   await waitFor('match', () => both(g => g.mode === 'match'));
   assert.ok(both(g => g.state.stage === 'ready' && g.state.score.join() === '0,0'));

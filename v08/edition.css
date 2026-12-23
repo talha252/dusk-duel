@@ -1,3 +1,17 @@
+/* Keep browser gestures out of combat. Menus and reference pages still zoom. */
+#game,#game #arena,#game #hud,#game #hud button,#game #stick{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#teamBoard .unitBar{width:100%;min-width:0;font:inherit;letter-spacing:normal;line-height:1.4;min-height:32px}
+#teamBoard button.unitBar{border-right:3px solid var(--side);text-align:left;transition:border-color .12s,background-color .12s}
+#teamBoard button.unitBar:not(:disabled):hover{border-color:#f4d583}
+#teamBoard button.unitBar.targeted{outline:1px solid #ffdd93;outline-offset:-1px;background:#352b1deb}
+#teamBoard button.unitBar.targeted b{color:#ffdf98}
+#teamBoard button.unitBar.targeted b::before{content:'◆ ';font-size:.88em}
+#teamBoard button.unitBar:disabled:not(.eliminated){opacity:1}
+#teamBoard button.unitBar:focus-visible{outline:2px solid #fff}
+#teamBoard .unitBar:active{transform:none}
+#teamBoard section{min-width:0}
+#rematchCount{margin:8px 0;color:var(--gold)}
+#panel:has(#teamRematch) .title,#panel:has(.cResult) .title{margin-bottom:6px}
 /* Home, account and team match UI */
 .menuAction{height:clamp(40px,6.85vh,78px)}
 #team small{font:700 .68em DM,sans-serif;color:var(--gold);letter-spacing:.05em;text-transform:none;border:1px solid #ecc48280;padding:0 5px;border-radius:3px}
@@ -40,7 +54,9 @@
  #teamBoard{width:95%;gap:6px;font-size:11px}
  .unitBar{padding:2px 5px 10px}.squadTime{min-width:42px}
  .squads #breaker{top:calc(2.5% + 70px);left:3%}
- #swapTarget{right:3%;top:calc(3% + 112px);font-size:12px}
+ .squads #pauseGame{top:calc(max(2.5%,env(safe-area-inset-top)) + 78px);right:3%}
+ .squads #breaker{top:calc(max(2.5%,env(safe-area-inset-top)) + 78px)}
+ #swapTarget{right:calc(3% + 48px);top:calc(max(2.5%,env(safe-area-inset-top)) + 76px);font-size:12px}
  #swapTarget kbd{display:none}
  nav{gap:12px}nav button{font-size:14px}
 }
@@ -59,10 +75,13 @@
  #teamBoard{top:2%;gap:7px;font-size:11px;width:76%}
  .unitBar{padding:0 5px 8px}.unitBar span,.unitBar i{height:5px}
  #teamBoard section{gap:3px}
+ #teamBoard .unitBar{min-height:27px}
+ .squads #breaker{top:calc(2% + 61px)}
  .unitName{font-size:10px;padding:1px 4px}
- .squads #breaker{top:calc(2% + 56px);left:12%}
+ .squads #breaker{left:12%}
  #pauseGame{right:max(2vw,env(safe-area-inset-right));top:3%}
  #swapTarget{top:calc(3% + 44px);right:max(1.7vw,env(safe-area-inset-right));flex-direction:column;gap:1px;font-size:11px;padding:5px}
+ #swapTarget span{line-height:1.08}
  #shade{padding:7px max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
  #panel{max-height:calc(100dvh - 14px);padding:12px 18px}
  #panel h2{font-size:23px;margin-bottom:8px}
@@ -85,4 +104,14 @@
  #specials{bottom:calc(max(5%,env(safe-area-inset-bottom)) + clamp(44px,11vh,76px)*2.78);transform:none;left:auto}
  #specials button{min-width:clamp(44px,11vh,76px);min-height:clamp(44px,11vh,76px)}
  #power{bottom:12%}
+}
+
+@media(max-width:360px) and (orientation:portrait){
+ #swapTarget{max-width:100px}
+ .squads #breaker span{display:none}
+}
+@media(orientation:landscape) and (max-height:355px){
+ #swapTarget{min-width:44px;min-height:44px;top:calc(3% + 42px)}
+ #swapTarget span{display:none}
+ #swapTarget svg{width:24px;height:24px}
 }

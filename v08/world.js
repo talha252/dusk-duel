@@ -14,7 +14,6 @@ function makeWorld(canvas){
  if(gl){renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.55))}
  else {soft=true;renderer=makeSoftwareRenderer(canvas)}
  const env=arenaManager(scene),models=roster.map((_,i)=>createFighter(i,soft)),arrows=[];
- const focus=V(),head3=V();
  let width=0,height=0,camAngle=0,orbit=0,clock=0,lastT=-1;
  const kick={age:1,amount:0,yaw:0};
  const reduceMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -990,7 +989,7 @@ function makeWorld(canvas){
       const age=Number.isFinite(event.at)?max(0,clock-event.at):0;
       emit(event,min(age,.045),state.fx?.length?state.fx:pending);
     }
-    pending.length=0;let eyes=null;
+    pending.length=0;
     if(exhibit){
       const {angle,distance,height:y,target}=exhibit;
       camera.position.set(target.x+sin(angle)*distance,y,target.z+cos(angle)*distance);
@@ -998,40 +997,23 @@ function makeWorld(canvas){
     }else{
       const d=Math.hypot(p.x-o.x,p.z-o.z),close=unit((7-d)/5);
       camAngle+=short(camAngle,p.yaw)*(1-Math.exp(-dt*16));
-      // Arc sideways at sword range, keeping the rival visible past the
-      // player's shoulders. In a chase, ease back behind the controlled hero.
+      // Change the shoulder angle at sword range without changing zoom. The
+      // opening, hit response and victory use the same radius as live combat.
       const aim=close*close*(3-2*close);
-      orbit=reset?aim:orbit+(aim-orbit)*(1-Math.exp(-dt*13));
-      const u=sin(camAngle),v=cos(camAngle),narrow=unit(camera.aspect);
-      const back=(team?5.1:3.8)-2.95*orbit+(1-narrow)*2.6,off=(1.2+3.03*orbit)*(.55+.45*narrow);
-      // One directional, damped impulse per confirmed damage event.
+      orbit=restart?aim:orbit+(aim-orbit)*(1-Math.exp(-dt*13));
+      const narrow=unit(camera.aspect),side=.55+.45*narrow;
+      const back=(team?5.1:3.8)+(1-narrow)*2.6;
+      const radius=Math.hypot(back,1.2*side);
       const recoil=kick.age<.135?kick.amount*Math.exp(-21*kick.age)*cos(44*kick.age):0;
-      const eye=(team?3.3:2.45)+orbit*.75+p.y*.54;
-      camera.position.set(p.x+u*back+v*off-sin(kick.yaw)*recoil,eye+recoil*.54,p.z+v*back-u*off-cos(kick.yaw)*recoil);
+      const angle=camAngle+Math.atan2((1.2+3.03*orbit)*side,back-2.95*orbit)
+         +cos(kick.yaw-camAngle)*recoil/radius;
+      camera.position.set(p.x+sin(angle)*radius,(team?3.55:2.8)+p.y*.54,p.z+cos(angle)*radius);
       const center=orbit*.48;
       const look=V(o.x+(p.x-o.x)*center,1.05+o.y*.5-(1-close)*min(1.9,d*.12)+p.y*.28,o.z+(p.z-o.z)*center);
-      // Swing round to face a fighter before the round and the winner after it.
-      const lead=state.stage==='ready'?p:state.stage==='fight'?null:team?players.find(q=>q.hp&&(q.i>>1)===state.winner):players[state.winner];
-      const view=!lead||reduceMotion?.matches?0:eased(state.stage==='ready'?(state.count-.7)/1.2:(2.75-state.count)/1.2);
-      if(view>0){
-        const x=camera.position.x-lead.x,z=camera.position.z-lead.z,from=Math.atan2(x,z),front=lead.yaw+PI,
-          // Faces are worth a close-up. Follow the head as it was last posed, but step back for Ren's backflip.
-          hero=which(lead),near=hero!==2,body=models[hero].root,face=body.worldToLocal(body.getObjectByName('Head').getWorldPosition(V())),
-          a=from+view*short(from,front+(short(front,from)<0?-1:1)*(near?.44:.68)),
-          r=Math.hypot(x,z)*(1-view)+view*(near?(hero>2?1.12:1.62)+(1-narrow)*.7:2.9+(1-narrow)*1.7),
-          aside=camera.aspect>1?(near?.24:.19)*r*camera.aspect:0; // left third on wide screens, clear of the round text
-        focus.lerp(face,restart?1:1-Math.exp(-dt*7));if(near)eyes=lead;
-        const f=near?focus:V(0,1.28,0),yaw=facing(lead),cx=lead.x+f.x*cos(yaw)+f.z*sin(yaw),cz=lead.z+f.z*cos(yaw)-f.x*sin(yaw);
-        head3.set(cx,0,cz);
-        camera.position.set(lead.x+view*(cx-lead.x)+sin(a)*r,camera.position.y*(1-view)+(near?f.y+(hero?.1:-.2):1.55)*view,lead.z+view*(cz-lead.z)+cos(a)*r);
-        // Blend directions, not targets, so the fighter stays in frame all the way round.
-        look.sub(camera.position).normalize()
-          .lerp(V(cx+aside*cos(a),near?f.y+.02:1.28,cz-aside*sin(a)).sub(camera.position).normalize(),eased(view*2)).add(camera.position)
-      }
       camera.lookAt(look);
     }
     camera.updateMatrixWorld();
-    if(eyes)follow(head3.x,head3.z,1.6,dt);else follow((p.x+o.x)/2,(p.z+o.z)/2,2+min(8,Math.hypot(p.x-o.x,p.z-o.z)/2),dt);
+    follow((p.x+o.x)/2,(p.z+o.z)/2,2+min(8,Math.hypot(p.x-o.x,p.z-o.z)/2),dt);
     for(const q of players){
        if(!q||q.hidden)continue;
        const hero=which(q),f=models[hero];
@@ -1045,7 +1027,7 @@ function makeWorld(canvas){
        }
        const goal=composure(state,q),step=dt*(state.stage==='fight'?5:.86);
        f.composure=restart?goal:f.composure+max(-step,min(step,goal-f.composure));
-       const eye=eyes===q?head3:q,gaze=short(q.yaw+PI,Math.atan2(camera.position.x-eye.x,camera.position.z-eye.z));
+       const gaze=short(q.yaw+PI,Math.atan2(camera.position.x-q.x,camera.position.z-q.z));
        if(!cameraOnly)f.pose({...q,gaze},clock,restart?0:dt*knockoutPace(state),f.composure);
        if(f.cue.dust){
          const down=q.action==='dead'?.4:0;

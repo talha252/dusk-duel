@@ -83,11 +83,11 @@ const handbook = {
     }
   ],
   controls: [
-    {action:'Switch target',key:'T / Tab',touch:'Target',help:'In Team Duel, switch to the other living enemy. A gold ring marks your target.'},
+    {action:'Switch target',key:'T / Tab',touch:'Target',help:'In Team Duel, tap or click an enemy’s health bar to select them. Gold marks your target. Press Target to switch opponents. If your target falls, aim switches automatically.'},
     {action:'Move',key:'WASD / ↑ ← ↓ →',touch:'Stick',
      help:'Move toward, away from or around your rival. Drag the left stick on touchscreens.'},
     {action:'Strike',key:'J / Left click',touch:'Strike',
-     help:'Tap once in sword range. Release between strikes.'},
+     help:'Tap once in sword range. Release between strikes. Rapid taps during combat keep the camera steady.'},
     {action:'Finisher',key:'J ×3',touch:'Strike ×3',
      help:'Tap again each time the next diamond lights up.'},
     {action:'Bow',key:'K / Right click',touch:'Bow',
@@ -166,10 +166,10 @@ const handbook = {
       {title:'Upgrades',body:'Online play defaults to Balanced. Both sides use base stats and earn progression. Enable Full upgrades when creating a room to use earned ranks and equipped gear.'},
       {title:'Direct or relay',
        body:'Play starts through the server. Direct appears when the browsers connect to each other. If that path drops, the server carries play automatically.'},
-      {title:'Play again',
-       body:'Both press Rematch to keep the same fighters. World Tour rotates the neutral arena. To change fighters or format, choose Leave duel and create a new link.'},
+      {title:'Rematch',
+       body:'Select Rematch to play again in the same room. Team Duel shows how many players are ready. Once everyone agrees, the score resets and you keep your fighters and sides. World Tour rotates the neutral arena.'},
       {title:'Reconnect',
-       body:'If the match ends on a disconnect or the invite expires, the host must send a fresh link. If your versions differ, both refresh the game first.'}
+       body:'If someone leaves or the invitation expires, the host must send a fresh link. If your versions differ, everyone should refresh the game first.'}
     ]}
   ],
   arenas: [

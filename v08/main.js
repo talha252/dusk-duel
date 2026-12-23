@@ -108,7 +108,7 @@ function hideModal(){
 shade.addEventListener('click',e=>{if(e.target===shade)cancelModal?.()});
 on('career',()=>openCareer());on('profile',()=>openAccount());
 on('landscape',landscape);on('team',teamMenu);
-on('swapTarget',()=>{if(playing()&&teamMatch)pulses.swap=true});
+on('swapTarget',switchTarget);
 const profileReady=bootCareer();
 on('how',()=>openTutorial());
 on('select',fighters);
@@ -243,9 +243,12 @@ function readyScreen(rematch){
  const title=rematch?(state.winner===me?'Victory':'Defeat'):(link.host?'Duel ready':'Choose your fighter');
  const result=rematch?'<p class="title">'+state.score[me]+' – '+state.score[1-me]+'</p>':'';
  const selecting=!rematch&&!link.host,chooseHome=selecting&&format==='tour';
- const controls=result+(rematch?rewards:'')+'<div class="ruleFlag">'+(upgraded?'Full upgrades · Equipped gear and skills':'Balanced · Base stats')+'</div>'+(selecting?chooseMarkup(picks[1-me])+moveDetails():'')+
-  '<div id="plan"></div><p id="pairNames"></p><p id="rival" class="sub" role="status"></p>'+
-  action('ready',rematch?'Rematch':'Ready to fight')+action('leave','Leave duel',true);
+ const ready=action('ready',rematch?'Rematch':'Ready to fight');
+ const status='<p id="rival" class="sub" role="status"></p>';
+ const controls=result+(rematch?status+ready+rewards:'')+
+  '<div class="ruleFlag">'+(upgraded?'Full upgrades · Equipped gear and skills':'Balanced · Base stats')+'</div>'+
+  (selecting?chooseMarkup(picks[1-me])+moveDetails():'')+
+  '<div id="plan"></div><p id="pairNames"></p>'+(rematch?'':status+ready)+action('leave','Leave duel',true);
  modal(title,chooseHome?'<div class="atlas">'+arenaMarkup('Choose your home arena',homeArena)+'<div class="settings">'+controls+'</div></div>':controls,null);
  if(chooseHome)showVenues(guestArena,i=>{if(!localReady){guestArena=i;if(sendPick())checkReady()}});
  on('leave',menu);on('ready',()=>{
@@ -266,8 +269,10 @@ function checkReady(){
  if($('rival')){
    $('plan').innerHTML=format==='tour'?'<div class="eyebrow">World Tour · First to two</div>'+routeBar(plan.slice(0,3)):'<div class="eyebrow">Classic Duel</div>'+venueName(homeArena);
    $('pairNames').innerHTML='You play <b style="color:'+tones[picks[me]]+'">'+faceName(me)+'</b> against <b style="color:'+tones[picks[1-me]]+'">'+faceName(1-me)+'</b>.';
-   $('rival').textContent=peerReady?'Your rival is ready.':'Waiting for your rival.';
-   if(localReady)working($('ready'),'Ready')
+   const rematch=mode==='over';
+   $('rival').textContent=rematch?((Number(localReady)+Number(peerReady))+' / 2 ready · '+(peerReady?'Your rival wants a rematch.':'Same fighters and room.')):
+     peerReady?'Your rival is ready.':'Waiting for your rival.';
+   if(localReady)working($('ready'),rematch?'Rematch requested':'Ready')
  }
 }
 function practice(){
@@ -309,7 +314,7 @@ function localInput(){
  const heldOr=(k)=>!!(held[k]||pulses[k]);
  const escape=!!pulses.breaker&&(state.players[me].action==='stun'||!!pulses.hitToken);
  const a={x:clamp(+heldOr('right')-heldOr('left')+stickX,-1,1),z:clamp(+heldOr('up')-heldOr('down')+stickZ,-1,1),
- swap:!!pulses.swap,skill:pulses.s0?0:pulses.s1?1:pulses.s2?2:-1,atk:!!pulses.atk,jump:!!pulses.jump,dash:!!pulses.dash&&!escape,breaker:!!pulses.breaker,hitToken:pulses.hitToken||0,bow:heldOr('bow'),guard:heldOr('guard'),guardTap:!!pulses.guard};pulses={};return a
+ swap:!!pulses.swap,aimAt:pulses.aimAt,skill:pulses.s0?0:pulses.s1?1:pulses.s2?2:-1,atk:!!pulses.atk,jump:!!pulses.jump,dash:!!pulses.dash&&!escape,breaker:!!pulses.breaker,hitToken:pulses.hitToken||0,bow:heldOr('bow'),guard:heldOr('guard'),guardTap:!!pulses.guard};pulses={};return a
 }
 document.addEventListener('keydown',e=>{
  if(!shade.hidden&&e.key==='Tab'){
@@ -318,7 +323,7 @@ document.addEventListener('keydown',e=>{
  }
  if(e.key==='Escape'&&!e.repeat){if(!shade.hidden)cancelModal?.();else if(playing())pause();return}
  if(!playing()||e.altKey||e.ctrlKey||e.metaKey)return;
- if(teamMatch&&['KeyT','Tab'].includes(e.code)){e.preventDefault();if(!e.repeat)pulses.swap=true;return}
+ if(teamMatch&&['KeyT','Tab'].includes(e.code)){e.preventDefault();if(!e.repeat)switchTarget();return}
  if(e.code==='KeyM'&&!e.repeat)toggleSound();
  if(mapKeys[e.code]){e.preventDefault();if(!e.repeat)button(mapKeys[e.code],true)}
 });
@@ -336,11 +341,13 @@ for(const [id,sym,txt] of [['atk','sword','Strike'],['bow','bow','Bow'],['guard'
  document.querySelector('.touchkeys').append(b)
 }
 const stick=$('stick');let stickID=null;
-// A held control can outlive the lesson. Its synthetic tap would otherwise
-// click through to the result dialog when the player lifts their finger.
+// These controls act on pointerdown. Cancel only their synthetic touch taps
+// so rapid strikes neither zoom the page nor click through to the results.
 game.addEventListener('touchstart',e=>{
- if(coach&&e.target.closest('#touch,#specials'))e.preventDefault()
+ if(playing()&&e.target.closest('#touch,#specials,#arena'))e.preventDefault()
 },{passive:false});
+game.addEventListener('dblclick',e=>e.preventDefault());
+game.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 function stickMove(e){
  if(e.pointerId!==stickID)return;const r=stick.getBoundingClientRect();
  let a=(e.clientX-r.x-r.width/2)/(r.width*.36),b=(r.y+r.height/2-e.clientY)/(r.height*.36),l=Math.max(1,len(a,b));
@@ -467,7 +474,7 @@ function finish(){
  if(solo){runResult();return}
  if(link)readyScreen(true);
  else{
-   modal(state.winner===me?'Victory':'Defeat','<p class="title">'+state.score[me]+' – '+state.score[1-me]+'</p><p>'+faceName(state.winner)+' wins the duel.</p>'+rewards+action('again','Rematch')+action('swap','Play as '+faceName(1-me),true)+action('exit','Main menu',true),menu);
+   modal(state.winner===me?'Victory':'Defeat','<p class="title">'+state.score[me]+' – '+state.score[1-me]+'</p><p>'+faceName(state.winner)+' wins the duel.</p>'+action('again','Rematch')+rewards+action('swap','Play as '+faceName(1-me),true)+action('exit','Main menu',true),menu);
    on('again',practice);on('swap',()=>{[preference,sparring]=[sparring,preference];practice()});on('exit',menu)
  }
 }

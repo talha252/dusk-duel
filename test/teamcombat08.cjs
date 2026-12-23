@@ -70,6 +70,16 @@ for(const seat of [0,3])for(const hero of roster.keys())for(let slot=0;slot<3;sl
 console.log('PASS all 24 skills from both sides, with no damage or roots on allies');
 
 {
+ const {p,step}=match();
+ for(let i=0;i<4;i++){
+   const other=(i^2)^1;
+   for(const aimAt of [other,other,other,i,i^1,9,-1,'0',null]){
+     step({[i]:{aimAt,swap:true}});
+     assert.equal(p[i].target,other,'Repeated, allied and invalid choices must not toggle the lock');
+   }
+ }
+}
+{
  const {g,p,step,position,run}=match();
  assert.deepEqual(p.map(q=>q.target),[2,3,0,1]);
  position([0,2],[-4,0],[0,0],[3,2]);
@@ -85,6 +95,7 @@ console.log('PASS all 24 skills from both sides, with no damage or roots on alli
  assert.equal(g.stage,'fight');assert.equal(p[2].action,'dead');
  assert.equal(p[0].target,3);assert.equal(p[1].target,3);
  step([{swap:true}]);assert.equal(p[0].target,3);
+ step([{aimAt:2}]);assert.equal(p[0].target,3);
  run(55,()=>({2:{skill:0,atk:true,dash:true}}));
  assert.equal(p[2].phase,1);assert.equal(p[2].hp,0);assert.equal(p[2].action,'dead');
  assert.deepEqual(p[2].uses,[0,0,0]);

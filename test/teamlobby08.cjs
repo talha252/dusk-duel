@@ -38,12 +38,12 @@ function client(url = origin) {
       this.once('close', () => sockets.delete(this));
     }
   };
-  // Maxed-out profiles expose any gear or skill leaking into balanced PvP.
-  const fighter = {xp:50000, uses:[36,36,36], gear:[1,1,1], paths:[1,1,1]};
+  // The first two skills are maxed and the third is one use from rank 2.
+  const fighter = {xp:50000, uses:[36,36,2], gear:[1,1,1], paths:[1,1,0]};
   w.localStorage.setItem('dusk.career.v1', JSON.stringify({v:1, fighters:Array(8).fill(fighter)}));
   const el = name => w.document.getElementById(name);
   const c = {
-    el,
+    el, sockets,
     get game() { return w.__teamTest(); },
     click(name) {
       const button = el(name);
@@ -68,7 +68,7 @@ function client(url = origin) {
   clients.push(c);
   w.eval([...w.document.scripts].at(-1).textContent +
     '\nworld={place(){return true},draw(){},collision(){}};' +
-    'window.__teamTest=()=>({mode,me,state,teamMatch,route,career:readCareer()});');
+    'window.__teamTest=()=>({mode,me,state,roster,teamMatch,route,career:readCareer()});');
   return c;
 }
 
@@ -141,6 +141,89 @@ async function party(count, full) {
   return host;
 }
 
+async function finishMatch(winner) {
+  const host = clients[0], before = clients.map(c => c.game.career.fighters[c.game.teamMatch.picks[c.game.me]]);
+  const playing = () => clients.every(c => c.game.state.stage === 'fight');
+  await until('team combat', playing, true);
+  for (const round of [1,2]) {
+    if (round === 2) {
+      // End with a live cooldown. No cooldown or cast counts should carry over.
+      clients.forEach(c => c.click('cast2'));
+      await until('human casts', () => clients.every((_,i) => host.game.state.players[i].uses[2] === 1), true);
+    }
+    // Force KOs on the authority only. Scoring and XP use the production path.
+    for (const p of host.game.state.players) if ((p.i >> 1) !== winner) p.hp = 0;
+    await until('team point', () => clients.every(c => c.game.state.score[winner] === round), true);
+    if (round === 1) await until('second round', () => playing() && host.game.state.round === 2, true);
+  }
+  await until('team results', () => clients.every(c => c.game.mode === 'over'), true);
+  for (const [i,c] of clients.entries()) {
+    const won = (i >> 1) === winner, record = c.game.career.fighters[c.game.teamMatch.picks[i]];
+    assert.equal(c.el('paneltitle').textContent, won ? 'Team victory' : 'Team defeat');
+    assert.equal(record.matches,before[i].matches+1);
+    assert.equal(record.wins,before[i].wins+Number(won));
+    assert.equal(record.uses[2],before[i].uses[2]+1);
+    assert.ok(record.xp > before[i].xp);
+  }
+}
+
+async function rematch(order) {
+  const count = clients.length, {venue,upgraded} = clients[0].game.teamMatch;
+  const sockets = clients.map(c => [...c.sockets][0]);
+  const records = clients.map(c => JSON.stringify(c.game.career));
+  for (const [n,i] of order.entries()) {
+    clients[i].click('teamRematch');
+    if (n === count-1) break;
+    clients[i].el('teamRematch').click(); // A double tap must only count once.
+    // The host must deduplicate an already counted guest even if the client resends its vote.
+    if (i > 0) sockets[i].send(JSON.stringify({k:'ctrl',rematch:true,matchNo:0}));
+    await until('rematch votes', () => clients.every(c =>
+      c.el('rematchCount')?.textContent.replace(/\s/g,'').includes((n+1)+'/'+count)));
+    assert.ok(clients.every(c => c.game.mode === 'over'), 'Still waiting for the other humans');
+  }
+  await until('same-room rematch', () => clients.every(c => c.game.mode === 'match'));
+  for (const [i,c] of clients.entries()) {
+    const {state,me,route,teamMatch:t,roster,career} = c.game;
+    assert.equal(c.sockets.size, count === 1 ? 0 : 1);
+    if (count > 1) assert.ok(c.sockets.has(sockets[i]), 'Original socket must still be open');
+    assert.equal(me,i);
+    assert.equal(t.host,i===0);
+    assert.deepEqual(Array.from(t.humans),order.slice().sort());
+    assert.deepEqual(Array.from(t.picks), [0,7,2,3]);
+    assert.equal(route[0],venue);
+    assert.equal(t.upgraded,upgraded);
+    assert.equal(state.stage,'ready');
+    assert.deepEqual(Array.from(state.score),[0,0]);
+    assert.equal(state.clock,75);
+    assert.equal(state.round,1);
+    assert.equal(state.winner,-1);
+    assert.equal(state.arrows.length + state.traps.length,0);
+    assert.equal(JSON.stringify(career),records[i],'Voting must not grant more XP');
+    for (const p of state.players) {
+      const benefits = upgraded && p.i < count;
+      assert.equal(p.hero,t.picks[p.i]);
+      assert.equal(p.hp,roster[p.hero].life);
+      assert.equal(p.sp,100);
+      assert.equal(p.target,p.i^2);
+      assert.deepEqual(Array.from(p.cool),[0,0,0]);
+      assert.deepEqual(Array.from(p.uses),[0,0,0]);
+      assert.equal(p.build.power,benefits ? 4 : 0);
+      assert.deepEqual(Array.from(p.build.skills),benefits ? [5,5,2] : [1,1,1]);
+    }
+  }
+  await until('rematch combat', () => clients.every(c => c.game.state.stage === 'fight' && !c.el('swapTarget').disabled), true);
+  const seat = count-1, previous = clients[seat].game.state.players[seat].target;
+  clients[seat].click('swapTarget');
+  await until('rematch target input', () => clients.every(c => c.game.state.players[seat].target !== previous), true);
+  // The health bar selects an absolute seat. Repeated taps must keep that lock.
+  clients[seat].click('unit'+previous);
+  await until('rematch target bar', () => clients.every(c => c.game.state.players[seat].target === previous), true);
+  clients[seat].click('unit'+previous);
+  const clock = clients[0].game.state.clock;
+  await until('repeat target bar tap', () => clients.every(c => c.game.state.clock < clock - 0.4), true);
+  assert.ok(clients.every(c => c.game.state.players[seat].target === previous));
+}
+
 async function main() {
   const solo = client();
   solo.click('team');
@@ -151,15 +234,18 @@ async function main() {
   assert.deepEqual(Array.from(solo.game.teamMatch.picks), [0,7,2,3]);
   assert.equal(solo.game.state.players[0].build.power, 4);
   assert.equal(solo.game.state.players[1].build.power, 0);
+  await finishMatch(0);
+  await rematch([0]);
   await teardown();
 
   const coop = await party(2,true);
-  await until('co-op combat', () => clients.every(c => c.game.state.stage === 'fight'), true);
+  await finishMatch(1);
+  await rematch([1,0]);
   clients[1].click('pauseGame');
   await until('remote pause', () => coop.el('paneltitle')?.textContent === 'Player paused');
   clients[1].click('quit');
   await until('disconnect', () => coop.el('ending')?.textContent.includes('disconnected'));
-  assert.equal(coop.game.career.fighters[0].matches,0);
+  assert.equal(coop.game.career.fighters[0].matches,1,'Disconnected rematch must not earn credit');
   await teardown();
 
   const host = await party(4,false);
@@ -171,25 +257,26 @@ async function main() {
   await until('shared pause', () => clients.every(c => !c.el('shade').hidden));
   guest.click('resume');
   await until('shared resume', () => clients.every(c => c.el('shade').hidden));
-  // Force only host health. Every player must see both point awards and the result.
-  for (const round of [1,2]) {
-    host.game.state.players[2].hp = host.game.state.players[3].hp = 0;
-    await until('team point', () => clients.every(c => c.game.state.score[0] === round), true);
-    if (round === 1) await until('second round', () => clients.every(c => c.game.state.round === 2 && c.game.state.stage === 'fight'), true);
-  }
-  await until('team results', () => clients.every(c => c.game.mode === 'over'), true);
+  await finishMatch(0);
+  await rematch([0,3,1,2]);
+  await finishMatch(1);
+  // A delayed vote from the first match must not count towards the next match.
+  [...clients[1].sockets][0].send(JSON.stringify({k:'ctrl',rematch:true,matchNo:0}));
+  guest.click('teamRematch');
+  await until('new vote after rematch', () => host.el('rematchCount')?.textContent.replace(/\s/g,'').includes('1/4'));
+  assert.deepEqual(Array.from(host.game.teamMatch.votes),[3]);
   host.click('teamExit');
-  await delay(60);
+  await until('room closed', () => clients.slice(1).every(c => !c.sockets.size && c.el('teamRematch')?.disabled));
   for (let i = 1; i < 4; i++) {
-    assert.equal(clients[i].el('paneltitle').textContent, i === 1 ? 'Team victory' : 'Team defeat');
+    assert.equal(clients[i].el('paneltitle').textContent, i === 1 ? 'Team defeat' : 'Team victory');
     const record = clients[i].game.career.fighters[[0,7,2,3][i]];
-    assert.equal(record.matches,1);
-    assert.equal(record.wins,i === 1 ? 1 : 0);
+    assert.equal(record.matches,2);
+    assert.equal(record.wins,1);
   }
   await teardown();
   await party(4,true);
   assert.deepEqual(errors,[]);
-  console.log('PASS Team Duel solo, co-op, balanced and full upgrades, guest input, shared pause, results and disconnects');
+  console.log('PASS Team Duel solo, co-op and 4-player rematches, votes, same sockets, fresh builds, guest input, pause, rewards and disconnects');
 }
 
 main().catch(e => {console.error(e);process.exitCode=1;}).finally(teardown);

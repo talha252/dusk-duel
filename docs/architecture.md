@@ -47,7 +47,7 @@ For solo World Tour and Survival, `soloFormat()` owns progress between fights. `
 
 `createDuel()` accepts two or four distinct roster indices. For teams, seats 0 and 1 form Blue and 2 and 3 form Red. `g.score` and `g.winner` always use side indices 0 and 1, with −1 for a draw. `p.i` is the seat, `p.hero` is the roster index and `p.target` is an opposing seat. A missing input selects a bot. `teamStep()` supplies neutral inputs when an online human stops sending packets.
 
-At spawn each player faces the opponent in the same lane. A one-tick `swap` pulse changes the lock before movement. A committed `attackYaw` survives the switch. Bots prefer another opponent when it is at least 1.25 m closer at their next decision. After damage, `retarget()` replaces a fallen target with the surviving rival. The eliminated player watches their teammate. A body can finish its fall without blocking movement.
+At spawn each player faces the opponent in the same lane. A one-tick `swap` pulse changes the lock before movement. Selecting a health bar requests a specific living enemy. Ignore allies, eliminated seats and attempts to switch away by tapping the current target again. A committed `attackYaw` survives the switch. Bots prefer another opponent when it is at least 1.25 m closer at their next decision. After damage, `retarget()` replaces a fallen target with the surviving rival. The eliminated player watches their teammate. A body can finish its fall without blocking movement.
 
 Melee tests use the same positions for every opponent. A sweep may generate two contacts or a single miss. Arrows pass through teammates and can hit either opponent. Reflection changes the projectile's owner. `ice` events identify the shooter as `source`, while `i` identifies the victim. Riptide stores the victim in `t.target` when cast, keeping the pull attached if the attacker changes targets. Traps and breakers also filter by team.
 
@@ -95,7 +95,7 @@ These never enter the simulation or the snapshot. Host and guest each compute th
 
 - **Composure** — `world.js` passes a separate fourth argument to `pose()`. Use 1 for a signature pose, 0 for combat and −1 for defeat on time. The engine's `player.rest` only controls stamina recovery.
 - **Move viewer** — A seek rebuilds blade trails and resets the cloth, lean and skirt motion. Rotating a paused preview reuses the current pose, including the exact frame where playback stopped.
-- **Camera** — During `ready` and `result` it swings round to the fighter or the winner. Reduced motion keeps it behind the player.
+- **Camera** — The match camera follows the fighter at a steady distance as the angle changes at melee range. Limit double-tap suppression to gameplay. Rapid strikes must still reach the combat engine, and browser zoom must remain available outside the game surface.
 - **Cloth** — `drape()` simulates the scarf in arena space. It restarts from a settled shape when `dt` is 0, so scrubbing a preview stays repeatable.
 - **Dust** — `pose()` sets `cue.dust` on a landing. `world.js` draws and clears it.
 
@@ -133,6 +133,8 @@ Protocol **9** adds room upgrade rules, bounded builds, seat targets and use cou
 1. The host selects four distinct fighters, a venue, upgrade rules and a human player count. With one human, `team.js` launches locally. With two or four, it opens `/duel?teams=1` and shares the lobby key in a `#team=` fragment.
 2. `TeamRoom` in `teams.py` owns seat assignment. The host stays in seat 0 and can edit AI picks. A guest can move to a vacant guest seat or request a swap with another guest. Seat changes reset readiness. Each human confirms their seat, fighter and optional build. The relay removes the waiting key and sends `start` when everyone is ready.
 3. `beginTeam()` in `squad.js` initializes local state. The relay stamps messages with the sender's assigned seat. Only the host runs ticks and sends `world` snapshots. Guests send `ctrl` inputs. The host keeps a set of paused seats and broadcasts changes. If a player disconnects in combat, the room closes and the unfinished match grants no progress.
+4. In v0.8.1, the results screen keeps the socket open. Guests request a rematch through `ctrl`. The host counts each human seat once and sends the ready count and restart through `world`. These messages use the existing protocol 9 relay. The match number distinguishes fresh play from delayed packets for the previous match.
+5. Once every human agrees, the host starts a fresh simulation with the same seats, fighters, venue and rules. Refresh the human builds for Full upgrades and keep bots at base stats. A disconnect while waiting ends the rematch offer and preserves the finished match’s XP.
 
 `takeSnapshot()` in `main.js` checks seat count, picks, targets, uses, scores and effects in both modes. Guests restore builds from the agreed settings. When changing messages, update `receive()`, `receiveTeam()`, validators and relay permissions together. For incompatible changes, coordinate the protocol in `main.js`, `team.js` and `teams.py`.
 

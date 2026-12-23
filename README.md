@@ -1,12 +1,12 @@
 # Dusk Duel
 
-[**Play online**](https://duel.021c3e6c.nip.io/) · [Download v0.8 for solo play](https://github.com/talha252/dusk-duel/raw/refs/heads/main/work/v08/index.html) · [What's new](docs/v0.8.md) · [Agent guide](AGENTS.md) · [Self-hosting](docs/self-hosting.md)
+[**Play online**](https://duel.021c3e6c.nip.io/) · [Download v0.8.1 for solo play](https://github.com/talha252/dusk-duel/raw/refs/heads/main/work/v08/index.html) · [What's new](docs/v0.8.md) · [Agent guide](AGENTS.md) · [Self-hosting](docs/self-hosting.md)
 
 A third-person browser fighting game with eight fighters and five arenas. Duel a friend, team up for 2v2, or see how far you can get on one life.
 
 [![Ferit, Merve, Talha, Ahmet Hakan and Enes in the arena](docs/guests.jpg)](docs/v0.7.md)
 
-**New in v0.8** · In **Career**, level each fighter, choose skill paths and equip a weapon, armor and trinket. In **Team Duel**, take an AI partner, invite a friend to fight the computer or share a private link for four players. [See the rules and unlocks](docs/v0.8.md).
+**New in v0.8.1** · Rematch in the same room, tap an enemy’s health bar to target them and attack repeatedly without zooming the page. [See the rules and unlocks](docs/v0.8.md).
 
 ## Play
 
@@ -21,7 +21,9 @@ A third-person browser fighting game with eight fighters and five arenas. Duel a
 
 **Invite a friend.** Open the [game](https://duel.021c3e6c.nip.io/), choose **Host duel** or **World Tour → With a friend**, and pick an arena and fighter. Select **Create match link** and send the single-use link privately. Keep your tab open. Your friend selects **Join match** and a different fighter. In World Tour they also pick a different home arena. Both players select **Ready to fight**.
 
-**Start a 2v2.** Choose **Team Duel → Co-op** or **Four players**. Pick an arena and decide whether to allow **Full upgrades**. Select **Create team link** and share the same private link with everyone. Guests can change seats before readying up. Once all human players select **Ready**, the fight starts. Press **T** or **Tab** to switch opponents.
+**Start a 2v2.** Choose **Team Duel → Co-op** or **Four players**. Pick an arena and decide whether to allow **Full upgrades**. Select **Create team link** and share the same private link with everyone. Guests can change seats before readying up. Once all human players select **Ready**, the fight starts.
+
+**Play again.** Select **Rematch** on the results screen. Online, the same room starts a fresh match once every human player agrees. In Practice and Team Duel with an AI partner, play resumes immediately with the same fighters.
 
 **Choose your rules.** Solo play uses your equipment and skill levels. Every online mode starts with **Balanced** rules, including Co-op. The host can enable **Full upgrades**. Both settings earn experience.
 
@@ -39,7 +41,7 @@ A third-person browser fighting game with eight fighters and five arenas. Duel a
 | Strike and chain attacks | J or left click. Tap again when the next diamond lights up. |
 | Aim and fire | Hold K or right click, then release |
 | Skills | Q, E, R or 1, 2, 3 |
-| Switch target in Team Duel | T or Tab |
+| Switch target in Team Duel | T, Tab, the Target button or a click on a living enemy’s health bar |
 | Guard and parry | Hold F, L or the middle mouse button. Press just before impact to parry. |
 | Dodge and jump | Shift to dodge, Space to jump |
 | Feint | J, then a fresh F or L press during the first 200 ms |
@@ -47,7 +49,7 @@ A third-person browser fighting game with eight fighters and five arenas. Duel a
 | Toggle sound during a fight | M |
 | Pause | Escape |
 
-On touchscreens, use the stick and action buttons. Choose landscape from the home or pause screen for fullscreen play. If your browser cannot lock the screen orientation, rotate the device manually.
+On touchscreens, use the stick and action buttons. Tap an enemy’s health bar to select them. Gold marks your current target. Choose landscape from the home or pause screen for fullscreen play. If your browser cannot lock the screen orientation, rotate the device manually.
 
 A **feint** costs 14 stamina and leaves you open for 200 ms. You can only feint the first regular strike. A **breaker** costs 50 stamina and recharges in 12 seconds. If it is unavailable, tap Dodge in the final 150 ms of stun to queue a roll. A **perfect dodge** refunds 12 stamina. Press Strike at the glint for your fighter’s counter.
 

@@ -803,6 +803,20 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #cTabs{margin:0}
  #cTabs button{height:35px;font-size:14px}
 }
+/* Keep browser gestures out of combat. Menus and reference pages still zoom. */
+#game,#game #arena,#game #hud,#game #hud button,#game #stick{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#teamBoard .unitBar{width:100%;min-width:0;font:inherit;letter-spacing:normal;line-height:1.4;min-height:32px}
+#teamBoard button.unitBar{border-right:3px solid var(--side);text-align:left;transition:border-color .12s,background-color .12s}
+#teamBoard button.unitBar:not(:disabled):hover{border-color:#f4d583}
+#teamBoard button.unitBar.targeted{outline:1px solid #ffdd93;outline-offset:-1px;background:#352b1deb}
+#teamBoard button.unitBar.targeted b{color:#ffdf98}
+#teamBoard button.unitBar.targeted b::before{content:'◆ ';font-size:.88em}
+#teamBoard button.unitBar:disabled:not(.eliminated){opacity:1}
+#teamBoard button.unitBar:focus-visible{outline:2px solid #fff}
+#teamBoard .unitBar:active{transform:none}
+#teamBoard section{min-width:0}
+#rematchCount{margin:8px 0;color:var(--gold)}
+#panel:has(#teamRematch) .title,#panel:has(.cResult) .title{margin-bottom:6px}
 /* Home, account and team match UI */
 .menuAction{height:clamp(40px,6.85vh,78px)}
 #team small{font:700 .68em DM,sans-serif;color:var(--gold);letter-spacing:.05em;text-transform:none;border:1px solid #ecc48280;padding:0 5px;border-radius:3px}
@@ -845,7 +859,9 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #teamBoard{width:95%;gap:6px;font-size:11px}
  .unitBar{padding:2px 5px 10px}.squadTime{min-width:42px}
  .squads #breaker{top:calc(2.5% + 70px);left:3%}
- #swapTarget{right:3%;top:calc(3% + 112px);font-size:12px}
+ .squads #pauseGame{top:calc(max(2.5%,env(safe-area-inset-top)) + 78px);right:3%}
+ .squads #breaker{top:calc(max(2.5%,env(safe-area-inset-top)) + 78px)}
+ #swapTarget{right:calc(3% + 48px);top:calc(max(2.5%,env(safe-area-inset-top)) + 76px);font-size:12px}
  #swapTarget kbd{display:none}
  nav{gap:12px}nav button{font-size:14px}
 }
@@ -864,10 +880,13 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #teamBoard{top:2%;gap:7px;font-size:11px;width:76%}
  .unitBar{padding:0 5px 8px}.unitBar span,.unitBar i{height:5px}
  #teamBoard section{gap:3px}
+ #teamBoard .unitBar{min-height:27px}
+ .squads #breaker{top:calc(2% + 61px)}
  .unitName{font-size:10px;padding:1px 4px}
- .squads #breaker{top:calc(2% + 56px);left:12%}
+ .squads #breaker{left:12%}
  #pauseGame{right:max(2vw,env(safe-area-inset-right));top:3%}
  #swapTarget{top:calc(3% + 44px);right:max(1.7vw,env(safe-area-inset-right));flex-direction:column;gap:1px;font-size:11px;padding:5px}
+ #swapTarget span{line-height:1.08}
  #shade{padding:7px max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
  #panel{max-height:calc(100dvh - 14px);padding:12px 18px}
  #panel h2{font-size:23px;margin-bottom:8px}
@@ -890,6 +909,16 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #specials{bottom:calc(max(5%,env(safe-area-inset-bottom)) + clamp(44px,11vh,76px)*2.78);transform:none;left:auto}
  #specials button{min-width:clamp(44px,11vh,76px);min-height:clamp(44px,11vh,76px)}
  #power{bottom:12%}
+}
+
+@media(max-width:360px) and (orientation:portrait){
+ #swapTarget{max-width:100px}
+ .squads #breaker span{display:none}
+}
+@media(orientation:landscape) and (max-height:355px){
+ #swapTarget{min-width:44px;min-height:44px;top:calc(3% + 42px)}
+ #swapTarget span{display:none}
+ #swapTarget svg{width:24px;height:24px}
 }
 </style></head>
 <body>
@@ -929,7 +958,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 </div>
 <footer>
 <nav><button id="how"><svg><use href="#book"/></svg>Tutorial</button><i></i><button id="select"><svg><use href="#mask"/></svg>Fighters &amp; moves</button></nav>
-<small><svg><use href="#flower"/></svg>v0.8</small>
+<small><svg><use href="#flower"/></svg>v0.8.1</small>
 </footer>
 </main>
 <div id="tools">
@@ -942,7 +971,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 <canvas id="arena" tabindex="-1" aria-label="Third-person duel"></canvas>
 <div id="hurt"></div>
 <div id="hud"><div id="teamBoard" hidden></div><div id="teamLabels"></div>
-<button id="swapTarget" hidden aria-label="Switch enemy target"><svg><use href="#target"/></svg>Target <kbd>T</kbd></button>
+<button id="swapTarget" hidden aria-label="Switch enemy target"><svg><use href="#target"/></svg><span>Target</span> <kbd>T</kbd></button>
 <div id="board"><div class="bar" id="mine"></div><div class="timer"><div id="rnum"></div><b id="clock"></b></div><div id="theirs" class="bar"></div></div>
 <button id="pauseGame" aria-label="Game menu" class="square"><svg><use href="#pause"/></svg></button>
 <div id="announcer" aria-live="polite"></div><div id="focusRing"></div>
@@ -1725,7 +1754,10 @@ function createDuel(pair=[0,1],builds=[]){
    strikes.length=releases.length=contacts.length=0;
    for(const p of pl){
      const a=moves[p.i];
-     if(a.swap===true)retarget(p,true);
+     if(team&&a.aimAt!==undefined){
+       const target=opponents[p.i].find(q=>q.i===a.aimAt&&q.hp>0);
+       if(target&&p.target!==target.i){p.target=target.i;face(p,target)}
+     }else if(a.swap===true)retarget(p,true);
      player(p,a,h)
    }
    for(const p of releases)release(p);
@@ -5821,7 +5853,6 @@ function makeWorld(canvas){
  if(gl){renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.55))}
  else {soft=true;renderer=makeSoftwareRenderer(canvas)}
  const env=arenaManager(scene),models=roster.map((_,i)=>createFighter(i,soft)),arrows=[];
- const focus=V(),head3=V();
  let width=0,height=0,camAngle=0,orbit=0,clock=0,lastT=-1;
  const kick={age:1,amount:0,yaw:0};
  const reduceMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -6797,7 +6828,7 @@ function makeWorld(canvas){
       const age=Number.isFinite(event.at)?max(0,clock-event.at):0;
       emit(event,min(age,.045),state.fx?.length?state.fx:pending);
     }
-    pending.length=0;let eyes=null;
+    pending.length=0;
     if(exhibit){
       const {angle,distance,height:y,target}=exhibit;
       camera.position.set(target.x+sin(angle)*distance,y,target.z+cos(angle)*distance);
@@ -6805,40 +6836,23 @@ function makeWorld(canvas){
     }else{
       const d=Math.hypot(p.x-o.x,p.z-o.z),close=unit((7-d)/5);
       camAngle+=short(camAngle,p.yaw)*(1-Math.exp(-dt*16));
-      // Arc sideways at sword range, keeping the rival visible past the
-      // player's shoulders. In a chase, ease back behind the controlled hero.
+      // Change the shoulder angle at sword range without changing zoom. The
+      // opening, hit response and victory use the same radius as live combat.
       const aim=close*close*(3-2*close);
-      orbit=reset?aim:orbit+(aim-orbit)*(1-Math.exp(-dt*13));
-      const u=sin(camAngle),v=cos(camAngle),narrow=unit(camera.aspect);
-      const back=(team?5.1:3.8)-2.95*orbit+(1-narrow)*2.6,off=(1.2+3.03*orbit)*(.55+.45*narrow);
-      // One directional, damped impulse per confirmed damage event.
+      orbit=restart?aim:orbit+(aim-orbit)*(1-Math.exp(-dt*13));
+      const narrow=unit(camera.aspect),side=.55+.45*narrow;
+      const back=(team?5.1:3.8)+(1-narrow)*2.6;
+      const radius=Math.hypot(back,1.2*side);
       const recoil=kick.age<.135?kick.amount*Math.exp(-21*kick.age)*cos(44*kick.age):0;
-      const eye=(team?3.3:2.45)+orbit*.75+p.y*.54;
-      camera.position.set(p.x+u*back+v*off-sin(kick.yaw)*recoil,eye+recoil*.54,p.z+v*back-u*off-cos(kick.yaw)*recoil);
+      const angle=camAngle+Math.atan2((1.2+3.03*orbit)*side,back-2.95*orbit)
+         +cos(kick.yaw-camAngle)*recoil/radius;
+      camera.position.set(p.x+sin(angle)*radius,(team?3.55:2.8)+p.y*.54,p.z+cos(angle)*radius);
       const center=orbit*.48;
       const look=V(o.x+(p.x-o.x)*center,1.05+o.y*.5-(1-close)*min(1.9,d*.12)+p.y*.28,o.z+(p.z-o.z)*center);
-      // Swing round to face a fighter before the round and the winner after it.
-      const lead=state.stage==='ready'?p:state.stage==='fight'?null:team?players.find(q=>q.hp&&(q.i>>1)===state.winner):players[state.winner];
-      const view=!lead||reduceMotion?.matches?0:eased(state.stage==='ready'?(state.count-.7)/1.2:(2.75-state.count)/1.2);
-      if(view>0){
-        const x=camera.position.x-lead.x,z=camera.position.z-lead.z,from=Math.atan2(x,z),front=lead.yaw+PI,
-          // Faces are worth a close-up. Follow the head as it was last posed, but step back for Ren's backflip.
-          hero=which(lead),near=hero!==2,body=models[hero].root,face=body.worldToLocal(body.getObjectByName('Head').getWorldPosition(V())),
-          a=from+view*short(from,front+(short(front,from)<0?-1:1)*(near?.44:.68)),
-          r=Math.hypot(x,z)*(1-view)+view*(near?(hero>2?1.12:1.62)+(1-narrow)*.7:2.9+(1-narrow)*1.7),
-          aside=camera.aspect>1?(near?.24:.19)*r*camera.aspect:0; // left third on wide screens, clear of the round text
-        focus.lerp(face,restart?1:1-Math.exp(-dt*7));if(near)eyes=lead;
-        const f=near?focus:V(0,1.28,0),yaw=facing(lead),cx=lead.x+f.x*cos(yaw)+f.z*sin(yaw),cz=lead.z+f.z*cos(yaw)-f.x*sin(yaw);
-        head3.set(cx,0,cz);
-        camera.position.set(lead.x+view*(cx-lead.x)+sin(a)*r,camera.position.y*(1-view)+(near?f.y+(hero?.1:-.2):1.55)*view,lead.z+view*(cz-lead.z)+cos(a)*r);
-        // Blend directions, not targets, so the fighter stays in frame all the way round.
-        look.sub(camera.position).normalize()
-          .lerp(V(cx+aside*cos(a),near?f.y+.02:1.28,cz-aside*sin(a)).sub(camera.position).normalize(),eased(view*2)).add(camera.position)
-      }
       camera.lookAt(look);
     }
     camera.updateMatrixWorld();
-    if(eyes)follow(head3.x,head3.z,1.6,dt);else follow((p.x+o.x)/2,(p.z+o.z)/2,2+min(8,Math.hypot(p.x-o.x,p.z-o.z)/2),dt);
+    follow((p.x+o.x)/2,(p.z+o.z)/2,2+min(8,Math.hypot(p.x-o.x,p.z-o.z)/2),dt);
     for(const q of players){
        if(!q||q.hidden)continue;
        const hero=which(q),f=models[hero];
@@ -6852,7 +6866,7 @@ function makeWorld(canvas){
        }
        const goal=composure(state,q),step=dt*(state.stage==='fight'?5:.86);
        f.composure=restart?goal:f.composure+max(-step,min(step,goal-f.composure));
-       const eye=eyes===q?head3:q,gaze=short(q.yaw+PI,Math.atan2(camera.position.x-eye.x,camera.position.z-eye.z));
+       const gaze=short(q.yaw+PI,Math.atan2(camera.position.x-q.x,camera.position.z-q.z));
        if(!cameraOnly)f.pose({...q,gaze},clock,restart?0:dt*knockoutPace(state),f.composure);
        if(f.cue.dust){
          const down=q.action==='dead'?.4:0;
@@ -7401,11 +7415,11 @@ const handbook = {
     }
   ],
   controls: [
-    {action:'Switch target',key:'T / Tab',touch:'Target',help:'In Team Duel, switch to the other living enemy. A gold ring marks your target.'},
+    {action:'Switch target',key:'T / Tab',touch:'Target',help:'In Team Duel, tap or click an enemy’s health bar to select them. Gold marks your target. Press Target to switch opponents. If your target falls, aim switches automatically.'},
     {action:'Move',key:'WASD / ↑ ← ↓ →',touch:'Stick',
      help:'Move toward, away from or around your rival. Drag the left stick on touchscreens.'},
     {action:'Strike',key:'J / Left click',touch:'Strike',
-     help:'Tap once in sword range. Release between strikes.'},
+     help:'Tap once in sword range. Release between strikes. Rapid taps during combat keep the camera steady.'},
     {action:'Finisher',key:'J ×3',touch:'Strike ×3',
      help:'Tap again each time the next diamond lights up.'},
     {action:'Bow',key:'K / Right click',touch:'Bow',
@@ -7484,10 +7498,10 @@ const handbook = {
       {title:'Upgrades',body:'Online play defaults to Balanced. Both sides use base stats and earn progression. Enable Full upgrades when creating a room to use earned ranks and equipped gear.'},
       {title:'Direct or relay',
        body:'Play starts through the server. Direct appears when the browsers connect to each other. If that path drops, the server carries play automatically.'},
-      {title:'Play again',
-       body:'Both press Rematch to keep the same fighters. World Tour rotates the neutral arena. To change fighters or format, choose Leave duel and create a new link.'},
+      {title:'Rematch',
+       body:'Select Rematch to play again in the same room. Team Duel shows how many players are ready. Once everyone agrees, the score resets and you keep your fighters and sides. World Tour rotates the neutral arena.'},
       {title:'Reconnect',
-       body:'If the match ends on a disconnect or the invite expires, the host must send a fresh link. If your versions differ, both refresh the game first.'}
+       body:'If someone leaves or the invitation expires, the host must send a fresh link. If your versions differ, everyone should refresh the game first.'}
     ]}
   ],
   arenas: [
@@ -8420,7 +8434,7 @@ const teamLobby=(()=>{
  function dropped(c,reason){
    if(connection!==c)return;
    close();
-   if(c.playing){if(mode!=='over')teamDropped();return}
+   if(c.playing){teamDropped();return}
    trouble(reason||'The host left or the connection ended. Create a new team link to try again.')
  }
  function connect(hello){
@@ -8588,12 +8602,26 @@ const teamLobby=(()=>{
 let teamMatch=null;
 function beginTeam(match){
  teamMatch=match;solo=null;format='team';route=[match.venue];picks=match.picks;
+ match.matchNo=(match.matchNo??-1)+1;
+ match.rematchAvailable=true;
+ match.votes=new Set();match.wantsReplay=false;
+ match.nextBuilds=picks.map(()=>cleanBuild(null));
  match.pauses=new Set();
  match.inputs=picks.map(()=>STILL());match.updated=[0,0,0,0];
  start(match.seat)
 }
 function teamDropped(){
- if(teamMatch&&mode!=='over')trouble('A player disconnected. Create a new Team Duel to play again. No progress was awarded.')
+ if(!teamMatch)return;
+ if(mode==='over'){
+   teamMatch.rematchAvailable=false;
+   $('teamRematch').disabled=true;
+   label($('rematchCount'),'A player left the room. Start a new Team Duel to play again.');
+   return
+ }
+ trouble('A player disconnected. Create a new Team Duel to play again. No progress was awarded.')
+}
+function sendTeam(t,packet){
+ return t.send({...packet,matchNo:t.matchNo})
 }
 function syncPause(){
  const t=teamMatch;
@@ -8601,12 +8629,20 @@ function syncPause(){
  if(t.host){
    if(localPause)t.pauses.add(me);else t.pauses.delete(me);
    peerPause=[...t.pauses].some(i=>i!==me);
-   if(!t.send({k:'pause',seats:[...t.pauses]}))teamDropped()
- }else if(!t.send({k:'pause',v:localPause}))teamDropped()
+   if(!sendTeam(t,{k:'pause',seats:[...t.pauses]}))teamDropped()
+ }else if(!sendTeam(t,{k:'pause',v:localPause}))teamDropped()
 }
 function receiveTeam(from,m){
  const t=teamMatch;
- if(!t||mode!=='match'||!m||!t.humans.includes(from)||from===me)return;
+ if(!t||!m||!t.humans.includes(from)||from===me)return;
+ // An original v0.8 client can finish the initial match. It cannot vote.
+ if(m.matchNo===undefined&&t.matchNo===0)t.rematchAvailable=false;
+ else if(m.matchNo!==t.matchNo)return;
+ if(mode==='over'){
+   if(t.rematchAvailable)receiveReplay(t,from,m);
+   return
+ }
+ if(mode!=='match')return;
  const now=performance.now();lastIn=now;
  if(m.k==='pause'){
    if(t.host){
@@ -8622,7 +8658,10 @@ function receiveTeam(from,m){
  }
  if(!t.host&&m.k==='world'){
    takeSnapshot(m.g);
-   if(state.stage==='over')finish();
+   if(state.stage==='over'){
+     t.rematchAvailable=t.rematchAvailable&&m.rematchAvailable===true;
+     finish()
+   }
    return
  }
  if(t.host&&m.k==='ctrl'&&m.a&&playing()){
@@ -8630,6 +8669,7 @@ function receiveTeam(from,m){
    if([0,1,2].includes(a.skill))input.skill=a.skill;
    for(const k of ['x','z'])input[k]=Number.isFinite(a[k])?clamp(a[k],-1,1):0;
    for(const k of ['guardTap','atk','jump','dash','breaker','swap'])if(a[k]===true)input[k]=true;
+   if(Number.isInteger(a.aimAt)&&a.aimAt>=0&&a.aimAt<4)input.aimAt=a.aimAt;
    if(a.breaker===true)input.hitToken=Number.isSafeInteger(a.hitToken)&&a.hitToken>0?a.hitToken:0;
    for(const k of ['bow','guard'])input[k]=a[k]===true
  }
@@ -8640,7 +8680,7 @@ function teamStep(now,dt){
    if(now-lastIn>20000){teamDropped();return false}
    if(now-lastOut>=30||Object.keys(pulses).length){
      const queued=pulses;
-     if(t.send({k:'ctrl',a:localInput()}))lastOut=now;
+     if(sendTeam(t,{k:'ctrl',a:localInput()}))lastOut=now;
      else pulses=queued
    }
    state=interp(dt);return true
@@ -8657,33 +8697,93 @@ function teamStep(now,dt){
    sim.tick(inputs);acc-=STEP
  }
  if(t.send&&(now-lastOut>=40||state.stage==='over')){
-   if(t.send({k:'world',g:{...state,fx:state.fx.filter(f=>state.t-f.at<1)}}))lastOut=now;
+   if(sendTeam(t,{k:'world',rematchAvailable:t.rematchAvailable,g:{...state,fx:state.fx.filter(f=>state.t-f.at<1)}}))lastOut=now;
    else if(now-lastOut>20000){teamDropped();return false}
    else if(state.stage==='over')return false
  }
  return true
 }
+// The relay keeps the same seats for the entire series. Only humans vote.
+// The final world packet, vote updates and restart use the same ordered socket.
+function showVotes(t){
+ label($('rematchCount'),t.votes.size+' / '+t.humans.length+' ready · Same teams and arena')
+}
+function requestReplay(t){
+ if(mode!=='over'||t.wantsReplay||!t.rematchAvailable)return;
+ const build=cleanBuild(t.upgraded?careerBuild(picks[me]):null);
+ if(!t.send){t.builds[me]=build;beginTeam(t);return}
+ t.wantsReplay=true;
+ working($('teamRematch'),'Rematch requested');
+ if(t.host)recordVote(t,me,build);
+ else if(!sendTeam(t,{k:'ctrl',rematch:true,build})){teamDisconnect();teamDropped()}
+}
+function recordVote(t,seat,build){
+ if(t.votes.has(seat))return;
+ t.votes.add(seat);
+ t.nextBuilds[seat]=cleanBuild(t.upgraded?build:null);
+ const ready=[...t.votes],all=ready.length===t.humans.length;
+ const update={k:'world',rematch:true,ready};
+ if(all)update.builds=t.nextBuilds;
+ if(!sendTeam(t,update)){teamDisconnect();teamDropped();return}
+ if(all){t.builds=t.nextBuilds;beginTeam(t)}
+ else showVotes(t)
+}
+function receiveReplay(t,from,m){
+ if(m.rematch!==true)return;
+ if(t.host){
+   if(m.k==='ctrl')recordVote(t,from,m.build);
+   return
+ }
+ if(from!==0||m.k!=='world'||!Array.isArray(m.ready)||m.ready.length>t.humans.length||
+    m.ready.some(i=>!t.humans.includes(i))||new Set(m.ready).size!==m.ready.length)return;
+ t.votes=new Set(m.ready);
+ if(t.votes.size<t.humans.length){showVotes(t);return}
+ if(!t.wantsReplay||!Array.isArray(m.builds)||m.builds.length!==4)return;
+ t.builds=picks.map((_,i)=>cleanBuild(t.upgraded&&t.humans.includes(i)?m.builds[i]:null));
+ beginTeam(t)
+}
 function teamResult(){
- const mine=me>>1,score=state.score,online=!!teamMatch.send;
+ const t=teamMatch,mine=me>>1,score=state.score;
+ const voting=t.send?'<p id="rematchCount" class="sub" role="status"></p>':'';
  modal(state.winner===mine?'Team victory':'Team defeat','<p class="title">Blue '+score[0]+' – '+score[1]+' Red</p>'+
-    rewards+action('newTeam',online?'New Team Duel':'Rematch')+action('teamExit','Main menu',true),menu);
+    voting+action('teamRematch','Rematch')+rewards+
+    (t.send?action('newTeam','New Team Duel',true):'')+action('teamExit','Main menu',true),menu);
  on('teamExit',menu);
- on('newTeam',()=>{
-   if(online){menu();teamMenu()}
+ on('teamRematch',()=>requestReplay(t));
+ if(t.send){
+   on('newTeam',()=>{menu();teamMenu()});
+   if(t.rematchAvailable)showVotes(t);
    else{
-     teamMatch.builds[me]=cleanBuild(teamMatch.upgraded?careerBuild(picks[me]):null);
-     beginTeam(teamMatch)
+     $('teamRematch').disabled=true;
+     label($('rematchCount'),'Everyone needs v0.8.1 for rematches. Refresh before starting a new room.')
    }
- })
+ }
+}
+function chooseTarget(seat){
+ if(!playing()||!teamMatch||state.stage!=='fight'||state.players[me].hp<=0)return;
+ const enemy=state.players[seat];
+ if(!enemy||!enemy.hp||(seat>>1)===(me>>1))return;
+ // Absolute choice makes repeated taps on a health bar harmless, even with lag.
+ pulses.aimAt=seat;
+ pulses.swap=seat!==state.players[me].target
+}
+function switchTarget(){
+ if(!teamMatch||!playing())return;
+ chooseTarget(state.players[me].target^1)
 }
 function showTeamBoard(){
  const t=teamMatch;game.classList.toggle('squads',!!t);
  $('teamBoard').hidden=$('swapTarget').hidden=!t;
  $('teamLabels').innerHTML='';$('teamBoard').innerHTML='';
  if(!t)return;
- const row=i=>'<div class="unitBar" id="unit'+i+'"><b>'+(i===me?'YOU · ':'')+faceName(i)+'</b><strong></strong><span><i></i></span><em></em></div>';
+ const row=i=>{
+   const enemy=(i>>1)!==(me>>1),tag=enemy?'button':'div';
+   const attrs=enemy?' type="button" aria-label="Target '+faceName(i)+'"':'';
+   return '<'+tag+attrs+' class="unitBar" id="unit'+i+'"><b>'+(i===me?'YOU · ':'')+faceName(i)+'</b><strong></strong><span><i></i></span><em></em></'+tag+'>'
+ };
  const side=i=>'<section class="'+(i?'redSide':'blueSide')+'">'+row(i)+row(i+1)+'</section>';
  $('teamBoard').innerHTML=side(0)+'<div class="squadTime"><b id="teamScore"></b><span id="teamClock"></span></div>'+side(2);
+ for(const i of picks.keys())if((i>>1)!==(me>>1))on('unit'+i,()=>chooseTarget(i));
  $('teamLabels').innerHTML=picks.map((_,i)=>'<div id="tag'+i+'" class="unitName '+(i<2?'blueSide':'redSide')+'">'+(i===(me^1)?'Ally · ':'')+faceName(i)+'</div>').join('')
 }
 function teamHUD(g,self){
@@ -8693,6 +8793,10 @@ function teamHUD(g,self){
  game.classList.toggle('spectating',self.hp<=0);
  for(const q of g.players){
    const i=q.i,bar=$('unit'+i),tag=$('tag'+i),selected=player.target===i;
+   if((i>>1)!==(me>>1)){
+     bar.disabled=!fighting||!q.hp||!self.hp;
+     bar.setAttribute('aria-pressed',String(selected))
+   }
    bar.classList.toggle('eliminated',!q.hp);
    bar.classList.toggle('targeted',selected);tag.classList.toggle('targeted',selected);
    label(bar.querySelector('strong'),q.hp||'KO');
@@ -8827,7 +8931,7 @@ function hideModal(){
 shade.addEventListener('click',e=>{if(e.target===shade)cancelModal?.()});
 on('career',()=>openCareer());on('profile',()=>openAccount());
 on('landscape',landscape);on('team',teamMenu);
-on('swapTarget',()=>{if(playing()&&teamMatch)pulses.swap=true});
+on('swapTarget',switchTarget);
 const profileReady=bootCareer();
 on('how',()=>openTutorial());
 on('select',fighters);
@@ -8962,9 +9066,12 @@ function readyScreen(rematch){
  const title=rematch?(state.winner===me?'Victory':'Defeat'):(link.host?'Duel ready':'Choose your fighter');
  const result=rematch?'<p class="title">'+state.score[me]+' – '+state.score[1-me]+'</p>':'';
  const selecting=!rematch&&!link.host,chooseHome=selecting&&format==='tour';
- const controls=result+(rematch?rewards:'')+'<div class="ruleFlag">'+(upgraded?'Full upgrades · Equipped gear and skills':'Balanced · Base stats')+'</div>'+(selecting?chooseMarkup(picks[1-me])+moveDetails():'')+
-  '<div id="plan"></div><p id="pairNames"></p><p id="rival" class="sub" role="status"></p>'+
-  action('ready',rematch?'Rematch':'Ready to fight')+action('leave','Leave duel',true);
+ const ready=action('ready',rematch?'Rematch':'Ready to fight');
+ const status='<p id="rival" class="sub" role="status"></p>';
+ const controls=result+(rematch?status+ready+rewards:'')+
+  '<div class="ruleFlag">'+(upgraded?'Full upgrades · Equipped gear and skills':'Balanced · Base stats')+'</div>'+
+  (selecting?chooseMarkup(picks[1-me])+moveDetails():'')+
+  '<div id="plan"></div><p id="pairNames"></p>'+(rematch?'':status+ready)+action('leave','Leave duel',true);
  modal(title,chooseHome?'<div class="atlas">'+arenaMarkup('Choose your home arena',homeArena)+'<div class="settings">'+controls+'</div></div>':controls,null);
  if(chooseHome)showVenues(guestArena,i=>{if(!localReady){guestArena=i;if(sendPick())checkReady()}});
  on('leave',menu);on('ready',()=>{
@@ -8985,8 +9092,10 @@ function checkReady(){
  if($('rival')){
    $('plan').innerHTML=format==='tour'?'<div class="eyebrow">World Tour · First to two</div>'+routeBar(plan.slice(0,3)):'<div class="eyebrow">Classic Duel</div>'+venueName(homeArena);
    $('pairNames').innerHTML='You play <b style="color:'+tones[picks[me]]+'">'+faceName(me)+'</b> against <b style="color:'+tones[picks[1-me]]+'">'+faceName(1-me)+'</b>.';
-   $('rival').textContent=peerReady?'Your rival is ready.':'Waiting for your rival.';
-   if(localReady)working($('ready'),'Ready')
+   const rematch=mode==='over';
+   $('rival').textContent=rematch?((Number(localReady)+Number(peerReady))+' / 2 ready · '+(peerReady?'Your rival wants a rematch.':'Same fighters and room.')):
+     peerReady?'Your rival is ready.':'Waiting for your rival.';
+   if(localReady)working($('ready'),rematch?'Rematch requested':'Ready')
  }
 }
 function practice(){
@@ -9028,7 +9137,7 @@ function localInput(){
  const heldOr=(k)=>!!(held[k]||pulses[k]);
  const escape=!!pulses.breaker&&(state.players[me].action==='stun'||!!pulses.hitToken);
  const a={x:clamp(+heldOr('right')-heldOr('left')+stickX,-1,1),z:clamp(+heldOr('up')-heldOr('down')+stickZ,-1,1),
- swap:!!pulses.swap,skill:pulses.s0?0:pulses.s1?1:pulses.s2?2:-1,atk:!!pulses.atk,jump:!!pulses.jump,dash:!!pulses.dash&&!escape,breaker:!!pulses.breaker,hitToken:pulses.hitToken||0,bow:heldOr('bow'),guard:heldOr('guard'),guardTap:!!pulses.guard};pulses={};return a
+ swap:!!pulses.swap,aimAt:pulses.aimAt,skill:pulses.s0?0:pulses.s1?1:pulses.s2?2:-1,atk:!!pulses.atk,jump:!!pulses.jump,dash:!!pulses.dash&&!escape,breaker:!!pulses.breaker,hitToken:pulses.hitToken||0,bow:heldOr('bow'),guard:heldOr('guard'),guardTap:!!pulses.guard};pulses={};return a
 }
 document.addEventListener('keydown',e=>{
  if(!shade.hidden&&e.key==='Tab'){
@@ -9037,7 +9146,7 @@ document.addEventListener('keydown',e=>{
  }
  if(e.key==='Escape'&&!e.repeat){if(!shade.hidden)cancelModal?.();else if(playing())pause();return}
  if(!playing()||e.altKey||e.ctrlKey||e.metaKey)return;
- if(teamMatch&&['KeyT','Tab'].includes(e.code)){e.preventDefault();if(!e.repeat)pulses.swap=true;return}
+ if(teamMatch&&['KeyT','Tab'].includes(e.code)){e.preventDefault();if(!e.repeat)switchTarget();return}
  if(e.code==='KeyM'&&!e.repeat)toggleSound();
  if(mapKeys[e.code]){e.preventDefault();if(!e.repeat)button(mapKeys[e.code],true)}
 });
@@ -9055,11 +9164,13 @@ for(const [id,sym,txt] of [['atk','sword','Strike'],['bow','bow','Bow'],['guard'
  document.querySelector('.touchkeys').append(b)
 }
 const stick=$('stick');let stickID=null;
-// A held control can outlive the lesson. Its synthetic tap would otherwise
-// click through to the result dialog when the player lifts their finger.
+// These controls act on pointerdown. Cancel only their synthetic touch taps
+// so rapid strikes neither zoom the page nor click through to the results.
 game.addEventListener('touchstart',e=>{
- if(coach&&e.target.closest('#touch,#specials'))e.preventDefault()
+ if(playing()&&e.target.closest('#touch,#specials,#arena'))e.preventDefault()
 },{passive:false});
+game.addEventListener('dblclick',e=>e.preventDefault());
+game.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 function stickMove(e){
  if(e.pointerId!==stickID)return;const r=stick.getBoundingClientRect();
  let a=(e.clientX-r.x-r.width/2)/(r.width*.36),b=(r.y+r.height/2-e.clientY)/(r.height*.36),l=Math.max(1,len(a,b));
@@ -9186,7 +9297,7 @@ function finish(){
  if(solo){runResult();return}
  if(link)readyScreen(true);
  else{
-   modal(state.winner===me?'Victory':'Defeat','<p class="title">'+state.score[me]+' – '+state.score[1-me]+'</p><p>'+faceName(state.winner)+' wins the duel.</p>'+rewards+action('again','Rematch')+action('swap','Play as '+faceName(1-me),true)+action('exit','Main menu',true),menu);
+   modal(state.winner===me?'Victory':'Defeat','<p class="title">'+state.score[me]+' – '+state.score[1-me]+'</p><p>'+faceName(state.winner)+' wins the duel.</p>'+action('again','Rematch')+rewards+action('swap','Play as '+faceName(1-me),true)+action('exit','Main menu',true),menu);
    on('again',practice);on('swap',()=>{[preference,sparring]=[sparring,preference];practice()});on('exit',menu)
  }
 }

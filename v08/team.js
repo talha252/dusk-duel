@@ -41,7 +41,7 @@ const teamLobby=(()=>{
  function dropped(c,reason){
    if(connection!==c)return;
    close();
-   if(c.playing){if(mode!=='over')teamDropped();return}
+   if(c.playing){teamDropped();return}
    trouble(reason||'The host left or the connection ended. Create a new team link to try again.')
  }
  function connect(hello){
