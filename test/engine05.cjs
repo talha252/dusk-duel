@@ -110,6 +110,42 @@ check('No priority bias for simultaneous fatal attacks and double KO redraw',()=
  start(0,1,2);p.hp=q.hp=1;tick(1,{atk:true},{atk:true});tick(20);assert.equal(g.stage,'result');assert.deepEqual(g.score,[0,0]);
  assert.equal(g.winner,-1);assert.equal(p.hp,0);assert.equal(q.hp,0);tick(200);assert.equal(g.round,2)
 });
+check('The deciding blow plays out after a knockout without landing again',()=>{
+ // Twin Fangs kills with its first cut. The second one is motion only.
+ start(2,0,2);q.hp=10;p.kz=0;tick(1,{skill:0});while(g.stage==='fight')tick();
+ assert.equal(g.stage,'result');assert.equal(p.action,'skill');assert.deepEqual(g.score,[1,0]);
+ const at=q.z,traces=g.fx.filter(f=>f.type==='trace').length,phase=p.phase;
+ tick(6);assert.ok(p.phase>phase&&p.phase<phase+.05,'the knockout starts in slow motion');
+ tick(80,{atk:true,skill:2},{atk:true});
+ assert.equal(p.action,'idle');assert.equal(q.action,'dead');assert.equal(q.phase,1);assert.ok(q.z<at-.1,'knockback carries on');
+ assert.equal(q.hp,0);assert.equal(p.hp,95);assert.deepEqual(g.score,[1,0]);assert.equal(g.fx.filter(f=>f.type==='trace').length,traces);
+ assert.equal(p.react,'');tick(120);assert.equal(g.round,2);assert.equal(g.stage,'ready')
+});
+check('Recoil Shot and Frostfall land on their authored phases during knockout slow motion',()=>{
+ for(const seat of [0,1])for(const frost of [false,true]){
+  start(1-seat,seat,2.3);
+  const yura=g.players[seat],target=g.players[1-seat];
+  target.hp=frost?50:1;
+  for(let j=0;j<120&&g.stage==='fight';j++){
+   const a=frost?{atk:[0,19,50].includes(j)}:{skill:j===0?1:-1};
+   d.tick(seat?[STILL(),a]:[a,STILL()])
+  }
+  assert.equal(g.stage,'result');assert.equal(g.winner,seat);assert.ok(yura.y>1.3);
+  const height=yura.y,landing=frost?.8:.78;
+  tick(6);assert.ok(yura.y<height&&yura.y>height-.04,'the leap slows with the shot');
+  for(let j=0;j<60&&yura.phase<landing;j++){
+   assert.ok(yura.y>0&&yura.vy<0,'still descending before the landing phase');tick()
+  }
+  assert.ok(yura.phase>=landing);eq(yura.y,0);eq(yura.vy,0)
+ }
+});
+check('An airborne knockout victim falls at the same pace as the knockback',()=>{
+ start(1,0,2.3);q.hp=1;tick(1,{atk:true});tick(7);tick(1,{}, {jump:true});tick(7);
+ assert.equal(q.action,'dead');assert.ok(q.y>.8);
+ const height=q.y;
+ tick(6);assert.ok(q.y<height&&q.y>height-.05);
+ tick(60);eq(q.y,0);eq(q.vy,0)
+});
 check('Interrupted skills do not deliver future hits and still incur cooldowns',()=>{
  start(0,1,2.3);cast(2,{atk:true});tick(55);assert.equal(p.hp,92);assert.equal(q.hp,100);assert.ok(p.cool[2]>6);assert.equal(p.skill,-1)
 });

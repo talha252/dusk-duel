@@ -13,7 +13,8 @@ function createFighter(index) {
   function group(parent,x=0,y=0,z=0){
     const g=new T.Group();g.position.set(x,y,z);if(parent)parent.add(g);return g
   }
-  const root=group(), base=group(root), hip=group(base), chest=group(hip), head=group(chest,0,.748,0);
+  const root=group(), base=group(root), hip=group(base), chest=group(hip), head=group(chest,0,.748,0),
+    pelvis=group(hip), skirt=group(pelvis);
   hip.name='Pelvis';chest.name='Torso';head.name='Head';
   if(yura)base.scale.set(.914,.991,.952);
   if(ren)base.scale.set(.89,.968,.915);
@@ -105,6 +106,7 @@ function createFighter(index) {
     rod(c,b,.006,silk);
     patch(.142*s,-.239,.218,.038,.06,yura?mid:trim)
   }
+  bake(skirt);
   band(.012,.114,.216,.166,leather,.208,.162);
   for(const y of [.012,.112])band(y,.012,.22,.17,trim);
   band(.053,.039,.223,.173,ribbon);
@@ -116,7 +118,7 @@ function createFighter(index) {
     rod(b.clone().lerp(a,.036),b,.029,trim);
     if(i){rod(a,V(-.255,.033,-.425),.021,leather);rod(a,V(-.281,.00,-.24),.057,trim)}
   }
-  bake(hip);
+  bake(pelvis);
   // Face and veil.
   band(-.028,.12,.078,.103,ink,.134,.129);
   band(.086,.156,.134,.129,ink,.143,.141);
@@ -260,7 +262,7 @@ function createFighter(index) {
     band(-h,h+.1,.025,.025,ink);
     for(let j=0;j<8;j++)band(-h+j*(h+.085)/8,.011,.028,.028,j===0?trim:shadow);
     band(.079,.026,.085,.085,trim,.085,.085,0,0,8);
-    band(.105,.044,.029,.038,wood);
+    band(.105,.044,.029,.038,wood);bake(sword);
     const point=(t,x,z)=>V(x,.146+(length-.146)*t,(ren?.03:.094)*t*t+z);
     for(let i=0;i<9;i++){
       const a=i/9,b=(i+1)/9,g=i===8?0:1,width=ren?.062:.041;
@@ -271,7 +273,8 @@ function createFighter(index) {
     }
   }
   const blade=bake(sword);
-  if(ren)offhand.add(blade.clone());
+  blade.name='Blade';
+  if(ren)for(const m of [...sword.children])offhand.add(m.clone());
   let trap;
   if(yura){
     trap=group(hip);
@@ -301,8 +304,10 @@ function createFighter(index) {
   if(yura)for(const d of [-1,1]){
     const m=shaft.clone();m.rotation.y=.17*d;fan.push(m);arrow.add(m)
   }
-  // Ribbons use continuous geometry, animated by a travelling wave.
-  const tails=[];
+  // Scarf tails are chains of light cloth in arena space. A breeze streams
+  // them behind the fighter. Dashes, spins and falls pull them along.
+  const tails=[],banner=group(root),knot=V(),along=V(),flat=V(),wide=V(),move=V(),wind=V();
+  banner.matrixAutoUpdate=false;
   for(let j=0;j<2;j++){
     const geo=new T.BufferGeometry(), steps=14, count=(steps+1)*4;
     const pos=new T.BufferAttribute(new Float32Array(count*3),3), tint=[],ind=[];
@@ -315,7 +320,64 @@ function createFighter(index) {
     geo.setAttribute('position',pos);geo.setAttribute('color',new T.Float32BufferAttribute(tint,3));
     geo.setIndex(ind);
     const m=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
-    m.frustumCulled=false;chest.add(m);tails.push({j,pos,steps})
+    m.frustumCulled=false;banner.add(m);
+    const nodes=()=>Array.from({length:steps+1},()=>V());
+    tails.push({j,pos,steps,link:(ren?(j?1.316:1.524):(j?.878:1.19))/steps,at:nodes(),vel:nodes(),live:false})
+  }
+  function drape(time,dt){
+    chest.updateWorldMatrix(true,false);banner.matrix.copy(root.matrixWorld).invert();
+    knot.set(-.121,.687,.166).applyMatrix4(chest.matrixWorld);
+    const core=V(0,.36,.02).applyMatrix4(chest.matrixWorld),behind=V(0,0,1).transformDirection(root.matrixWorld),
+      back=V(0,-.1,1).transformDirection(chest.matrixWorld),right=V(1,0,0).transformDirection(chest.matrixWorld);
+    for(const q of tails){
+      const {j,at,vel,link,steps,pos}=q,outward=back.clone().addScaledVector(right,ren&&j?.55:-.4).normalize();
+      // Start from a settled shape after a cut, a new round or a scrub.
+      const fresh=!q.live||!dt||at[0].distanceTo(knot)>1.5;
+      if(fresh)for(let k=0;k<=steps;k++){at[k].copy(knot).addScaledVector(outward,k*link);vel[k].set(0,0,0)}
+      q.live=true;
+      const n=fresh?45:Math.ceil(dt*60-1e-6),h=fresh?1/60:dt/n,from=at[0].clone(),
+        // Retreating slackens the cloth. It should not wrap around the neck.
+        retreat=fresh?0:max(0,min(16,move.subVectors(knot,from).dot(behind)/dt));
+      for(let s=1;s<=n;s++){
+        const t=time-(n-s)*h;
+        wind.copy(behind).multiplyScalar(2.7+.85*retreat+.6*sin(t*.93+j)+.35*sin(t*2.6+index)).addScaledVector(right,ren&&j?.5:-.35);wind.x+=.5;
+        at[0].lerpVectors(from,knot,s/n);
+        for(let k=1;k<=steps;k++){
+          const p=at[k],v=vel[k].clampLength(0,20),u=k/steps;
+          along.subVectors(wind,v);
+          const flow=along.length(),wave=min(3.4,flow)*(1.3+4.6*u)*sin(t*(5+min(5,.6*flow))-.42*k+2.1*j);
+          // Light cloth: strong air drag, some gravity, a ripple across the airflow.
+          move.copy(along).multiplyScalar(11);move.y-=12-.5*wave;
+          move.x+=wave*along.z/(flow||1);move.z-=wave*along.x/(flow||1);
+          move.multiplyScalar(h).add(v).multiplyScalar(h).add(p);
+          // Cloth resists folding, most of all where it leaves the knot.
+          along.copy(at[k-1]);if(k>1)along.add(at[k-1]).sub(at[k-2]);else along.addScaledVector(outward,link);
+          move.lerp(along,k>1?.12+.2/k:.6);
+          flat.copy(move);
+          move.sub(at[k-1]).setLength(link).add(at[k-1]);
+          // Slide around the torso instead of passing through it.
+          const dx=move.x-core.x,dz=move.z-core.z,r=Math.hypot(dx,dz);
+          if(r<.24&&Math.abs(move.y-core.y)<.6){move.x=core.x+dx*.24/(r||1);move.z=core.z+dz*.24/(r||1)}
+          move.y=max(.035,move.y);
+          // Hand the momentum of each length correction back up the chain.
+          vel[k-1].addScaledVector(flat.sub(move),.8/h);
+          v.subVectors(move,p).divideScalar(h);p.copy(move)
+        }
+      }
+      flat.copy(right);
+      for(let k=0;k<=steps;k++){
+        const u=k/steps;
+        along.subVectors(at[min(steps,k+1)],at[max(0,k-1)]).normalize();
+        move.set(-along.z,0,along.x);if(move.dot(flat)<0)move.negate();
+        flat.lerp(move,.5).normalize();wide.crossVectors(flat,along).normalize();
+        const roll=.75*u*sin(3.1*time-.5*k+2*j);
+        for(let m=0;m<4;m++){
+          const h=(m===0?-1:m===1?-.78:m===2?.77:1)*(j&&!ren?.046:.076)*(1-.318*u);
+          move.copy(at[k]).addScaledVector(wide,h*cos(roll)).addScaledVector(flat,h*sin(roll)).toArray(pos.array,12*k+3*m)
+        }
+      }
+      pos.needsUpdate=true
+    }
   }
   // Sweep the actual weapon through time. The narrow bright edge tapers
   // into a longer fading ribbon. Samples stay in root space while spinning.
@@ -350,7 +412,7 @@ function createFighter(index) {
     const history=[];
     return function record(t,dt,grip,weapon,power,reach,extension,alignment){
       if(power<=0||!weapon){history.length=0;edge.visible=mesh.visible=false;return}
-      const at=grip.clone().add(hip.position).multiply(base.scale).applyQuaternion(base.quaternion);
+      const at=grip.clone().add(hip.position).multiply(base.scale).applyQuaternion(base.quaternion).add(base.position);
       const bladeTip=V(0,length,ren?.03:.094).applyQuaternion(weapon.quaternion)
         .multiply(base.scale).applyQuaternion(base.quaternion).add(at);
       const axis=bladeTip.clone().sub(at).normalize();
@@ -450,26 +512,40 @@ function createFighter(index) {
     b.position.copy(joint);b.quaternion.setFromUnitVectors(down,end.clone().sub(joint).normalize());
     b.scale.y=joint.distanceTo(end)/m
   }
-  const smooth=(a,b,x)=>ease((x-a)/(b-a)),slide=(a,b,c,d,x)=>smooth(a,b,x)*(1-smooth(c,d,x));
-  let gait=0,motion=0,headingX=0,headingZ=0,land=0,airborne=false,clock=0,previous='',blend=1,from=null,lastTime=-1,previousPhase=-1;
+  const bump=x=>4*x*(1-x),smooth=(a,b,x)=>ease((x-a)/(b-a)),slide=(a,b,c,d,x)=>smooth(a,b,x)*(1-smooth(c,d,x));
+  // Underdamped follower: weight arrives late and overshoots. Substeps keep slow frames stable.
+  const follow=(o,target,dt,rate,damping)=>{
+    if(!dt){o.x=target;o.v=0;return}
+    for(let n=Math.ceil(dt*60),h=dt/n;n-->0;){o.v+=(rate*rate*(target-o.x)-2*damping*rate*o.v)*h;o.x+=o.v*h}
+  };
+  const spring=()=>({x:0,v:0}),leanX=spring(),leanZ=spring(),flareX=spring(),flareZ=spring(),cue={dust:0};
+  let gait=0,motion=0,headingX=0,headingZ=0,land=0,airborne=false,clock=0,previous='',blend=1,from=null,lastTime=-1,previousPhase=-1,
+    rush=0,flow=0,fell=0,hard=false,tumble=0,flipping=0;
   const lastHands=[V(),V()],lastDir=[V(),V()];
-  function pose(p,time,dt=.016,seekSample=false){
+  function pose(p,time,dt=.016,composure=0,seekSample=false){
     if(!seekSample&&(dt===0||time<lastTime-.13)){
       // The move viewer can scrub to arbitrary frames in either direction.
       // Rebuild a short sweep from authored poses, never from a future frame.
-      previous='';previousPhase=-1;blend=1;gait=motion=headingX=headingZ=land=0;airborne=false;
+      previous='';previousPhase=-1;blend=1;gait=motion=headingX=headingZ=land=rush=flow=fell=tumble=0;airborne=false;flipping=0;
+      // Seek samples advance the springs before the requested frame is drawn.
+      // Start them from neutral even if the last frame was a moving dodge.
+      for(const s of [leanX,leanZ,flareX,flareZ])s.x=s.v=0;
+      clock=0;cue.dust=0;hard=false;
       for(const leg of limbs)leg.pin=null;
+      for(const q of tails)q.live=false;
       for(const clear of trails)if(clear)clear(clock,0,null,null,0,0);
       if(p.duration&&(p.action==='swing'||p.action==='skill')&&p.phase>.14){
         const frame={...p},n=min(11,Math.floor(p.phase*p.duration*60));
         for(let i=n;i>0;i--){
           frame.phase=p.phase-i/(60*p.duration);
-          pose(frame,time-i/60,1/60,true)
+          pose(frame,time-i/60,1/60,composure,true)
         }
         dt=1/60
       }
     }
     lastTime=time;dt=max(0,min(.18,dt));clock+=dt;
+    fell=p.action==='dead'?(p.phase<1?p.phase*.62:max(.62,fell+dt)):0;
+    if(fell<.1)hard=p.react==='heavy';
     const spec=typeof moveSpec==='function'?moveSpec(p.hero==null?{...p,hero:index}:p):null;
     const raw=sat(p.phase||0), a=p.action, yaw=p.attackYaw??p.yaw??0,vx=p.moveX||0,vz=p.moveZ||0,
       speed=Math.hypot(vx,vz),dx=(cos(yaw)*vx-sin(yaw)*vz)/max(1,speed),dz=(sin(yaw)*vx+cos(yaw)*vz)/max(1,speed),
@@ -481,7 +557,7 @@ function createFighter(index) {
       twin=ren&&s0,veil=ren&&s1,dance=ren&&s2,
       attack=chainHit>0&&!finisher,counter=attack&&p.counterStrike,feint=a==='feint',
       firing=a==='shoot',aiming=a==='draw'||firing||volley||recoil,
-      hit=sat(p.hit||0),stun=a==='stun'?sin(PI*raw):hit*.18,dead=a==='dead'?ease(raw):0,
+      hit=sat(p.hit||0),stun=a==='stun'?sin(PI*raw):hit*.18,dead=sat((fell-.09)/.36)**2,
       air=smooth(0,.47,p.y||0),breath=sin(time*(ren?3.69:2.95)+index);
     // Timings are normalized to the same clip as damage. Map the first
     // displayed frame crossing a contact to the precise authored instant.
@@ -514,25 +590,44 @@ function createFighter(index) {
       }else blend=1;
       previous=kind
     }
-    blend=min(1,blend+dt/(a==='stun'||firing||counter||feint?.047:a==='idle'?.118:.078));
+    blend=min(1,blend+dt/(a==='stun'||firing||counter||feint?.047:finisher?.15:a==='idle'?.13:second?.1:.078));
     const fade=ease(blend);
-    if(airborne&&!(p.y>0))land=1;
-    airborne=p.y>0;land*=Math.exp(-dt*11);
+    // Normalized vertical speed separates takeoff, apex and descent.
+    const free=air*(skill<0&&!finisher&&!dead?1:0),rise=max(-1,min(1,(p.vy||0)/8.2)),
+      tuck=free*(1-rise*rise),drop=free*max(0,-rise);
+    if(airborne&&!(p.y>0)){land=1;cue.dust=1}
+    // Ren's full jump is a somersault. An attack or a hit unwinds it at once.
+    if(!airborne&&ren&&a==='idle'&&p.vy>6)flipping=dz>.4?1:-1;
+    if(a!=='idle'||!(p.y>0))flipping=0;
+    if(flipping)tumble=flipping*TAU*smooth(-.74,.62,-rise);
+    else{const whole=TAU*Math.round(tumble/TAU);tumble=whole+(tumble-whole)*Math.exp(-dt*20);if(Math.abs(tumble-whole)<.01)tumble=0}
+    airborne=p.y>0;land*=Math.exp(-dt*9);
+    flow=mix(flow,+(attack&&!!p.queued),dt?1-Math.exp(-dt*26):1);
+    // The engine's p.rest is a stamina timer. Only the renderer knows the stance.
+    const rest=max(0,composure),slump=max(0,-composure);
     const locomotion=(skill>=0||finisher||a==='dash'||a==='recover'||feint?0:attack?.24:1)*(1-air)*(1-dead);
     motion=mix(motion,sat(speed/3.3)*locomotion,1-Math.exp(-dt*19));
     if(speed>.12){
       headingX=mix(headingX,dx,1-Math.exp(-dt*22));
       headingZ=mix(headingZ,dz,1-Math.exp(-dt*22))
     }
-    const stride=1.36+.54*motion;
+    const lunge=a==='dash'||veil;
+    follow(leanX,dx*(lunge?1.3:sat(speed/3.3)*locomotion),dt,15,.42);
+    follow(leanZ,dz*(lunge?1.3:sat(speed/3.3)*locomotion),dt,15,.42);
+    follow(flareX,leanX.x,dt,8.5,.2);follow(flareZ,leanZ.x,dt,8.5,.2);
+    rush=mix(rush,a==='idle'&&!rest?sat(-1.5*headingZ-.3)*motion*(1-air):0,1-Math.exp(-dt*8));
+    const calm=(a==='idle'?1:0)*(1-motion)*(1-air)*(1-rest),drift=sin(time*1.13+index*2),roam=sin(time*.71+index);
+    const stride=1.36+.8*motion;
     gait=(gait+dt*min(3.8,speed/stride)*locomotion)%1;
     const rhythm=TAU*gait,sway=sin(rhythm)*motion,step=cos(rhythm)*motion;
-    let lift=(ren?.818:.896)+.011*breath-.042*motion-.026*motion*cos(2*rhythm-.72)
-      -.128*land-.071*guard-.196*dash-.057*stun-.413*dead+.016*air,
-      shift=.026*sway+.038*headingX*motion,drive=.067*headingZ*motion+.093*stun-.081*guard,
-      pitch=(ren?-.19:-.057)-.219*motion-.487*dash+.39*stun-.93*dead-.14*guard+.012*breath,
-      twist=(yura?-.32:ren?.24:.22)+.23*step-.21*stun,
-      roll=-.124*motion*headingX-.057*sway-.196*stun,spin=0,stance=.042*guard,
+    const neutral=yura?-.32:ren?.24:.22;
+    let lift=(ren?.818:.896)+.012*breath-.042*motion-.04*motion*cos(2*rhythm-.72)-.045*rush
+      -.21*land-.071*guard-.25*dash-.115*stun+.016*air+(ren?.02*Math.abs(sin(time*4.4))*calm:0),
+      shift=.026*sway+.05*leanX.x+.034*drift*calm,drive=.075*leanZ.x+.05*stun-.081*guard+.016*roam*calm,
+      pitch=(ren?-.19:-.057)-.1*motion+(leanZ.x<0?.2:.11)*leanZ.x-(ren?.3:.1)*rush-.4*dash+.27*stun
+        -.14*guard+.014*breath-.3*land-(ren?.75:.42)*tuck+.12*free*max(0,rise),
+      twist=neutral+.27*step-.21*stun+.07*roam*calm,
+      roll=-.16*leanX.x-.06*sway-.13*stun-.034*drift*calm,spin=0,stance=.042*guard,
       strideBias=0;
     const hands=
       ren?[V(-.376,.27,-.388),V(.399,.014,.146)]:
@@ -550,7 +645,29 @@ function createFighter(index) {
     };
     hands[0].z-=step*.218;hands[0].y+=motion*.131;
     hands[1].z+=step*.139;hands[1].y+=motion*.106;
-    hands[0].y+=.014*breath;hands[1].y-=.019*breath;
+    hands[0].y+=.018*breath;hands[1].y-=.022*breath;
+    if(calm>0){
+      // The point of the blade keeps searching. Ren now and then spins a knife.
+      hands[1].x+=.018*drift*calm;hands[0].x+=.018*drift*calm;
+      dirs[1].add(V(.075*sin(time*1.31),.085*cos(time*1.73),0).multiplyScalar(calm)).normalize();
+      const twirl=(time%5.3)/.44;
+      if(ren&&calm>.9&&twirl<1)dirs[1].applyAxisAngle(V(1,0,0),TAU*ease(twirl))
+    }
+    if(rush>0){
+      // Sprinting trails the weapons behind. Backing off keeps the guard up.
+      if(ren)for(let i=0;i<2;i++){const d=2*i-1;aim(i,V(d*.4,.2+.05*breath,.33+.05*step*d),V(d*.2,.1,.97),.96*rush)}
+      else{
+        aim(1,V(.45,.03+.03*sway,.17+.07*step),V(.36,-.2+.05*sway,.9),.94*rush);
+        aim(0,V(-.31,.27+.08*step,-.27-.33*step),V(-.7,.4,-.5),rush)
+      }
+    }
+    if(free>0){
+      // Arms lift through takeoff, gather at the top and open for the landing.
+      const w=free*(1-(ren?.75:0)*sat(Math.abs(tumble)));
+      aim(1,V(.5,.24+.2*rise,.03+.1*drop),V(.62,.42+.3*rise,.55),w);
+      aim(0,V(-.5,.33+.17*rise,-.14-.12*tuck),V(-.75,.5,-.3),w);
+      if(ren&&tumble)for(let i=0;i<2;i++){const d=2*i-1;aim(i,V(d*.3,.1,-.3),V(d*.85,.1,.45),free*sat(Math.abs(sin(tumble/2))*1.6))}
+    }
     if(dash>0){
       const x=dx||.002;
       shift+=.138*x*dash;roll-=.54*x*dash;pitch+=.351*max(0,dz)*dash;
@@ -613,7 +730,8 @@ function createFighter(index) {
     }else if(attack||twin||flash){
       const cut=(side,at,span)=>{
         const i=side>0?1:0,hand=ren?side:1;
-        const w=pulse(at-span*2.42,at-.99*span,at+.93*span,at+2.72*span),
+        // A queued follow-up keeps the finish of this cut as its own wind-up.
+        const w=(second?1:ramp(at-span*2.42,at-.99*span))*(1-ramp(at+.93*span,at+2.72*span)*(1-flow)),
           pass=smooth(at-span,at+span,t),theta=side*mix(1.66,-1.48,pass),
           slope=(yura?-.46:flash?.115:.565)*(second?-1:1)*(1-2*pass),across=sin(theta),forward=cos(theta);
         if(w===0)return;
@@ -757,24 +875,72 @@ function createFighter(index) {
         aim(1,V(.513,.167,.057),V(.874,-.189,.348),air*recover);
       }
     }
-    if(stun||dead){
-      for(let i=0;i<2;i++){
-        const d=2*i-1;
-        hands[i].lerp(V(d*.456,.199,.229),stun);
-        aim(i,V(.321*d,-.289,-.488),V(.677*d,-.053,-.738),dead)
-      }
-    }
     // Responses play over the outgoing attack rather than replacing its
     // contact on frame zero. The host supplies the side of the collision.
     const response=p.react||'',side=p.reactSide<0?-1:1;
-    const kick=response&&!dead?slide(0,.044,.068,.24,.24-(p.reactTime||0)):0;
+    const kick=response&&!fell?slide(0,.044,.068,.24,.24-(p.reactTime||0)):0;
+    let snap=0;
+    if(stun){
+      for(let i=0;i<2;i++)hands[i].lerp(V((2*i-1)*.456,.199,.229),stun);
+      // A broken guard or a parried blade leaves the fighter reeling, wide open.
+      const daze=a==='stun'&&p.duration>.5?pulse(.16,.38,.72,1):0;
+      if(daze){
+        pitch-=.62*daze;roll+=.12*sin(time*10)*daze;lift-=.09*daze;snap-=.3*daze;
+        // Lower the point by grip height, easing the angle for long blades and bent knees.
+        aim(1,V(.43,-.09,-.22),V(.48,(.19-lift)/length,-.78),daze);hands[0].lerp(V(-.4,-.05,-.2),daze)
+      }
+    }
+    if(fell){
+      // Thrown off both feet, flat on the back, one bounce, then still.
+      const knock=ease(fell/.1),bounce=(hard?.1:.055)*sin(PI*sat((fell-.45)/.24));
+      lift=mix(lift+(hard?.2:.06)*sin(PI*sat(fell/.4)),.2,dead)+bounce;
+      drive=mix(drive+.1*knock,.3,dead);shift=mix(shift,0,dead);
+      pitch=mix(pitch+.6*knock,1.46,dead)-1.5*bounce;
+      twist=mix(twist-.34*side*knock,.16*side,dead);roll=mix(roll-.22*side*knock,-.12*side,dead);
+      for(let i=0;i<2;i++){
+        const d=2*i-1;
+        aim(i,V(d*.43,.5,-.4),V(d*.6,.62,-.5),knock);
+        aim(i,V(d*.6,.085-lift,.4+.16*i),V(d*.94,0,-.34),dead)
+      }
+      if(fell>.45&&fell-dt<=.45)cue.dust=1.5
+    }
+    // One signature pose per fighter, left when the round begins and taken again after a win.
+    let hop=0,sheathed=0,crouch=0;
+    if(rest&&kaien){
+      // Flick the blade clean, carry it across and slide it home.
+      const line=V(-.131,-.29,.995).normalize(),carry=smooth(.16,.34,rest),turn=smooth(.32,.54,rest),home=smooth(.54,.9,rest);
+      aim(1,V(.61,.2,-.32),V(.87,-.28,-.42),slide(0,.1,.13,.3,rest));
+      aim(1,V(.06,.23,-.5),V(-.92,.12,-.37),carry);
+      aim(1,V(-.234,.04,-.224).addScaledVector(line,-.1-.33*(1-home)),line,turn);
+      hands[0].lerp(V(-.29,.03,-.2),smooth(.12,.4,rest));
+      sheathed=smooth(.86,1,turn)*(1-(.33*(1-home)+.014)/1.228);
+      twist=mix(twist,.62-.22*smooth(.9,1,rest),carry);pitch-=.09*rest;lift+=.03*rest;snap-=.26*smooth(.55,1,rest)
+    }else if(rest&&yura){
+      // Plant the point and stand over the sword.
+      const raise=smooth(0,.46,rest),plant=smooth(.56,.8,rest),top=1.2-lift-.03*rest;
+      aim(1,V(.05,.7,-.44),V(.02,-1,-.05),raise);aim(1,V(0,top,-.42),V(0,-1,.02),plant);
+      hands[0].lerp(V(-.05,.77,-.42),raise);hands[0].lerp(V(-.03,top+.075,-.42),plant);
+      twist=mix(twist,.03,raise);pitch=mix(pitch,.045,rest)-.16*bump(plant);lift+=.03*rest;stance+=.07*rest
+    }else if(rest){
+      // Backflip into a three-point crouch, one knife on the deck.
+      const turn=smooth(.05,.66,rest);
+      crouch=smooth(.5,.82,rest);hop=bump(turn);tumble=TAU*turn;
+      lift=mix(lift,.5,crouch)-.05*hop;pitch=mix(pitch-.5*hop,-.62,crouch);twist=mix(twist,.46,crouch);roll+=.1*crouch;
+      for(let i=0;i<2;i++)aim(i,V((2*i-1)*.3,.1,-.3),V((2*i-1)*.85,.1,.45),hop);
+      aim(0,V(-.21,.075-lift,-.5),V(-.93,.03,-.36),crouch);aim(1,V(.5,.4,.22),V(.55,.72,.42),crouch);snap+=.12*crouch
+    }
+    if(slump){
+      pitch-=.24*slump;lift-=.05*slump;snap-=.42*slump;
+      aim(1,V(.37,-.03,-.27),V(.34,-.8/length,-.75),slump);hands[0].lerp(V(-.33,-.06,-.1),slump)
+    }
+    blade.scale.y=1-sheathed;blade.position.y=.146*sheathed;
     if(kick){
       const k=side*kick;
       if(response==='hit'||response==='heavy'){
         const force=kick*(response==='heavy'?1.34:.81);
         shift+=side*.105*force;pitch+=.284*force;twist+=side*.431*force;
         roll-=side*.264*force;lift-=.116*force;drive+=.099*force;
-        hands[side>0?1:0].y+=.197*force
+        hands[side>0?1:0].y+=.197*force;snap+=.5*force
       }else if(response==='block'){
         lift-=.123*kick;pitch-=.244*kick;drive+=.131*kick;twist-=.193*k;
         for(const h of hands){h.z+=.154*kick;h.y-=.045*kick}
@@ -791,9 +957,15 @@ function createFighter(index) {
       }
     }
     hip.position.set(shift,lift,drive);
-    base.rotation.y=spin;
+    base.rotation.set(tumble,spin,0,'YXZ');
+    // Somersaults pivot around the hips.
+    base.position.set(0,.8*hop,0);
+    if(tumble){const c=V(0,lift*base.scale.y,0);base.position.add(c).sub(c.clone().applyQuaternion(base.quaternion))}
     chest.rotation.set(pitch,twist,roll,'YXZ');
-    head.rotation.set(-.067-.498*pitch-.62*dead-.352*spent,-twist*.682,-.376*roll+.032*breath);
+    pelvis.rotation.set(mix(.3,.94,dead)*pitch,.45*(twist-neutral),.42*roll,'YXZ');
+    skirt.rotation.set(.3*(flareZ.x-leanZ.x)+.045*step*rush+.1*tuck,0,.3*(leanX.x-flareX.x));
+    skirt.scale.set(1+.17*drop+.05*tuck,1-.16*drop,1+.17*drop+.05*tuck);
+    head.rotation.set(-.067-.498*pitch*(1-.72*dead)-.352*spent+snap,-twist*.682+.4*side*max(0,snap)*(1-rest),-.376*roll+.032*breath);
     if(fade<1&&from){
       hip.position.lerp(from.hip,1-fade);
       chest.quaternion.slerp(from.body,1-fade);head.quaternion.slerp(from.head,1-fade);
@@ -823,13 +995,27 @@ function createFighter(index) {
       const {d,arm,fore,hand,thigh,shin,foot}=limbs[i];
       const phase=(gait+.5*i)%1, planted=.345, swing=sat((phase-planted)/(1-planted)),
         liftFoot=sin(PI*swing)**2*motion,
-        travel=(phase<planted?planted*.5-phase:(ease(swing)-.5)*planted)*stride*motion;
+        travel=(phase<planted?planted*.5-phase:(ease(swing)-.5)*planted)*stride*motion,
+        // Roll from the toe-off through a lifted toe to the heel strike.
+        toe=.32*motion*(phase<planted?1-sat(phase/.07):smooth(.66,1,swing))-1.05*liftFoot*(1-.55*swing);
       const width=(ren?.254:.218)+stance;
       const ankle=V(d*width+travel*headingX*.57,
-        .12+liftFoot*(.144+.094*motion),
+        .12+liftFoot*(.144+.094*motion)+.17*rush*sin(PI*sat(swing*1.3)),
         d*((yura?.16:-.141)*(1-motion)-strideBias)+travel*headingZ);
-      ankle.z+=d*.164*dash;
-      ankle.y+=air*(i?.131:.294);ankle.z+=air*(i?.163:-.223);
+      if(dash){
+        // Push off one foot and slide on the other, split along the escape line.
+        const lead=(Math.abs(dx)>.35?d*dx>0:i===1)?1:-1;
+        ankle.x+=.35*dx*lead*dash;ankle.z+=(.37*dz*lead+.05*d)*dash;if(lead<0)ankle.y+=.11*dash
+      }
+      // Trail the legs on takeoff, tuck at the top, then reach for the deck.
+      const leap=air-free;
+      ankle.y+=leap*(i?.131:.294)+tuck*(i?.27:.38)-.045*free*max(0,rise)-.03*drop;
+      ankle.z+=leap*(i?.163:-.223)+.2*free*max(0,rise)+tuck*(i?.13:-.17)-(i?.06:.21)*drop;
+      if(a==='stun'){
+        // Catch the push with two quick steps back, inside 0.3 s even when dazed for longer.
+        const q=sat((raw*max(1,(p.duration||0)/.3)-(i===(side>0?1:0)?0:.44))/.52),up=sin(PI*q);
+        ankle.y+=.17*up;ankle.z+=.24*ease(q)-.05
+      }
       if(attack||solar||slam){
         const lead=second||counter&&(yura||ren)?0:1,stepIn=primary*(solar||slam?.703:.796);
         const plant=pulse(.008,stepIn,solar||slam?.722:.618,.972);
@@ -850,13 +1036,19 @@ function createFighter(index) {
       if(cross){ankle.y+=.161*(i?pulse(.029,.173,.201,.334):pulse(.376,.493,.517,.614))}
       if(dance)ankle.y+=.077*max(0,d*sin(spin));
       if(snare&&i===0)ankle.z+=.244*pulse(0,.26,.61,.928);
-      ankle.lerp(V(.211*d,.259,.411),dead);
+      if(rest){
+        ankle.y+=.36*hop;ankle.x+=(i?.3:-.02)*crouch+(yura?.05*d*rest:0);ankle.z+=(i?.12:-.1)*crouch
+      }
+      if(fell){
+        ankle.y+=.42*sin(PI*sat((fell-.08)/.4))*(1-.4*dead);ankle.z-=.2*sat(fell/.3)*(1-dead);
+        ankle.lerp(V(.2*d,i?.11:.115,i?-.5:-.26),dead)
+      }
       // Keep a planted sole at a fixed arena coordinate through torso
       // rotation and root motion. Release on toe-off or beyond leg reach.
       const legPart=limbs[i],angle=yaw+spin,c=cos(angle),s=sin(angle);
       const footYaw=-d*.18-.3*motion*headingX;
       let localYaw=footYaw;
-      if(ankle.y>.126||dance||dead||air||dash||!Number.isFinite(p.x)||!Number.isFinite(p.z))
+      if(ankle.y>.126||dance||fell||air||dash||hop||!Number.isFinite(p.x)||!Number.isFinite(p.z))
         legPart.pin=null;
       else{
         const x=ankle.x*base.scale.x,z=ankle.z*base.scale.z;
@@ -891,8 +1083,9 @@ function createFighter(index) {
           legPart.pin.x=p.x+u*c+v*s;legPart.pin.z=p.z+v*c-u*s
         }
       }
-      chain(thigh,shin,socket,ankle,V(.363*d,0,-1),.438,.414);
-      foot.position.copy(ankle);foot.rotation.set(-.618*liftFoot-.405*air-.817*dead,localYaw,0,'YXZ');
+      chain(thigh,shin,socket,ankle,V(.363*d,0,-1).lerp(V(.25*d,1,-.1),dead),.438,.414);
+      foot.position.copy(ankle);
+      foot.rotation.set(toe-.405*(air-free)-.75*free*max(0,rise)-.3*tuck+.2*drop+(i?1.15:.05)*dead,localYaw,0,'YXZ');
       foot.userData.planted=!!legPart.pin&&!legPart.pin.turn;
       const shoulder=V(d*.243,.552,0).applyQuaternion(chest.quaternion);
       const reach=hands[i].clone().sub(shoulder),dist=reach.length();
@@ -935,27 +1128,9 @@ function createFighter(index) {
       const line=nock.clone().sub(ends[i]);strings[i].scale.y=line.length();
       strings[i].quaternion.setFromUnitVectors(up,line.normalize())
     }
-    // Trailing silk bends opposite velocity and catches up in travelling
-    // waves. Ren's longer split tails splay in opposite directions.
-    for(const {j,pos,steps} of tails){
-      const side=ren&&j?1:-1,
-        reach=ren?(j?1.316:1.524):(j?.878:1.19),
-        wind=sat(motion+.624*dash+.28*air+.66*max(...trailsPower));
-      for(let k=0;k<=steps;k++){
-        const u=k/steps,f=time*(5.07+wind*3.15)-7*u+1.42*j,
-          x=-.121+side*u*reach*(.731-.419*wind)+u*(.113*sin(f)-.308*headingX*wind+.127*twist),
-          y=.687-u*(.277+.241*j-.174*wind)+u*.117*cos(1.22*f)-.053*sin(PI*u)+.19*u*dash,
-          z=.166+reach*(u*(.512+.445*wind)+.104*sin(u*PI))-.098*u*sin(f),
-          roll=.83*cos(f);
-        for(let m=0;m<4;m++){
-          const h=(m===0?-1:m===1?-.78:m===2?.77:1)*(j&&!ren?.046:.076)*(1-.318*u);
-          pos.setXYZ(4*k+m,x-.213*h,y+h*cos(roll),z+.786*h*sin(roll))
-        }
-      }
-      pos.needsUpdate=true
-    }
+    drape(time,dt)
   }
   pose({action:'idle'},0,0);
-  return {root,pose}
+  return {root,pose,cue}
 }
 ;

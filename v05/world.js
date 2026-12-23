@@ -2,7 +2,7 @@
 function makeWorld(canvas){
  const T=THREE,V=(...v)=>new T.Vector3(...v),scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.06,300);
  const {PI,sin,cos,max,min,abs}=Math, TAU=2*PI, up=V(0,1,0), tmp=V();
- const unit=x=>min(1,max(0,x)), envelope=(t,inTime=.14,outTime=.20)=>unit(t/inTime)*unit((1-t)/outTime);
+ const unit=x=>min(1,max(0,x)), eased=x=>{x=unit(x);return x*x*(3-2*x)}, envelope=(t,inTime=.14,outTime=.20)=>unit(t/inTime)*unit((1-t)/outTime);
  const short=(a,b)=>Math.atan2(sin(b-a),cos(b-a));
  const tint=[0xff893d,0x5bebff,0xbd80ff],light=[0xffe5a1,0xd1fcff,0xf5deff];
  const owner=[0,1],seats=[],which=q=>q.hero??q.i;
@@ -26,7 +26,7 @@ function makeWorld(canvas){
  for(const f of models){
    f.shadow=new T.Mesh(sg,new T.MeshBasicMaterial({map,transparent:true,opacity:.95,depthWrite:false}));
    f.shadow.rotation.x=-PI/2;
-   f.path=[];f.ribbons=[];
+   f.path=[];f.ribbons=[];f.composure=0;
    scene.add(f.root,f.shadow);
  }
  // Geometry is shared between repeated effects. A mesh is checked out only
@@ -249,6 +249,20 @@ function makeWorld(canvas){
    if(impacts.length>=24)impacts.shift();
    impacts.push(m);
  }
+ function dust(x,z,count,power,random=Math.random){
+   for(let i=0;i<count;i++){
+     const a=TAU*(i+random())/count,s=power*(.7+random()),life=.32+.24*random();
+     if(particles.length>=84)particles.shift();
+     particles.push({x:x+.2*sin(a),y:.07,z:z+.2*cos(a),v:V(sin(a)*s,.3+.5*random(),cos(a)*s),age:0,life,color:0xd8b592,smoke:true,size:.5})
+   }
+ }
+ // A fighter is composed (1) before the round and after winning it, ready (0)
+ // during the fight, and beaten (-1) after losing on time.
+ function composure(state,q){
+   if(state.stage==='ready')return state.count>1.45?1:0;
+   if(state.stage==='fight'||state.winner<0||q.action!=='idle'||state.count>2.4)return 0;
+   return q.i===state.winner?1:-1
+ }
  function emit(e,elapsed=0,events=[]){
    const type=e.type;
    if(!kinds.has(type))return;
@@ -280,6 +294,7 @@ function makeWorld(canvas){
      const amount=e.heavy?.123:type==='hit'?.046:.064;
      if(kick.age>.115||amount>=kick.amount){kick.age=elapsed;kick.amount=amount;kick.yaw=yaw}
    }
+   if(rush&&elapsed<.05)dust(e.x,e.z,5,.9,random);
    if(!rush&&!smoke){
      makeImpact({type,x,y,z,color,yaw,age:elapsed,heavy:!!e.heavy,
        duration:fin||(snare?.38:e.heavy&&damage?.276:contactTime[type]),
@@ -322,7 +337,7 @@ function makeWorld(canvas){
    for(const q of particles){
      const v=q.v,t=q.age/q.life,w=1-t;
      if(q.smoke){
-       const o=fx(puff,q.color,.42*w,q.x,q.y,q.z,.16+t*.42,over);
+       const o=fx(puff,q.color,.42*w,q.x,q.y,q.z,(.16+t*.42)*(q.size||1),over);
        o.rotation.set(t*2,q.z,t);o.scale.y*=.8;
      }else if(q.crystal){
        const o=fx(gem,0x83ebff,w*1.6,q.x,q.y,q.z,.046+.051*w,over);
@@ -648,6 +663,8 @@ function makeWorld(canvas){
     const players=state.players,p=players[me]||players[0],o=players[1-me]||p;
     dt=max(0,min(.2,dt||0));clock=state.t??clock+dt;
     const restart=reset||clock<lastT-.13;
+    // Orbiting a paused preview must preserve the exact pose from live playback.
+    const cameraOnly=exhibit&&!restart&&dt===0&&clock===lastT;
     if(restart){
       camAngle=p?.yaw||0;kick.age=1;kick.amount=0;particles.length=impacts.length=0;
       for(const f of models)f.path.length=0;
@@ -685,7 +702,21 @@ function makeWorld(canvas){
       const eye=2.45+orbit*.75+p.y*.54;
       camera.position.set(p.x+u*back+v*off-sin(kick.yaw)*recoil,eye+recoil*.54,p.z+v*back-u*off-cos(kick.yaw)*recoil);
       const center=orbit*.48;
-      camera.lookAt(o.x+(p.x-o.x)*center,1.05+o.y*.5-(1-close)*min(1.9,d*.12)+p.y*.28,o.z+(p.z-o.z)*center);
+      const look=V(o.x+(p.x-o.x)*center,1.05+o.y*.5-(1-close)*min(1.9,d*.12)+p.y*.28,o.z+(p.z-o.z)*center);
+      // Swing round to face a fighter before the round and the winner after it.
+      const lead=state.stage==='ready'?p:state.stage==='fight'?null:players[state.winner];
+      const view=!lead||reduceMotion?.matches?0:eased(state.stage==='ready'?(state.count-.7)/1.2:(2.75-state.count)/1.2);
+      if(view>0){
+        const x=camera.position.x-lead.x,z=camera.position.z-lead.z,from=Math.atan2(x,z),front=lead.yaw+PI,
+          a=from+view*short(from,front+(short(front,from)<0?-.8:.8)),
+          r=Math.hypot(x,z)*(1-view)+view*(2.9+(1-narrow)*1.7),
+          aside=camera.aspect>1?.19*r*camera.aspect:0; // left third on wide screens, clear of the round text
+        camera.position.set(lead.x+sin(a)*r,camera.position.y*(1-view)+1.55*view,lead.z+cos(a)*r);
+        // Blend directions, not targets, so the fighter stays in frame all the way round.
+        look.sub(camera.position).normalize()
+          .lerp(V(lead.x+aside*cos(a),1.28,lead.z-aside*sin(a)).sub(camera.position).normalize(),eased(view*2)).add(camera.position)
+      }
+      camera.lookAt(look);
     }
     camera.updateMatrixWorld();
     for(const q of players){
@@ -694,7 +725,13 @@ function makeWorld(canvas){
        f.root.visible=f.shadow.visible=true;
        f.root.position.set(q.x,q.y,q.z);f.root.rotation.y=facing(q);
        f.shadow.position.set(q.x,.014,q.z);f.shadow.rotation.z=facing(q);f.shadow.material.opacity=unit(.95-q.y*.31);
-       f.pose(q,clock,dt);
+       const goal=composure(state,q),step=dt*(state.stage==='fight'?5:.86);
+       f.composure=restart?goal:f.composure+max(-step,min(step,goal-f.composure));
+       if(!cameraOnly)f.pose(q,clock,restart?0:dt*knockoutPace(state),f.composure);
+       if(f.cue.dust){
+         const down=q.action==='dead'?.4:0;
+         dust(q.x+down*sin(q.yaw),q.z+down*cos(q.yaw),7,f.cue.dust);f.cue.dust=0
+       }
        poseFX(q,f,hero);
     }
     for(const q of state.traps||[])trap(q);

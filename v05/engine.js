@@ -8,7 +8,8 @@ const roster=[
  ]},
  {name:"Yura",finisher:"Frostfall",title:"The Huntress",life:100,speed:6.1,power:18,arrow:31,draw:.78,reach:2.9,skills:[
    {id:"fan",name:"Fan Volley",desc:"Loose three arrows in a spread to catch a sidestep.",cd:5,cost:23,duration:.8,impact:.46,range:7.5},
-   {id:"recoil",name:"Recoil Shot",desc:"Leap backward and shoot from the top of the jump.",cd:6,cost:25,duration:.96,impact:.45,range:4.5},
+   {id:"recoil",name:"Recoil Shot",desc:"Leap backward and shoot from the top of the jump.",cd:6,cost:25,duration:.96,impact:.45,range:4.5,
+    arc:{begin:.13,end:.78,top:1.43}},
    {id:"snare",name:"Snare",desc:"Set a trap ahead. It arms in 0.38 seconds and roots a rival for 1.6 seconds.",cd:8,cost:19,duration:.74,impact:.46,range:2.3}
  ]},
  {name:"Ren",finisher:"Phantom Cross",title:"The Shinobi",life:95,speed:6.7,power:17,arrow:22,draw:.92,reach:2.75,skills:[
@@ -27,7 +28,7 @@ const moveTable=roster.map((r,h)=>{
  const opener=melee('swing',.59,[.40],r.reach,35,r.power);
  const follow=melee('follow',.48,[.38],r.reach+.18,35,[15,13,12][h],5);
  const finisher=[melee('solar',.88,[.60],3.9,30,27,15,true),
-   {id:'frost',duration:.90,hits:[.47],impact:.47,reach:11,cone:0},
+   {id:'frost',duration:.90,hits:[.47],impact:.47,reach:11,cone:0,arc:{begin:.12,end:.80,top:1.45}},
    melee('phantom',.70,[.34,.62],3.45,40,14,3)][h];
  const cuts={flash:[2.95,31,25],cleave:[3.35,29,34,12,true],fangs:[2.90,37,13,3],dance:[3.35,180,11,2.6]};
  for(const skill of r.skills){
@@ -47,6 +48,12 @@ const canFeint=p=>p.action==='swing'&&p.combo===1&&!p.counterStrike&&p.elapsed+1
 const DEFENSE={buffer:9*STEP,breakCost:50,breakSeconds:12,breakRadius:4,lateBreak:9*STEP,
   perfect:6*STEP,refund:12,counter:25*STEP,whiff:30*STEP,pressure:1};
 const canBreak=p=>p.action==='stun'&&p.hitStun&&p.sp>=DEFENSE.breakCost&&p.breakCd<=0;
+// A knockout freezes, then eases from slow motion back to full speed within 0.7 s.
+function knockoutPace(g){
+ if(g.stage!=='result'||!g.players.some(p=>!p.hp))return 1;
+ const t=3.2-g.count;
+ return t<.1?.06:Math.min(1,.28+1.2*(t-.1))
+}
 function createDuel(pair=[0,1]){
  const valid=n=>Number.isInteger(n)&&n>=0&&n<roster.length;
  const heroes=Array.isArray(pair)&&pair.length===2&&valid(pair[0])&&valid(pair[1])&&pair[0]!==pair[1]?[...pair]:[0,1];
@@ -208,7 +215,13 @@ function createDuel(pair=[0,1]){
    else if(k.id==='fan'||k.id==='recoil')fx('draw',p);
    else if(k.id==='mirror')fx('guard',p)
  }
- // Drive motion from animation phase, including the exact takeoff and landing times.
+ // Sample the same jump in combat and slow motion without queuing another impact.
+ function leap(p,{begin,end,top},was=p.phase){
+   if(was<begin&&p.phase>=begin)fx('jump',p);
+   const v=clamp((p.phase-begin)/(end-begin),0,1);
+   p.y=4*top*v*(1-v);p.vy=v>0&&v<1?4*top*(1-2*v)/((end-begin)*p.duration):0;
+   return v
+ }
  function technique(p,was,h){
    const k=stats(p).skills[p.skill],u=p.phase;
    const cross=f=>was<f&&u>=f;
@@ -216,13 +229,8 @@ function createDuel(pair=[0,1]){
      const ramp=q=>{const v=clamp((q-from)/(to-from),0,1);return v*v*(3-2*v)};
      return (ramp(u)-ramp(was))*metres/h
    };
-   function arc(begin,end,top){
-     if(cross(begin))fx('jump',p);
-     const v=clamp((u-begin)/(end-begin),0,1);
-     p.y=4*top*v*(1-v);p.vy=v>0&&v<1?4*top*(1-2*v)/((end-begin)*k.duration):0
-   }
    let forward=0;
-   if(k.id==='recoil'){arc(.13,.78,1.43);forward=glide(.13,.78,-3.6)}
+   if(k.id==='recoil'){leap(p,k.arc,was);forward=glide(k.arc.begin,k.arc.end,-3.6)}
    if(k.id==='flash'){
      if(cross(.14))fx('rush',p);
      forward=glide(.14,k.impact,4.35)
@@ -386,10 +394,8 @@ function createDuel(pair=[0,1]){
    p.moveX=p.action==='dash'?p.dx*14:ax*speed-lunge*Math.sin(yaw);
    p.moveZ=p.action==='dash'?p.dz*14:az*speed-lunge*Math.cos(yaw);
    if(p.combo===3&&p.hero===1){
-     const v=clamp((p.phase-.12)/.68,0,1);
-     if(p.phase>=.12&&was<.12)fx('jump',p);
-     p.y=4*1.45*v*(1-v);p.vy=v>0&&v<1?5.8*(1-2*v)/(.68*.9):0;
-     const back=v*(1-v)*6*3.3/(.68*.9);
+     const {arc}=moveSpec(p),v=leap(p,arc,was);
+     const back=v*(1-v)*6*3.3/((arc.end-arc.begin)*p.duration);
      p.moveX=Math.sin(yaw)*back;p.moveZ=Math.cos(yaw)*back
    }else if(p.action==='skill')technique(p,was,h);
    else {p.vy-=20*h;p.y=Math.max(0,p.y+p.vy*h);if(p.y===0)p.vy=0}
@@ -482,9 +488,21 @@ function createDuel(pair=[0,1]){
      return
    }
    if(g.stage==='result'){
+     // Play out the deciding move, the knockback and the fall. Strikes are only
+     // resolved during the fight, so nothing here can deal damage.
+     const v=h*knockoutPace(g);
      for(const p of g.players){
-       if(p.action==='dead')p.phase=Math.min(1,p.phase+h/.62);else set(p,'idle');
-       p.y=Math.max(0,p.y-6*h);p.hit=Math.max(0,p.hit-h*4);p.moveX=p.moveZ=p.rooted=0
+       if(p.action==='dead')p.phase=Math.min(1,p.phase+v/.62);
+       else if((p.action==='swing'||p.action==='skill')&&p.phase<1){
+         p.elapsed+=v;p.phase=Math.min(1,p.elapsed/p.duration)
+       }else set(p,'idle');
+       p.x+=p.kx*v;p.z+=p.kz*v;p.kx*=1-9*v;p.kz*=1-9*v;arena(p);
+       const arc=moveSpec(p)?.arc;
+       if(p.y>0&&arc)leap(p,arc);
+       else {p.y=Math.max(0,p.y-6*v);p.vy=p.y?-6:0}
+       p.hit=Math.max(0,p.hit-h*4);
+       p.reactTime=Math.max(0,p.reactTime-v);if(!p.reactTime)p.react='';
+       p.moveX=p.moveZ=p.rooted=p.counter=0
      }
      g.count-=h;
      if(g.count<=0){if(Math.max(...g.score)>=2)g.stage='over';else {g.round++;reset()}}

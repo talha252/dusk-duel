@@ -7,9 +7,9 @@ const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f
 const bundle=['work/v05/index.html','work/v04/index.html','deploy/template.html'].find(s=>fs.existsSync(path.join(root,s)));
 const library=read(bundle).match(/<script>([\s\S]*?)<\/script>/)[1], T={};
 Function('module','exports',library)({exports:T},T);
-const modules=['engine','fighters','software'].map(f=>read('v05/'+f+'.js')).join('\n;\n');
-const {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer}=Function('THREE',modules+
-  '\n;return {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer}')(T);
+const modules=['engine','fighters','software','showcase'].map(f=>read('v05/'+f+'.js')).join('\n;\n');
+const {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence}=Function('THREE',modules+
+  '\n;return {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence}')(T);
 const V=(...a)=>new T.Vector3(...a),rate=60;
 const models=roster.map((_,i)=>createFighter(i));
 const pose=(hero,over={})=>({hero,action:'idle',combo:0,hp:roster[hero].life,x:0,y:0,z:0,yaw:0,phase:0,...over});
@@ -17,9 +17,9 @@ const strike=(hero,n,extra={})=>pose(hero,{action:'swing',combo:n,...extra});
 const skill=(hero,slot)=>pose(hero,{action:'skill',skill:slot});
 const part=(m,id)=>m.root.getObjectByName(id);
 let frames=0,contacts=0;
-function draw(m,p,time=0,dt=0){
+function draw(m,p,time=0,dt=0,composure=0){
   m.root.position.set(p.x,p.y,p.z);m.root.rotation.y=p.attackYaw??p.yaw;
-  m.pose(p,time,dt);m.root.updateMatrixWorld();
+  m.pose(p,time,dt,composure);m.root.updateMatrixWorld();
   m.root.traverseVisible(n=>{
     assert.ok(n.matrixWorld.elements.every(Number.isFinite),'nonfinite matrix '+n.name);
     if(n.isMesh&&!n.frustumCulled)assert.ok(n.geometry.attributes.position.array.every(Number.isFinite),'nonfinite dynamic geometry');
@@ -101,6 +101,101 @@ for(const hero of [0,1,2]){
   assert.ok(lifted>10,'missing pivot steps');
   console.log('PASS',roster[hero].name,'15/30/60 fps, reverse seeking, counter cue, feint, six reactions, half-turn and',locked,'locked run frames');
 }
+// A camera drag redraws the same paused frame. Prior movement must not change it.
+for(const hero of [0,1,2]){
+  const m=models[hero],{frames}=sequence(hero,4);
+  const seek=i=>{
+    const g=frames[i];
+    draw(m,g.players[0],g.t,0);
+    const matrices=[];
+    m.root.traverseVisible(o=>matrices.push(...o.matrixWorld.elements));
+    return matrices
+  };
+  assert.equal(frames[33].players[0].action,'dash');
+  assert.ok(frames[41].players[0].counterStrike);
+  seek(33);
+  const frozen=seek(41);
+  assert.deepEqual(seek(41),frozen,roster[hero].name+' moved during paused redraw');
+  seek(53);
+  assert.deepEqual(seek(41),frozen,roster[hero].name+' changed after reverse seek')
+}
+console.log('PASS paused counter redraw and reverse seek for all fighters');
+
+function checkBlades(m,hero){
+  let blades=0,low=Infinity;
+  const vertex=V();
+  m.root.traverseVisible(o=>{
+    if(o.name!=='Blade')return;
+    blades++;
+    const a=o.geometry.attributes.position;
+    for(let i=0;i<a.count;i++)low=Math.min(low,vertex.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).y)
+  });
+  assert.equal(blades,hero===2?2:1);
+  assert.ok(low>=-1e-5,roster[hero].name+' blade below deck at '+low+' m')
+}
+// Check real staggers, including the deeper knee bend on landing.
+for(const hero of [0,1,2])for(const hz of [15,30,60])for(const seat of [0,1]){
+  for(const scenario of ['parry','landing','break']){
+    const m=models[hero],pair=[hero,hero===0?1:0];
+    const {g,tick}=createDuel(seat?pair.reverse():pair),p=g.players[seat];
+    g.stage='fight';g.players[0].z=.8;g.players[1].z=-.8;
+    const broken=scenario==='break',start=scenario==='landing'?-19:0;
+    if(broken)p.sp=13;
+    draw(m,p);
+    let checked=0;
+    for(let i=start;i<72;i++){
+      const a=broken?{guard:i<16}:{jump:i===-19,atk:i===0};
+      const b=broken?{atk:i===0}:{guard:i>=9};
+      tick(seat?[b,a]:[a,b]);
+      if((i-start+1)%(60/hz))continue;
+      draw(m,p,g.t,1/hz);
+      if(p.action==='stun'){checkBlades(m,hero);checked++}
+    }
+    assert.ok(g.fx.some(e=>e.type===(broken?'break':'parry')),'missing '+scenario);
+    assert.ok(checked>=hz*.45,'expected a sustained stagger')
+  }
+}
+console.log('PASS blade clearance during parries, landings and guard breaks in both seats at 15/30/60 fps');
+
+// Jumps, falls, composed stances and cloth, at every display rate.
+for(const hero of [0,1,2])for(const hz of [15,30,60]){
+  const m=models[hero],dt=1/hz,p=pose(hero,{vy:0,moveX:0,moveZ:0}),up=()=>V(0,1,0).transformDirection(part(m,'Pelvis').matrixWorld).y;
+  const tails=[];m.root.traverse(o=>{if(o.isMesh&&o.geometry.index&&o.geometry.attributes.position.count===60)tails.push(o)});
+  assert.equal(tails.length,2);
+  const length=o=>{let sum=0;const a=V(),b=V(),q=o.geometry.attributes.position;
+    for(let k=1;k<15;k++)sum+=a.fromBufferAttribute(q,4*k+1).distanceTo(b.fromBufferAttribute(q,4*k-3));return sum};
+  draw(m,p);const slack=tails.map(length);
+  const cloth=()=>tails.forEach((o,i)=>{
+    assert.ok(length(o)<slack[i]*1.25,'scarf stretched');
+    const q=o.geometry.attributes.position;for(let k=0;k<60;k++)assert.ok(q.getY(k)>-.12,'scarf under the deck')});
+  // Bend of the legs: tucked at the top of a jump, long at takeoff and landing.
+  const reach=()=>part(m,'Right sole').getWorldPosition(V()).distanceTo(part(m,'Pelvis').getWorldPosition(V()));
+  let t=0,least=9,first=0,inverted=false;
+  p.vy=8.2;
+  while(p.vy>-8.2){
+    p.vy-=20*dt;p.y=Math.max(.001,p.y+p.vy*dt);p.moveZ=-5;p.z-=5*dt;t+=dt;draw(m,p,t,dt);cloth();
+    first||=reach();least=Math.min(least,reach());inverted||=up()<-.5
+  }
+  assert.ok(first-least>.15,'legs tuck in flight');assert.equal(inverted,hero===2,'only Ren somersaults');
+  p.y=p.vy=p.moveZ=0;for(let i=0;i<hz/2;i++)draw(m,p,t+=dt,dt);
+  assert.ok(up()>.999,'upright after landing');
+  for(const goal of [1,-1]){
+    for(let i=1;i<=hz;i++){
+      draw(m,p,t+=dt,dt,goal*i/hz);
+      if(goal<0)checkBlades(m,hero)
+    }
+    assert.ok(up()>.999)
+  }
+  for(const react of ['hit','heavy']){
+    draw(m,p);t=0;
+    for(let i=1;i<=hz;i++){draw(m,{...p,action:'dead',hp:0,react,phase:Math.min(1,i*dt/.62)},t+=dt,dt);cloth()}
+    assert.ok(part(m,'Pelvis').getWorldPosition(V()).y<.3,'body reaches the deck');
+    assert.ok(Math.abs(V(0,1,0).transformDirection(part(m,'Torso').matrixWorld).y)<.25,'lies flat')
+    draw(m,{...p,action:'dead',hp:0,phase:1},t,0);
+    assert.ok(part(m,'Pelvis').getWorldPosition(V()).y<.3,'paused knockout stays down')
+  }
+}
+console.log('PASS jumps, somersault, composed stances, knockout falls and scarf length at 15/30/60 fps');
 function sample(hero,slot,distance){
   const d=createDuel([hero,hero===0?2:0]),{g}=d,[p,q]=g.players;
   g.stage='fight';p.z=distance/2;q.z=-distance/2;
@@ -121,6 +216,14 @@ for(const [hero,slot] of [[0,2],[2,0]]){
     assert.ok(Math.abs(x.gap-x.s.reach-delta)<1e-6);
     assert.equal(x.hit,delta<0,'damage boundary '+x.s.id);
     draw(models[hero],p,x.tick/60,0);contact(models[hero],p,x.s);
+    if(hero===2){
+      assert.ok(p.rest>0,'expected stamina recovery delay during Twin Fangs');
+      const pelvis=part(models[hero],'Pelvis');
+      assert.ok(V(0,1,0).transformDirection(pelvis.matrixWorld).y>.99,'Ren flipped during Twin Fangs');
+      const head=part(models[hero],'Head').getWorldPosition(V());
+      draw(models[hero],{...p,rest:0},x.tick/60,0);
+      assert.ok(head.distanceTo(part(models[hero],'Head').getWorldPosition(V()))<1e-6,'stamina changed the review pose')
+    }
     boards.push(x);
   }
   console.log('PASS',probe.s.name,'at reach and 1 cm outside');
