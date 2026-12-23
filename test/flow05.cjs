@@ -151,6 +151,7 @@ async function ready(first, second) {
   } else second.click('ready');
   await waitFor('match', () => both(g => g.mode === 'match'));
   assert.ok(both(g => g.state.stage === 'ready' && g.state.score.join() === '0,0'));
+  assert.ok(both((g,c) => c.el('victoryStage').hidden), 'The countdown must start without a victory scene');
   await advance('fight countdown', () => fighting(1));
 }
 async function arrow(shooter, damage) {
@@ -206,11 +207,22 @@ async function main() {
 
   for (let i = 0; i < 3; i++) await arrow(host, 31);
   assert.ok(both(g => g.state.score.join() === '0,1'));
-  await advance('round two', () => fighting(2), 220);
+  await advance('round two', () => {
+    assert.ok(both((g,c) => c.el('victoryStage').hidden), 'No celebration for a single point');
+    return fighting(2);
+  }, 220);
   assert.ok(both(g => g.state.players[0].hero === 0 && g.state.players[1].hero === 1 &&
     g.state.players.every(p => p.hp === g.roster[p.hero].life)));
   for (let i = 0; i < 4; i++) await arrow(host, 31);
+  await advance('victory on both screens', () => both((g,c) => !c.el('victoryStage').hidden));
+  for (const c of clients) {
+    assert.equal(c.game.state.stage, 'result');
+    assert.equal(c.el('victoryTitle').textContent.replace(/\s+/g,' '), 'Victory · 2 – 0');
+    assert.deepEqual(Array.from(c.el('victoryCast').children, div => div.firstChild.textContent), ['Yura']);
+  }
+  console.log('PASS only the match winner celebrates on both screens');
   await advance('end of match', () => both(g => g.mode === 'over'));
+  assert.ok(both((g,c) => c.el('victoryStage').hidden));
   assert.ok(both(g => g.state.score.join() === '0,2' && g.state.winner === 1));
   assert.match(host.el('paneltitle').textContent, /victory/i);
   assert.match(guest.el('paneltitle').textContent, /defeat/i);

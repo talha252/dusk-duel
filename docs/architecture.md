@@ -1,5 +1,9 @@
 # Dusk Duel architecture
 
+[Player guide](v0.8.md) · [Build and test](../CONTRIBUTING.md) · [Roadmap](roadmap.md)
+
+**Start with one match.** The menu picks a mode and fighters. The engine decides what happens. The renderer turns that state into animation. At the final result the client saves progress and offers a rematch.
+
 The host browser runs combat at 60 ticks per second. Guests send inputs and draw snapshots. Solo modes and move previews use the same simulation locally. If two screens disagree on a hit, check the host's `g.fx` events first. A melee `trace` records the move, hit index, committed direction and outcome, including a miss.
 
 ## Where to edit
@@ -18,6 +22,7 @@ The host browser runs combat at 60 ticks per second. Guests send inputs and draw
 | Fighter selection, move previews or skill buttons | [showcase.js](../v08/showcase.js) · `sequence()` records a simulated fight for playback. |
 | Lesson goals, demonstrations or reference | [drills.js](../v07/drills.js), [handbook.js](../v08/handbook.js), [tutorial.js](../v07/tutorial.js) and [tutorial.css](../v07/tutorial.css) |
 | Character models, poses or blade trails | [fighters.js](../v07/fighters.js) · `createFighter(hero)` returns `root`, `cue` and `pose(player, time, dt, composure = 0)`. |
+| Match winners, poses and replay timing | [victory.js](../v08/victory.js), [victory.css](../v08/victory.css) and [victory guide](victories.md) |
 | Camera, effects, scenery or rendering fallback | [world.js](../v08/world.js), [arena.js](../v06/arena.js) and [software.js](../v06/software.js) |
 | Pairing, direct transport or relay | [online.js](../v08/online.js), [reconnect.js](../v08/reconnect.js), [reconnect.py](../deploy/reconnect.py) and [rooms.py](../deploy/rooms.py) |
 
@@ -91,9 +96,13 @@ After a knockout the `result` stage plays out the deciding move, knockback and f
 
 ## Presentation-only motion
 
-These never enter the simulation or the snapshot. Host and guest each compute them from the same state.
+Host and guest draw motion from the same state. Poses and effects stay out of the combat simulation and network messages.
 
-- **Composure** — `world.js` passes a separate fourth argument to `pose()`. Use 1 for a signature pose, 0 for combat and −1 for defeat on time. The engine's `player.rest` only controls stamina recovery.
+**Match victories** use the last 2.2 seconds of the existing 3.2-second result. `victoryProgress()` checks the score or solo ending and excludes lessons. `victoryFrame()` builds a temporary scene for the winning seats, including an eliminated partner. The first second keeps the original knockout. The game clock controls the sequence, so a pause freezes the pose and a reconnect resumes from the host’s time.
+
+`victoryPose()` supplies the rig with body rotations and hand targets before the arm and leg solvers run. `victoryEffects()` draws the accompanying effects. The [move viewer](victories.md) samples the same scene at 60 Hz in slot 6. Reduced motion uses the final pose in a match and pauses the preview until the player starts it.
+
+- **Composure** — `world.js` passes a separate fourth argument to `pose()`. Use 1 for an opening stance, 0 for combat and −1 for defeat on time. The engine's `player.rest` only controls stamina recovery.
 - **Move viewer** — A seek rebuilds blade trails and resets the cloth, lean and skirt motion. Rotating a paused preview reuses the current pose, including the exact frame where playback stopped.
 - **Camera** — The match camera follows the fighter at a steady distance as the angle changes at melee range. Limit double-tap suppression to gameplay. Rapid strikes must still reach the combat engine, and browser zoom must remain available outside the game surface.
 - **Cloth** — `drape()` simulates the scarf in arena space. It restarts from a settled shape when `dt` is 0, so scrubbing a preview stays repeatable.
@@ -133,7 +142,7 @@ Protocol **10** adds seat recovery and retains room upgrade rules, bounded build
 1. The host selects four distinct fighters, a venue, upgrade rules and a human player count. With one human, `team.js` launches locally. With two or four, it opens `/duel?teams=1` and shares the lobby key in a `#team=` fragment.
 2. `TeamRoom` in `teams.py` owns seat assignment. The host stays in seat 0 and can edit AI picks. A guest can move to a vacant guest seat or request a swap with another guest. Seat changes reset readiness. Each human confirms their seat, fighter and optional build. The relay removes the waiting key and sends `start` when everyone is ready.
 3. `beginTeam()` in `squad.js` initializes local state. The relay stamps messages with the sender's assigned seat. Only the host runs ticks and sends `world` snapshots. Guests send `ctrl` inputs. The host keeps a set of paused seats and broadcasts changes. A disconnected player has 15 seconds to recover their seat.
-4. In v0.8.1, the results screen keeps the socket open. Guests request a rematch through `ctrl`. The host counts each human seat once and sends the ready count and restart through `world`. These messages use the ordered relay. The match number distinguishes fresh play from delayed packets for the previous match.
+4. The results screen keeps the socket open. Guests request a rematch through `ctrl`. The host counts each human seat once and sends the ready count and restart through `world`. These messages use the ordered relay. The match number distinguishes fresh play from delayed packets for the previous match.
 5. Once every human agrees, the host starts a fresh simulation with the same seats, fighters, venue and rules. Refresh the human builds for Full upgrades and keep bots at base stats. Leaving while waiting ends the rematch offer and preserves the finished match’s XP.
 
 `takeSnapshot()` in `main.js` checks seat count, picks, targets, uses, scores and effects in both modes. Guests restore builds from the agreed settings. When changing messages, update `receive()`, `receiveTeam()`, validators and relay permissions together. For incompatible changes, coordinate the protocol in `main.js`, `team.js` and `teams.py`.
@@ -154,6 +163,7 @@ A connection loss freezes the host simulation and clears held controls. The firs
 | Modes or routes | `node test/modes06.cjs` for solo rules and routes. Rebuild and run `python3 test/check05.py tour06.cjs` for online World Tour. |
 | Tutorial | `node test/drills07.cjs` exercises lesson goals. Rebuild, then run `node test/tutorial07.cjs` for the interface and saved progress. |
 | Combat or timing | `node test/combat05.cjs` exercises both slots. Add detailed cases to `engine05.cjs`, `timing05.cjs` or `combos05.cjs` under `test/`. Preserve `v04/engine.js` as the comparison baseline. |
+| Match victories | `node test/victory083.cjs` checks final results, winning sides, joint motion and preview rewind. |
 | Animation | `node test/poses05.cjs --render` samples 15, 30 and 60 fps and writes review boards under `tmp/`. Check contact at maximum reach and a miss 1 cm beyond it. It also covers jumps, falls, composed poses and scarf length. |
 | Input or networking | Rebuild, then run `python3 test/check05.py --all`. This exercises online matches on a loopback relay with a stub renderer. Verify visual changes separately in the browser. |
 

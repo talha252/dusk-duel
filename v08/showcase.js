@@ -1,6 +1,7 @@
 const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought","Switchback","Sea Legs"];
 const tones=['#ff9864','#79e3fc','#d5a2ff','#ff9db8','#ffdb5e','#97e27d','#ff8f56','#74b2ff'];
 const glyphs={
+ victory:'M8 4h16v6c0 6-4 10-8 10S8 16 8 10ZM8 7H3v2q0 7 7 7M24 7h5v2q0 7-7 7M16 20v5m-5 3h10m-8 0 3-3 3 3',
  mirror:'M14 3 4 6v9q1 8 10 13l4-3M14 9v12M29 20H18l9-11m-6 1 6-1 1 6',
  flash:'M3 25 16 13l-4-1L29 4 18 16l4 1L3 25ZM4 9h6M19 24h9',
  cleave:'M16 3v5m-5 0h10M13 8v10l3 6 3-6V8M9 20l-6 6h8m12-6 6 6h-8',
@@ -72,10 +73,20 @@ function quickProfile(){
  const s=roster[preference];
  $('quick').innerHTML='<b style="color:'+tones[preference]+'">'+school[preference]+'</b> · '+s.life+' HP<div class="quickMove">'+mark(finals[preference].icon)+'<div><strong>'+s.finisher+'</strong> · Tap Strike three times in rhythm.</div><kbd>J ×3</kbd></div>'+s.skills.map((m,j)=>'<div class="quickMove">'+mark(m.id)+'<div><strong>'+m.name+'</strong> · '+m.desc+'</div><kbd>'+keys[j]+'</kbd></div>').join('')
 }
-// Run the actual match simulation at 60 Hz, then display any instant on demand.
+// Record combat at 60 Hz. The celebration is a display-only scene, just as in a match.
 function sequence(hero,slot,rival){
  if(!roster[rival]||rival===hero)rival=hero?0:1;
- const d=createDuel([hero,rival]),g=d.g,move=lesson(hero,slot),id=move.id,at=id==='rollback'?62:20,frames=[];
+ const d=createDuel([hero,rival]),g=d.g,frames=[];
+ if(slot===6){
+   const steps=Math.round(victoryDuration*60);
+   g.stage='result';g.winner=0;g.score=[2,0];
+   for(let i=0;i<=steps;i++){
+     g.t=i/60;g.count=(steps-i)/60;
+     frames.push(victoryFrame(g,i/steps))
+   }
+   return {frames,at:0,move:{...victoryMoves[hero],id:'victory',duration:victoryDuration}}
+ }
+ const move=lesson(hero,slot),id=move.id,at=id==='rollback'?62:20;
  g.stage='fight';g.players[0].z=move.range/2;g.players[1].z=-move.range/2;
  if(id==='camp')g.players[0].hp-=24;
  for(let i=0;i<at+Math.ceil((move.duration+({deadline:1.4,wave:1.3,afloat:1.5,riptide:1.2,ember:2.6,camp:3.1}[id]||.78))*60);i++){
@@ -125,7 +136,9 @@ function endDemo(){
 function fighters(){
  if(!ensureWorld())return;
  modal('Fighters & moves',chooseMarkup()+'<div class="training"><div><div id="stage"><div id="caption"></div><div id="rotate">Drag to rotate</div></div>'+
-   '<div class="player"><button id="motion" aria-label="Pause preview">'+icon('pause')+'</button><input aria-label="Animation position" id="seek" type="range" min="0" value="0" step="1"><button id="speed" title="Playback speed">0.5×</button></div><div id="stats"></div><div id="lessons"><button id="view4"><b>Counter</b><kbd>Shift → J</kbd></button><button id="view5"><b>Feint</b><kbd>J → F</kbd></button></div><div id="hint"></div></div>'+
+   '<div class="player"><button id="motion" aria-label="Pause preview">'+icon('pause')+'</button><input aria-label="Animation position" id="seek" type="range" min="0" value="0" step="1"><button id="speed" title="Playback speed">0.5×</button></div><div id="stats"></div>'+
+   '<div id="lessons"><button id="view4"><b>Counter</b><kbd>Shift → J</kbd></button><button id="view5"><b>Feint</b><kbd>J → F</kbd></button>'+
+   '<button id="view6"><b>Victory</b>'+mark('victory')+'</button></div><div id="hint" aria-live="polite"></div></div>'+
    '<div class="moves"><div id="intro"></div><div id="deck"></div></div></div>'+
    '<div class="spar"><label for="cpu">Rival<select id="cpu"></select></label>'+action('useHero','Host duel',true)+action('tryHero','Practice')+'</div>');
  panel.classList.add('dojo');
@@ -135,11 +148,17 @@ function fighters(){
  function replay(j){
    Object.assign(d,sequence(preference,j,sparring),{time:0,slot:j,reset:true,last:0,seen:0});
    slider.max=d.frames.length-1;slider.value=0;
-   const target=d.frames.findIndex(g=>g.fx.some(e=>e.i===0&&e.at===g.t&&
-     (j===5?e.type==='feint':j===4?e.type==='trace'&&e.counter:e.type===d.move.id||e.move===d.move.id)));
-   if(!d.active)d.time=target>=0?target+(j===5?4:0):d.at+Math.ceil(d.move.duration*d.move.impact*60);
-   label($('hint'),j===4?'Dodge just before impact. Tap Strike as the blade glints.':j===5?'Tap Guard within 200 ms of starting a strike. Recovery takes 200 ms.':'');
-   for(let i=0;i<6;i++)$('view'+i).setAttribute('aria-pressed',String(i===j))
+   if(!d.active){
+     if(j===6)d.time=d.frames.length-1;
+     else{
+       const target=d.frames.findIndex(g=>g.fx.some(e=>e.i===0&&e.at===g.t&&
+         (j===5?e.type==='feint':j===4?e.type==='trace'&&e.counter:e.type===d.move.id||e.move===d.move.id)));
+       d.time=target>=0?target+(j===5?4:0):d.at+Math.ceil(d.move.duration*d.move.impact*60)
+     }
+     slider.value=d.time
+   }
+   label($('hint'),j===6?d.move.desc:j===4?'Dodge just before impact. Tap Strike as the blade glints.':j===5?'Tap Guard within 200 ms of starting a strike. Recovery takes 200 ms.':'');
+   for(let i=0;i<7;i++)$('view'+i).setAttribute('aria-pressed',String(i===j))
  }
  function motion(active){
    d.active=active;
@@ -155,8 +174,8 @@ function fighters(){
    $('deck').innerHTML='<button id="view3" class="move finisher">'+mark(fin.icon)+'<span><strong>'+fin.name+'</strong><span>'+fin.desc+'</span><small>Combo finisher · Tap Strike in rhythm</small></span><kbd>J ×3</kbd></button>'+s.skills.map((m,j)=>'<button id="view'+j+'" class="move">'+mark(m.id)+'<span><strong>'+m.name+'</strong><span>'+m.desc+'</span><small>'+m.cost+' stamina &nbsp; · &nbsp; '+m.cd+'s cooldown</small></span><kbd>'+keys[j]+'</kbd></button>').join('');
    $('cpu').innerHTML=roster.map((v,i)=>i===preference?'':'<option value="'+i+'">'+v.name+'</option>').join('');
    $('cpu').value=sparring;$('tryHero').textContent='Practice as '+s.name;
-   for(let j=0;j<6;j++)on('view'+j,()=>replay(j));
-   replay(3);
+   for(let j=0;j<7;j++)on('view'+j,()=>replay(j));
+   replay(d.slot===6?6:3);
  });
  $('cpu').onchange=()=>{sparring=Number($('cpu').value);replay(d.slot)};
  motion(d.active);on('motion',()=>motion(!d.active));
@@ -176,6 +195,11 @@ function fighters(){
    if(!w||!h)return;
    if(!d.active&&!d.reset&&d.oldTurn===d.turn&&d.size===w+h)return;
    d.size=w+h;d.oldTurn=d.turn;
+   if(d.slot===6){
+     label($('caption'),d.move.name);slider.value=idx;
+     world.draw(g,0,d.active?dt*d.rate:0,d.reset,{turn:d.turn});d.reset=false;
+     return
+   }
    const t=(idx-d.at)/60,k=d.move,u=t/k.duration;
    const last={mirror:.88,wave:.5,afloat:.9,riptide:.95,ember:.55,camp:.95,veil:.87,snare:.91,calm:.88,deadline:.91}[k.id]||(k.combo?k.impact:k.hits?.at(-1))||k.impact;
    const phase=t<0?'Ready':u<Math.min(.22,k.impact-.07)?'Wind-up':u<last+.09?'Active':u<1?'Recovery':'Reset';

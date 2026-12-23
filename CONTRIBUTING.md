@@ -1,23 +1,25 @@
 # Contributing to Dusk Duel
 
-Start with [the source map](AGENTS.md) and [architecture guide](docs/architecture.md). Use a branch for a proposed change and include a small reproduction for bug fixes. A slot number, fighter pair, starting distance and sequence of inputs are usually enough to reproduce a combat issue.
+Start with the [roadmap](docs/roadmap.md) to pick an improvement. Use the [source map](AGENTS.md) to locate the files and the [architecture guide](docs/architecture.md) to follow a move through the game. Work on a branch.
 
 ## Fast local loop
 
-Use Python 3.12 and Node.js 24. Run commands from the repository root. The first command assembles the playable game. The second rebuilds the tracked clients in a temporary directory, checks them against the committed pages, checks documentation links and runs the core tests.
+Use Python 3.12 and Node.js 24 from the repository root. No extra packages are needed for the core checks.
+
+1. Run `python3 tools/check.py` before editing. It verifies local documentation paths, packed pages, license notices and core gameplay.
+2. Edit the source. The [rebuild table](AGENTS.md#source-and-generated-files) lists every client that shares a file. For example, a change to `v07/fighters.js` requires both `v07` and `v08`.
+3. For the current client, build the page and repeat the checks.
 
 ```sh
 python3 v08/pack.py deploy/template.html work/v08/index.html
 python3 tools/check.py
 ```
 
-Open `work/v08/index.html` to play any solo mode or study a move offline. For multiplayer and profile sync see [self-hosting](docs/self-hosting.md).
-
-The [v0.8 packer](v08/pack.py) uses duel transport from `v08/`, arenas, software renderer and music from `v06/`, and character models, lessons and base styles from `v07/`. Rebuild every client that uses a changed file. A change to `deploy/template.html` needs all five builds. The [source map](AGENTS.md) lists the dependencies.
+Open `work/v08/index.html` in a browser to play solo or study a move offline. Use the [local HTTPS guide](docs/self-hosting.md#play-locally) to test multiplayer or profile sync by hand.
 
 ## Full suite
 
-Use a virtual environment and the locked test dependencies. On macOS and Linux run the following.
+Run the full suite for controls, menus, online play and account changes, and before release. On macOS and Linux, the first three commands create an isolated Python environment and install test dependencies. Repeat the last command after each change.
 
 ```sh
 python3 -m venv .venv
@@ -26,12 +28,13 @@ npm ci --prefix test
 .venv/bin/python tools/check.py --full
 ```
 
-On Windows, use `py -3.12 -m venv .venv` and substitute `.venv\Scripts\python.exe` for `.venv/bin/python`. The full run adds interface tests in jsdom, hosting, profile and multiplayer checks. It binds temporary loopback ports for WebSocket and WebRTC traffic. No public room, GitHub login or certificate is needed.
+On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.venv\Scripts\python.exe`. Tests simulate browser controls and open local WebSocket and WebRTC connections. They need no public room, GitHub login or certificate.
 
 ## Pick a focused test
 
 | Command | Coverage |
 | --- | --- |
+| `node test/victory083.cjs` | [Victory animations](docs/victories.md) for all eight fighters |
 | `node test/teamcombat08.cjs` | All skills in teams, loadouts, targeting, knockouts, bots and neutral duel parity against v0.7 |
 | `node test/progress08.cjs` | Career screens, experience, rank thresholds, paths and gear |
 | `.venv/bin/python test/profile08.py` | Account and profile requests against disposable storage |
@@ -53,22 +56,27 @@ On Windows, use `py -3.12 -m venv .venv` and substitute `.venv\Scripts\python.ex
 | `.venv/bin/python test/check05.py direct05.cjs` | WebRTC upgrade, relay fallback, rematch and disconnect |
 | `.venv/bin/python test/check05.py defense05.cjs` | Keyboard and touch defense, feints and mirrored outcomes |
 
-Test filenames keep their original version suffixes. Check which source or packed client a test loads before using its results. Multiplayer tests use simulated inputs and a stub renderer. Check presentation in a browser as well.
+Test filenames keep their original version suffixes. Check the imports to identify the client under test. Multiplayer tests simulate rendering, so they cannot verify how a fight looks.
 
 ## Review gameplay changes
 
-- **2v2** — Try each combination of players and AI. Swap seats as guests before starting. Switch targets and let a teammate fall. Check camera, labels, remaining HP, simultaneous attacks and the win screen on each device. Confirm one player pausing stops everyone and that an interrupted game grants no XP.
-- **Career** — Finish one match, check XP once, equip an item and compare balanced and upgraded play. Sign in from two test profiles. Check that conflicting edits prompt a choice and signing out restores guest progress. Use disposable accounts and an isolated `STATE_DIRECTORY`.
-- **Landscape** — From home and pause, request fullscreen on a phone. Rotate manually with orientation locking unavailable. Check touch controls and target selection on a short display.
-- **Tutorial** — Try `#tutorial` in the rebuilt client. Watch a timed drill, complete it at both speeds and check progress after a reload. Check keyboard and touch. Pause a match, open **How to play** and return to the same fight.
-- **Arenas** — Drag each panorama, enter a match, then switch arenas. Inspect both spawn directions and the fighting boundary. Check WebGL and the software fallback, desktop and phone landscape, reduced motion and mute.
-- **Solo** — Start a World Tour in Japan to exercise the wrap to Türkiye. Retry a loss, finish all five stops and check full health after each win. In Survival, compare the next starting health with the previous ending health plus 20, capped at the fighter's maximum. Check the best streak after a reload.
-- **Online** — Try different home arenas, split the first two rounds, then rematch. Check that both players see the same third arena each time and that it rotates on rematch. Also play Classic Duel and verify the host's arena stays fixed.
-- **Animation** — Inspect **Fighters & moves** at normal and reduced speed. Check the windup, contact and recovery from both sides. Confirm that a hit, block, parry and miss look different.
+Check the affected rows in a browser. For touch, camera or layout changes, include a physical phone when available. Record the browser, screen size and whether the device was emulated.
+
+| Change | What to try |
+| --- | --- |
+| Animation | Watch windup, contact and recovery from both sides. Distinguish hits, blocks, parries and misses. |
+| [Victories](docs/victories.md) | Preview all eight in **Fighters & moves → Victory**. Win a 2v2 match with one teammate down. Check both winners appear. Try a draw, an intermediate round and a rematch. |
+| Graphics or sound | Rotate all five previews. Check both spawn directions and the edge of the arena. Compare WebGL and software rendering. Try reduced motion and mute. |
+| Touch | Rotate between portrait and landscape. Try fullscreen from home and pause. Tap Strike rapidly, switch targets and check that the camera stays steady. |
+| Team Duel | Test all three setups. Swap seats, switch targets, lose a teammate and check the score, camera and winner on each device. |
+| Online | Split two World Tour rounds and rematch. Verify the neutral venue rotates and Classic stays fixed. Test pause, a brief dropout, a 15-second timeout and **Leave duel**. |
+| Career | Use disposable profiles and isolated storage. Check XP once per result, none on interruption, owned gear, both upgrade rules, save conflicts and guest restoration after sign-out. |
+| Tutorial | Complete a timed drill at both speeds. Reload to check progress. Try keyboard and touch. Open **How to play** during pause and resume. |
+| Solo | Tour from Japan to Türkiye, retry a loss and finish all five stops at full starting health. In Survival check recovery of up to 20 HP and the saved best streak. |
 
 ## Balance changes
 
-Run all 28 one-on-one pairings in both seat orders. Use the first seed for comparison and the two larger runs to check the result against other match sequences. The [v0.7 notes](docs/v0.7.md) describe the reference build and results. Check neutral duel parity and all 210 team pairings on both sides separately with `node test/teamcombat08.cjs --lineups`. The [v0.8 notes](docs/v0.8.md#reproducing-the-combat-checks) record the test seed and results.
+Run all 28 one-on-one pairings in both seat orders. Compare the first seed with the [v0.7 reference](docs/v0.7.md#balance-results). The larger runs check other match sequences. For all 210 team pairings on both sides, run `node test/teamcombat08.cjs --lineups` and compare with the [team results](docs/v0.8.md#reproducing-the-combat-checks).
 
 ```sh
 node test/balance05.cjs --guests --duels=1792 --seed=433667183
@@ -80,6 +88,6 @@ Compare both slot orders, wins by matchup, round time and time stunned. Bot win 
 
 ## Submit a change
 
-Describe what a player or contributor will notice, how to reproduce it, and which checks passed. Include a screenshot or short clip for visual changes when useful. Keep invitation fragments, private server information, certificates and local configuration out of reports. Follow the [code license](LICENSE), [asset terms](ASSETS.md) and [third-party notices](THIRD_PARTY.md).
+Describe the impact, reproduction steps, checks and gaps. For combat, include the lineup, seats, starting distance, rules and inputs. Include a clip for motion changes when useful. Keep invitations, credentials, private server details and local configuration out of reports. Follow the [code license](LICENSE), [asset terms](ASSETS.md) and [third-party notices](THIRD_PARTY.md).
 
 [GitHub Actions](.github/workflows/checks.yml) runs the full suite on pushes to main and pull requests. It has read-only repository access and no deployment step.

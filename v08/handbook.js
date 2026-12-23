@@ -140,6 +140,7 @@ const handbook = {
     ]},
     {title:'Modes',rows:[
       {title:'Team Duel · 2v2',body:'Choose an AI partner, invite one friend for co-op or send a shared link to three friends. Blue fights Red. Knock out both rivals to win a round. Attacks pass through allies. If you fall, watch your partner until the next round.'},
+      {title:'Victory animations',body:'Win the match to see your fighter celebrate. Both winning teammates appear together, even if one fell. Open Fighters & moves → Victory to replay a celebration or drag the timeline.'},
       {title:'Career',body:'Finish matches to earn player and fighter XP. Use skills to level them up. At rank 3 choose faster recovery or lower stamina cost. At rank 5 gain an extra cooldown bonus. Equip unlocked items in Career.'},
       {title:'Landscape',body:'Turn your phone sideways or tap the phone icon to request landscape fullscreen. Use the left stick to move and the right buttons to fight.'},
       {title:'Classic Duel',

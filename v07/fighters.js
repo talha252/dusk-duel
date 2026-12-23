@@ -54,7 +54,7 @@ function livingMaterial(lite) {
   };
   return m
 }
-function createFighter(index,lite) {
+function createFighter(index,lite,celebrate) {
   const T=THREE, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), PI=Math.PI, TAU=PI*2,
     {sin,cos,min,max}=Math, sat=x=>max(0,min(x,1)), mix=(a,b,t)=>a+(b-a)*t;
   const ease=x=>{x=sat(x);return x*x*(3-2*x)};
@@ -1040,9 +1040,14 @@ function createFighter(index,lite) {
       }
       if(fell>.45&&fell-dt<=.45)cue.dust=1.5
     }
-    // One signature pose per fighter, left when the round begins and taken again after a win.
+    // Opening stances. A client can supply its own end-of-match choreography.
     let hop=0,sheathed=0,crouch=0;
-    if(rest&&kaien){
+    const ceremony=celebrate&&Number.isFinite(p.salute);
+    if(ceremony){
+      // Give the same arm and leg solvers new targets, in metres about the hips.
+      ({pitch,twist,roll,lift,snap,spin,hop,stance,shift,drive}=celebrate(index,p.salute,
+        {pitch,twist,roll,lift,snap,spin,hop,stance,shift,drive},aim,V))
+    }else if(rest&&kaien){
       // Flick the blade clean, carry it across and slide it home.
       const line=V(-.131,-.29,.995).normalize(),carry=smooth(.16,.34,rest),turn=smooth(.32,.54,rest),home=smooth(.54,.9,rest);
       aim(1,V(.61,.2,-.32),V(.87,-.28,-.42),slide(0,.1,.13,.3,rest));
@@ -1180,7 +1185,7 @@ function createFighter(index,lite) {
       if(dance)ankle.y+=.077*max(0,d*sin(spin));
       if(zip){const k=pulse(.34,primary-.04,.75,.95);ankle.z-=(i?.88:.76)*k;ankle.y+=(i?.5:.37)*k;ankle.x*=1-.4*k}
       if(snare&&i===0)ankle.z+=.244*pulse(0,.26,.61,.928);
-      if(rest){
+      if(rest||ceremony){
         ankle.y+=.36*hop;ankle.x+=(i?.3:-.02)*crouch+(yura?.05*d*rest:0);ankle.z+=(i?.12:-.1)*crouch
       }
       if(fell){
@@ -1238,7 +1243,7 @@ function createFighter(index,lite) {
       hand.position.copy(hands[i]);hand.quaternion.copy(fore.quaternion);
       const weapon=i?sword:offhand;
       if(weapon){
-        weapon.visible=!aiming&&!snare&&!crown&&!camp&&!zip;
+        weapon.visible=!aiming&&!snare&&!crown&&!camp&&!zip&&!(ceremony&&p.unarmed);
         const power=trailsPower[i],radius=spec?.reach||length*(dance?2.86:ren?2.61:1.98);
         const times=hits.length?hits:[primary];
         let separation=Infinity;

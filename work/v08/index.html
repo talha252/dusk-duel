@@ -960,11 +960,55 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #board .names small{display:none}
  #breaker span{display:none}
 }
+/* Keep all three previews alongside their timeline, including on short phones. */
+.dojo #lessons{display:grid;grid-template-columns:1.2fr 1fr 1fr;container-type:inline-size}
+.dojo #lessons button{min-width:0;min-height:44px}
+.dojo #lessons svg{width:18px;height:18px;color:var(--tone)}
+@container (max-width:390px){
+ .dojo #lessons button{flex-direction:column;justify-content:center;gap:2px;padding:4px}
+ .dojo #lessons svg{width:15px;height:15px}
+}
 #reconnect{position:fixed;inset:0;z-index:2000;background:#050e19ba;display:grid;place-items:center;text-align:center;touch-action:manipulation}
 #reconnect>div{background:#10202df5;border:1px solid #dfc7989e;border-radius:8px;padding:22px;width:min(90%,360px);box-shadow:0 12px 60px #040b13a6}
 #reconnect h2{font-size:23px;margin:0;color:var(--cream)}
 #recoveryTime{font-variant-numeric:tabular-nums;color:#ffdf99;margin:12px 0 18px}
 #recoveryQuit{min-height:44px;width:100%;background:#ffffff08;border:1px solid #e2be8275;border-radius:5px;font-weight:600}
+/* Keep the menu reachable while the audience sees the winning side. */
+#game.celebrating #hud > :not(#pauseGame):not(#victoryStage){display:none!important}
+#victoryStage{
+ position:absolute;inset:0;pointer-events:none;overflow:hidden;text-align:center;
+ background:linear-gradient(#070d1cd9,transparent 26%,transparent 68%,#080d19ef 99%);
+ color:#fff5dc;text-shadow:0 2px 6px #070c16,0 1px 2px #070c16;
+ font-family:Georgia,'Times New Roman',serif;font-weight:normal
+}
+#victoryTitle{
+ position:absolute;top:max(5%,env(safe-area-inset-top));width:100%;color:#ffe0a1;
+ font-size:clamp(17px,min(4.4vw,5.6vh),49px);text-transform:uppercase;
+ letter-spacing:.12em;line-height:1.16
+}
+#victoryTitle::before,#victoryTitle::after{
+ display:inline-block;content:'';vertical-align:middle;width:min(10vw,108px);
+ height:1px;margin:0 .55em;background:linear-gradient(to right,transparent,#f9cf84)
+}
+#victoryTitle::after{transform:rotate(180deg)}
+#victoryCast{
+ position:absolute;bottom:max(4.5%,env(safe-area-inset-bottom));width:100%;
+ display:flex;justify-content:center;line-height:1.12
+}
+#victoryCast div{
+ width:min(48vw,55vh);font-size:clamp(20px,min(6.4vw,6.6vh),53px)
+}
+#victoryCast small{
+ margin-top:.43em;display:block;font:600 clamp(10px,min(2.6vw,2.4vh),16px)/1.15 system-ui,sans-serif;
+ color:#fff4de;letter-spacing:.12em;text-transform:uppercase
+}
+#victoryCast div::before{content:'';display:block;margin:0 auto .2em;width:1.75em;height:2px;background:var(--accent)}
+@media(orientation:portrait){#victoryTitle::before,#victoryTitle::after{display:none}#victoryTitle{top:11%}}
+@media(prefers-reduced-motion:no-preference){
+ #victoryStage{animation:showWinners .27s ease-out both}
+ #victoryCast{animation:showWinners .4s .08s ease-out both}
+}
+@keyframes showWinners{from{opacity:0}to{opacity:1}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1003,7 +1047,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 </div>
 <footer>
 <nav><button id="how"><svg><use href="#book"/></svg>Tutorial</button><i></i><button id="select"><svg><use href="#mask"/></svg>Fighters &amp; moves</button></nav>
-<small><svg><use href="#flower"/></svg>v0.8.2</small>
+<small><svg><use href="#flower"/></svg>v0.8.3</small>
 </footer>
 </main>
 <div id="tools">
@@ -1015,7 +1059,10 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 <div id="game" hidden>
 <canvas id="arena" tabindex="-1" aria-label="Third-person duel"></canvas>
 <div id="hurt"></div>
-<div id="hud"><div id="teamBoard" hidden></div><div id="teamLabels"></div>
+<div id="hud">
+<div id="victoryStage" role="status" aria-atomic="true" hidden>
+<div id="victoryTitle"></div><div id="victoryCast"></div></div>
+<div id="teamBoard" hidden></div><div id="teamLabels"></div>
 <button id="swapTarget" hidden aria-label="Switch enemy target"><svg><use href="#target"/></svg><span>Target</span> <kbd>T</kbd></button>
 <div id="board"><div class="bar" id="mine"></div><div class="timer"><div id="rnum"></div><b id="clock"></b></div><div id="theirs" class="bar"></div></div>
 <button id="pauseGame" aria-label="Game menu" class="square"><svg><use href="#pause"/></svg></button>
@@ -1996,7 +2043,7 @@ class DuelLink {
  handle(m){
     if(!m||typeof m!=='object')return;
     if(m.op==='error'){
-      this.fail(m.reason==='version'?'Both players need Dusk Duel v0.8.2. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
+      this.fail(m.reason==='version'?'Both players need Dusk Duel v0.8.3. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
     }
     if(m.op==='created'&&this.host&&!this.started&&/^[A-Za-z0-9_-]{32}$/.test(m.key)){
       clearTimeout(this.wait);this.invited?.(location.origin+'/#join='+m.key);return
@@ -4524,7 +4571,7 @@ function livingMaterial(lite) {
   };
   return m
 }
-function createFighter(index,lite) {
+function createFighter(index,lite,celebrate) {
   const T=THREE, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), PI=Math.PI, TAU=PI*2,
     {sin,cos,min,max}=Math, sat=x=>max(0,min(x,1)), mix=(a,b,t)=>a+(b-a)*t;
   const ease=x=>{x=sat(x);return x*x*(3-2*x)};
@@ -5510,9 +5557,14 @@ function createFighter(index,lite) {
       }
       if(fell>.45&&fell-dt<=.45)cue.dust=1.5
     }
-    // One signature pose per fighter, left when the round begins and taken again after a win.
+    // Opening stances. A client can supply its own end-of-match choreography.
     let hop=0,sheathed=0,crouch=0;
-    if(rest&&kaien){
+    const ceremony=celebrate&&Number.isFinite(p.salute);
+    if(ceremony){
+      // Give the same arm and leg solvers new targets, in metres about the hips.
+      ({pitch,twist,roll,lift,snap,spin,hop,stance,shift,drive}=celebrate(index,p.salute,
+        {pitch,twist,roll,lift,snap,spin,hop,stance,shift,drive},aim,V))
+    }else if(rest&&kaien){
       // Flick the blade clean, carry it across and slide it home.
       const line=V(-.131,-.29,.995).normalize(),carry=smooth(.16,.34,rest),turn=smooth(.32,.54,rest),home=smooth(.54,.9,rest);
       aim(1,V(.61,.2,-.32),V(.87,-.28,-.42),slide(0,.1,.13,.3,rest));
@@ -5650,7 +5702,7 @@ function createFighter(index,lite) {
       if(dance)ankle.y+=.077*max(0,d*sin(spin));
       if(zip){const k=pulse(.34,primary-.04,.75,.95);ankle.z-=(i?.88:.76)*k;ankle.y+=(i?.5:.37)*k;ankle.x*=1-.4*k}
       if(snare&&i===0)ankle.z+=.244*pulse(0,.26,.61,.928);
-      if(rest){
+      if(rest||ceremony){
         ankle.y+=.36*hop;ankle.x+=(i?.3:-.02)*crouch+(yura?.05*d*rest:0);ankle.z+=(i?.12:-.1)*crouch
       }
       if(fell){
@@ -5708,7 +5760,7 @@ function createFighter(index,lite) {
       hand.position.copy(hands[i]);hand.quaternion.copy(fore.quaternion);
       const weapon=i?sword:offhand;
       if(weapon){
-        weapon.visible=!aiming&&!snare&&!crown&&!camp&&!zip;
+        weapon.visible=!aiming&&!snare&&!crown&&!camp&&!zip&&!(ceremony&&p.unarmed);
         const power=trailsPower[i],radius=spec?.reach||length*(dance?2.86:ren?2.61:1.98);
         const times=hits.length?hits:[primary];
         let separation=Infinity;
@@ -6038,6 +6090,143 @@ function makeSoftwareRenderer(canvas) {
 ;
 
 ;
+// A match already has a 3.2 s result. Leave one second for the deciding hit.
+// The clip is sampled from that clock, so a pause or resume cannot restart it.
+const victoryDuration=2.2;
+const victoryMoves=[
+ {name:'Sunset Oath',desc:'Kaien sweeps his blade aside and bows beneath the sun.'},
+ {name:'North Star',desc:'Yura raises a frost star above her open hand.'},
+ {name:'Violet Eclipse',desc:'Ren springs into a turning leap and lands with crossed blades.'},
+ {name:'Coronation',desc:'Merve lifts her crown and opens her arms to the crowd.'},
+ {name:'Encore',desc:'Talha conducts two beats and lifts his blades to the final chord.'},
+ {name:'Last Move',desc:'Enes touches his temple, then places the winning move.'},
+ {name:'Beacon',desc:'Ferit gathers a spark and throws it skyward.'},
+ {name:'High Tide',desc:'Ahmet Hakan pulls a wave to his feet and parts it with both blades.'}
+];
+
+function victoryProgress(g,run,training){
+ if(training||g.stage!=='result'||g.winner<0||g.count>victoryDuration)return null;
+ // Stops that can be retried and waves with a Continue button are not finals.
+ const final=run?(run.kind==='tour'?g.winner===0&&run.wins+1===run.route.length:
+   run.kind==='survival'&&g.winner===1):g.score[g.winner]>=2;
+ return final?Math.min(1,1-g.count/victoryDuration):null
+}
+function victoryFrame(g,progress){
+ const team=g.players.length===4,t=Math.max(0,Math.min(1,progress));
+ // Separate actors for the curtain call. A fallen teammate joins the portrait
+ // without reviving, teleporting or changing the HP of a simulation player.
+ const players=g.players.map(({hero,i})=>{
+   const hidden=(team?i>>1:i)!==g.winner,side=team?(i%2?1:-1):0;
+   return {hero,i,hidden,x:side*1.09,y:0,z:0,yaw:Math.PI-side*.13,
+     hp:1,action:'idle',phase:0,moveX:0,moveZ:0,vy:0,hit:0,reactTime:0,
+     counter:0,boost:hero===3&&t>.32?1:0,unarmed:[3,5,6].includes(hero),salute:t}
+ });
+ return {players,stage:'result',winner:g.winner,score:g.score.slice(),celebration:t,
+   t:2+t*victoryDuration,round:g.round,count:0,arrows:[],traps:[],fx:[]}
+}
+
+// Pose in local rig coordinates. A planted foot remains in the leg solver.
+// Each clip anticipates its accent, follows through, then holds a readable pose.
+function victoryPose(hero,t,b,aim,V){
+ const ramp=(a,z)=>{const k=Math.max(0,Math.min(1,(t-a)/(z-a)));return k*k*(3-2*k)};
+ const beat=(a,z,c,d)=>ramp(a,z)*(1-ramp(c,d));
+ const open=ramp(0,.21);
+ const hand=(i,x,y,z,dx,dy,dz,w=open)=>aim(i,V(x,y,z),V(dx,dy,dz).normalize(),w);
+ b.twist*=1-open;b.pitch*=1-open;
+ if(hero===0){
+   const sweep=ramp(.18,.42),bow=ramp(.43,.7)-.39*ramp(.78,.97);
+   hand(1,-.15,.31,-.5,-.75,.48,-.45);
+   hand(1,.48,.13,-.27,.34,-.52,-.86,sweep);
+   hand(0,-.19,.33,-.25,-1,0,0);
+   b.twist+=.42*open-.58*sweep;b.pitch-=.55*bow;b.snap-=.31*bow;
+   b.drive-=.08*bow;b.lift-=.046*bow
+ }else if(hero===1){
+   const reach=ramp(.23,.58),settle=ramp(.63,.86);
+   hand(1,.41,.14,-.14,.32,-.56,-.91);
+   hand(0,-.17,.24,-.44,-1,0,0);
+   hand(0,-.57,.97-.19*settle,-.27,-1,0,0,reach);
+   b.pitch+=.13*reach-.08*settle;b.roll+=.095*reach;
+   b.twist-=.35*reach;b.snap+=.26*reach-.15*settle;b.lift-=.13*beat(0,.17,.21,.43)
+ }else if(hero===2){
+   const coil=beat(0,.15,.17,.29),turn=ramp(.21,.61),land=ramp(.54,.68);
+   const air=Math.max(0,Math.min(1,(t-.19)/.44));
+   b.hop=4*air*(1-air)*.82;b.spin=Math.PI*2*turn;
+   b.lift-=.19*coil+.29*land-.12*ramp(.7,.94);
+   b.stance+=.11*land;b.pitch-=.39*coil+.32*land;b.snap+=.18*land;
+   for(const i of [0,1]){
+     const s=2*i-1;
+     hand(i,s*.64,.48,.07,s*.87,.36,.25);
+     hand(i,s*.26,.25,-.46-i*.105,-s*.84,.54,-.13,land)
+   }
+ }else if(hero===3){
+   const rise=ramp(.09,.34),welcome=ramp(.39,.73);
+   for(const i of [0,1]){
+     const s=2*i-1;
+     hand(i,s*.22,.96,-.145,s,1,0,rise);
+     hand(i,s*.806,.51+.12*Math.sin(welcome*Math.PI),-.192,s,0,0,welcome)
+   }
+   b.lift-=.105*beat(.02,.2,.29,.48);b.snap-=.32*rise-.44*welcome;
+   b.pitch+=.073*welcome;b.roll+=.038*welcome
+ }else if(hero===4){
+   const left=beat(.02,.16,.19,.37),right=beat(.28,.41,.44,.59),up=ramp(.53,.79);
+   b.lift-=.133*(left+right)+.101*beat(.45,.53,.58,.72)-.055*up;
+   b.roll+=.21*(right-left);b.shift+=.103*(left-right);b.snap+=.19*up;
+   for(const i of [0,1]){
+     const s=2*i-1,beatHeight=i?right:left;
+     hand(i,s*.48,.25+.51*beatHeight,-.3,s*.71,.65,-.31);
+     hand(i,s*.49,.96,-.146,s*.33,.94,-.09,up)
+   }
+ }else if(hero===5){
+   const think=ramp(0,.23),play=ramp(.34,.63),follow=ramp(.67,.93);
+   hand(0,-.22,.066,-.09,-1,0,0);
+   hand(1,.227,.792,-.157,.43,.873,-.15,think);
+   hand(1,.083,.229,-.629,.15,-.4,-.9,play);
+   hand(1,.142,.425,-.363,.23,.7,-.31,follow);
+   b.snap-=.18*think-.24*follow;b.twist+=.31*play;
+   b.pitch-=.25*play-.22*follow;b.drive-=.108*(play-follow)
+ }else if(hero===6){
+   const toss=ramp(.26,.52),rest=ramp(.55,.88),load=beat(0,.2,.24,.44);
+   hand(0,-.11,.2,-.45,-1,0,0);hand(1,.12,.21,-.44,1,0,0);
+   hand(1,.53,1.04,-.19,.29,.95,-.1,toss);
+   hand(0,-.61,.25,.14,-1,0,0,toss);hand(1,.45,.6,-.27,.8,.5,0,rest);
+   b.lift-=.211*load;b.pitch+=.19*toss-.153*rest-.27*load;
+   b.snap+=.43*toss-.34*rest;b.twist+=.34*load-.31*toss;b.roll-=.184*(toss-rest)
+ }else{
+   const gather=ramp(.06,.37),part=ramp(.39,.69),fall=ramp(.71,.96);
+   b.stance+=.105*open;b.lift-=.201*gather-.176*part;b.pitch-=.36*gather-.41*part;
+   b.snap+=.19*part-.14*fall;
+   for(const i of [0,1]){
+     const s=2*i-1;
+     hand(i,s*.11,.09,-.537,s*.33,-.66,-.69,gather);
+     hand(i,s*.74,.724-.395*fall,-.156,s*.53,.57-.97*fall,.8,part)
+   }
+ }
+ return b
+}
+
+function hideVictory(){
+ if($('victoryStage').hidden)return;
+ $('victoryStage').hidden=true;game.classList.remove('celebrating')
+}
+function showVictory(scene){
+ if(!$('victoryStage').hidden)return;
+ const team=scene.players.length===4;
+ const title=team?(scene.winner?'Red wins':'Blue wins'):solo?(scene.winner?'Survival champion':'World Tour champion'):'Victory';
+ const result=solo?'':'  ·  '+scene.score[scene.winner]+' – '+scene.score[1-scene.winner];
+ label($('victoryTitle'),title+result);
+ const cast=$('victoryCast');
+ cast.replaceChildren();
+ for(const p of scene.players.filter(q=>!q.hidden)){
+   const name=document.createElement('div'),move=document.createElement('small');
+   name.style.setProperty('--accent',tones[p.hero]);
+   name.textContent=roster[p.hero].name;move.textContent=victoryMoves[p.hero].name;
+   name.append(move);cast.append(name)
+ }
+ game.classList.add('celebrating');$('victoryStage').hidden=false;
+ $('hurt').style.opacity=0
+}
+
+;
 // The simulation owns all hit tests. This layer only interpolates and draws them.
 function makeWorld(canvas){
  const T=THREE,V=(...v)=>new T.Vector3(...v),scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.06,300);
@@ -6053,7 +6242,7 @@ function makeWorld(canvas){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'})||canvas.getContext('webgl',{alpha:false,antialias:true});
  if(gl){renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.55))}
  else {soft=true;renderer=makeSoftwareRenderer(canvas)}
- const env=arenaManager(scene),models=roster.map((_,i)=>createFighter(i,soft)),arrows=[];
+ const env=arenaManager(scene),models=roster.map((_,i)=>createFighter(i,soft,victoryPose)),arrows=[];
  let width=0,height=0,camAngle=0,orbit=0,clock=0,lastT=-1;
  const kick={age:1,amount:0,yaw:0};
  const reduceMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -6407,12 +6596,12 @@ function makeWorld(canvas){
        age:0,life:.4+.4*random(),color:i%3?deep:pale})
    }
  }
- // A fighter is composed (1) before the round and after winning it, ready (0)
- // during the fight, and beaten (-1) after losing on time.
+ // Keep the opening stance separate from victory. A surviving fighter who
+ // lost on time can slump, but a round alone never triggers a celebration.
  function composure(state,q){
    if(state.stage==='ready')return state.count>1.45?1:0;
    if(state.stage==='fight'||state.winner<0||q.action!=='idle'||state.count>2.4)return 0;
-   return (state.players.length===4?q.i>>1:q.i)===state.winner?1:-1
+   return (state.players.length===4?q.i>>1:q.i)===state.winner?0:-1
  }
  function emit(e,elapsed=0,events=[]){
    const type=e.type;
@@ -6986,6 +7175,79 @@ function makeWorld(canvas){
      }
    }
  }
+ // The same clock drives the rig, stage lighting and particles when seeking.
+ // Reuse the combat mesh pools. No effect is added to the simulation.
+ function victoryEffects(q,f,t){
+   const {x,hero:h}=q,col=tint[h],glow=light[h],a=eased(t/.23);
+   const rise=(start,duration)=>eased((t-start)/duration);
+   const palm=i=>f.root.getObjectByName(i?'Right hand':'Left hand').getWorldPosition(V());
+   ground(fine,col,.82*a,x,0,.83);
+   ground(teeth,glow,.75*a,x,0,.74,.4*t);
+   if(h===0){
+     const sun=rise(.14,.4),y=.55+sun*.91;
+     sigil(disk,x,y,-.72,.79,0xff7534,.46*sun,0,over);
+     sigil(fine,x,y,-.7,.85,glow,sun);
+     for(let i=0;i<16;i++){
+       const b=i*TAU/16;
+       shard(x+.94*cos(b),y+.94*sin(b),-.69,.065*cos(b),.065*sin(b),0,.013,glow,sun)
+     }
+   }else if(h===1){
+     const p=palm(0),w=rise(.18,.36);
+     sigil(frost,p.x,p.y+.31,p.z,.303*w,0x92faff,w,t*1.42);
+     sigil(ring,p.x,p.y+.31,p.z,.244*w,glow,.65*w);
+     sigil(gem,p.x,p.y+.31,p.z,.071*w,glow,w,t*5)
+   }else if(h===2){
+     const turn=rise(.2,.41),fall=rise(.58,.3);
+     for(let i=0;i<3;i++){
+       const r=.63+.11*i-.21*fall;
+       sigil(crescent,x,.85+.59*Math.sin(turn*PI),-.45,r,i===1?glow:col,
+         a*(.98-.45*fall),turn*TAU+i*TAU/3).scale.y*=1.15
+     }
+   }else if(h===3){
+     const w=rise(.26,.34);
+     for(let i=-3;i<=3;i++){
+       const top=1.89+.25*cos(i*1.8),b=i*.28;
+       const stone=fx(gem,i%2?col:0xffdc74,w,x+b,top-.51*(1-w),-.45,1,over);
+       stone.scale.set(.049,.118,.049);stone.rotation.z=-b*.4
+     }
+   }else if(h===4){
+     for(const beat of [.13,.39,.71]){
+       const s=unit((t-beat)/.34);
+       ground(ring,glow,.9*(1-s)*unit(s*12),x,0,.2+s*1.02)
+     }
+     for(let i=-5;i<=5;i++){
+       const dy=.4+.35*sin(t*21+i)*sin(t*17+i*.8)+.19*(1-abs(i)*.2);
+       const bar=fx(gem,i%2?glow:col,a*.83,x+i*.18,.51,-.37,1,over);
+       bar.scale.set(.039,dy,.03)
+     }
+   }else if(h===5){
+     const play=rise(.35,.28);
+     for(let i=0;i<3;i++){
+       const y=1.43-.23*i,w=rise(.14+.11*i,.2);
+       sigil(fine,x-.81+.13*i,y,-.46,.106,col,w,0);
+       sigil(gem,x-.81+.13*i,y,-.46,.064,glow,w,t*4)
+     }
+     const piece=fx(gem,glow,play,x-.09,.68-.41*play,.72);
+     piece.scale.set(.09,.19,.09);piece.rotation.y=t*4;
+     ground(teeth,col,play,x-.09,.72,.365,t*2)
+   }else if(h===6){
+     const p=palm(1),w=rise(.36,.24);
+     flame(p.x,p.y+.01,p.z,.32+.13*sin(PI*t),a*(1-w),1);
+     for(let i=0;i<14;i++){
+       const b=i*TAU/14,s=rise(.43,.46+(i%3)*.03),r=(i%2?.55:.34)*s;
+       shard(x-.46+r*sin(b),1.85+r*cos(b)+s*(.55-.3*s),-.18,
+         .053*sin(b),.053*cos(b),.002,.021,i%2?0xff692c:0xffdd77,w,over)
+     }
+   }else{
+     const w=rise(.38,.34);
+     for(const side of [-1,1])for(let i=0;i<12;i++){
+       const s=i/11,b=s*PI*1.24;
+       const dx=.41+.452*sin(b),y=.09+(.66-.56*cos(b))*w;
+       shard(x+side*(.15+dx*w),y,-.33-.1*s,.035*side*cos(b),.065*sin(b)*w,.012,
+         .098-.064*s,i%3?0x389dff:glow,a,over)
+     }
+   }
+ }
  function resize(){
     const w=canvas.clientWidth||globalThis.innerWidth||canvas.width||960;
     const h=canvas.clientHeight||globalThis.innerHeight||canvas.height||540;
@@ -7000,6 +7262,7 @@ function makeWorld(canvas){
     camera.position.set(0,2.25,0);camera.lookAt(32*sin(turn),4.7,-32*cos(turn));
     env.render(time,0,camera);renderer.render(scene,camera)
  }
+ let curtain=false;
  function draw(state,me,dt,reset,exhibit,index=0){
     env.select(index);resize();
     if(camera.fov===43){camera.fov=width<height?68:57;camera.updateProjectionMatrix()}
@@ -7008,7 +7271,9 @@ function makeWorld(canvas){
     const watching=team&&!players[me].hp&&players[me^1].hp>0?me^1:me;
     const p=players[watching]||players[0],o=players[p.target??1-me]||p;
     dt=max(0,min(.2,dt||0));clock=state.t??clock+dt;
-    const restart=reset||clock<lastT-.13;
+    const celebrating=Number.isFinite(state.celebration);
+    const restart=reset||clock<lastT-.13||curtain!==celebrating;
+    curtain=celebrating;
     // Orbiting a paused preview must preserve the exact pose from live playback.
     const cameraOnly=exhibit&&!restart&&dt===0&&clock===lastT;
     if(restart){
@@ -7020,6 +7285,7 @@ function makeWorld(canvas){
     // Advance old effects before consuming a new event. A 180ms frame
     // must not discard its own contact animation before it can be seen.
     advanceContacts(restart?0:dt);
+    if(celebrating)pending.length=0;
     if(restart&&exhibit&&state.fx?.length){
       for(const event of state.fx){
         const elapsed=clock-event.at;
@@ -7030,7 +7296,13 @@ function makeWorld(canvas){
       emit(event,min(age,.045),state.fx?.length?state.fx:pending);
     }
     pending.length=0;
-    if(exhibit){
+    if(celebrating){
+      // Fixed full-length stage. Only the move viewer can turn the camera.
+      const angle=exhibit?.turn||0;
+      const distance=Math.max(3.91,(team?4.54:2.59)/camera.aspect)/(2*Math.tan(camera.fov*PI/360));
+      camera.position.set(sin(angle)*distance,1.19+distance*.10,cos(angle)*distance);
+      camera.lookAt(0,1.19,0);
+    }else if(exhibit){
       const {angle,distance,height:y,target}=exhibit;
       camera.position.set(target.x+sin(angle)*distance,y,target.z+cos(angle)*distance);
       camera.lookAt(target.x,target.y,target.z);
@@ -7065,10 +7337,11 @@ function makeWorld(canvas){
          const all=f.hairs.geometry.index.count,close=camera.position.distanceTo(f.root.position)<2.9;
          f.hairs.geometry.setDrawRange(0,close?all:all*.55|0);f.hairs.castShadow=close
        }
-       const goal=composure(state,q),step=dt*(state.stage==='fight'?5:.86);
+       const goal=celebrating?0:composure(state,q),step=dt*(state.stage==='fight'?5:.86);
        f.composure=restart?goal:f.composure+max(-step,min(step,goal-f.composure));
        const gaze=short(q.yaw+PI,Math.atan2(camera.position.x-q.x,camera.position.z-q.z));
-       if(!cameraOnly)f.pose({...q,gaze},clock,restart?0:dt*knockoutPace(state),f.composure);
+       if(!cameraOnly)f.pose({...q,gaze,salute:celebrating?state.celebration:undefined},clock,restart?0:dt*knockoutPace(state),f.composure);
+       if(celebrating){victoryEffects(q,f,state.celebration);continue}
        if(f.cue.dust){
          const down=q.action==='dead'?.4:0;
          dust(q.x+down*sin(q.yaw),q.z+down*cos(q.yaw),7,f.cue.dust);f.cue.dust=0
@@ -7147,6 +7420,7 @@ function makeWorld(canvas){
 const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought","Switchback","Sea Legs"];
 const tones=['#ff9864','#79e3fc','#d5a2ff','#ff9db8','#ffdb5e','#97e27d','#ff8f56','#74b2ff'];
 const glyphs={
+ victory:'M8 4h16v6c0 6-4 10-8 10S8 16 8 10ZM8 7H3v2q0 7 7 7M24 7h5v2q0 7-7 7M16 20v5m-5 3h10m-8 0 3-3 3 3',
  mirror:'M14 3 4 6v9q1 8 10 13l4-3M14 9v12M29 20H18l9-11m-6 1 6-1 1 6',
  flash:'M3 25 16 13l-4-1L29 4 18 16l4 1L3 25ZM4 9h6M19 24h9',
  cleave:'M16 3v5m-5 0h10M13 8v10l3 6 3-6V8M9 20l-6 6h8m12-6 6 6h-8',
@@ -7218,10 +7492,20 @@ function quickProfile(){
  const s=roster[preference];
  $('quick').innerHTML='<b style="color:'+tones[preference]+'">'+school[preference]+'</b> · '+s.life+' HP<div class="quickMove">'+mark(finals[preference].icon)+'<div><strong>'+s.finisher+'</strong> · Tap Strike three times in rhythm.</div><kbd>J ×3</kbd></div>'+s.skills.map((m,j)=>'<div class="quickMove">'+mark(m.id)+'<div><strong>'+m.name+'</strong> · '+m.desc+'</div><kbd>'+keys[j]+'</kbd></div>').join('')
 }
-// Run the actual match simulation at 60 Hz, then display any instant on demand.
+// Record combat at 60 Hz. The celebration is a display-only scene, just as in a match.
 function sequence(hero,slot,rival){
  if(!roster[rival]||rival===hero)rival=hero?0:1;
- const d=createDuel([hero,rival]),g=d.g,move=lesson(hero,slot),id=move.id,at=id==='rollback'?62:20,frames=[];
+ const d=createDuel([hero,rival]),g=d.g,frames=[];
+ if(slot===6){
+   const steps=Math.round(victoryDuration*60);
+   g.stage='result';g.winner=0;g.score=[2,0];
+   for(let i=0;i<=steps;i++){
+     g.t=i/60;g.count=(steps-i)/60;
+     frames.push(victoryFrame(g,i/steps))
+   }
+   return {frames,at:0,move:{...victoryMoves[hero],id:'victory',duration:victoryDuration}}
+ }
+ const move=lesson(hero,slot),id=move.id,at=id==='rollback'?62:20;
  g.stage='fight';g.players[0].z=move.range/2;g.players[1].z=-move.range/2;
  if(id==='camp')g.players[0].hp-=24;
  for(let i=0;i<at+Math.ceil((move.duration+({deadline:1.4,wave:1.3,afloat:1.5,riptide:1.2,ember:2.6,camp:3.1}[id]||.78))*60);i++){
@@ -7271,7 +7555,9 @@ function endDemo(){
 function fighters(){
  if(!ensureWorld())return;
  modal('Fighters & moves',chooseMarkup()+'<div class="training"><div><div id="stage"><div id="caption"></div><div id="rotate">Drag to rotate</div></div>'+
-   '<div class="player"><button id="motion" aria-label="Pause preview">'+icon('pause')+'</button><input aria-label="Animation position" id="seek" type="range" min="0" value="0" step="1"><button id="speed" title="Playback speed">0.5×</button></div><div id="stats"></div><div id="lessons"><button id="view4"><b>Counter</b><kbd>Shift → J</kbd></button><button id="view5"><b>Feint</b><kbd>J → F</kbd></button></div><div id="hint"></div></div>'+
+   '<div class="player"><button id="motion" aria-label="Pause preview">'+icon('pause')+'</button><input aria-label="Animation position" id="seek" type="range" min="0" value="0" step="1"><button id="speed" title="Playback speed">0.5×</button></div><div id="stats"></div>'+
+   '<div id="lessons"><button id="view4"><b>Counter</b><kbd>Shift → J</kbd></button><button id="view5"><b>Feint</b><kbd>J → F</kbd></button>'+
+   '<button id="view6"><b>Victory</b>'+mark('victory')+'</button></div><div id="hint" aria-live="polite"></div></div>'+
    '<div class="moves"><div id="intro"></div><div id="deck"></div></div></div>'+
    '<div class="spar"><label for="cpu">Rival<select id="cpu"></select></label>'+action('useHero','Host duel',true)+action('tryHero','Practice')+'</div>');
  panel.classList.add('dojo');
@@ -7281,11 +7567,17 @@ function fighters(){
  function replay(j){
    Object.assign(d,sequence(preference,j,sparring),{time:0,slot:j,reset:true,last:0,seen:0});
    slider.max=d.frames.length-1;slider.value=0;
-   const target=d.frames.findIndex(g=>g.fx.some(e=>e.i===0&&e.at===g.t&&
-     (j===5?e.type==='feint':j===4?e.type==='trace'&&e.counter:e.type===d.move.id||e.move===d.move.id)));
-   if(!d.active)d.time=target>=0?target+(j===5?4:0):d.at+Math.ceil(d.move.duration*d.move.impact*60);
-   label($('hint'),j===4?'Dodge just before impact. Tap Strike as the blade glints.':j===5?'Tap Guard within 200 ms of starting a strike. Recovery takes 200 ms.':'');
-   for(let i=0;i<6;i++)$('view'+i).setAttribute('aria-pressed',String(i===j))
+   if(!d.active){
+     if(j===6)d.time=d.frames.length-1;
+     else{
+       const target=d.frames.findIndex(g=>g.fx.some(e=>e.i===0&&e.at===g.t&&
+         (j===5?e.type==='feint':j===4?e.type==='trace'&&e.counter:e.type===d.move.id||e.move===d.move.id)));
+       d.time=target>=0?target+(j===5?4:0):d.at+Math.ceil(d.move.duration*d.move.impact*60)
+     }
+     slider.value=d.time
+   }
+   label($('hint'),j===6?d.move.desc:j===4?'Dodge just before impact. Tap Strike as the blade glints.':j===5?'Tap Guard within 200 ms of starting a strike. Recovery takes 200 ms.':'');
+   for(let i=0;i<7;i++)$('view'+i).setAttribute('aria-pressed',String(i===j))
  }
  function motion(active){
    d.active=active;
@@ -7301,8 +7593,8 @@ function fighters(){
    $('deck').innerHTML='<button id="view3" class="move finisher">'+mark(fin.icon)+'<span><strong>'+fin.name+'</strong><span>'+fin.desc+'</span><small>Combo finisher · Tap Strike in rhythm</small></span><kbd>J ×3</kbd></button>'+s.skills.map((m,j)=>'<button id="view'+j+'" class="move">'+mark(m.id)+'<span><strong>'+m.name+'</strong><span>'+m.desc+'</span><small>'+m.cost+' stamina &nbsp; · &nbsp; '+m.cd+'s cooldown</small></span><kbd>'+keys[j]+'</kbd></button>').join('');
    $('cpu').innerHTML=roster.map((v,i)=>i===preference?'':'<option value="'+i+'">'+v.name+'</option>').join('');
    $('cpu').value=sparring;$('tryHero').textContent='Practice as '+s.name;
-   for(let j=0;j<6;j++)on('view'+j,()=>replay(j));
-   replay(3);
+   for(let j=0;j<7;j++)on('view'+j,()=>replay(j));
+   replay(d.slot===6?6:3);
  });
  $('cpu').onchange=()=>{sparring=Number($('cpu').value);replay(d.slot)};
  motion(d.active);on('motion',()=>motion(!d.active));
@@ -7322,6 +7614,11 @@ function fighters(){
    if(!w||!h)return;
    if(!d.active&&!d.reset&&d.oldTurn===d.turn&&d.size===w+h)return;
    d.size=w+h;d.oldTurn=d.turn;
+   if(d.slot===6){
+     label($('caption'),d.move.name);slider.value=idx;
+     world.draw(g,0,d.active?dt*d.rate:0,d.reset,{turn:d.turn});d.reset=false;
+     return
+   }
    const t=(idx-d.at)/60,k=d.move,u=t/k.duration;
    const last={mirror:.88,wave:.5,afloat:.9,riptide:.95,ember:.55,camp:.95,veil:.87,snare:.91,calm:.88,deadline:.91}[k.id]||(k.combo?k.impact:k.hits?.at(-1))||k.impact;
    const phase=t<0?'Ready':u<Math.min(.22,k.impact-.07)?'Wind-up':u<last+.09?'Active':u<1?'Recovery':'Reset';
@@ -7701,6 +7998,7 @@ const handbook = {
     ]},
     {title:'Modes',rows:[
       {title:'Team Duel · 2v2',body:'Choose an AI partner, invite one friend for co-op or send a shared link to three friends. Blue fights Red. Knock out both rivals to win a round. Attacks pass through allies. If you fall, watch your partner until the next round.'},
+      {title:'Victory animations',body:'Win the match to see your fighter celebrate. Both winning teammates appear together, even if one fell. Open Fighters & moves → Victory to replay a celebration or drag the timeline.'},
       {title:'Career',body:'Finish matches to earn player and fighter XP. Use skills to level them up. At rank 3 choose faster recovery or lower stamina cost. At rank 5 gain an extra cooldown bonus. Equip unlocked items in Career.'},
       {title:'Landscape',body:'Turn your phone sideways or tap the phone icon to request landscape fullscreen. Use the left stick to move and the right buttons to fight.'},
       {title:'Classic Duel',
@@ -8686,7 +8984,7 @@ const teamLobby=(()=>{
        dropped(c,({
          expired:'The invitation expired or the match already started. Ask for a fresh link.',
          full:'This team lobby is full. Ask the host to make a new match.',
-         version:'Everyone needs Dusk Duel v0.8.2. Refresh the game and try a fresh team link.',
+         version:'Everyone needs Dusk Duel v0.8.3. Refresh the game and try a fresh team link.',
          limit:'The session reached its limit. Start a new Team Duel to continue.'
        })[data.reason]);return
      }
@@ -8986,7 +9284,7 @@ function teamResult(){
    if(t.rematchAvailable)showVotes(t);
    else{
      $('teamRematch').disabled=true;
-     label($('rematchCount'),'Everyone needs v0.8.2 for rematches. Refresh before starting a new room.')
+     label($('rematchCount'),'Everyone needs v0.8.3 for rematches. Refresh before starting a new room.')
    }
  }
 }
@@ -9272,7 +9570,7 @@ function sendPick(n=-1){
  return true
 }
 function agree(m){
- if(m.version!==networkVersion){trouble('Both players need the newest Dusk Duel v0.8.2. Refresh both tabs and create a new invitation.');return}
+ if(m.version!==networkVersion){trouble('Both players need the newest Dusk Duel v0.8.3. Refresh both tabs and create a new invitation.');return}
  if(!Number.isInteger(m.hero)||!roster[m.hero]||!validVenue(m.venue)||!['classic','tour'].includes(m.format))return;
  if(!link.host&&!paired&&m.n===-1)upgraded=m.upgraded===true;
  if(m.upgraded!==upgraded)return;
@@ -9441,6 +9739,8 @@ function takeSnapshot(g){
  if(g.players.some((p,i)=>!seat(p.target)||Math.floor(p.target/(count/2))===Math.floor(i/(count/2))||
    !Array.isArray(p.uses)||p.uses.length!==3||p.uses.some(n=>!Number.isSafeInteger(n)||n<0||n>9999)))return;
  if(g.fx.some(f=>f.type==='ice'&&!seat(f.source)))return;
+ // The winner portrait is always built locally from the validated score.
+ delete g.celebration;
  for(const p of g.players)p.build=(teamMatch?teamMatch.builds:duelBuilds)[p.i];
  previous=buffer&&buffer.round===g.round?buffer:null;
  stableDelta=previous?clamp(g.t-previous.t,.016,.1):.04;
@@ -9508,6 +9808,7 @@ function impactPose(g,after,now){
 function start(i){
  heldPose=null;
  cancelAnimationFrame(frameId);mode='match';me=i;localPause=peerPause=localReady=peerReady=false;
+ hideVictory();
  clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;
  $('arena').focus({preventScroll:true});sim=coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])]);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
@@ -9522,7 +9823,7 @@ function start(i){
  if((link||teamMatch?.send)&&document.hidden)pause()
 }
 function finish(){
- if(mode!=='match')return;mode='over';if(link)nextGame++;clearControls();
+ if(mode!=='match')return;mode='over';if(link)nextGame++;clearControls();hideVictory();
  stopScore();
  rewards=!coach&&state.winner!==-1?earnCareer(picks[me],state.winner===(teamMatch?me>>1:me),state.players[me].uses):'';
  if(teamMatch){teamResult();return}
@@ -9602,7 +9903,17 @@ function frame(now){
    }
  }
  const venue=currentVenue();
- world.draw(pose,me,dt,state.round!==lastRound,null,venue);lastRound=state.round;hud();
+ const progress=victoryProgress(state,solo,coach);
+ if(progress!==null){
+   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+   const scene=victoryFrame(state,reduced?1:progress);
+   showVictory(scene);
+   world.draw(scene,me,reduced?0:dt,false,null,venue)
+ }else{
+   if(state.stage!=='over')hideVictory();
+   world.draw(pose,me,dt,state.round!==lastRound,null,venue);hud()
+ }
+ lastRound=state.round;
  scoreMusic(venue);
  if(coach&&updateCoach(now))return;
  if(state.stage==='over'){finish();return}

@@ -13,7 +13,7 @@ function makeWorld(canvas){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'})||canvas.getContext('webgl',{alpha:false,antialias:true});
  if(gl){renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.55))}
  else {soft=true;renderer=makeSoftwareRenderer(canvas)}
- const env=arenaManager(scene),models=roster.map((_,i)=>createFighter(i,soft)),arrows=[];
+ const env=arenaManager(scene),models=roster.map((_,i)=>createFighter(i,soft,victoryPose)),arrows=[];
  let width=0,height=0,camAngle=0,orbit=0,clock=0,lastT=-1;
  const kick={age:1,amount:0,yaw:0};
  const reduceMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -367,12 +367,12 @@ function makeWorld(canvas){
        age:0,life:.4+.4*random(),color:i%3?deep:pale})
    }
  }
- // A fighter is composed (1) before the round and after winning it, ready (0)
- // during the fight, and beaten (-1) after losing on time.
+ // Keep the opening stance separate from victory. A surviving fighter who
+ // lost on time can slump, but a round alone never triggers a celebration.
  function composure(state,q){
    if(state.stage==='ready')return state.count>1.45?1:0;
    if(state.stage==='fight'||state.winner<0||q.action!=='idle'||state.count>2.4)return 0;
-   return (state.players.length===4?q.i>>1:q.i)===state.winner?1:-1
+   return (state.players.length===4?q.i>>1:q.i)===state.winner?0:-1
  }
  function emit(e,elapsed=0,events=[]){
    const type=e.type;
@@ -946,6 +946,79 @@ function makeWorld(canvas){
      }
    }
  }
+ // The same clock drives the rig, stage lighting and particles when seeking.
+ // Reuse the combat mesh pools. No effect is added to the simulation.
+ function victoryEffects(q,f,t){
+   const {x,hero:h}=q,col=tint[h],glow=light[h],a=eased(t/.23);
+   const rise=(start,duration)=>eased((t-start)/duration);
+   const palm=i=>f.root.getObjectByName(i?'Right hand':'Left hand').getWorldPosition(V());
+   ground(fine,col,.82*a,x,0,.83);
+   ground(teeth,glow,.75*a,x,0,.74,.4*t);
+   if(h===0){
+     const sun=rise(.14,.4),y=.55+sun*.91;
+     sigil(disk,x,y,-.72,.79,0xff7534,.46*sun,0,over);
+     sigil(fine,x,y,-.7,.85,glow,sun);
+     for(let i=0;i<16;i++){
+       const b=i*TAU/16;
+       shard(x+.94*cos(b),y+.94*sin(b),-.69,.065*cos(b),.065*sin(b),0,.013,glow,sun)
+     }
+   }else if(h===1){
+     const p=palm(0),w=rise(.18,.36);
+     sigil(frost,p.x,p.y+.31,p.z,.303*w,0x92faff,w,t*1.42);
+     sigil(ring,p.x,p.y+.31,p.z,.244*w,glow,.65*w);
+     sigil(gem,p.x,p.y+.31,p.z,.071*w,glow,w,t*5)
+   }else if(h===2){
+     const turn=rise(.2,.41),fall=rise(.58,.3);
+     for(let i=0;i<3;i++){
+       const r=.63+.11*i-.21*fall;
+       sigil(crescent,x,.85+.59*Math.sin(turn*PI),-.45,r,i===1?glow:col,
+         a*(.98-.45*fall),turn*TAU+i*TAU/3).scale.y*=1.15
+     }
+   }else if(h===3){
+     const w=rise(.26,.34);
+     for(let i=-3;i<=3;i++){
+       const top=1.89+.25*cos(i*1.8),b=i*.28;
+       const stone=fx(gem,i%2?col:0xffdc74,w,x+b,top-.51*(1-w),-.45,1,over);
+       stone.scale.set(.049,.118,.049);stone.rotation.z=-b*.4
+     }
+   }else if(h===4){
+     for(const beat of [.13,.39,.71]){
+       const s=unit((t-beat)/.34);
+       ground(ring,glow,.9*(1-s)*unit(s*12),x,0,.2+s*1.02)
+     }
+     for(let i=-5;i<=5;i++){
+       const dy=.4+.35*sin(t*21+i)*sin(t*17+i*.8)+.19*(1-abs(i)*.2);
+       const bar=fx(gem,i%2?glow:col,a*.83,x+i*.18,.51,-.37,1,over);
+       bar.scale.set(.039,dy,.03)
+     }
+   }else if(h===5){
+     const play=rise(.35,.28);
+     for(let i=0;i<3;i++){
+       const y=1.43-.23*i,w=rise(.14+.11*i,.2);
+       sigil(fine,x-.81+.13*i,y,-.46,.106,col,w,0);
+       sigil(gem,x-.81+.13*i,y,-.46,.064,glow,w,t*4)
+     }
+     const piece=fx(gem,glow,play,x-.09,.68-.41*play,.72);
+     piece.scale.set(.09,.19,.09);piece.rotation.y=t*4;
+     ground(teeth,col,play,x-.09,.72,.365,t*2)
+   }else if(h===6){
+     const p=palm(1),w=rise(.36,.24);
+     flame(p.x,p.y+.01,p.z,.32+.13*sin(PI*t),a*(1-w),1);
+     for(let i=0;i<14;i++){
+       const b=i*TAU/14,s=rise(.43,.46+(i%3)*.03),r=(i%2?.55:.34)*s;
+       shard(x-.46+r*sin(b),1.85+r*cos(b)+s*(.55-.3*s),-.18,
+         .053*sin(b),.053*cos(b),.002,.021,i%2?0xff692c:0xffdd77,w,over)
+     }
+   }else{
+     const w=rise(.38,.34);
+     for(const side of [-1,1])for(let i=0;i<12;i++){
+       const s=i/11,b=s*PI*1.24;
+       const dx=.41+.452*sin(b),y=.09+(.66-.56*cos(b))*w;
+       shard(x+side*(.15+dx*w),y,-.33-.1*s,.035*side*cos(b),.065*sin(b)*w,.012,
+         .098-.064*s,i%3?0x389dff:glow,a,over)
+     }
+   }
+ }
  function resize(){
     const w=canvas.clientWidth||globalThis.innerWidth||canvas.width||960;
     const h=canvas.clientHeight||globalThis.innerHeight||canvas.height||540;
@@ -960,6 +1033,7 @@ function makeWorld(canvas){
     camera.position.set(0,2.25,0);camera.lookAt(32*sin(turn),4.7,-32*cos(turn));
     env.render(time,0,camera);renderer.render(scene,camera)
  }
+ let curtain=false;
  function draw(state,me,dt,reset,exhibit,index=0){
     env.select(index);resize();
     if(camera.fov===43){camera.fov=width<height?68:57;camera.updateProjectionMatrix()}
@@ -968,7 +1042,9 @@ function makeWorld(canvas){
     const watching=team&&!players[me].hp&&players[me^1].hp>0?me^1:me;
     const p=players[watching]||players[0],o=players[p.target??1-me]||p;
     dt=max(0,min(.2,dt||0));clock=state.t??clock+dt;
-    const restart=reset||clock<lastT-.13;
+    const celebrating=Number.isFinite(state.celebration);
+    const restart=reset||clock<lastT-.13||curtain!==celebrating;
+    curtain=celebrating;
     // Orbiting a paused preview must preserve the exact pose from live playback.
     const cameraOnly=exhibit&&!restart&&dt===0&&clock===lastT;
     if(restart){
@@ -980,6 +1056,7 @@ function makeWorld(canvas){
     // Advance old effects before consuming a new event. A 180ms frame
     // must not discard its own contact animation before it can be seen.
     advanceContacts(restart?0:dt);
+    if(celebrating)pending.length=0;
     if(restart&&exhibit&&state.fx?.length){
       for(const event of state.fx){
         const elapsed=clock-event.at;
@@ -990,7 +1067,13 @@ function makeWorld(canvas){
       emit(event,min(age,.045),state.fx?.length?state.fx:pending);
     }
     pending.length=0;
-    if(exhibit){
+    if(celebrating){
+      // Fixed full-length stage. Only the move viewer can turn the camera.
+      const angle=exhibit?.turn||0;
+      const distance=Math.max(3.91,(team?4.54:2.59)/camera.aspect)/(2*Math.tan(camera.fov*PI/360));
+      camera.position.set(sin(angle)*distance,1.19+distance*.10,cos(angle)*distance);
+      camera.lookAt(0,1.19,0);
+    }else if(exhibit){
       const {angle,distance,height:y,target}=exhibit;
       camera.position.set(target.x+sin(angle)*distance,y,target.z+cos(angle)*distance);
       camera.lookAt(target.x,target.y,target.z);
@@ -1025,10 +1108,11 @@ function makeWorld(canvas){
          const all=f.hairs.geometry.index.count,close=camera.position.distanceTo(f.root.position)<2.9;
          f.hairs.geometry.setDrawRange(0,close?all:all*.55|0);f.hairs.castShadow=close
        }
-       const goal=composure(state,q),step=dt*(state.stage==='fight'?5:.86);
+       const goal=celebrating?0:composure(state,q),step=dt*(state.stage==='fight'?5:.86);
        f.composure=restart?goal:f.composure+max(-step,min(step,goal-f.composure));
        const gaze=short(q.yaw+PI,Math.atan2(camera.position.x-q.x,camera.position.z-q.z));
-       if(!cameraOnly)f.pose({...q,gaze},clock,restart?0:dt*knockoutPace(state),f.composure);
+       if(!cameraOnly)f.pose({...q,gaze,salute:celebrating?state.celebration:undefined},clock,restart?0:dt*knockoutPace(state),f.composure);
+       if(celebrating){victoryEffects(q,f,state.celebration);continue}
        if(f.cue.dust){
          const down=q.action==='dead'?.4:0;
          dust(q.x+down*sin(q.yaw),q.z+down*cos(q.yaw),7,f.cue.dust);f.cue.dust=0

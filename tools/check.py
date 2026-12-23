@@ -16,15 +16,25 @@ def run(*args):
 
 
 def check_docs():
+    headings = {}
+    checked = 0
     for doc in [*ROOT.glob("*.md"), *(ROOT / "docs").glob("*.md"), *(ROOT / ".github").glob("*.md")]:
         for link in re.findall(r'\]\(([^)]+)\)', doc.read_text(encoding="utf-8")):
-            relative = link.split("#", 1)[0]
-            if not relative or "://" in relative or relative.startswith("mailto:"):
+            relative, _, anchor = link.partition("#")
+            if "://" in relative or relative.startswith("mailto:"):
                 continue
-            target = (doc.parent / relative).resolve()
+            target = (doc.parent / relative).resolve() if relative else doc
             if ROOT not in target.parents or not target.exists():
                 raise SystemExit(f"Broken link in {doc.name}: {link}")
-    print("Documentation paths OK", flush=True)
+            if anchor and target.suffix == ".md":
+                if target not in headings:
+                    titles = re.findall(r"^#{1,6} +(.+)$", target.read_text(encoding="utf-8"), re.M)
+                    headings[target] = {re.sub(r"[^\w -]", "", s.lower()).strip().replace(" ", "-")
+                                        for s in titles}
+                if anchor not in headings[target]:
+                    raise SystemExit(f"Missing heading in {doc.name}: {link}")
+            checked += 1
+    print(f"Documentation paths and headings OK ({checked} links)", flush=True)
 
 
 def check_builds():
@@ -55,6 +65,7 @@ def main():
     check_builds()
     for suite in ("engine", "combos", "timing", "combat", "poses"):
         run("node", f"test/{suite}05.cjs")
+    run("node", "test/victory083.cjs")
     run("node", "test/modes06.cjs")
     run("node", "test/drills07.cjs")
     run("node", "test/teamcombat08.cjs")

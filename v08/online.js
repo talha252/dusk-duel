@@ -17,7 +17,7 @@ class DuelLink {
  handle(m){
     if(!m||typeof m!=='object')return;
     if(m.op==='error'){
-      this.fail(m.reason==='version'?'Both players need Dusk Duel v0.8.2. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
+      this.fail(m.reason==='version'?'Both players need Dusk Duel v0.8.3. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
     }
     if(m.op==='created'&&this.host&&!this.started&&/^[A-Za-z0-9_-]{32}$/.test(m.key)){
       clearTimeout(this.wait);this.invited?.(location.origin+'/#join='+m.key);return

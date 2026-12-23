@@ -1,4 +1,4 @@
-"""Pack the offline v0.8 client with the v0.6 arenas and v0.8.2 transport."""
+"""Pack the offline v0.8.3 client with the v0.6 arenas and protocol 10."""
 from pathlib import Path
 import sys
 base = Path(__file__).resolve().parent
@@ -9,7 +9,7 @@ s = src.read_text()
 modules = [
     base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
     *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura'.split()),
-    prev / 'people.js', prev / 'fighters.js', arenas / 'software.js', base / 'world.js',
+    prev / 'people.js', prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
     base / 'showcase.js', base / 'menu.js', arenas / 'soundscape.js',
     base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress cloud team squad main'.split())
 ]
@@ -23,10 +23,10 @@ def replace(old, new):
 
 replace('</style></head>', ''.join((prev / css).read_text() for css in
         ('extras.css', 'journey.css', 'tutorial.css')) + ''.join(
-            (base / css).read_text() for css in ('team.css', 'progress.css', 'edition.css', 'reconnect.css')) + '</style></head>')
+            (base / css).read_text() for css in ('team.css', 'progress.css', 'edition.css', 'reconnect.css', 'victory.css')) + '</style></head>')
 replace('\n-->\n</body>', '\n\n' + (prev/'MEDIAPIPE.txt').read_text() + '\n-->\n</body>')
 replace('Dusk Duel · A two-player samurai game', 'Dusk Duel · Team Duel')
-replace('>v0.2</small>', '>v0.8.2</small>')
+replace('>v0.2</small>', '>v0.8.3</small>')
 replace('</svg>Fighters</button>', '</svg>Fighters &amp; moves</button>')
 replace('</svg>How to play</button>', '</svg>Tutorial</button>')
 replace('<div id="touch">','<div id="breaker" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4 4 7v9l2 5 6 6-1-8 5-4-4-2 5-9M21 5l7 2v9l-3 6-9 7 3-10-3-2 6-5-3-2z"/></svg><span>Breaker</span><b></b></div><div id="burst"></div><div id="chain" hidden><i></i><i></i><i></i><b></b></div><div id="specials" aria-label="Special abilities"></div><div id="touch">')
@@ -43,7 +43,10 @@ replace('<div id="tools">', '''<div id="tools">
 replace('<div id="leaves"', '''<button id="career"><svg><use href="#flower"/></svg><span>Career <small id="careerSummary"></small></span></button><div id="leaves"''')
 replace('<button type="button" class="menuAction" id="tour">', '''<button type="button" class="menuAction" id="team"><svg viewBox="0 0 32 32"><circle cx="12" cy="11" r="5"/><path d="M3 26q0-9 9-9t9 9M20 6a5 5 0 0 1 0 10q9 0 9 10"/></svg>Team Duel <small>2v2</small></button>
 <button type="button" class="menuAction" id="tour">''')
-replace('<div id="hud">', '''<div id="hud"><div id="teamBoard" hidden></div><div id="teamLabels"></div>
+replace('<div id="hud">', '''<div id="hud">
+<div id="victoryStage" role="status" aria-atomic="true" hidden>
+<div id="victoryTitle"></div><div id="victoryCast"></div></div>
+<div id="teamBoard" hidden></div><div id="teamLabels"></div>
 <button id="swapTarget" hidden aria-label="Switch enemy target"><svg><use href="#target"/></svg><span>Target</span> <kbd>T</kbd></button>''')
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(s)

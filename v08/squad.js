@@ -157,7 +157,7 @@ function teamResult(){
    if(t.rematchAvailable)showVotes(t);
    else{
      $('teamRematch').disabled=true;
-     label($('rematchCount'),'Everyone needs v0.8.2 for rematches. Refresh before starting a new room.')
+     label($('rematchCount'),'Everyone needs v0.8.3 for rematches. Refresh before starting a new room.')
    }
  }
 }

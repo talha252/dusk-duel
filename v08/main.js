@@ -218,7 +218,7 @@ function sendPick(n=-1){
  return true
 }
 function agree(m){
- if(m.version!==networkVersion){trouble('Both players need the newest Dusk Duel v0.8.2. Refresh both tabs and create a new invitation.');return}
+ if(m.version!==networkVersion){trouble('Both players need the newest Dusk Duel v0.8.3. Refresh both tabs and create a new invitation.');return}
  if(!Number.isInteger(m.hero)||!roster[m.hero]||!validVenue(m.venue)||!['classic','tour'].includes(m.format))return;
  if(!link.host&&!paired&&m.n===-1)upgraded=m.upgraded===true;
  if(m.upgraded!==upgraded)return;
@@ -387,6 +387,8 @@ function takeSnapshot(g){
  if(g.players.some((p,i)=>!seat(p.target)||Math.floor(p.target/(count/2))===Math.floor(i/(count/2))||
    !Array.isArray(p.uses)||p.uses.length!==3||p.uses.some(n=>!Number.isSafeInteger(n)||n<0||n>9999)))return;
  if(g.fx.some(f=>f.type==='ice'&&!seat(f.source)))return;
+ // The winner portrait is always built locally from the validated score.
+ delete g.celebration;
  for(const p of g.players)p.build=(teamMatch?teamMatch.builds:duelBuilds)[p.i];
  previous=buffer&&buffer.round===g.round?buffer:null;
  stableDelta=previous?clamp(g.t-previous.t,.016,.1):.04;
@@ -454,6 +456,7 @@ function impactPose(g,after,now){
 function start(i){
  heldPose=null;
  cancelAnimationFrame(frameId);mode='match';me=i;localPause=peerPause=localReady=peerReady=false;
+ hideVictory();
  clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;
  $('arena').focus({preventScroll:true});sim=coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])]);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
@@ -468,7 +471,7 @@ function start(i){
  if((link||teamMatch?.send)&&document.hidden)pause()
 }
 function finish(){
- if(mode!=='match')return;mode='over';if(link)nextGame++;clearControls();
+ if(mode!=='match')return;mode='over';if(link)nextGame++;clearControls();hideVictory();
  stopScore();
  rewards=!coach&&state.winner!==-1?earnCareer(picks[me],state.winner===(teamMatch?me>>1:me),state.players[me].uses):'';
  if(teamMatch){teamResult();return}
@@ -548,7 +551,17 @@ function frame(now){
    }
  }
  const venue=currentVenue();
- world.draw(pose,me,dt,state.round!==lastRound,null,venue);lastRound=state.round;hud();
+ const progress=victoryProgress(state,solo,coach);
+ if(progress!==null){
+   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+   const scene=victoryFrame(state,reduced?1:progress);
+   showVictory(scene);
+   world.draw(scene,me,reduced?0:dt,false,null,venue)
+ }else{
+   if(state.stage!=='over')hideVictory();
+   world.draw(pose,me,dt,state.round!==lastRound,null,venue);hud()
+ }
+ lastRound=state.round;
  scoreMusic(venue);
  if(coach&&updateCoach(now))return;
  if(state.stage==='over'){finish();return}

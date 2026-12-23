@@ -153,11 +153,26 @@ async function finishMatch(winner) {
     }
     // Force KOs on the authority only. Scoring and XP use the production path.
     for (const p of host.game.state.players) if ((p.i >> 1) !== winner) p.hp = 0;
+    // An eliminated teammate joins the winning lineup without being revived.
+    if (round === 2) host.game.state.players[2*winner+1].hp = 0;
     await until('team point', () => clients.every(c => c.game.state.score[winner] === round), true);
-    if (round === 1) await until('second round', () => playing() && host.game.state.round === 2, true);
+    if (round === 1) await until('second round', () => {
+      assert.ok(clients.every(c => c.el('victoryStage').hidden), 'A single point must not trigger the team celebration');
+      return playing() && host.game.state.round === 2;
+    }, true);
   }
+  await until('team celebration', () => clients.every(c => !c.el('victoryStage').hidden), true);
+  for (const c of clients) {
+    assert.equal(c.game.state.stage, 'result');
+    assert.equal(c.game.state.players[2*winner+1].hp, 0);
+    assert.equal(c.el('victoryTitle').textContent.replace(/\s+/g,' '), (winner ? 'Red' : 'Blue')+' wins · 2 – 0');
+    assert.deepEqual(Array.from(c.el('victoryCast').children, div => div.firstChild.textContent),
+      winner ? ['Ren','Merve'] : ['Kaien','Ahmet Hakan']);
+  }
+  console.log('PASS both winning fighters, including a fallen teammate, on',clients.length,'screen(s)');
   await until('team results', () => clients.every(c => c.game.mode === 'over'), true);
   for (const [i,c] of clients.entries()) {
+    assert.ok(c.el('victoryStage').hidden);
     const won = (i >> 1) === winner, record = c.game.career.fighters[c.game.teamMatch.picks[i]];
     assert.equal(c.el('paneltitle').textContent, won ? 'Team victory' : 'Team defeat');
     assert.equal(record.matches,before[i].matches+1);
@@ -193,6 +208,7 @@ async function rematch(order) {
     assert.equal(route[0],venue);
     assert.equal(t.upgraded,upgraded);
     assert.equal(state.stage,'ready');
+    assert.ok(c.el('victoryStage').hidden, 'Victory scene must reset for a rematch');
     assert.deepEqual(Array.from(state.score),[0,0]);
     assert.equal(state.clock,75);
     assert.equal(state.round,1);

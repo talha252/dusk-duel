@@ -155,3 +155,11 @@
  #board .names small{display:none}
  #breaker span{display:none}
 }
+/* Keep all three previews alongside their timeline, including on short phones. */
+.dojo #lessons{display:grid;grid-template-columns:1.2fr 1fr 1fr;container-type:inline-size}
+.dojo #lessons button{min-width:0;min-height:44px}
+.dojo #lessons svg{width:18px;height:18px;color:var(--tone)}
+@container (max-width:390px){
+ .dojo #lessons button{flex-direction:column;justify-content:center;gap:2px;padding:4px}
+ .dojo #lessons svg{width:15px;height:15px}
+}

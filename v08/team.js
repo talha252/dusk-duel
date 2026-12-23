@@ -64,7 +64,7 @@ const teamLobby=(()=>{
        dropped(c,({
          expired:'The invitation expired or the match already started. Ask for a fresh link.',
          full:'This team lobby is full. Ask the host to make a new match.',
-         version:'Everyone needs Dusk Duel v0.8.2. Refresh the game and try a fresh team link.',
+         version:'Everyone needs Dusk Duel v0.8.3. Refresh the game and try a fresh team link.',
          limit:'The session reached its limit. Start a new Team Duel to continue.'
        })[data.reason]);return
      }
