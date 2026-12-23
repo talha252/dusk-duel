@@ -607,8 +607,9 @@ function createFighter(index,lite) {
       quarters=act==='quarters',crown=act==='promotion',skid=act==='drift',undo=act==='rollback',
       bass=act==='bass',still=act==='calm',ideas=act==='ideas',
       surge=act==='wave',planted=act==='afloat',tow=act==='riptide',
+      torch=act==='ember',camp=act==='camp',zip=act==='zip',
       attack=chainHit>0&&!finisher,counter=attack&&p.counterStrike,feint=a==='feint',
-      firing=a==='shoot',aiming=a==='draw'||firing||volley||recoil||quarters,
+      firing=a==='shoot',aiming=a==='draw'||firing||volley||recoil||quarters||torch,
       hit=sat(p.hit||0),stun=a==='stun'?sin(PI*raw):hit*.18,dead=sat((fell-.09)/.36)**2,
       air=smooth(0,.47,p.y||0),breath=sin(time*(ren?3.69:2.95)+index);
     // Timings are normalized to the same clip as damage. Map the first
@@ -632,10 +633,10 @@ function createFighter(index,lite) {
       drawAt=spec?.impact??(frost?.47:recoil?.45:.46),
       // Four shots in a row: which arrow just left, and which one is being drawn.
       shot=quarters?hits.filter(h=>h<=t+1e-9).pop():null,nextShot=quarters?hits.find(h=>h>t+1e-9):null,
-      letGo=firing?t*.29:quarters?(shot!=null&&(nextShot==null||t-shot<.05)?t-shot:-1):volley||recoil?t-drawAt:-1,
-      aimingWeight=quarters?pulse(0,.17,.86,.99):volley||recoil?pulse(0,.17,.66,.96):+aiming,
+      letGo=firing?t*.29:quarters?(shot!=null&&(nextShot==null||t-shot<.05)?t-shot:-1):volley||recoil||torch?t-drawAt:-1,
+      aimingWeight=quarters?pulse(0,.17,.86,.99):volley||recoil||torch?pulse(0,.17,.66,.96):+aiming,
       release=letGo>=0?slide(0,.056,.078,.29,letGo):0,
-      tension=aiming?(quarters?(nextShot==null?0:ramp(shot==null?.08:shot+.05,nextShot-.02)):volley||recoil?ramp(.08,drawAt-.04):.18+.82*sat(p.charge||0))*(1-smooth(0,.045,letGo)):0;
+      tension=aiming?(quarters?(nextShot==null?0:ramp(shot==null?.08:shot+.05,nextShot-.02)):volley||recoil||torch?ramp(.08,drawAt-.04):.18+.82*sat(p.charge||0))*(1-smooth(0,.045,letGo)):0;
     // Smooth interruptions (e.g. getting struck mid-draw) without delaying
     // contact frames. The final few frames of each move recover to neutral.
     if(previous!==kind){
@@ -939,6 +940,20 @@ function createFighter(index,lite) {
       }
       pitch+=w*mix(-.42,.17,haul);drive+=w*mix(-.17,.12,haul);lift-=w*mix(.1,.2,haul);stance+=.12*w;twist=mix(twist,0,w)
     }
+    if(camp){
+      // Down on one knee, three strikes of the flint, then warm hands.
+      const w=pulse(.02,.2,.82,.99),lit=ramp(primary-.03,primary+.12),spark=sin(3*PI*sat((t-.2)/.38))**2*(1-lit);
+      for(let i=0;i<2;i++){const d=2*i-1;hands[i].lerp(V(d*(mix(.075,.23,lit)+.07*spark),mix(-.1,.17,lit)+.09*spark*i,mix(-.45,-.52,lit)),w)}
+      lift-=.31*w;pitch-=w*mix(.5,.27,lit);drive-=.05*w;stance+=.06*w;strideBias+=.26*w;twist=mix(twist,0,w);snap+=.14*w*lit
+    }
+    if(zip){
+      // Throw the hook, lean back as the rope goes tight, then both boots lead the way.
+      const throwing=pulse(.02,.14,.2,.32),hang=pulse(.2,.34,.74,.94),kick=pulse(.36,primary-.05,.76,.95);
+      hands[1].lerp(V(.2,mix(.2,.66,ramp(.06,.18)),mix(.2,-.62,ramp(.06,.18))),throwing);hands[0].lerp(V(-.27,.28,-.3),throwing);
+      for(let i=0;i<2;i++)hands[i].lerp(V((2*i-1)*.06,.5+.09*i,-.5+.1*i),hang);
+      twist=mix(twist,0,max(throwing,hang));pitch+=.17*hang+.5*kick;lift-=.12*pulse(.1,.2,.27,.36)+.1*kick;drive+=.16*kick;snap-=.34*kick;
+      trailsPower[1]=pulse(primary-.12,primary-.03,primary+.07,primary+.2)
+    }
     if(dance){
       const w=pulse(.016,.181,.824,.995);
       // Three successive contacts alternate hands, then the feet pivot home.
@@ -1163,6 +1178,7 @@ function createFighter(index,lite) {
       if(frost){ankle.z+=air*(i?.232:-.212);ankle.y+=i?air*.063:air*.116}
       if(cross){ankle.y+=.161*(i?pulse(.029,.173,.201,.334):pulse(.376,.493,.517,.614))}
       if(dance)ankle.y+=.077*max(0,d*sin(spin));
+      if(zip){const k=pulse(.34,primary-.04,.75,.95);ankle.z-=(i?.88:.76)*k;ankle.y+=(i?.5:.37)*k;ankle.x*=1-.4*k}
       if(snare&&i===0)ankle.z+=.244*pulse(0,.26,.61,.928);
       if(rest){
         ankle.y+=.36*hop;ankle.x+=(i?.3:-.02)*crouch+(yura?.05*d*rest:0);ankle.z+=(i?.12:-.1)*crouch
@@ -1222,7 +1238,7 @@ function createFighter(index,lite) {
       hand.position.copy(hands[i]);hand.quaternion.copy(fore.quaternion);
       const weapon=i?sword:offhand;
       if(weapon){
-        weapon.visible=!aiming&&!snare&&!crown;
+        weapon.visible=!aiming&&!snare&&!crown&&!camp&&!zip;
         const power=trailsPower[i],radius=spec?.reach||length*(dance?2.86:ren?2.61:1.98);
         const times=hits.length?hits:[primary];
         let separation=Infinity;

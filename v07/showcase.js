@@ -1,4 +1,4 @@
-const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought","Crescent Turn","Sea Legs"];
+const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought","Switchback","Sea Legs"];
 const tones=['#ff9864','#79e3fc','#d5a2ff','#ff9db8','#ffdb5e','#97e27d','#ff8f56','#74b2ff'];
 const glyphs={
  mirror:'M14 3 4 6v9q1 8 10 13l4-3M14 9v12M29 20H18l9-11m-6 1 6-1 1 6',
@@ -22,6 +22,10 @@ const glyphs={
  calm:'M16 2c4 6 6 8 6 11a6 6 0 0 1-12 0c0-3 2-5 6-11M4 24q6-4 12 0t12 0M8 29q4-3 8 0t8 0',
  ahead:'M3 8l7 8-7 8M11 8l7 8-7 8M22 5l7 5v12l-7 5',
  ideas:'M6 21a3 3 0 1 0 .01 0M16 5a3 3 0 1 0 .01 0M26 19a3 3 0 1 0 .01 0M8 21l7-10M18 10l6 9M9 25l14-2',
+ ember:'M5 28 17 16M4 21l3 4 4 3M20 3c1 5 8 7 8 14a7 7 0 0 1-14 0c0-3 2-4 3-7 2 1 3 2 3 4 2-3 2-7 0-11Z',
+ camp:'M4 27 28 20M4 20l24 7M16 3c1 5 6 7 6 12a6 6 0 0 1-12 0c0-3 2-4 3-7 1 1 2 2 2 3 2-2 2-5 1-8Z',
+ zip:'M3 5 25 18M3 5v5M3 5h5M25 18a4 4 0 1 1-4 4M12 10v8l-4 5M12 18l7 1 4 5M14 7a2 2 0 1 0 .01 0',
+ flare:'M16 13V3M16 19v10M13 16H3M19 16h10M13.5 13.5 7 7M18.5 18.5 25 25M18.5 13.5 25 7M13.5 18.5 7 25M16 14a2 2 0 1 0 .01 0',
  wave:'M2 27q5-3 9 0t9 0 10 0M3 22C4 11 12 4 22 6q7 2 7 9-3-4-7-3-5 2-4 9M24 12v4m-4 0-2 3',
  afloat:'M16 9v19M16 9a3 3 0 1 1 .01 0M10 13h12M4 19q1 9 12 9 11 0 12-9M4 19l-2 4m2-4 4 3M28 19l2 4m-2-4-4 3',
  riptide:'M29 6C18 3 6 7 6 16q0 9 9 9 8 0 8-7 0-5-6-5-4 0-4 4M2 27h9M20 28h9M29 6l-5-4m5 4-4 4',
@@ -50,7 +54,7 @@ const finals=[
  ['checkmate','Leap back and end the game with one golden arrow.'],
  ['send','Cross both blades and hold nothing back.'],
  ['eureka','Split a guard with one bright idea from above.'],
- ['frost','Leap back and fire an enchanted arrow.'],
+ ['flare','Leap back and fire a distress flare that bursts on the rival.'],
  ['storm','Two crossing cuts call down the lightning.']
 ].map(([icon,desc],h)=>({...moveTable[h].chain[3],icon,desc}));
 function chainMove(hero){
@@ -74,7 +78,8 @@ function sequence(hero,slot,rival){
  if(!roster[rival]||rival===hero)rival=hero?0:1;
  const d=createDuel([hero,rival]),g=d.g,move=lesson(hero,slot),id=move.id,at=id==='rollback'?62:20,frames=[];
  g.stage='fight';g.players[0].z=move.range/2;g.players[1].z=-move.range/2;
- for(let i=0;i<at+Math.ceil((move.duration+({deadline:1.4,wave:1.3,afloat:1.5,riptide:1.2}[id]||.78))*60);i++){
+ if(id==='camp')g.players[0].hp-=24;
+ for(let i=0;i<at+Math.ceil((move.duration+({deadline:1.4,wave:1.3,afloat:1.5,riptide:1.2,ember:2.6,camp:3.1}[id]||.78))*60);i++){
    const a=STILL(),b=STILL();
    if(slot===4){
      b.atk=i===at;a.dash=i===at+12;a.x=a.dash?1:0;a.atk=i===at+16
@@ -173,7 +178,7 @@ function fighters(){
    if(!d.active&&!d.reset&&d.oldTurn===d.turn&&d.size===w+h)return;
    d.size=w+h;d.oldTurn=d.turn;
    const t=(idx-d.at)/60,k=d.move,u=t/k.duration;
-   const last={mirror:.88,wave:.5,afloat:.9,riptide:.95,veil:.87,snare:.91,calm:.88,deadline:.91}[k.id]||(k.combo?k.impact:k.hits?.at(-1))||k.impact;
+   const last={mirror:.88,wave:.5,afloat:.9,riptide:.95,ember:.55,camp:.95,veil:.87,snare:.91,calm:.88,deadline:.91}[k.id]||(k.combo?k.impact:k.hits?.at(-1))||k.impact;
    const phase=t<0?'Ready':u<Math.min(.22,k.impact-.07)?'Wind-up':u<last+.09?'Active':u<1?'Recovery':'Reset';
    const actor=g.players[0];
    const contact=g.fx.find(e=>e.i===0&&e.type==='trace'&&g.t-e.at<.055);

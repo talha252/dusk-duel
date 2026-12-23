@@ -33,10 +33,10 @@ function reach(phase,opp={}){
 function check(desc,fn){
  try{fn();console.log('PASS',desc);n++}catch(e){console.error('FAIL',desc,e.stack);process.exitCode=1}
 }
-check('21 unique skills, safe roster selection and two seat identities',()=>{
+check('24 unique skills, safe roster selection and two seat identities',()=>{
  assert.deepEqual(roster.map(r=>r.life),[115,100,95,100,98,107,100,104],'maximum HP in roster order');
  assert.equal(new Set(roster.map(r=>r.name)).size,roster.length);
- assert.ok(roster.every(r=>[0,1,2].includes(r.style)));assert.equal(new Set(roster.flatMap(r=>r.skills.map(s=>s.id))).size,21);
+ assert.ok(roster.every(r=>[0,1,2].includes(r.style)));assert.equal(new Set(roster.flatMap(r=>r.skills.map(s=>s.id))).size,24);
  assert.equal(STILL().skill,-1);
  for(const hero of roster){assert.equal(hero.skills.length,3);for(const s of hero.skills){
   assert.ok(s.desc&&s.name&&s.cost>0&&s.cd>s.duration&&s.range>0&&s.impact>0&&s.impact<1)
@@ -228,6 +228,29 @@ for(const seat of [0,1]){
   const yaws=g.fx.filter(f=>f.type==='trace'&&f.move==='ideas').map(f=>f.attackYaw);assert.equal(yaws.length,3);
   assert.ok(Math.max(...yaws.map(a=>Math.abs(Math.atan2(Math.sin(a-yaws[0]),Math.cos(a-yaws[0])))))>.2)
  });
+ check('Firestarter burns through a guard, spares a rival who steps out and turns on its owner when reflected'+on,()=>{
+  const lost=foe=>{face(6,0,7);use(0);step(260,{},foe);assert.equal(g.traps.length,0);return kaienHP-q.hp};
+  assert.equal(lost({}),12+6*4);assert.equal(lost({guard:true}),6*4);assert.equal(lost({x:1}),0);
+  face(6,0,7);use(0);step(12,{},{});step(1,{},{skill:0});const hp=p.hp;step(120);
+  assert.ok(g.fx.some(f=>f.type==='reflect'));assert.equal(q.hp,kaienHP);assert.ok(p.hp<=hp-12-4,'his own fire burns him')
+ });
+ check('Flames finish a fight and never stagger'+on,()=>{
+  face(6,0,7);q.hp=14;use(0);let k=0;while(q.hp>2&&k++<60)step(1);
+  k=0;while(q.action==='stun'&&k++<40)step(1);step(1,{},{guard:true});assert.equal(q.action,'guard');
+  while(g.stage==='fight'&&k++<200){assert.equal(q.action,'guard');step(1,{},{guard:true})}
+  assert.equal(q.hp,0);assert.equal(g.stage,'result');assert.equal(g.winner,p.i)
+ });
+ check('Campfire gives back 20 health at most, only nearby, until a rival stamps it out'+on,()=>{
+  const healed=(hp,move={},foe={})=>{face(6,0,8);p.hp=hp;use(1);finish();step(330,move,foe);return p.hp-hp};
+  assert.equal(healed(50),20);assert.equal(healed(95),5);assert.ok(healed(50,{z:-1})<=4);
+  assert.ok(healed(50,{},{z:1})<20);assert.ok(seen('douse'))
+ });
+ check('Zip Line kicks from eight metres, not nine. Guard stops it and a snare holds it'+on,()=>{
+  for(const metres of [2.4,8]){face(6,0,metres);const c=use(2);let top=0;while(p.action==='skill'){step(1);top=Math.max(top,p.y)}assert.equal(q.hp,kaienHP-c.damage);assert.ok(top>1)}
+  face(6,0,9);use(2);finish();assert.equal(q.hp,kaienHP);
+  face(6,0,7);use(2);finish({guard:true});assert.equal(q.hp,kaienHP);assert.ok(seen('block',q.i));
+  face(6,0,7);p.rooted=1;step(1,{skill:2});assert.equal(p.action,'idle')
+ });
  check('Rogue Wave throws a rival back. A jump, a sidestep or a guard answers it'+on,()=>{
   const ride=foe=>{
    face(7,0,6.4);use(0);let k=0,last=null;
@@ -277,6 +300,6 @@ check('104 seeded bot duels finish within bounds and use every skill',()=>{
   }
   assert.equal(g.stage,'over');assert.equal(Math.max(...g.score),2);wins[g.players[g.winner].hero]++;
  }
- console.log({wins,skills:[...skills],frames,maxBytes});assert.equal(skills.size,21);assert.ok(maxBytes<32768)
+ console.log({wins,skills:[...skills],frames,maxBytes});assert.equal(skills.size,24);assert.ok(maxBytes<32768)
 });
 console.log(n+' checks passed.');

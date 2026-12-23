@@ -212,6 +212,8 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  .dojo .roster img{display:none}.dojo .roster button{font-size:12px;line-height:1.05;padding:5px 0}
 }
 /* Duel HUD */
+/* A long name stays on one line, or it pushes the bars into the labels below. */
+.bar .names{min-height:22px}.names b{white-space:nowrap}.names .long{letter-spacing:0;font-size:clamp(12.5px,1.4vw,23px)}
 .bar .life b{background:linear-gradient(var(--tone),color-mix(in srgb,var(--tone) 70%,#581827))}
 #specials{position:absolute;display:flex;gap:9px;bottom:calc(4% + 39px);left:50%;transform:translateX(-50%)}
 #specials button{position:relative;color:var(--tone);border:1px solid #ffe3b368;background:linear-gradient(to top,#80654491 var(--left,0%),transparent var(--left,0%)),#08141ee0;border-radius:5px;padding:8px 10px;gap:9px;min-height:48px;touch-action:none}
@@ -479,8 +481,8 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 .tControls{margin-bottom:6px;gap:6px 9px}
 #tBody .tControls strong{margin:0 auto 0 0}
 .tControls small{color:#f2cb91;font-size:14px}
-.tFaces{display:grid;gap:8px;grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:18px}
-.tFaces button{font-size:16px;font-weight:700;flex-direction:column;gap:3px;padding-bottom:7px;overflow:hidden;border:1px solid #ffe9be41;border-radius:4px;background:#091620}
+.tFaces{display:grid;gap:8px;grid-template-columns:repeat(8,minmax(0,1fr));margin-bottom:18px}
+.tFaces button{font-size:16px;font-weight:700;flex-direction:column;justify-content:start;gap:3px;padding-bottom:7px;overflow:hidden;border:1px solid #ffe9be41;border-radius:4px;background:#091620}
 .tFaces img{width:100%;aspect-ratio:1.65;object-fit:cover;object-position:center 32%}
 .tFaces button[aria-pressed=true],.tFaces button:hover{color:var(--tone);border-color:var(--tone);box-shadow:inset 0 -3px var(--tone)}
 #tProfile{grid-template-columns:minmax(0,1fr) minmax(0,1.42fr)}
@@ -512,7 +514,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #tPlay{top:5px;right:5px;width:34px;height:34px}
  .tHeadline{gap:7px 12px;margin:12px 0 7px}
  #panel .tLesson p,.tKeys,#tBody article{font-size:14px}
- .tFaces{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .tFaces{grid-template-columns:repeat(4,minmax(0,1fr))}
  #tBody:has(.tColumns,#tProfile){padding:1px}
  #tProfile .move{padding:7px}
  #tProfile .move svg{width:25px;height:25px}
@@ -689,8 +691,12 @@ for(const [style,name,title,finisher,life,skills] of [
    {id:"ahead",name:"Two Moves Ahead",desc:"Vanish, appear behind the rival and cut.",cd:9,cost:28,duration:.75,impact:.62,range:6},
    {id:"ideas",name:"Chain of Ideas",desc:"Cut three times in a row, each from a new angle.",cd:9,cost:32,duration:1.05,impact:.24,range:3.6}
  ]],
- // A newcomer uses the skills of their style until they get their own.
- [1,"Guest 1","The Newcomer",roster[1].finisher,100,roster[1].skills.map(s=>({...s}))],
+ [1,"Ferit","The Trailblazer","Signal Flare",100,[
+   {id:"ember",name:"Firestarter",desc:"Shoot a burning arrow. The ground stays on fire for three seconds where it lands.",cd:7,cost:24,duration:.78,impact:.46,range:7},
+   {id:"camp",name:"Campfire",desc:"Light a fire and win back up to 20 health beside it. A rival can stamp it out.",cd:16,cost:18,duration:.8,impact:.6,range:6.4},
+   {id:"zip",name:"Zip Line",desc:"Hook a rival up to 8 metres away and swing in feet first.",cd:8,cost:27,duration:.9,impact:.68,range:6.4,
+    arc:{begin:.28,end:.76,top:1.05}}
+ ]],
  [2,"Ahmet Hakan","The Seafarer","Perfect Storm",104,[
    {id:"wave",name:"Rogue Wave",desc:"Send a wave rolling across the deck to throw a rival back. Jump it or dodge aside.",cd:7,cost:26,duration:.8,impact:.45,range:6.4},
    {id:"afloat",name:"Unsinkable",desc:"Take half damage, keep your footing and stay above zero health for three seconds.",cd:16,cost:22,duration:.5,impact:.2,range:2.6},
@@ -698,7 +704,7 @@ for(const [style,name,title,finisher,life,skills] of [
  ]]
 ])roster.push({...roster[style],name,title,finisher,life,skills});
 // Skills that travel. A snared fighter cannot start them.
-const mobility=['flash','veil','recoil','drift','ahead'];
+const mobility=['flash','veil','recoil','drift','ahead','zip'];
 const styleOf=p=>roster[p.hero].style;
 const clamp=(x,m,M)=>Math.max(m,Math.min(M,x)), len=(x,z)=>Math.hypot(x,z);
 const STILL=()=>({x:0,z:0,bow:false,guard:false,guardTap:false,atk:false,jump:false,dash:false,breaker:false,skill:-1});
@@ -713,7 +719,7 @@ const moveTable=roster.map(r=>{
    {id:'frost',duration:.90,hits:[.47],impact:.47,reach:11,cone:0,arc:{begin:.12,end:.80,top:1.45}},
    melee('phantom',.70,[.34,.62],3.45,40,14,3)][r.style];
  const cuts={flash:[2.95,31,25],cleave:[3.35,29,34,12,true],fangs:[2.90,37,13,3],dance:[3.35,180,11,2.6],
-   drift:[3.05,40,20,6],bass:[4.3,180,22,13],ahead:[3.1,36,14],ideas:[3.05,38,7,3]};
+   drift:[3.05,40,20,6],bass:[4.3,180,22,13],ahead:[3.1,36,14],ideas:[3.05,38,7,3],zip:[2.6,40,20,13]};
  for(const skill of r.skills){
    const {id,impact,duration}=skill,hits=[impact,...({fangs:[.65],dance:[.52,.78],ideas:[.5,.76],quarters:[.45,.6,.75]}[id]||[])];
    Object.assign(skill,cuts[id]?melee(id,duration,hits,...cuts[id]):{hits,reach:0,cone:0})
@@ -857,11 +863,22 @@ function createDuel(pair=[0,1]){
    const outcome=heavy?'heavy':'hit';
    react(p,outcome,side);contact(sword?'cut':'hit',n);return outcome
  }
- function arrow(p,o,v,damage,spread=0,frost=false){
+ function arrow(p,o,v,damage,spread=0,frost=false,fire=false){
    const dx=o.x-p.x,dz=o.z-p.z,d=dist(p,o)||.1;
    const a=(p.attackYaw==null?Math.atan2(dx,dz):p.attackYaw+Math.PI)+spread,ux=Math.sin(a),uz=Math.cos(a),fly=Math.max(.02,(d-.38)/v),y=p.y+1.44;
    g.arrows.push({id:++serial,i:p.i,x:p.x+.38*ux,z:p.z+.38*uz,y,vx:v*ux,vz:v*uz,
-     vy:(o.y+1.1-y)/fly+4.9*fly,age:0,damage,frost})
+     vy:(o.y+1.1-y)/fly+4.9*fly,age:0,damage,frost,...(fire&&{fire})})
+ }
+ // A burning arrow sets the ground alight where it ends, hit or miss.
+ function kindle(b){
+   const t={x:b.x,z:b.z,i:b.i,life:3,age:0,fire:true};
+   arena(t);g.traps.push(t);fx('kindle',g.players[b.i],0,t.x,t.z,.12)
+ }
+ // Flames hurt through a guard, but never stagger.
+ function burn(p,n){
+   const afloat=p.afloat>0;if(afloat)n=Math.ceil(n/2);
+   p.hit=Math.max(p.hit,.5);p.hp=Math.max(+afloat,p.hp-n);fx('burn',p,n);
+   if(!p.hp)set(p,'dead',.62)
  }
  function missiles(h){
    const prev=g.arrows;g.arrows=[];
@@ -871,23 +888,25 @@ function createDuel(pair=[0,1]){
      const height=b.y>p.y+.05&&b.y<p.y+2.03;
      if(height&&onTime(p)&&len(p.dashX-b.x,p.dashZ-b.z)<.58)perfect(p);
      if(dist(p,b)<.58&&height){
-       if(p.inv>0){perfect(p);if(b.frost)whiff(o);continue}
+       if(p.inv>0){perfect(p);if(b.frost)whiff(o);if(b.fire)kindle(b);continue}
        if(b.frost&&o.action==='swing'&&o.combo===3)o.finishLanded=true;
        if(ability(p)==='mirror'&&p.hp>0){
          fx('reflect',p,0,b.x,b.z,b.y);
-         arrow(p,o,len(b.vx,b.vz),b.damage,0,b.frost)
+         arrow(p,o,len(b.vx,b.vz),b.damage,0,b.frost,b.fire)
        }else{
          const hp=p.hp;damage(o,p,b.damage,false,4,false,Math.atan2(-b.vx,-b.vz),b);
-         if(b.frost&&hp>p.hp)fx('ice',p)
+         if(b.frost&&hp>p.hp)fx('ice',p);
+         if(b.fire)kindle(b)
        }
      }else if((!b.frost||b.age*len(b.vx,b.vz)<11)&&b.age<1.8&&b.y>0&&len(b.x,b.z)<19)g.arrows.push(b);
-     else if(b.frost)whiff(o)
+     else if(b.frost)whiff(o);
+     else if(b.fire)kindle(b)
    }
  }
  function snares(h){
    g.traps=g.traps.filter(t=>{
      t.life-=h;t.age+=h;
-     const q=g.players[1-t.i],o=g.players[t.i];
+     const q=g.players[1-t.i],o=g.players[t.i],beat=Math.round(t.age*60)%30===0; // twice a second
      if(t.late){
        if(t.life>0)return true;
        fx('deadline',o,0,t.x,t.z,.12);
@@ -916,6 +935,16 @@ function createDuel(pair=[0,1]){
        }
        return t.life>0
      }
+     if(t.fire){
+       if(beat&&q.hp>0&&q.y<.5&&q.inv<=0&&dist(q,t)<=1.4)burn(q,4);
+       return t.life>0
+     }
+     if(t.camp){
+       if(q.hp>0&&q.y<.4&&dist(q,t)<.95){fx('douse',o,0,t.x,t.z,.12);return false}
+       const n=Math.min(2,stats(o).life-o.hp);
+       if(beat&&n>0&&o.hp>0&&dist(o,t)<=2.2){o.hp+=n;fx('warm',o,n)}
+       return t.life>0
+     }
      if(t.life<=0)return false;
      if(t.age>=.38&&q.inv<=0&&q.y<.38&&dist(q,t)<=1.3&&q.hp>0){
        q.rooted=1.6;fx('snare',q,0,t.x,t.z,.12);return false
@@ -936,7 +965,9 @@ function createDuel(pair=[0,1]){
      p.dx=dir*Math.cos(p.yaw);p.dz=-dir*Math.sin(p.yaw);
      p.inv=k.duration;fx('smoke',p)
    }
-   else if(['fan','recoil','quarters'].includes(k.id))fx('draw',p);
+   else if(['fan','recoil','quarters','ember'].includes(k.id))fx('draw',p);
+   else if(k.id==='camp')fx('flint',p);
+   else if(k.id==='zip')fx('hook',p);
    else if(k.id==='mirror')fx('guard',p);
    else if(k.id==='calm')fx('calm',p);
    else if(k.id==='rollback')p.inv=.3;
@@ -991,6 +1022,11 @@ function createDuel(pair=[0,1]){
      }
      if(cross(.5))p.attackYaw=p.yaw
    }
+   if(k.id==='zip'){
+     // The hook bites, the rope goes tight and carries him over traps and low waves.
+     if(cross(k.arc.begin)){p.attackYaw=p.yaw;p.dz=clamp(d-1.75,0,5.7);fx('rush',p)}
+     leap(p,k.arc,was);forward=glide(k.arc.begin,k.impact,p.dz)
+   }
    if(k.id==='afloat'&&cross(k.impact)){p.afloat=3;fx('afloat',p)}
    if(k.id==='promotion'&&cross(.5)){p.boost=4;p.sp=Math.min(100,p.sp+20);fx('crown',p)}
    if(k.id==='rollback'&&cross(.4)){
@@ -1037,6 +1073,11 @@ function createDuel(pair=[0,1]){
        fx('loose',p);break;
      case 'recoil':arrow(p,o,37,23);fx('loose',p);break;
      case 'quarters':arrow(p,o,35,7);fx('loose',p);break;
+     case 'ember':arrow(p,o,31,12,0,false,true);fx('loose',p);break;
+     case 'camp':{
+       const t={x:p.x-.9*Math.sin(yaw),z:p.z-.9*Math.cos(yaw),i,life:5,age:0,camp:true};
+       arena(t);g.traps.push(t);fx('kindle',p,0,t.x,t.z,.12);break
+     }
      case 'deadline':{
        // Under the rival's feet, up to nine metres away.
        const k=Math.min(1,9/(dist(p,o)||1)),t={x:p.x+(o.x-p.x)*k,z:p.z+(o.z-p.z)*k,i,life:1.2,age:0,late:true};
@@ -1209,7 +1250,7 @@ function createDuel(pair=[0,1]){
      else if(p.action==='idle'||p.action==='guard'){
        // Use only the visible windup at the bot's normal reaction interval.
        // Parry late against Drift and clear the incoming shockwave with a jump.
-       if((tell==='drift'||tell==='ahead')&&o.phase>.42&&o.phase<.62&&d<4&&p.sp>=7&&r<.5){a.guard=true;ai.until=g.t+.2}
+       if((tell==='drift'||tell==='ahead'||tell==='zip')&&o.phase>.42&&o.phase<.62&&d<(tell==='zip'?6:4)&&p.sp>=7&&r<.5){a.guard=true;ai.until=g.t+.2}
        else if(tell==='bass'&&o.phase>.24&&o.phase<.51&&d<5.1&&p.sp>=12&&!p.rooted&&r<.38)a.jump=true;
        else if(tell==='calm'&&o.phase<.68&&d<4&&r<.8){a.x=ai.side;a.z=-.4}
        else if(tell==='riptide'&&o.phase>.12&&o.phase<.45&&d<8&&p.sp>=16&&r<.5){a.guard=true;ai.until=g.t+.2}
@@ -1217,8 +1258,8 @@ function createDuel(pair=[0,1]){
        else if(g.t<ai.until)a.guard=true;
        else if(rival===0&&o.combo===3&&o.phase>.2&&o.phase<.6&&d<4.5&&r<.56)a.dash=true;
        else if(p.chainTime>0&&d<3.5&&r<.62)a.atk=true;
-       else if(g.traps.some(t=>t.late&&t.i!==i&&dist(t,p)<1.9)&&!p.rooted&&r<.7){a.dash=!p.cd;a.x=ai.side;a.z=.4}
-       else if(g.traps.some(t=>!t.late&&!t.tide&&t.i!==i&&dist(t,p)<(t.wave?3.4:2.4))&&!p.rooted&&r<.58){a.jump=true;a.z=1}
+       else if(g.traps.some(t=>(t.late||t.fire)&&t.i!==i&&dist(t,p)<1.9)&&!p.rooted&&r<.7){a.dash=!p.cd;a.x=ai.side;a.z=.4}
+       else if(g.traps.some(t=>!t.late&&!t.tide&&!t.fire&&!t.camp&&t.i!==i&&dist(t,p)<(t.wave?3.4:2.4))&&!p.rooted&&r<.58){a.jump=true;a.z=1}
        else if(style===0&&(has(0,'calm')?(danger||incoming)&&r<.2:(incoming||windup)&&r<.74)&&ready(0))a.skill=0;
        else if(has(1,'rollback')&&ready(1)&&past[i][0]?.[2]-p.hp>=12&&r<.75)a.skill=1;
        else if(has(1,'afloat')&&ready(1)&&danger&&r<(p.hp<60?.7:.25))a.skill=1;
@@ -1232,9 +1273,11 @@ function createDuel(pair=[0,1]){
        else if(style===0&&d<3.45&&ready(2)&&(o.action==='guard'||r<.41))a.skill=2;
        else if(style===0&&d>3.45&&d<7&&ready(1)&&r<.61)a.skill=1;
        else if(style===1&&ability(o)==='mirror'&&o.phase<.68&&d>2.9){a.bow=!p.wait;a.x=.45*ai.side}
-       else if(style===1&&(has(1,'promotion')?d>2.5:d<4.4)&&ready(1)&&r<.49)a.skill=1;
-       else if(style===1&&d<5.8&&ready(2)&&r<.52)a.skill=2;
+       else if(style===1&&(has(1,'camp')?d>4.6&&p.hp<stats(p).life-9:has(1,'promotion')?d>2.5:d<4.4)&&ready(1)&&r<.49)a.skill=1;
+       else if(style===1&&(has(2,'zip')?d>3&&d<8&&o.action!=='guard':d<5.8)&&ready(2)&&r<.52)a.skill=2;
        else if(style===1&&d>2.9&&ready(0)&&r<.31)a.skill=0;
+       // Stay by his own fire and shoot from there.
+       else if(d>3.4&&p.hp<stats(p).life&&g.traps.some(t=>t.camp&&t.i===i&&dist(t,p)<1.9))a.bow=!p.wait;
        else if(style===2&&(has(2,'riptide')?d>3.3&&d<7.8&&o.action!=='guard':d<3.45)&&ready(2)&&r<.65)a.skill=2;
        else if(style===2&&(has(0,'wave')?d>2.2&&d<9&&r<.6:d<3.1)&&ready(0)&&r<.85)a.skill=0;
        else if(d<stats(p).reach+.36){
@@ -3631,6 +3674,13 @@ function createPerson(index,mat,lite=false){
       rope(turn(16,u=>[.0125*sin(TAU*u),.05+.0125*cos(TAU*u)]),.0036);rope([[0,.038],[0,0],[0,-.046]],.0058);rope([[-.027,.022],[0,.0235],[.027,.022]],.0046);
       rope(turn(14,u=>{const a=mix(-1.22,1.22,u);return [.041*sin(a),-.007-.041*cos(a)]}),v=>.0052*(1-.35*abs(2*v-1)));
       for(const d of [1,-1])rope([[d*.024,-.012],[d*.0395,.006],[d*.0465,-.022]],.0036)
+    }else if(index===6){
+      // A trailblazer finds the way: a brass compass on the strap, red needle north
+      const dial=(r,z)=>(u,v)=>b.clone().add(V(r*v*sin(TAU*u),r*v*cos(TAU*u),z));
+      sheet(26,3,(u,v)=>{const r=[.038,.038,.032,.03][Math.round(v*3)];return b.clone().add(V(r*sin(TAU*u),r*cos(TAU*u),[.008,-.009,-.012,-.006][Math.round(v*3)]))},(u,v)=>gild(0xe9b75a,v>.9?.5:0));
+      finish(.8,.04);sheet(26,1,dial(.0305,-.0065),()=>C(0xf4efe2));
+      for(const [d,c] of [[1,0xe0402a],[-1,0x2b3a4c]])sheet(2,1,(u,v)=>b.clone().add(V(.0052*(1-v)*(2*u-1)+d*.013*v,d*.0235*v,-.0085)),()=>C(c),false);
+      gild(0xf0c46a);sheet(8,1,dial(.0042,-.0095),()=>gild(0xf0c46a))
     }else sheet(4,2,(u,v)=>{const a=TAU*(u+.125),r=[.036,.036,.022][Math.round(v*2)];return b.clone().add(V(r*sin(a)*.9,r*cos(a),[.006,-.004,-.002][Math.round(v*2)]))},(u,v)=>gild(wear.band,v===1?.6:0));
     return bake(parent)
   }
@@ -4401,8 +4451,9 @@ function createFighter(index,lite) {
       quarters=act==='quarters',crown=act==='promotion',skid=act==='drift',undo=act==='rollback',
       bass=act==='bass',still=act==='calm',ideas=act==='ideas',
       surge=act==='wave',planted=act==='afloat',tow=act==='riptide',
+      torch=act==='ember',camp=act==='camp',zip=act==='zip',
       attack=chainHit>0&&!finisher,counter=attack&&p.counterStrike,feint=a==='feint',
-      firing=a==='shoot',aiming=a==='draw'||firing||volley||recoil||quarters,
+      firing=a==='shoot',aiming=a==='draw'||firing||volley||recoil||quarters||torch,
       hit=sat(p.hit||0),stun=a==='stun'?sin(PI*raw):hit*.18,dead=sat((fell-.09)/.36)**2,
       air=smooth(0,.47,p.y||0),breath=sin(time*(ren?3.69:2.95)+index);
     // Timings are normalized to the same clip as damage. Map the first
@@ -4426,10 +4477,10 @@ function createFighter(index,lite) {
       drawAt=spec?.impact??(frost?.47:recoil?.45:.46),
       // Four shots in a row: which arrow just left, and which one is being drawn.
       shot=quarters?hits.filter(h=>h<=t+1e-9).pop():null,nextShot=quarters?hits.find(h=>h>t+1e-9):null,
-      letGo=firing?t*.29:quarters?(shot!=null&&(nextShot==null||t-shot<.05)?t-shot:-1):volley||recoil?t-drawAt:-1,
-      aimingWeight=quarters?pulse(0,.17,.86,.99):volley||recoil?pulse(0,.17,.66,.96):+aiming,
+      letGo=firing?t*.29:quarters?(shot!=null&&(nextShot==null||t-shot<.05)?t-shot:-1):volley||recoil||torch?t-drawAt:-1,
+      aimingWeight=quarters?pulse(0,.17,.86,.99):volley||recoil||torch?pulse(0,.17,.66,.96):+aiming,
       release=letGo>=0?slide(0,.056,.078,.29,letGo):0,
-      tension=aiming?(quarters?(nextShot==null?0:ramp(shot==null?.08:shot+.05,nextShot-.02)):volley||recoil?ramp(.08,drawAt-.04):.18+.82*sat(p.charge||0))*(1-smooth(0,.045,letGo)):0;
+      tension=aiming?(quarters?(nextShot==null?0:ramp(shot==null?.08:shot+.05,nextShot-.02)):volley||recoil||torch?ramp(.08,drawAt-.04):.18+.82*sat(p.charge||0))*(1-smooth(0,.045,letGo)):0;
     // Smooth interruptions (e.g. getting struck mid-draw) without delaying
     // contact frames. The final few frames of each move recover to neutral.
     if(previous!==kind){
@@ -4733,6 +4784,20 @@ function createFighter(index,lite) {
       }
       pitch+=w*mix(-.42,.17,haul);drive+=w*mix(-.17,.12,haul);lift-=w*mix(.1,.2,haul);stance+=.12*w;twist=mix(twist,0,w)
     }
+    if(camp){
+      // Down on one knee, three strikes of the flint, then warm hands.
+      const w=pulse(.02,.2,.82,.99),lit=ramp(primary-.03,primary+.12),spark=sin(3*PI*sat((t-.2)/.38))**2*(1-lit);
+      for(let i=0;i<2;i++){const d=2*i-1;hands[i].lerp(V(d*(mix(.075,.23,lit)+.07*spark),mix(-.1,.17,lit)+.09*spark*i,mix(-.45,-.52,lit)),w)}
+      lift-=.31*w;pitch-=w*mix(.5,.27,lit);drive-=.05*w;stance+=.06*w;strideBias+=.26*w;twist=mix(twist,0,w);snap+=.14*w*lit
+    }
+    if(zip){
+      // Throw the hook, lean back as the rope goes tight, then both boots lead the way.
+      const throwing=pulse(.02,.14,.2,.32),hang=pulse(.2,.34,.74,.94),kick=pulse(.36,primary-.05,.76,.95);
+      hands[1].lerp(V(.2,mix(.2,.66,ramp(.06,.18)),mix(.2,-.62,ramp(.06,.18))),throwing);hands[0].lerp(V(-.27,.28,-.3),throwing);
+      for(let i=0;i<2;i++)hands[i].lerp(V((2*i-1)*.06,.5+.09*i,-.5+.1*i),hang);
+      twist=mix(twist,0,max(throwing,hang));pitch+=.17*hang+.5*kick;lift-=.12*pulse(.1,.2,.27,.36)+.1*kick;drive+=.16*kick;snap-=.34*kick;
+      trailsPower[1]=pulse(primary-.12,primary-.03,primary+.07,primary+.2)
+    }
     if(dance){
       const w=pulse(.016,.181,.824,.995);
       // Three successive contacts alternate hands, then the feet pivot home.
@@ -4957,6 +5022,7 @@ function createFighter(index,lite) {
       if(frost){ankle.z+=air*(i?.232:-.212);ankle.y+=i?air*.063:air*.116}
       if(cross){ankle.y+=.161*(i?pulse(.029,.173,.201,.334):pulse(.376,.493,.517,.614))}
       if(dance)ankle.y+=.077*max(0,d*sin(spin));
+      if(zip){const k=pulse(.34,primary-.04,.75,.95);ankle.z-=(i?.88:.76)*k;ankle.y+=(i?.5:.37)*k;ankle.x*=1-.4*k}
       if(snare&&i===0)ankle.z+=.244*pulse(0,.26,.61,.928);
       if(rest){
         ankle.y+=.36*hop;ankle.x+=(i?.3:-.02)*crouch+(yura?.05*d*rest:0);ankle.z+=(i?.12:-.1)*crouch
@@ -5016,7 +5082,7 @@ function createFighter(index,lite) {
       hand.position.copy(hands[i]);hand.quaternion.copy(fore.quaternion);
       const weapon=i?sword:offhand;
       if(weapon){
-        weapon.visible=!aiming&&!snare&&!crown;
+        weapon.visible=!aiming&&!snare&&!crown&&!camp&&!zip;
         const power=trailsPower[i],radius=spec?.reach||length*(dance?2.86:ren?2.61:1.98);
         const times=hits.length?hits:[primary];
         let separation=Infinity;
@@ -5455,6 +5521,35 @@ function makeWorld(canvas){
    }
    const g=geometry(xyz,idx);g.setAttribute('color',new T.Float32BufferAttribute(rgba,4));return g
  })();
+ // One licking tongue of fire, a unit tall: the body from orange to red, then its pale core.
+ const [tongue,ember]=[[[1,.8,.3,0],[1,.7,.16,.95],[1,.5,.07,.95],[1,.33,.05,.92],[.93,.19,.04,.8],[.75,.08,.03,.1]],[[1,.97,.75,0],[1,.97,.72,1],[1,.9,.45,1],[1,.8,.26,.9],[1,.66,.15,.6],[1,.55,.1,0]]].map(tones=>{
+   const xyz=[],rgba=[],idx=[],n=6;
+   [[0,1.05],[.07,1],[.28,.86],[.54,.52],[.79,.21],[1,0]].forEach(([y,r],j)=>{for(let i=0;i<=n;i++){const a=TAU*i/n+y;xyz.push(.5*r*sin(a)+.13*sin(4.4*y),y,.5*r*cos(a)+.07*sin(3*y+1));rgba.push(...tones[j]);if(i&&j){const q=j*(n+1)+i;idx.push(q-n-2,q-n-1,q-1,q-1,q-n-1,q)}}});
+   const g=geometry(xyz,idx);g.setAttribute('color',new T.Float32BufferAttribute(rgba,4));return g
+ });
+ function flame(x,y,z,h,w,j=0){
+   for(const g of [tongue,ember]){
+     const k=g===ember?.56:1,o=fx(g,0xffffff,w,x,y,z,1,over);o.material.vertexColors=true;
+     o.rotation.set(.13*sin(clock*7+j*2.3),clock*1.3+j*1.9,.13*cos(clock*6+j*3.1));o.scale.set(.46*h*k+.02,h*k*(g===ember?1.12:1),.46*h*k+.02)
+   }
+ }
+ // Ferit's hearth: a ring of stones and four crossed logs, lit from inside.
+ const hearth=(()=>{
+   const xyz=[],rgb=[],c=new T.Color(),m=new T.Matrix4(),q=new T.Quaternion();
+   const part=(geo,p,dir,s,hex)=>{
+     const a=geo.toNonIndexed().applyMatrix4(m.compose(p,q.setFromUnitVectors(up,dir.normalize()),s)).attributes.position,v=[V(),V(),V()];
+     for(let i=0;i<a.count;i+=3){
+       v.forEach((w,k)=>w.fromBufferAttribute(a,i+k));const mid=v[0].clone().add(v[1]).add(v[2]).divideScalar(3),n=v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).normalize();
+       const warm=max(0,-(n.x*mid.x+n.z*mid.z)/(Math.hypot(mid.x,mid.z)||1));
+       c.setHex(hex).multiplyScalar(.5+.45*max(0,n.y));c.r+=.5*warm;c.g+=.17*warm;c.b+=.03*warm;
+       for(const w of v){xyz.push(w.x,w.y,w.z);rgb.push(c.r,c.g,c.b)}
+     }
+   };
+   for(let j=0;j<8;j++){const a=TAU*j/8;part(new T.IcosahedronGeometry(1,0),V(.44*sin(a),.055,.44*cos(a)),V(sin(j*3),2,cos(j*5)),V(.105+.02*sin(j*7),.085+.02*cos(j*4),.1),j%2?0x8b8791:0x6f6b78)}
+   for(let j=0;j<4;j++){const a=TAU*j/4+.4;part(new T.CylinderGeometry(.036,.05,.62,7),V(.15*sin(a),.17,.15*cos(a)),V(-sin(a),.95,-cos(a)),V(1,1,1),j%2?0x7a4a2c:0x623a24)}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));return g
+ })();
+ const line=new T.CylinderGeometry(1,1,2,6,1,true);
  // A forked bolt in the XY plane, one unit tall and striking the origin. First the core, then its glow.
  const bolts=[.0055,.0165].map(wide=>{
    const xyz=[],idx=[],strip=(p,w)=>p.forEach((q,i)=>{
@@ -5665,7 +5760,7 @@ function makeWorld(canvas){
  const finishTime={solar:.67,ice:.61,frost:.44,phantom:.37};
  const defenseTime={breaker:.47,perfect:.32,whiff:.3,feint:.216};
  const contactTime={hit:.178,cut:.181,block:.235,break:.32,parry:.29,reflect:.245};
- const burstTime={bass:.55,deadline:.5,crown:.75,undo:.42,splash:.5,afloat:.7};
+ const burstTime={bass:.55,deadline:.5,crown:.75,undo:.42,splash:.5,afloat:.7,kindle:.5,burn:.42,douse:.6,warm:.75};
  const kinds=new Set(['trace','wave','riptide',...Object.keys(burstTime),'dash','snare','smoke','rush',...Object.keys(contactTime),...Object.keys(finishTime),...Object.keys(defenseTime)]);
  function collision(e){if(kinds.has(e.type))pending.push(e)}
  function makeImpact(m){
@@ -5679,12 +5774,12 @@ function makeWorld(canvas){
      particles.push({x:x+.2*sin(a),y:.07,z:z+.2*cos(a),v:V(sin(a)*s,.3+.5*random(),cos(a)*s),age:0,life,color:0xd8b592,smoke:true,size:.5})
    }
  }
- function spray(x,z,count,power,yaw,random){
+ function spray(x,z,count,power,yaw,random,pale=0xffffff,deep=0x9adcff){
    for(let i=0;i<count;i++){
      const a=TAU*random(),s=power*(.2+.8*random());
      if(particles.length>=84)particles.shift();
      particles.push({x:x+.5*sin(a),y:.12+.4*random(),z:z+.5*cos(a),v:V(sin(a)*s*.6-sin(yaw)*power*.5,power*(.7+.9*random()),cos(a)*s*.6-cos(yaw)*power*.5),
-       age:0,life:.4+.4*random(),color:i%3?0x9adcff:0xffffff})
+       age:0,life:.4+.4*random(),color:i%3?deep:pale})
    }
  }
  // A fighter is composed (1) before the round and after winning it, ready (0)
@@ -5711,7 +5806,7 @@ function makeWorld(canvas){
        move:e.move,counter:e.counter,part:e.part||0,outcome:e.outcome,age:elapsed,duration:e.outcome==='miss'?.142:.184});
      return;
    }
-   if(elapsed<.05){const water={wave:[14,2.6],splash:[26,3.7],afloat:[16,2.7],riptide:[10,1.9]}[type];if(water)spray(e.x,e.z,...water,yaw,random)}
+   if(elapsed<.05){const water={wave:[14,2.6],splash:[26,3.7],afloat:[16,2.7],riptide:[10,1.9]}[type];if(water)spray(e.x,e.z,...water,yaw,random);if(type==='kindle')spray(e.x,e.z,14,2.3,yaw,random,0xffe9a8,0xff8a2e);if(type==='douse')dust(e.x,e.z,9,1.5,random)}
    if(type==='wave'||type==='riptide')return;
    if(burstTime[type]){
      makeImpact({type,x:e.x,y:e.y,z:e.z,hero,age:elapsed,duration:burstTime[type]});
@@ -5756,7 +5851,7 @@ function makeWorld(canvas){
      const life=(smoke?.48:fin?.34:.15)+random()*.216;
      if(elapsed>=life)continue;
      if(particles.length>=84)particles.shift();
-     particles.push({x:x+v.x*elapsed,y:y+vy*elapsed-.5*g*elapsed*elapsed,z:z+v.z*elapsed,v,age:elapsed,life,color:c,smoke,crystal:type==='ice'&&i%3===2});
+     particles.push({x:x+v.x*elapsed,y:y+vy*elapsed-.5*g*elapsed*elapsed,z:z+v.z*elapsed,v,age:elapsed,life,color:c,smoke,crystal:type==='ice'&&roster[hero].finisher!=='Signal Flare'&&i%3===2});
      v.y-=g*elapsed;
    }
  }
@@ -5831,6 +5926,19 @@ function makeWorld(canvas){
      // Rings climb from the deck to the crown.
      for(let j=0;j<3;j++){const q=unit(r*1.25-j*.14);if(q>0)ground(j?fine:ring,j%2?0xfff0b8:0xffc24a,a,x,z,.95-.5*q,0,add,2.35*q)}
      for(let j=0;j<8;j++){const q=j*TAU/8+3*t,h=.2+2.1*r;shard(x+.55*sin(q),h,z+.55*cos(q),0,.16*a,0,.03,0xffdf8a,a)}
+   }else if(type==='kindle'||type==='burn'){
+     // It catches with a rush of flame, or licks at whoever stands in it.
+     const big=type==='kindle';
+     if(big){ground(ring,0xff8a3a,a,x,z,1.5*r,0,over,.05);ground(disk,0xffa04a,.4*a,x,z,1.1*r)}
+     for(let j=0;j<(big?7:4);j++){
+       const q=j*2.4+x,d=big?.25+.75*r:.4,h=(big?1.15:.75)*sin(PI*min(1,t*1.2+.12))*(.7+.3*sin(j*3));
+       if(h>.02)flame(x+d*sin(q),big?.01:.15+.35*t,z+d*cos(q),h,a,j)
+     }
+   }else if(type==='douse'){
+     for(let j=0;j<7;j++){const q=j*2.4,o=fx(puff,j%2?0xb9b2b0:0x857f82,.55*a,x+.3*sin(q)*(1+r),.15+r*(.7+.12*j),z+.3*cos(q)*(1+r),.14+.22*r,over);o.rotation.set(j+t,j*2,t)}
+   }else if(type==='warm'){
+     ground(fine,0xffc078,.8*a,x,z,.5+.5*r,0,over,.05);
+     for(let j=0;j<7;j++){const q=j*2.4+2*t;shard(x+.5*sin(q),.3+1.5*r+.12*(j%3),z+.5*cos(q),0,.07*a,0,.025,j%2?0xffd9a0:0xffa655,a,over)}
    }else if(type==='splash'||type==='afloat'){
      // Two rings run out. Around the unsinkable one the water also climbs.
      for(let j=0;j<2;j++){const q=unit(r*1.2-j*.2);if(q>0)ground(j?fine:band,j?shine:0x59bcf2,a*(.8-.3*j),x,z,(type==='splash'?2.5:1.9)*q,0,over,.04+.02*j)}
@@ -5979,6 +6087,7 @@ function makeWorld(canvas){
    if(m.miss)w*=.57*unit(1.26-t*2.1);
    if(w<=.003)return;
    const {x,y,z,type,yaw}=m,s=sin(yaw),c=cos(yaw),a=unit(w*1.48);
+   if(roster[m.hero].finisher==='Signal Flare'&&type!=='solar'){flare(x,y,z,t,a,r,type==='ice');return}
    if(type==='solar'){
      const rise=.21+.79*unit(t*5.7),base=.99*rise;
      ground(faults,0x942318,w*.95,x,z,base+.53,0,over);
@@ -6036,6 +6145,17 @@ function makeWorld(canvas){
      }
    }
  }
+ // A distress flare: a hard white core, then streaks in every direction that burn out as they fall.
+ function flare(x,y,z,t,a,r,hit){
+   const size=hit?1:.4,open=eased(t*2.6);paint=0; // its own colors, not a tinted copy of the ice
+   sigil(disk,x,y,z,size*(.2+.75*r),0xff7a2c,.42*a*(1-t),0,over);sigil(disk,x,y,z,size*.34*(1-open)+.04,0xfffaf0,a,0,over);
+   sigil(fine,x,y,z,size*1.7*r,0xffb45a,a,0,over);if(hit){ground(disk,0xff9a45,.3*a,x,z,1.7*r);ground(fine,0xffb066,a,x,z,2.2*r,0,over)}
+   for(let j=0;j<(hit?34:10);j++){
+     const q=j*2.4,e=1-2*(j+.5)/(hit?34:10),k=Math.sqrt(1-e*e),d=size*(.2+1.65*open)*(.72+.28*abs(sin(j*5))),l=size*(.07+.3*(1-t)),fall=hit?1.5*t*t:0;
+     shard(x+d*k*sin(q),y+.15+d*e-fall,z+d*k*cos(q),l*k*sin(q),l*e-fall*l,l*k*cos(q),(.036*a+.01)*size**.5,[0xff4a22,0xff9a2e,0xffd873,0xfff6d8][j%4],a,over)
+   }
+   if(hit)for(let j=0;j<5;j++){const q=j*TAU/5+1;fx(puff,j%2?0x8a7672:0x6a5c60,.34*a*unit(t*4),x+.6*r*sin(q),y+.4+.7*t+.2*sin(j*4),z+.6*r*cos(q),.16+.3*r,over).rotation.set(q,t,j)}
+ }
  // One bolt per cut, and a gust of rain. The light fades evenly, it never flickers.
  function tempest(x,z,t,a,side){
    for(const j of [1,0]){const n=Math.atan2(camera.position.x-x,camera.position.z-z),d=j?0:.06,o=fx(bolts[j],j?0x3f9bff:0xffffff,j?.7*a:a,x+d*sin(n),0,z+d*cos(n),1,over);o.rotation.y=n;o.scale.set(5.4*side,5.4,1)}
@@ -6054,6 +6174,11 @@ function makeWorld(canvas){
        const q=j*TAU/7+v*2.7,d=(1.12-.68*v);
        shard(x+cos(q)*d,y+v*1.98+.26*sin(j*4)+.25,z+sin(q)*d,0,.14,0,.026,0xffb720,w);
      }
+   }else if(form===1&&roster[h].finisher==='Signal Flare'){
+     // The flare already burns on the string.
+     const ax=x-.64*s,az=z-.64*c;paint=0;
+     sigil(disk,ax,y+1.42,az,.1+.1*v,0xfff4d0,w,0,over);sunWheel(ax,y+1.42,az,.16+.4*v,.8*w,v*3);
+     for(let j=0;j<6;j++){const n=(clock*2.2+j/6)%1;shard(ax+.12*sin(j*2.4),y+1.4-.9*n,az+.12*cos(j*2.4),0,.06,0,.02,j%2?0xffd27a:0xff6a2a,w*(1-n))}
    }else if(form===1){
      const r=.25+v*.91,ax=x-.64*s,az=z-.64*c;
      sigil(frost,ax,y+1.42,az,r,0x89faff,w*.86,-v*1.35);
@@ -6085,6 +6210,16 @@ function makeWorld(canvas){
      return
    }
    if(q.wave){surf(q);return}
+   if(q.fire||q.camp){
+     const w=unit(a/.16)*unit(q.life/.35),n=q.camp?2.2:1.4,glow=.85+.15*sin(clock*9);
+     if(q.camp){const o=fx(hearth,0xffffff,1,x,0,z,1,over);o.material.vertexColors=o.material.depthWrite=true;o.scale.setScalar(.55+.45*unit(a/.16))}
+     else ground(disk,0x190a08,.66*w,x,z,1.36,0,over,.02);
+     ground(disk,0xff8a36,(q.camp?.17:.3)*w*glow,x,z,n,0,add,.03);ground(fine,q.camp?0xffd9a0:0xff7a30,(q.camp?.6:1)*w,x,z,n,0,over,.035);
+     flames(x,z,q.camp?.2:1.15,q.camp?7:26,(q.camp?.82:.86)*w,q.camp?.1:0);
+     for(let j=0;j<8;j++){const m=(clock*.8+j*.29)%1,b=j*2.4+m*2,d=(q.camp?.16:.9)*(.4+.6*abs(sin(j*3)));shard(x+d*sin(b),.3+1.3*m,z+d*cos(b),0,.035,0,.016,j%2?0xffc65a:0xff7a2a,w*(1-m),over)}
+     if(q.camp)for(let j=0;j<3;j++){const m=(clock*.4+j/3)%1;fx(puff,0xa59c9c,.2*w*sin(PI*m),x+.14*sin(j*4+m*2),.9+1.2*m,z+.1*cos(j*3),.1+.17*m,over).rotation.set(m*2,j,m)}
+     return
+   }
    if(q.tide){const o=seats[q.i],p=seats[1-q.i];if(o&&p)current(o,p,unit(q.life/.12)*unit(a/.05),q.held);return}
    const color=arm<1?0xffc36e:tint[owner[q.i]??1],p=arm<1?.52:breathe;
    ground(disk,0x073451,w*(.11+.22*arm),x,z,r,0,over);
@@ -6098,6 +6233,22 @@ function makeWorld(canvas){
      const o=fx(gem,color,w*p,x+r*.82*cos(t),.105+.038*sin(k+clock*5),z+r*.82*sin(t));
      o.scale.set(.047,.125,.047);
    }
+ }
+ function flames(x,z,radius,n,height,y=0){
+   for(let j=0;j<n;j++){
+     const q=j*2.4+.6,d=radius*Math.sqrt((j+.35)/n),h=height*(.7+.3*sin(clock*(9+j%4)+j*2.1))*(1.12-.55*d/(radius||1));
+     if(h>.02)flame(x+d*sin(q),y+.01,z+d*cos(q),h,unit(height*4),j)
+   }
+ }
+ // From his hands to the hook. The line runs out, bites, and shortens as he flies in.
+ function lifeline(p,o,t){
+   const s=sin(facing(p)),c=cos(facing(p)),out=eased((t-.08)/.18),from=V(p.x-.46*s,p.y+1.42,p.z-.46*c),to=V(o.x,o.y+1.2,o.z);
+   const reach=min(1,7.6/(from.distanceTo(to)||1))*out;to.sub(from).multiplyScalar(reach).add(from);to.y+=.5*sin(PI*out)*(1-out);
+   const half=to.clone().sub(from).multiplyScalar(.5),w=unit((.72-t)*16);
+   if(half.length()<.05||w<=0)return;
+   const rope=fx(line,0xffdca6,w,from.x+half.x,from.y+half.y,from.z+half.z,1,over);
+   rope.quaternion.setFromUnitVectors(up,tmp.copy(half).normalize());rope.scale.set(.017,half.length(),.017);
+   for(const d of [-1,1])shard(to.x+d*.06*c,to.y+.02,to.z-d*.06*s,d*.07*c,.1,-d*.07*s,.026,0xd9dee8,w,over)
  }
  function breaker(x,z,dx,dz,rise){
    const o=fx(swell,0xffffff,1,x,0,z,1,over);
@@ -6172,6 +6323,8 @@ function makeWorld(canvas){
      if(n>.02)breaker(x-(.75+.35*n)*s,z-(.75+.35*n)*c,-s,-c,.3*n);
      ground(crescent,0xbfe9ff,n,x,z,1.5-.5*n,yaw+clock*5,over,.04)
    }
+   if(skill==='zip'){const o=seats[1-p.i];if(o)lifeline(p,o,t)}
+   if(skill==='camp'&&t>.18&&t<.58&&sin((t-.2)/.38*3*PI)**2>.72)for(let j=0;j<5;j++)shard(x-.52*s+.1*sin(j*2.4),y+.42+.05*j,z-.52*c+.1*cos(j*2.4),.05*sin(j*5),.05,.05*cos(j*5),.012,j%2?0xffffff:0xffc14a,1);
    if(skill==='riptide'&&t<.45){const o=seats[1-p.i];if(o)current(p,o,.55*eased(t/.4),false)}
    if(skill==='calm')for(let j=0;j<4;j++){
      // Ripples on still water. The steady ring marks the window.
@@ -6197,9 +6350,10 @@ function makeWorld(canvas){
    }
    telegraph(p,h);
    if(action==='swing'&&p.combo===3){paint=flair[h];comboWindup(p,h);paint=0}
-   if(action==='draw'||['fan','recoil','snare','quarters','deadline'].includes(skill)){
+   if(action==='draw'||['fan','recoil','snare','quarters','deadline','ember'].includes(skill)){
      const hit=skill==='quarters'?moveSpec(p).hits.find(q=>q>t)??.001:skill==='recoil'?.45:.46;
      const w=action==='draw'?unit(p.charge):unit(t/hit)*unit((hit+.068-t)/.068);
+     if(skill==='ember'&&w>.05)flame(x-.98*s,y+1.38,z-.98*c,.3*w*(.85+.15*sin(clock*40)),w,clock*3);
      if(w>.02)for(let i=skill==='fan'?-1:0;i<=(skill==='fan'?1:0);i++){
        const a=yaw+i*.26,r=.86;
        const o=fx(gem,i===0?shine:color,w*.9,x-r*sin(a),y+1.42,z-r*cos(a));
@@ -6299,7 +6453,7 @@ function makeWorld(canvas){
        // From a few steps away half the hairs look the same and cost half as much.
        if(f.hairs){
          const all=f.hairs.geometry.index.count,close=camera.position.distanceTo(f.root.position)<2.9;
-         f.hairs.geometry.setDrawRange(0,close?all:all*.4|0);f.hairs.castShadow=close
+         f.hairs.geometry.setDrawRange(0,close?all:all*.55|0);f.hairs.castShadow=close
        }
        const goal=composure(state,q),step=dt*(state.stage==='fight'?5:.86);
        f.composure=restart?goal:f.composure+max(-step,min(step,goal-f.composure));
@@ -6319,7 +6473,12 @@ function makeWorld(canvas){
       a.tip.material.color.setHex(light[hero]);a.feather.material.color.setHex(tint[hero]);
       a.trail.material.color.setHex(tint[hero]);a.trail.material.opacity=.62+.14*cos(i*5+clock*21);
       a.trail.scale.setScalar(b.frost?1.8:1);
-      if(b.frost){
+      if(b.fire||b.frost&&roster[hero].finisher==='Signal Flare'){
+        // Flames stream back from the head of the arrow.
+        const way=tmp.set(-b.vx,-b.vy,-b.vz).normalize().clone();
+        for(let j=0;j<8;j++){const n=j>>1,o=fx(j%2?ember:tongue,0xffffff,.95,b.x+way.x*.17*n,b.y+way.y*.17*n,b.z+way.z*.17*n,1,over),k=(b.frost?1.7:1)*(1-.17*n)*(j%2?.6:1);o.material.vertexColors=true;o.quaternion.setFromUnitVectors(up,way);o.rotateY(clock*14+n);o.scale.set(.24*k,(.5+.1*sin(clock*37+n))*k,.24*k)}
+        if(b.frost){sigil(disk,b.x,b.y,b.z,.2,0xffffff,1,0,over);sigil(teeth,b.x,b.y,b.z,.62,0xffb050,.9,clock*9)}
+      }else if(b.frost){
         paint=flair[hero];sigil(frost,b.x,b.y,b.z,.51,0x8dfaff,.93,clock*9);
         shard(b.x,b.y,b.z,b.vx*.021,b.vy*.021,b.vz*.021,.115,0xcdffff,.88);paint=0;
       }
@@ -6368,7 +6527,7 @@ function makeWorld(canvas){
 ;
 
 ;
-const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought","Crescent Turn","Sea Legs"];
+const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought","Switchback","Sea Legs"];
 const tones=['#ff9864','#79e3fc','#d5a2ff','#ff9db8','#ffdb5e','#97e27d','#ff8f56','#74b2ff'];
 const glyphs={
  mirror:'M14 3 4 6v9q1 8 10 13l4-3M14 9v12M29 20H18l9-11m-6 1 6-1 1 6',
@@ -6392,6 +6551,10 @@ const glyphs={
  calm:'M16 2c4 6 6 8 6 11a6 6 0 0 1-12 0c0-3 2-5 6-11M4 24q6-4 12 0t12 0M8 29q4-3 8 0t8 0',
  ahead:'M3 8l7 8-7 8M11 8l7 8-7 8M22 5l7 5v12l-7 5',
  ideas:'M6 21a3 3 0 1 0 .01 0M16 5a3 3 0 1 0 .01 0M26 19a3 3 0 1 0 .01 0M8 21l7-10M18 10l6 9M9 25l14-2',
+ ember:'M5 28 17 16M4 21l3 4 4 3M20 3c1 5 8 7 8 14a7 7 0 0 1-14 0c0-3 2-4 3-7 2 1 3 2 3 4 2-3 2-7 0-11Z',
+ camp:'M4 27 28 20M4 20l24 7M16 3c1 5 6 7 6 12a6 6 0 0 1-12 0c0-3 2-4 3-7 1 1 2 2 2 3 2-2 2-5 1-8Z',
+ zip:'M3 5 25 18M3 5v5M3 5h5M25 18a4 4 0 1 1-4 4M12 10v8l-4 5M12 18l7 1 4 5M14 7a2 2 0 1 0 .01 0',
+ flare:'M16 13V3M16 19v10M13 16H3M19 16h10M13.5 13.5 7 7M18.5 18.5 25 25M18.5 13.5 25 7M13.5 18.5 7 25M16 14a2 2 0 1 0 .01 0',
  wave:'M2 27q5-3 9 0t9 0 10 0M3 22C4 11 12 4 22 6q7 2 7 9-3-4-7-3-5 2-4 9M24 12v4m-4 0-2 3',
  afloat:'M16 9v19M16 9a3 3 0 1 1 .01 0M10 13h12M4 19q1 9 12 9 11 0 12-9M4 19l-2 4m2-4 4 3M28 19l2 4m-2-4-4 3',
  riptide:'M29 6C18 3 6 7 6 16q0 9 9 9 8 0 8-7 0-5-6-5-4 0-4 4M2 27h9M20 28h9M29 6l-5-4m5 4-4 4',
@@ -6420,7 +6583,7 @@ const finals=[
  ['checkmate','Leap back and end the game with one golden arrow.'],
  ['send','Cross both blades and hold nothing back.'],
  ['eureka','Split a guard with one bright idea from above.'],
- ['frost','Leap back and fire an enchanted arrow.'],
+ ['flare','Leap back and fire a distress flare that bursts on the rival.'],
  ['storm','Two crossing cuts call down the lightning.']
 ].map(([icon,desc],h)=>({...moveTable[h].chain[3],icon,desc}));
 function chainMove(hero){
@@ -6444,7 +6607,8 @@ function sequence(hero,slot,rival){
  if(!roster[rival]||rival===hero)rival=hero?0:1;
  const d=createDuel([hero,rival]),g=d.g,move=lesson(hero,slot),id=move.id,at=id==='rollback'?62:20,frames=[];
  g.stage='fight';g.players[0].z=move.range/2;g.players[1].z=-move.range/2;
- for(let i=0;i<at+Math.ceil((move.duration+({deadline:1.4,wave:1.3,afloat:1.5,riptide:1.2}[id]||.78))*60);i++){
+ if(id==='camp')g.players[0].hp-=24;
+ for(let i=0;i<at+Math.ceil((move.duration+({deadline:1.4,wave:1.3,afloat:1.5,riptide:1.2,ember:2.6,camp:3.1}[id]||.78))*60);i++){
    const a=STILL(),b=STILL();
    if(slot===4){
      b.atk=i===at;a.dash=i===at+12;a.x=a.dash?1:0;a.atk=i===at+16
@@ -6543,7 +6707,7 @@ function fighters(){
    if(!d.active&&!d.reset&&d.oldTurn===d.turn&&d.size===w+h)return;
    d.size=w+h;d.oldTurn=d.turn;
    const t=(idx-d.at)/60,k=d.move,u=t/k.duration;
-   const last={mirror:.88,wave:.5,afloat:.9,riptide:.95,veil:.87,snare:.91,calm:.88,deadline:.91}[k.id]||(k.combo?k.impact:k.hits?.at(-1))||k.impact;
+   const last={mirror:.88,wave:.5,afloat:.9,riptide:.95,ember:.55,camp:.95,veil:.87,snare:.91,calm:.88,deadline:.91}[k.id]||(k.combo?k.impact:k.hits?.at(-1))||k.impact;
    const phase=t<0?'Ready':u<Math.min(.22,k.impact-.07)?'Wind-up':u<last+.09?'Active':u<1?'Recovery':'Reset';
    const actor=g.players[0];
    const contact=g.fx.find(e=>e.i===0&&e.type==='trace'&&g.t-e.at<.055);
@@ -6818,6 +6982,26 @@ const handbook = {
         'Cut from three angles in quick succession. Hold left or right to pick the starting side.'
       ],
       finish: 'A heavy blow from above breaks Guard. Wait for your rival to spend their dodge before committing.'
+    },
+    { // Ferit
+      plan: 'Set fire to the ground behind your rival, then kick them back into it with Zip Line. Heal at Campfire while they keep away.',
+      defend: 'Step out of the flames, because Guard does not stop them. Run at Campfire to stamp it out. Block or sidestep the kick.',
+      skills: [
+        'Shoot a burning arrow for 12 damage. The ground where it lands burns for 4 more every half second, for three seconds.',
+        'Light a fire just ahead of you. Stay within 2.2 m to regain 2 HP every half second, up to 20 in total.',
+        'Hook a rival within 8 m and swing in with both boots for 20 damage. You fly over low attacks on the way.'
+      ],
+      finish: 'Leap back and fire a distress flare. Use the distance to set up Firestarter again.'
+    },
+    { // Ahmet Hakan
+      plan: 'Drag a rival in with Riptide and start your combo. Put up Unsinkable when they answer.',
+      defend: 'Jump over the wave or step aside. Guard as the current turns. Back away from Unsinkable until it wears off.',
+      skills: [
+        'Send a wave straight ahead for 20 damage. It throws your rival about two metres back.',
+        'Take half damage, keep your footing and stay above zero health for three seconds. A broken guard still stuns you.',
+        'Pull a rival in from up to 8 m away for 12 damage. They land in sword range, still off balance.'
+      ],
+      finish: 'Cross both blades and call down lightning with each cut. Start close enough to land both.'
     }
   ],
   controls: [
@@ -6881,9 +7065,9 @@ const handbook = {
       {title:'World Tour',
        body:'Solo takes you through five arenas against five rivals. Win once per stop and start the next at full health. After a loss choose Retry this stop. A draw repeats the stop.'},
       {title:'Survival',
-       body:'Face the same five rivals on repeat in solo play. Keep your remaining health and regain up to 20 HP per win. One loss ends the run. Your best streak stays in this browser.'},
+       body:'Face all seven rivals in turn, again and again, in solo play. Keep your remaining health and regain up to 20 HP per win. One loss ends the run. Your best streak stays in this browser.'},
       {title:'Pick your first rival',
-       body:'Solo World Tour and Survival follow roster order, skipping your fighter. As Kaien, start with Merve to face Talha, Enes, Yura and Ren next.'},
+       body:'Solo World Tour and Survival follow roster order, skipping your fighter. As Kaien, start with Merve to face Talha, Enes, Ferit and Ahmet Hakan next.'},
       {title:'Choose the scenery',
        body:'Choose a country and drag the preview to look around. Solo routes wrap from Japan to Türkiye. Scenery and music change, but all five arenas share the same boundaries and rules.'}
     ]},
@@ -6966,13 +7150,19 @@ const drillList=(()=>{
    bass:['Land the shockwave while your rival is on the ground. They could jump over it.'],
    calm:['Enter the stance before the hit. Strike as soon as you deflect the blade.',60,true],
    ahead:['Vanish and strike from behind. Start within 7.5 m to cross behind your rival.'],
-   ideas:['Cut from three angles in one move. Land all three hits.']
+   ideas:['Cut from three angles in one move. Land all three hits.'],
+   ember:['Shoot the burning arrow at your rival. Let the flames bite twice.'],
+   camp:['Light the fire while your rival is far away. Stay beside it until it has healed you three times.'],
+   zip:['Hook your rival from a distance and land the kick. They could still block it or step aside.'],
+   wave:['Send the wave straight at your rival. They could jump over it or step aside.'],
+   afloat:['Cast it before Kaien’s swing lands. You stay on your feet, so strike straight back.',60,true],
+   riptide:['Drag your rival in, then strike as they reach your blades.']
  };
  roster.forEach((fighter,hero)=>{
    const rival=hero?0:1;
    fighter.skills.forEach(({id,name,range},slot)=>{
      const [tip,go=0,timed=false]=coaching[id];
-     const follow=id==='promotion'||id==='calm';
+     const follow=['promotion','calm','afloat','riptide'].includes(id);
      const startRange={promotion:2.4,rollback:2.6}[id]??range;
      list.push({id,group:'fighter',hero,rival,slot,range:startRange,go,timed,
        title:name,tip,keys:'QER'[slot]+(follow?' → J':''),touch:name+(follow?' → Strike':'')})
@@ -7007,9 +7197,11 @@ function drillExample(index,t){
    case 'breaker':a.guard=a.guardTap=a.dash=t===116;break;
    default:
      if(slot===3)a.atk=[20,39,70].includes(t);
-     else if(t===({mirror:73,veil:93,rollback:145,calm:83}[id]??20))a.skill=slot;
+     else if(t===({mirror:73,veil:93,rollback:145,calm:83,afloat:75}[id]??20))a.skill=slot;
      if(id==='promotion')a.atk=t===78;
-     if(id==='calm')a.atk=t===116
+     if(id==='calm')a.atk=t===116;
+     if(id==='afloat')a.atk=t===112;
+     if(id==='riptide')a.atk=t===66
  }
  return a
 }
@@ -7019,13 +7211,14 @@ function createDrill(index){
  const [p,q]=g.players,skill=roster[hero].skills[slot];
  g.stage='fight';g.count=0;p.z=range/2;q.z=-range/2;
  if(id==='promotion')p.sp=40;
+ if(id==='camp')p.hp-=20;
  const drill={g,tick,done:false,miss:false,cue:''};
  let t=0,hits=0,setup=false;
  const distance=()=>len(p.x-q.x,p.z-q.z);
  function opponent(){
    const b=STILL();
    switch(id){
-     case 'guard':case 'counter':case 'rollback':case 'calm':case 'veil':b.atk=t===90;break;
+     case 'guard':case 'counter':case 'rollback':case 'calm':case 'veil':case 'afloat':b.atk=t===90;break;
      case 'dodge':case 'jump':case 'breaker':if(t===90)b.skill=2;break;
      case 'parry':case 'buffer':if(t===90)b.skill=0;break;
      case 'mirror':b.bow=t>=45&&t<90;break;
@@ -7068,7 +7261,9 @@ function createDrill(index){
        if(id==='counter')return 'Dodge now';
        break;
      case 'promotion':if(p.boost>0&&p.action!=='skill')return 'Strike now';break;
-     case 'rollback':if(!p.cool[slot])return 'Rewind now';break
+     case 'rollback':if(!p.cool[slot])return 'Rewind now';break;
+     case 'afloat':case 'riptide':if(setup&&p.action==='idle')return 'Strike now';break;
+     case 'camp':if(g.traps.length)return 'Stay by the fire · '+hits+' / 3'
    }
    if(p.cool[slot]>0){
      if(hits&&skill.hits.length>1)return hits+' / '+skill.hits.length;
@@ -7078,6 +7273,7 @@ function createDrill(index){
  }
  function retryHint(){
    if(id==='combo'||slot===3)return 'Release Strike between hits and tap again on the cue.';
+   if(setup&&(id==='afloat'||id==='riptide'))return 'Strike straight after '+skill.name+'.';
    if((id==='counter'||id==='calm')&&setup)return 'Stay close and strike as soon as Counter lights up.';
    return {
      move:'Hold forward until you reach sword range.',
@@ -7095,7 +7291,9 @@ function createDrill(index){
      veil:'Use Veil Step as Kaien starts to swing.',
      promotion:'Let the crown appear, then land a strike.',
      rollback:'Let the stun end, then use Rollback right away.',
-     calm:'Use Still Water just before the hit.'
+     calm:'Use Still Water just before the hit.',
+     camp:'Light the fire and stay within two steps of it.',
+     afloat:'Use Unsinkable before the swing lands.'
    }[id]||'Stay at the starting distance and use '+skill.name+'.'
  }
  function tick(a=STILL()){
@@ -7180,6 +7378,26 @@ function createDrill(index){
      case 'deadline':win=event('deadline')&&q.rooted>0;break;
      case 'drift':win=guarding&&cut(id);break;
      case 'rollback':win=fx.some(f=>f.i===0&&f.type==='undo'&&f.amount>0);break;
+     case 'ember':case 'camp':
+       if(event(id==='ember'?'burn':'warm',id==='ember'?1:0))hits++;
+       if(g.traps.length)setup=true;
+       win=hits===(id==='ember'?2:3);
+       late=setup&&!g.traps.length;
+       break;
+     case 'wave':
+       if(g.traps.length)setup=true;
+       win=event('splash')&&event('hit',1);
+       late=setup&&!g.traps.length;
+       break;
+     case 'afloat':
+       if(incoming){setup=p.afloat>0&&['hit','heavy'].includes(incoming.outcome);late=!setup}
+       win=setup&&cut('swing');
+       late=late||setup&&!p.afloat;
+       break;
+     case 'riptide':
+       if(g.traps.some(m=>m.held))setup=true;
+       win=setup&&cut('swing');
+       break;
      default:
        if(cut(id)&&trace.part===hits)hits++;
        late=trace?.move===id&&!landed;
@@ -7485,6 +7703,14 @@ function sound(type){
  if(type==='wave'){play(95,48,1,.3);play(420,1700,1,.36,0,'noise')}
  if(type==='splash'){play(2900,320,.6,.42,0,'noise');play(120,44,.4,.3)}
  if(type==='riptide'){play(1900,240,.55,.36,0,'noise');play(390,110,.5,.13,0,'triangle')}
+ if(type==='flint')for(const k of [.16,.27,.38])play(4200,2600,.05,.24,k,'noise');
+ if(type==='kindle'){play(300,1500,.7,.32,0,'noise');for(const k of [.1,.19,.33,.41])play(3100,1900,.05,.2,k,'noise')}
+ if(type==='burn')play(2700,800,.24,.16,0,'noise');
+ if(type==='warm')play(523,528,.34,.05);
+ if(type==='douse')play(5400,600,.55,.22,0,'noise');
+ if(type==='hook'){play(900,2500,.2,.09,.05,'triangle');play(3300,1500,.22,.13,.05,'noise')}
+ if(type==='whistle'){play(620,2600,.62,.07);play(1500,4200,.5,.16,0,'noise')}
+ if(type==='firework'){play(130,34,.8,.4);play(1800,160,.6,.4,0,'noise');for(const k of [.16,.23,.29,.38,.46,.57])play(3800,2300,.06,.17,k,'noise')}
  // A foghorn.
  if(type==='afloat')for(const f of [98,123,147])play(f,f*.985,1.15,.13,.02,'triangle');
  if(type==='storm'){play(5200,800,.14,.3,0,'noise');play(620,60,1.2,.42,.04,'noise');play(110,30,1.2,.36,.04)}
@@ -7777,7 +8003,7 @@ function takeSnapshot(g){
  if(g.players.some(p=>!Number.isFinite(p.reactTime)||![-1,1].includes(p.reactSide)||
     !['','hit','heavy','block','parry','deflect','rebound'].includes(p.react)))return;
  if(g.players.some(p=>p.stunId!==undefined&&(!Number.isSafeInteger(p.stunId)||p.stunId<0)))return;
- if(!Array.isArray(g.traps)||g.traps.length>4||g.traps.some(t=>!t||['late','wave','tide','held'].some(k=>t[k]!==undefined&&typeof t[k]!=='boolean')||![0,1].includes(t.i)||!['x','z','age','life',...t.wave?['dx','dz']:[]].every(k=>Number.isFinite(t[k]))))return;
+ if(!Array.isArray(g.traps)||g.traps.length>4||g.traps.some(t=>!t||['late','wave','tide','held','fire','camp'].some(k=>t[k]!==undefined&&typeof t[k]!=='boolean')||![0,1].includes(t.i)||!['x','z','age','life',...t.wave?['dx','dz']:[]].every(k=>Number.isFinite(t[k]))))return;
  if(g.arrows.some(b=>!b||![0,1].includes(b.i)||!['x','y','z','vx','vy','vz'].every(k=>Number.isFinite(b[k])))||g.fx.some(f=>!f||f.hero!==g.players[f.i]?.hero||![0,1].includes(f.i)||!Number.isFinite(f.at)||!Number.isFinite(f.id)||!Number.isFinite(f.amount)||!['x','y','z'].every(k=>Number.isFinite(f[k]))))return;
  if(g.fx.some(f=>f.type==='trace'&&(!Number.isFinite(f.attackYaw)||!Number.isFinite(f.reach)||
     f.reach<=0||f.reach>5||!Number.isFinite(f.cone)||f.cone<0||f.cone>180||
@@ -7786,7 +8012,7 @@ function takeSnapshot(g){
  stableDelta=previous?clamp(g.t-previous.t,.016,.1):.04;
  // Keep the weapon, recoil, HUD and sound on one contact frame, even when
  // interpolating two snapshots. Never defer defensive input to the next frame.
- blend=g.fx.some(f=>f.id>lastFX&&['trace','cut','hit','block','parry','reflect','perfect','breaker','undo','deadline','crown','splash','riptide','afloat'].includes(f.type))?1:0;
+ blend=g.fx.some(f=>f.id>lastFX&&['trace','cut','hit','block','parry','reflect','perfect','breaker','undo','deadline','crown','splash','riptide','afloat','kindle','burn','douse','warm'].includes(f.type))?1:0;
  buffer=g;state=g
 }
 function receive(m){
@@ -7854,7 +8080,7 @@ function start(i){
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
  for(const [id,k] of [['mine',me],['theirs',1-me]]){
    $(id).className='bar';$(id).style.setProperty('--tone',tones[picks[k]]);
-   $(id).innerHTML='<div class="names"><b>'+faceName(k)+'</b><small>'+(me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'
+   $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'
  }
  frameId=requestAnimationFrame(frame)
  // A ready player may have switched tabs before the other player accepted.
@@ -7901,7 +8127,9 @@ function frame(now){
  }
  const pose=impactPose(state,lastFX,now);
  for(const f of state.fx)if(f.id>lastFX){
-   lastFX=f.id;world.collision(f);sound(f.type==='phantom'&&roster[f.hero].finisher==='Perfect Storm'?'storm':f.type);if(f.heavy)sound('heavy');
+   lastFX=f.id;world.collision(f);
+   // Two finishers bring their own voice. The struck fighter reports the arrow's burst.
+   sound({'Perfect Storm':{phantom:'storm'},'Signal Flare':{frost:'whistle',ice:'firework'}}[roster[picks[f.type==='ice'?1-f.i:f.i]].finisher]?.[f.type]||f.type);if(f.heavy)sound('heavy');
    if(['solar','phantom','frost'].includes(f.type)){
       const burst=$('burst'),src=roster[picks[f.i]];
       if(f.type!=='phantom'||state.players[f.i].phase<.56){
@@ -7921,10 +8149,10 @@ function frame(now){
      el.style.left=clamp(parseFloat(el.style.left)||innerWidth/2,Math.min(140,innerWidth/2),Math.max(innerWidth/2,innerWidth-140))+'px';
      el.animate([{opacity:1,marginTop:'0'},{opacity:1,marginTop:'-16px',offset:.59},{opacity:0,marginTop:'-40px'}],{duration:740,easing:'ease-out',fill:'forwards'}).onfinish=()=>el.remove()
    }
-   if(['cut','hit','parry','block','break','reflect','snare','crown','deadline','afloat'].includes(f.type)||f.type==='undo'&&f.amount){
+   if(['cut','hit','burn','parry','block','break','reflect','snare','crown','deadline','afloat'].includes(f.type)||['undo','warm'].includes(f.type)&&f.amount){
       const el=document.createElement('span');
-      el.textContent=f.type==='undo'?'+'+f.amount:f.amount?'−'+f.amount:({afloat:'Unsinkable',crown:'Promoted',deadline:'Time’s up',break:'Guard break',block:'Block',parry:'Parry',reflect:'Reflected',snare:'Snared'})[f.type];
-      el.style.color=f.type==='undo'?'#9effe5':f.amount?(f.i===me?'#ff9171':'#fff3db'):'#ffe5a4';
+      el.textContent=['undo','warm'].includes(f.type)?'+'+f.amount:f.amount?'−'+f.amount:({afloat:'Unsinkable',crown:'Promoted',deadline:'Time’s up',break:'Guard break',block:'Block',parry:'Parry',reflect:'Reflected',snare:'Snared'})[f.type];
+      el.style.color=['undo','warm'].includes(f.type)?'#9effe5':f.amount?(f.i===me?'#ff9171':'#fff3db'):'#ffe5a4';
       world.place(el,f.x,f.y+.91,f.z);$('feedback').append(el);
       el.animate([{opacity:1,marginTop:'0'},{opacity:0,marginTop:'-68px'}],{duration:870,easing:'ease-out',fill:'forwards'}).onfinish=()=>el.remove()
    }

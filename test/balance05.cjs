@@ -5,7 +5,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const args=process.argv.slice(2),has=s=>args.includes(s);
 assert(!(has('--baseline')&&has('--guests')), 'v0.4 has only the original three fighters. Use --guests without --baseline.');
-const heroes=['Kaien','Yura','Ren',...has('--guests')?['Merve','Talha','Enes','Guest 1','Ahmet Hakan']:[]];
+const heroes=['Kaien','Yura','Ren',...has('--guests')?['Merve','Talha','Enes','Ferit','Ahmet Hakan']:[]];
 const pairs=heroes.flatMap((_,a)=>heroes.map((_,b)=>[a,b])).filter(([a,b])=>a<b),lap=2*pairs.length;
 const count=has('--cases')?0:has('--quick')?4*lap:Number(args.find(s=>s.startsWith('--duels='))?.split('=')[1]||240);
 assert(Number.isInteger(count)&&count>=0&&count%lap===0,`Choose a multiple of ${lap} duels`);

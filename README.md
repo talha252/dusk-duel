@@ -2,11 +2,11 @@
 
 [**Play online**](https://duel.021c3e6c.nip.io/) · [Download v0.7 for solo play](https://github.com/talha252/dusk-duel/raw/refs/heads/main/work/v07/index.html) · [What's new](docs/v0.7.md) · [Agent guide](AGENTS.md) · [Self-hosting](docs/self-hosting.md)
 
-A third-person, one-on-one fighting game in the browser. Pick one of six fighters, duel a friend across five countries or see how long you can last on one life.
+A third-person, one-on-one fighting game in the browser. Pick one of eight fighters, duel a friend across five countries or see how long you can last on one life.
 
-[![Merve, Talha and Enes in the arena](docs/guests.jpg)](docs/v0.7.md)
+[![Ferit, Merve, Talha, Ahmet Hakan and Enes in the arena](docs/guests.jpg)](docs/v0.7.md)
 
-**New in v0.7** · Merve marks the ground and fires four aimed arrows. Talha can rewind his position and recover health. Enes can turn an attack into a counter or vanish behind his opponent. See [the guest fighters and their counters](docs/v0.7.md), or explore all 36 previews in **Fighters & moves**.
+**New in v0.7** · Merve marks the ground and fires four aimed arrows. Talha can rewind his position and recover health. Enes can turn an attack into a counter or vanish behind his opponent. Ferit sets the ground on fire and heals at his campfire. Ahmet Hakan fights with waves and currents and cannot be sunk. See [the guest fighters and their counters](docs/v0.7.md), or explore all 48 previews in **Fighters & moves**.
 
 ## Play
 
@@ -16,7 +16,7 @@ A third-person, one-on-one fighting game in the browser. Pick one of six fighter
 | --- | --- | --- |
 | **Classic Duel** | Practice against a computer rival. Win two rounds to take the match. | The host picks one arena. The first player to win two rounds takes the match. |
 | **World Tour** | Face a different rival in each country. Recover fully between stops and retry a lost stop. | Play at the host's home arena, then the guest's. A neutral arena settles a 1–1 tie. |
-| **Survival** | Cycle through five rivals on one life. Recover up to 20 HP per win and beat your local best streak. | Solo only |
+| **Survival** | Cycle through all seven rivals on one life. Recover up to 20 HP per win and beat your local best streak. | Solo only |
 
 **Invite a friend.** Open the [game](https://duel.021c3e6c.nip.io/), choose **Host duel** or **World Tour → With a friend**, and pick an arena and fighter. Select **Create match link** and send the single-use link privately. Keep your tab open. Your friend selects **Join match** and a different fighter. In World Tour they also pick a different home arena. Both players select **Ready to fight**.
 

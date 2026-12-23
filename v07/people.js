@@ -527,6 +527,13 @@ function createPerson(index,mat,lite=false){
       rope(turn(16,u=>[.0125*sin(TAU*u),.05+.0125*cos(TAU*u)]),.0036);rope([[0,.038],[0,0],[0,-.046]],.0058);rope([[-.027,.022],[0,.0235],[.027,.022]],.0046);
       rope(turn(14,u=>{const a=mix(-1.22,1.22,u);return [.041*sin(a),-.007-.041*cos(a)]}),v=>.0052*(1-.35*abs(2*v-1)));
       for(const d of [1,-1])rope([[d*.024,-.012],[d*.0395,.006],[d*.0465,-.022]],.0036)
+    }else if(index===6){
+      // A trailblazer finds the way: a brass compass on the strap, red needle north
+      const dial=(r,z)=>(u,v)=>b.clone().add(V(r*v*sin(TAU*u),r*v*cos(TAU*u),z));
+      sheet(26,3,(u,v)=>{const r=[.038,.038,.032,.03][Math.round(v*3)];return b.clone().add(V(r*sin(TAU*u),r*cos(TAU*u),[.008,-.009,-.012,-.006][Math.round(v*3)]))},(u,v)=>gild(0xe9b75a,v>.9?.5:0));
+      finish(.8,.04);sheet(26,1,dial(.0305,-.0065),()=>C(0xf4efe2));
+      for(const [d,c] of [[1,0xe0402a],[-1,0x2b3a4c]])sheet(2,1,(u,v)=>b.clone().add(V(.0052*(1-v)*(2*u-1)+d*.013*v,d*.0235*v,-.0085)),()=>C(c),false);
+      gild(0xf0c46a);sheet(8,1,dial(.0042,-.0095),()=>gild(0xf0c46a))
     }else sheet(4,2,(u,v)=>{const a=TAU*(u+.125),r=[.036,.036,.022][Math.round(v*2)];return b.clone().add(V(r*sin(a)*.9,r*cos(a),[.006,-.004,-.002][Math.round(v*2)]))},(u,v)=>gild(wear.band,v===1?.6:0));
     return bake(parent)
   }

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const src=fs.readFileSync(path.join(__dirname,'../v07/engine.js'),'utf8');
 const {createDuel,roster}=new Function(src+';return {createDuel,roster}')();
 const attacks=[0,19,50], totals=[65,56,57];
-const combos=['Solar Rift','Frostfall','Phantom Cross','Checkmate','Full Send','Eureka','Frostfall','Perfect Storm'];
+const combos=['Solar Rift','Frostfall','Phantom Cross','Checkmate','Full Send','Eureka','Signal Flare','Perfect Storm'];
 function duel(id,distance=2.3){
  const d=createDuel([id,(id+1)%roster.length]),g=d.g,[p,q]=g.players;
  g.stage='fight';p.z=distance/2;q.z=-distance/2;

@@ -96,6 +96,8 @@
  .dojo .roster img{display:none}.dojo .roster button{font-size:12px;line-height:1.05;padding:5px 0}
 }
 /* Duel HUD */
+/* A long name stays on one line, or it pushes the bars into the labels below. */
+.bar .names{min-height:22px}.names b{white-space:nowrap}.names .long{letter-spacing:0;font-size:clamp(12.5px,1.4vw,23px)}
 .bar .life b{background:linear-gradient(var(--tone),color-mix(in srgb,var(--tone) 70%,#581827))}
 #specials{position:absolute;display:flex;gap:9px;bottom:calc(4% + 39px);left:50%;transform:translateX(-50%)}
 #specials button{position:relative;color:var(--tone);border:1px solid #ffe3b368;background:linear-gradient(to top,#80654491 var(--left,0%),transparent var(--left,0%)),#08141ee0;border-radius:5px;padding:8px 10px;gap:9px;min-height:48px;touch-action:none}

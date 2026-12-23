@@ -6,7 +6,7 @@ const {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFo
   Function(read('v07/engine.js')+'\n;'+read('v07/modes.js')+
     '\n;return {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFormat}')();
 const ids=venues.map((_,i)=>i);
-assert.deepEqual(roster.map(r=>r.name),['Kaien','Yura','Ren','Merve','Talha','Enes','Guest 1','Ahmet Hakan']);
+assert.deepEqual(roster.map(r=>r.name),['Kaien','Yura','Ren','Merve','Talha','Enes','Ferit','Ahmet Hakan']);
 assert.deepEqual(venues.map(v=>v.country),['Türkiye','Russia','USA','China','Japan']);
 for(const bad of [-1,5,1.5,null,undefined,NaN,'0',false]){
   assert(!validVenue(bad));

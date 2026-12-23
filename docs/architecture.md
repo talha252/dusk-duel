@@ -77,9 +77,11 @@ These never enter the simulation or the snapshot. Host and guest each compute th
 
 ## Guest models and moves
 
-The roster index identifies the fighter. `style` selects the inherited strike chain, movement and weapons. Each fighter has independent maximum HP. Merve shares Yura’s style, Talha shares Ren’s, and Enes shares Kaien’s. Use the hero ID for skill lookup, pose, UI, clothing and effects. The two combat slots are independent of hero ID.
+The roster index identifies the fighter. `style` selects the inherited strike chain, movement and weapons. Each fighter has independent maximum HP. Merve and Ferit share Yura’s style, Talha and Ahmet Hakan share Ren’s, and Enes shares Kaien’s. Use the hero ID for skill lookup, pose, UI, clothing and effects. The two combat slots are independent of hero ID.
 
-[people.js](../v07/people.js) builds the three guest faces and outfits. [fighters.js](../v07/fighters.js) attaches them to the animated skeleton. `portraits()` creates six picker images from the same models. The face layout notice ships in [MEDIAPIPE.txt](../v07/MEDIAPIPE.txt) and in the generated client. See [v0.7](v0.7.md) for the matchups and test seeds.
+[people.js](../v07/people.js) builds the faces, hair, hands and outfits. The five guests start from their own proportions, while Kaien and Yura share an averaged face and Ren wears a mask. [fighters.js](../v07/fighters.js) attaches them to the animated skeleton. `portraits()` creates eight picker images from the same models.
+
+`livingMaterial()` in `fighters.js` shades skin, cloth, hair and metal in one draw call. Each vertex carries its shine and material in `aux`. The CPU renderer keeps plain Lambert and gets lighter meshes. In `world.js`, `follow()` moves one small shadow map along with the fighters and turns it off for the rest of the visit when frames stay above 31 ms. Beyond 2.9 m a head draws about half of its hair. The face layout notice ships in [MEDIAPIPE.txt](../v07/MEDIAPIPE.txt) and in the generated client. See [v0.7](v0.7.md) for the matchups and test seeds.
 
 ## Add a move
 
@@ -94,7 +96,7 @@ Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
 `rooms.py` pairs two browsers and forwards allowed messages. The WebSocket stays open for signaling, lobby messages and the final match snapshot. `DuelLink` can carry guest `ctrl` and host `world` updates over WebRTC, falling back to the socket. Sequence numbers reject stale updates across both paths. `roundId` identifies the match across rematches, while `g.round` counts rounds within a match.
 
-Protocol **7** retains match format and arena agreement and adds heroes 3–5. Both v0.6 and the unintegrated guest branch used version 6 for different payloads. Reject either during selection and ask both players to reload. The host keeps the two-second Rollback history private. Send the resulting position and HP, Promotion timer (`boost`), Deadline circles (`traps[].late`) and effect owner (`fx[].hero`) with the normal snapshot.
+Protocol **8** adds heroes 6 and 7. Version 7 added heroes 3–5 with match format and arena agreement. Reject older versions during selection and ask both players to reload. The host keeps the two-second Rollback history private. Send the resulting position and HP, Promotion timer (`boost`), Unsinkable timer (`afloat`), effect owner (`fx[].hero`) and everything on the deck (`traps`) with the normal snapshot. A trap without a flag is a snare. The flags are `late` for Deadline, `wave` with its direction `dx` and `dz`, `tide` with `held` for Riptide, `fire` for burning ground and `camp` for Campfire. Burning arrows carry `fire`.
 
 1. `sendPick()` sends a `ready` message with the protocol version, fighter, format and venue ID. `n = -1` announces a selection. A later message with `n = nextGame` confirms readiness for that match. `agree()` checks both picks. Only Classic and World Tour can go online, and Tour requires different home arenas.
 2. `versusRoute()` builds the route in host–guest order regardless of simulation slot. Classic uses the host's arena. Tour starts at the host's home, then the guest's. The neutral third pick rotates through the remaining venues using the match number. Extra stops cover draws.

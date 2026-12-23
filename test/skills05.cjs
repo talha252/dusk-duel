@@ -264,6 +264,7 @@ async function main() {
   console.log('PASS guest leaves, both clients exit the duel and close the connection');
   await guests();
   await sea();
+  await fire();
 }
 // Invite, accept and pick, up to the first fight.
 async function meet(first,second) {
@@ -310,6 +311,23 @@ async function sea() {
   await advance('the drag on both screens',()=>same(1,p=>p.hp===life-32)&&gap()<before-3,30);
   if (errors.length) throw errors[0];
   console.log('PASS Ahmet Hakan online: Rogue Wave, Unsinkable and Riptide mirrored');
+}
+// Fire: ground that burns, a campfire that heals and a rope to swing in on.
+async function fire() {
+  const [ferit,ren]=await meet(6,2),{life}=ren.game.roster[6],foe=ren.game.roster[2].life;
+  await approach(ferit,7);
+  tap(ferit,'KeyQ');await checkCast(ferit,0,'Firestarter',7);
+  await advance('burning ground on both screens',()=>both(g=>g.state.traps.some(t=>t.fire===true)),40);
+  await advance('two bites for both',()=>same(1,p=>p.hp===foe-20),50);await idle();
+  tap(ferit,'KeyR');await checkCast(ferit,2,'Zip Line',8);
+  await advance('the kick on both screens',()=>same(1,p=>p.hp<=foe-40),30);await idle();
+  await approach(ren,2.3);tap(ren,'KeyJ');
+  await advance('Ferit takes a hit',()=>same(0,p=>p.hp<life),20);await idle();
+  const hurt=ferit.game.state.players[0].hp;
+  tap(ferit,'KeyE');await checkCast(ferit,1,'Campfire',16);
+  await advance('warmth on both screens',()=>same(0,p=>p.hp>hurt)&&both(g=>g.state.traps.some(t=>t.camp===true)),60);
+  if (errors.length) throw errors[0];
+  console.log('PASS Ferit online: Firestarter, Zip Line and Campfire mirrored');
 }
 main().catch(error => {
   console.error(error.stack || error);

@@ -111,6 +111,9 @@ for(const hero of roster.keys())for(const rival of roster.keys())if(hero!==rival
  if(move.id==='deadline')assert(events.some(f=>f.type==='mark')&&events.some(f=>f.type==='deadline'));
  if(move.id==='calm')assert(events.some(f=>f.type==='parry')&&events.some(f=>f.type==='counter'));
  if(move.id==='drift')assert(events.some(f=>f.move==='drift'&&f.outcome==='hit'));
+ if(move.id==='ember')assert(events.some(f=>f.type==='kindle')&&frames.some(g=>g.fx.some(f=>f.type==='burn'&&f.i===1)));
+ if(move.id==='camp')assert(events.some(f=>f.type==='warm'&&f.amount>0));
+ if(move.id==='zip')assert(events.some(f=>f.move==='zip'&&f.outcome==='hit'));
  if(move.id==='wave')assert(events.some(f=>f.type==='splash')&&frames.at(-1).players[1].hp<roster[rival].life);
  if(move.id==='afloat')assert(frames.some(g=>g.players[0].afloat>2));
  if(move.id==='riptide')assert(events.some(f=>f.move==='swing'&&f.outcome==='hit'),'the drag sets up a strike');

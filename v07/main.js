@@ -43,6 +43,14 @@ function sound(type){
  if(type==='wave'){play(95,48,1,.3);play(420,1700,1,.36,0,'noise')}
  if(type==='splash'){play(2900,320,.6,.42,0,'noise');play(120,44,.4,.3)}
  if(type==='riptide'){play(1900,240,.55,.36,0,'noise');play(390,110,.5,.13,0,'triangle')}
+ if(type==='flint')for(const k of [.16,.27,.38])play(4200,2600,.05,.24,k,'noise');
+ if(type==='kindle'){play(300,1500,.7,.32,0,'noise');for(const k of [.1,.19,.33,.41])play(3100,1900,.05,.2,k,'noise')}
+ if(type==='burn')play(2700,800,.24,.16,0,'noise');
+ if(type==='warm')play(523,528,.34,.05);
+ if(type==='douse')play(5400,600,.55,.22,0,'noise');
+ if(type==='hook'){play(900,2500,.2,.09,.05,'triangle');play(3300,1500,.22,.13,.05,'noise')}
+ if(type==='whistle'){play(620,2600,.62,.07);play(1500,4200,.5,.16,0,'noise')}
+ if(type==='firework'){play(130,34,.8,.4);play(1800,160,.6,.4,0,'noise');for(const k of [.16,.23,.29,.38,.46,.57])play(3800,2300,.06,.17,k,'noise')}
  // A foghorn.
  if(type==='afloat')for(const f of [98,123,147])play(f,f*.985,1.15,.13,.02,'triangle');
  if(type==='storm'){play(5200,800,.14,.3,0,'noise');play(620,60,1.2,.42,.04,'noise');play(110,30,1.2,.36,.04)}
@@ -335,7 +343,7 @@ function takeSnapshot(g){
  if(g.players.some(p=>!Number.isFinite(p.reactTime)||![-1,1].includes(p.reactSide)||
     !['','hit','heavy','block','parry','deflect','rebound'].includes(p.react)))return;
  if(g.players.some(p=>p.stunId!==undefined&&(!Number.isSafeInteger(p.stunId)||p.stunId<0)))return;
- if(!Array.isArray(g.traps)||g.traps.length>4||g.traps.some(t=>!t||['late','wave','tide','held'].some(k=>t[k]!==undefined&&typeof t[k]!=='boolean')||![0,1].includes(t.i)||!['x','z','age','life',...t.wave?['dx','dz']:[]].every(k=>Number.isFinite(t[k]))))return;
+ if(!Array.isArray(g.traps)||g.traps.length>4||g.traps.some(t=>!t||['late','wave','tide','held','fire','camp'].some(k=>t[k]!==undefined&&typeof t[k]!=='boolean')||![0,1].includes(t.i)||!['x','z','age','life',...t.wave?['dx','dz']:[]].every(k=>Number.isFinite(t[k]))))return;
  if(g.arrows.some(b=>!b||![0,1].includes(b.i)||!['x','y','z','vx','vy','vz'].every(k=>Number.isFinite(b[k])))||g.fx.some(f=>!f||f.hero!==g.players[f.i]?.hero||![0,1].includes(f.i)||!Number.isFinite(f.at)||!Number.isFinite(f.id)||!Number.isFinite(f.amount)||!['x','y','z'].every(k=>Number.isFinite(f[k]))))return;
  if(g.fx.some(f=>f.type==='trace'&&(!Number.isFinite(f.attackYaw)||!Number.isFinite(f.reach)||
     f.reach<=0||f.reach>5||!Number.isFinite(f.cone)||f.cone<0||f.cone>180||
@@ -344,7 +352,7 @@ function takeSnapshot(g){
  stableDelta=previous?clamp(g.t-previous.t,.016,.1):.04;
  // Keep the weapon, recoil, HUD and sound on one contact frame, even when
  // interpolating two snapshots. Never defer defensive input to the next frame.
- blend=g.fx.some(f=>f.id>lastFX&&['trace','cut','hit','block','parry','reflect','perfect','breaker','undo','deadline','crown','splash','riptide','afloat'].includes(f.type))?1:0;
+ blend=g.fx.some(f=>f.id>lastFX&&['trace','cut','hit','block','parry','reflect','perfect','breaker','undo','deadline','crown','splash','riptide','afloat','kindle','burn','douse','warm'].includes(f.type))?1:0;
  buffer=g;state=g
 }
 function receive(m){
@@ -412,7 +420,7 @@ function start(i){
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
  for(const [id,k] of [['mine',me],['theirs',1-me]]){
    $(id).className='bar';$(id).style.setProperty('--tone',tones[picks[k]]);
-   $(id).innerHTML='<div class="names"><b>'+faceName(k)+'</b><small>'+(me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'
+   $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'
  }
  frameId=requestAnimationFrame(frame)
  // A ready player may have switched tabs before the other player accepted.
@@ -459,7 +467,9 @@ function frame(now){
  }
  const pose=impactPose(state,lastFX,now);
  for(const f of state.fx)if(f.id>lastFX){
-   lastFX=f.id;world.collision(f);sound(f.type==='phantom'&&roster[f.hero].finisher==='Perfect Storm'?'storm':f.type);if(f.heavy)sound('heavy');
+   lastFX=f.id;world.collision(f);
+   // Two finishers bring their own voice. The struck fighter reports the arrow's burst.
+   sound({'Perfect Storm':{phantom:'storm'},'Signal Flare':{frost:'whistle',ice:'firework'}}[roster[picks[f.type==='ice'?1-f.i:f.i]].finisher]?.[f.type]||f.type);if(f.heavy)sound('heavy');
    if(['solar','phantom','frost'].includes(f.type)){
       const burst=$('burst'),src=roster[picks[f.i]];
       if(f.type!=='phantom'||state.players[f.i].phase<.56){
@@ -479,10 +489,10 @@ function frame(now){
      el.style.left=clamp(parseFloat(el.style.left)||innerWidth/2,Math.min(140,innerWidth/2),Math.max(innerWidth/2,innerWidth-140))+'px';
      el.animate([{opacity:1,marginTop:'0'},{opacity:1,marginTop:'-16px',offset:.59},{opacity:0,marginTop:'-40px'}],{duration:740,easing:'ease-out',fill:'forwards'}).onfinish=()=>el.remove()
    }
-   if(['cut','hit','parry','block','break','reflect','snare','crown','deadline','afloat'].includes(f.type)||f.type==='undo'&&f.amount){
+   if(['cut','hit','burn','parry','block','break','reflect','snare','crown','deadline','afloat'].includes(f.type)||['undo','warm'].includes(f.type)&&f.amount){
       const el=document.createElement('span');
-      el.textContent=f.type==='undo'?'+'+f.amount:f.amount?'−'+f.amount:({afloat:'Unsinkable',crown:'Promoted',deadline:'Time’s up',break:'Guard break',block:'Block',parry:'Parry',reflect:'Reflected',snare:'Snared'})[f.type];
-      el.style.color=f.type==='undo'?'#9effe5':f.amount?(f.i===me?'#ff9171':'#fff3db'):'#ffe5a4';
+      el.textContent=['undo','warm'].includes(f.type)?'+'+f.amount:f.amount?'−'+f.amount:({afloat:'Unsinkable',crown:'Promoted',deadline:'Time’s up',break:'Guard break',block:'Block',parry:'Parry',reflect:'Reflected',snare:'Snared'})[f.type];
+      el.style.color=['undo','warm'].includes(f.type)?'#9effe5':f.amount?(f.i===me?'#ff9171':'#fff3db'):'#ffe5a4';
       world.place(el,f.x,f.y+.91,f.z);$('feedback').append(el);
       el.animate([{opacity:1,marginTop:'0'},{opacity:0,marginTop:'-68px'}],{duration:870,easing:'ease-out',fill:'forwards'}).onfinish=()=>el.remove()
    }
