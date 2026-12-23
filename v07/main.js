@@ -173,13 +173,13 @@ queueMicrotask(openInvitation);
 ;
 function sendPick(n=-1){
  const venue=link.host?homeArena:guestArena;
- if(!link.send({k:'ready',n,hero:picks[me],version:7,format,venue})){
+ if(!link.send({k:'ready',n,hero:picks[me],version:8,format,venue})){
    trouble('Could not confirm your fighter. Reopen the game and try again.');return false
  }
  return true
 }
 function agree(m){
- if(m.version!==7){trouble('This match needs Dusk Duel v0.7. Refresh both tabs and create a new invitation.');return}
+ if(m.version!==8){trouble('Both players need the newest Dusk Duel v0.7. Refresh both tabs and create a new invitation.');return}
  if(!Number.isInteger(m.hero)||!roster[m.hero]||!validVenue(m.venue)||!['classic','tour'].includes(m.format))return;
  if(m.n===-1&&mode==='lobby'&&!peerReady){
    if(link.host){

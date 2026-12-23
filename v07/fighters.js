@@ -13,6 +13,8 @@ function createFighter(index,lite) {
     [0x3b1f2d,0x7c3a4e,0xf1e6da,0xfffaf1,0xc6a49a,0x93706b,0xe9b872,0xffe6b4,0xe4557e,0xffa3bd,0x861f45],
     [0x3d3530,0x82705f,0xb09d8b,0xddcdb9,0x5f5148,0x8b9098,0xdcbf83,0xfff0c4,0xf0b92a,0xffe27a,0xa56c10],
     [0x2b2a22,0x4c4d39,0x666a4b,0x8f9269,0x393b2d,0x6d675a,0xbb8c50,0xf0cf8e,0x3da457,0x9de07c,0x17502c],
+    [0x23222a,0x4a464e,0xc95a26,0xe98a4c,0x2c3a56,0x6c6a72,0xc98a4a,0xffd9a0,0xf0702c,0xffb070,0x8a3512],
+    [0x1b2230,0x33445a,0x46607c,0x7e9ab8,0x202c3c,0x66707e,0xcaa257,0xffe3a4,0x2f7fe0,0x86c2ff,0x143f7d],
   ][index];
   function group(parent,x=0,y=0,z=0){
     const g=new T.Group();g.position.set(x,y,z);if(parent)parent.add(g);return g
@@ -20,7 +22,7 @@ function createFighter(index,lite) {
   const root=group(), base=group(root), hip=group(base), chest=group(hip), head=group(chest,0,.748,0),
     pelvis=group(hip), skirt=group(pelvis);
   hip.name='Pelvis';chest.name='Torso';head.name='Head';
-  const frame=[,[.914,.991,.952],[.89,.968,.915],[.895,.97,.93],[.95,.975,.95],[1.05,1.015,1.03]][index];
+  const frame=[,[.914,.991,.952],[.89,.968,.915],[.895,.97,.93],[.95,.975,.95],[1.05,1.015,1.03],[1.02,1,1.02],[1.03,1.01,1.01]][index];
   if(frame)base.scale.set(...frame);
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   const colors=new Map(), up=V(0,1,0), down=V(0,-1,0);
@@ -411,7 +413,7 @@ function createFighter(index,lite) {
   function sweep(side){
     const geo=new T.BufferGeometry(),steps=18,verts=(steps+1)*3;
     const pos=new T.BufferAttribute(new Float32Array(verts*3),3),tint=[],idx=[];
-    const hue=new T.Color([0xff9f3c,0x57dcff,0xcc79ff,0xff7ba2,0xffcb3d,0x86e060][index]);
+    const hue=new T.Color([0xff9f3c,0x57dcff,0xcc79ff,0xff7ba2,0xffcb3d,0x86e060,0xff8040,0x4f9dff][index]);
     for(let i=0;i<=steps;i++){
       const u=(i/steps)**.84;
       tint.push(hue.r,hue.g,hue.b,0,hue.r,hue.g,hue.b,u*.68,1,1,1,u);

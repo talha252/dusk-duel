@@ -476,7 +476,7 @@ async function main(){
   await ready(host,guest);
   for(const c of clients){
     const messages=c.packets.filter(p=>p.k==='ready');
-    assert.ok(messages.length&&messages.every(p=>p.version===7),'protocol v7');
+    assert.ok(messages.length&&messages.every(p=>p.version===8),'protocol v8');
   }
   await defenseReset();
   console.log('PASS real relay, version 7, distinct fighters, readiness and fresh HUD');

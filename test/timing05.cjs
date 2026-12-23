@@ -75,7 +75,7 @@ check('A late strafe dodges a committed heavy strike. Blade Dance still covers a
   assert.equal(b.hp<hp,shouldHit)
  }
 });
-check('All six missed finishers lock actions for 30 ticks, then allow a strike',seat=>{
+check('All missed finishers lock actions for 30 ticks, then allow a strike',seat=>{
  for(const id of roster.keys()){
   const {a,step,seen}=duel(seat,id,20);let i=0;
   while(a.action!=='recover'&&i<150)step(chain(i++));

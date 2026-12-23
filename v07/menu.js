@@ -66,7 +66,7 @@ function setup(kind,online=false){
  const tour=kind==='tour',survival=kind==='survival';
  const tabs=!survival;
  const note=tour?(online?'Fight at home, then at your friend’s arena. A neutral arena settles a tie.':'Beat five different rivals. Recover fully between stops and retry a lost stop.') :
-   survival?'One life. Face all five rivals in rotation and recover up to 20 HP per win.':
+   survival?'One life. Face all seven rivals in rotation and recover up to 20 HP per win.':
    online?'Win two rounds in the same arena. Send a private invitation to a friend.':'Fight a computer rival in a first-to-two duel.';
  const right=(tabs?'<div class="switch"><button id="soloTab" aria-pressed="'+!online+'">Solo</button><button id="versusTab" aria-pressed="'+online+'">With a friend</button></div>':'')+
  '<div class="eyebrow">Your fighter</div>'+chooseMarkup()+'<div id="identity"></div>'+

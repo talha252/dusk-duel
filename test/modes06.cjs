@@ -6,7 +6,7 @@ const {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFo
   Function(read('v07/engine.js')+'\n;'+read('v07/modes.js')+
     '\n;return {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFormat}')();
 const ids=venues.map((_,i)=>i);
-assert.deepEqual(roster.map(r=>r.name),['Kaien','Yura','Ren','Merve','Talha','Enes']);
+assert.deepEqual(roster.map(r=>r.name),['Kaien','Yura','Ren','Merve','Talha','Enes','Guest 1','Guest 2']);
 assert.deepEqual(venues.map(v=>v.country),['Türkiye','Russia','USA','China','Japan']);
 for(const bad of [-1,5,1.5,null,undefined,NaN,'0',false]){
   assert(!validVenue(bad));
@@ -96,7 +96,7 @@ for(const hero of roster.keys()){
   finish(classic,0);
   assert.deepEqual(classic.g.score,[2,0]);
 }
-console.log('PASS strike parity across six fighters, KO animation, Classic draws and first to two');
+console.log('PASS strike parity across all fighters, KO animation, Classic draws and first to two');
 
 for(const kind of ['tour','survival']){
   // Run all 75 seconds. Prevent early knockouts without bypassing the bot.
@@ -145,7 +145,7 @@ for(const kind of ['tour','survival']){
     if(!tour)round(11,'lost');
   }
 }
-console.log('PASS 75-second rounds, tour retries, survival +20 HP cap, draws and five-rival rotation for all 30 pairings');
+console.log('PASS 75-second rounds, tour retries, survival +20 HP cap, draws and rival rotation for all 56 pairings');
 
 // Use the bundled Three.js and the real stage switcher. Only texture painting
 // is stubbed, since these checks exercise geometry and animated transforms.

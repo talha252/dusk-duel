@@ -1,5 +1,5 @@
-const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought"];
-const tones=['#ff9864','#79e3fc','#d5a2ff','#ff9db8','#ffdb5e','#97e27d'];
+const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought","Crescent Turn","Shadow Fang"];
+const tones=['#ff9864','#79e3fc','#d5a2ff','#ff9db8','#ffdb5e','#97e27d','#ff8f56','#74b2ff'];
 const glyphs={
  mirror:'M14 3 4 6v9q1 8 10 13l4-3M14 9v12M29 20H18l9-11m-6 1 6-1 1 6',
  flash:'M3 25 16 13l-4-1L29 4 18 16l4 1L3 25ZM4 9h6M19 24h9',
@@ -45,7 +45,9 @@ const finals=[
  ['phantom','Cross both blades in a double shadow strike.'],
  ['checkmate','Leap back and end the game with one golden arrow.'],
  ['send','Cross both blades and hold nothing back.'],
- ['eureka','Split a guard with one bright idea from above.']
+ ['eureka','Split a guard with one bright idea from above.'],
+ ['frost','Leap back and fire an enchanted arrow.'],
+ ['phantom','Cross both blades in a double shadow strike.']
 ].map(([icon,desc],h)=>({...moveTable[h].chain[3],icon,desc}));
 function chainMove(hero){
  const a=finals[hero],chain=moveTable[hero].chain;

@@ -36,7 +36,10 @@ for(const [style,name,title,finisher,life,skills] of [
    {id:"calm",name:"Still Water",desc:"Stand calm for a moment. Turn the next attack aside and open a counter.",cd:10,cost:18,duration:.9,impact:.5,range:2.6},
    {id:"ahead",name:"Two Moves Ahead",desc:"Vanish, appear behind the rival and cut.",cd:9,cost:28,duration:.75,impact:.62,range:6},
    {id:"ideas",name:"Chain of Ideas",desc:"Cut three times in a row, each from a new angle.",cd:9,cost:32,duration:1.05,impact:.24,range:3.6}
- ]]
+ ]],
+ // Newcomers use the skills of their style until they get their own.
+ [1,"Guest 1","The Newcomer",roster[1].finisher,100,roster[1].skills.map(s=>({...s}))],
+ [2,"Guest 2","The Newcomer",roster[2].finisher,95,roster[2].skills.map(s=>({...s}))]
 ])roster.push({...roster[style],name,title,finisher,life,skills});
 // Skills that travel. A snared fighter cannot start them.
 const mobility=['flash','veil','recoil','drift','ahead'];

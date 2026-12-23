@@ -34,14 +34,14 @@ function check(desc,fn){
  try{fn();console.log('PASS',desc);n++}catch(e){console.error('FAIL',desc,e.stack);process.exitCode=1}
 }
 check('18 unique skills, safe roster selection and two seat identities',()=>{
- assert.deepEqual(roster.map(r=>r.life),[115,100,95,100,98,107],'maximum HP in roster order');
- assert.equal(new Set(roster.map(r=>r.name)).size,6);
+ assert.deepEqual(roster.map(r=>r.life),[115,100,95,100,98,107,100,95],'maximum HP in roster order');
+ assert.equal(new Set(roster.map(r=>r.name)).size,roster.length);
  assert.ok(roster.every(r=>[0,1,2].includes(r.style)));assert.equal(new Set(roster.flatMap(r=>r.skills.map(s=>s.id))).size,18);
  assert.equal(STILL().skill,-1);
  for(const hero of roster){assert.equal(hero.skills.length,3);for(const s of hero.skills){
   assert.ok(s.desc&&s.name&&s.cost>0&&s.cd>s.duration&&s.range>0&&s.impact>0&&s.impact<1)
  }}
- for(const pair of [[2,2],[5,5],[1,'1'],[6,0],[3,-1],[4,1.5],[NaN,0],null,[9],[]])assert.deepEqual(createDuel(pair).g.players.map(v=>v.hero),[0,1]);
+ for(const pair of [[2,2],[5,5],[1,'1'],[roster.length,0],[3,-1],[4,1.5],[NaN,0],null,[9],[]])assert.deepEqual(createDuel(pair).g.players.map(v=>v.hero),[0,1]);
  start(1,2);assert.deepEqual([p.i,q.i,p.hero,q.hero,p.hp,q.hp],[0,1,1,2,yuraHP,renHP]);
 });
 check('Mirror Edge reflects a full charged shot, preserving damage',()=>{
@@ -229,15 +229,15 @@ for(const seat of [0,1]){
   assert.ok(Math.max(...yaws.map(a=>Math.abs(Math.atan2(Math.sin(a-yaws[0]),Math.cos(a-yaws[0])))))>.2)
  })
 }
-check('All 30 ordered practice matchups beat an idle player',()=>{
- for(let a=0;a<6;a++)for(let b=0;b<6;b++)if(a!==b){
+check('All 56 ordered practice matchups beat an idle player',()=>{
+ for(const a of roster.keys())for(const b of roster.keys())if(a!==b){
   start(a,b);let steps=15000;while(g.stage!=='over'&&steps-->0)tick(1,null,{});
   assert.equal(g.stage,'over');assert.equal(g.winner,0);
  }
 });
-check('78 seeded bot duels finish within bounds and use every skill',()=>{
+check('104 seeded bot duels finish within bounds and use every skill',()=>{
  const skills=new Set(),wins=roster.map(()=>0);let maxBytes=0,frames=0;
- for(let run=0;run<9;run++)for(let a=0;a<6;a++)for(let b=0;b<6;b++)if(a!==b&&(run===8||Math.max(a,b)<3)){
+ for(let run=0;run<9;run++)for(const a of roster.keys())for(const b of roster.keys())if(a!==b&&(run===8||Math.max(a,b)<3)){
   start(a,b);let steps=18500;
   while(g.stage!=='over'&&steps-->0){
    tick(1,null,null);frames++;

@@ -119,4 +119,4 @@ for(const hero of roster.keys())for(const rival of roster.keys())if(hero!==rival
    assert.ok(Number.isFinite(f.attackYaw)&&f.reach>0);
  }
 }
-console.log('PASS all 180 fighter, opponent and move preview combinations');
+console.log('PASS all 336 fighter, opponent and move preview combinations');
