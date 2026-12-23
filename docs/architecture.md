@@ -1,23 +1,52 @@
 # Dusk Duel architecture
 
-The host browser runs combat at 60 ticks per second. The guest sends inputs and draws snapshots. Practice and move previews use the same simulation locally. If the two screens disagree, check the host's `g.fx` events first. A melee `trace` records the move, hit index, committed direction and outcome, including a miss.
+The host browser runs combat at 60 ticks per second. The guest sends inputs and draws snapshots. Solo modes and move previews use the same simulation locally. If the two screens disagree on a hit, check the host's `g.fx` events first. A melee `trace` records the move, hit index, committed direction and outcome, including a miss.
 
 ## Where to edit
 
 | Change | Start here |
 | --- | --- |
 | Damage, timing, movement, defense or bots | [engine.js](../v05/engine.js) · `createDuel(pair)` returns mutable state `g` and `tick(inputs)`. |
-| Controls, menus, sound, match loop or snapshot validation | [main.js](../v05/main.js) and [extras.css](../v05/extras.css) |
+| Arena order, opponents, health recovery or win conditions | [modes.js](../v06/modes.js) |
+| Match setup, preview, run results or local best streak | [menu.js](../v06/menu.js) and [journey.css](../v06/journey.css) |
+| Controls, HUD, match loop or snapshot validation | [main.js](../v06/main.js) and [extras.css](../v05/extras.css) |
+| Arena audio or combat cues | [soundscape.js](../v06/soundscape.js) and [main.js](../v06/main.js) |
 | Fighter selection, move previews or skill buttons | [showcase.js](../v05/showcase.js) · `sequence()` records a simulated fight for playback. |
 | Character models, poses or blade trails | [fighters.js](../v05/fighters.js) · `createFighter(hero)` returns `root`, `cue` and `pose(player, time, dt, composure = 0)`. |
-| Camera, effects, scenery or rendering fallback | [world.js](../v05/world.js), [arena.js](../v05/arena.js) and [software.js](../v05/software.js) |
+| Camera, effects, scenery or rendering fallback | [world.js](../v06/world.js), [arena.js](../v06/arena.js) and [software.js](../v06/software.js) |
 | Pairing, direct transport or relay | [online.js](../v05/online.js) and [rooms.py](../deploy/rooms.py) |
 
-[pack.py](../v05/pack.py) joins the JavaScript files in one shared scope and inserts them into [template.html](../deploy/template.html), which includes Three.js, artwork and license notices. Edit the source modules and rebuild from the repository root before testing the browser client.
+[pack.py](../v06/pack.py) joins the JavaScript files in one shared scope and inserts them into [template.html](../deploy/template.html), which includes Three.js, artwork and license notices. It imports the engine, fighters, online transport, move viewer and base UI styles directly from `v05/`. Edit the source modules and rebuild from the repository root before testing the browser client.
 
 ```text
-python3 v05/pack.py deploy/template.html work/v05/index.html
+python3 v06/pack.py deploy/template.html work/v06/index.html
 ```
+
+## Match formats
+
+`setup()` opens the picker. `format` identifies Classic Duel, World Tour or Survival, while `mode` tracks the UI state. `currentVenue()` reads the solo run's current stop or indexes the agreed route by `g.round - 1`, wrapping as needed. Classic uses a single-entry route and the engine's first-to-two rule.
+
+For solo World Tour and Survival, `soloFormat()` owns progress between fights. `run.begin()` builds a fresh duel with the player in slot 0 and the current rival in slot 1. Its tick wrapper lets the result animation finish, then ends the duel after one round. Early rivals occasionally receive `STILL()` while idle. The pauses shorten with each win and disappear after four wins.
+
+`runResult()` asks `run.resolve()` whether to continue, retry or finish. A draw repeats the same stop. A win increments the run's win count, which selects the next arena and alternates the two rivals. Tour restores full health and ends at five wins. Survival carries over the winner's HP plus 20, capped at maximum health, and cycles through arenas until a loss. The current run lives in memory. Only the best Survival streak is saved by `bestWave()` in local storage.
+
+## Arenas
+
+The array index in `venues` is the venue ID used by both clients. Keep this order aligned with the scenery builders, sky palettes and sound selection.
+
+| ID | Arena | Scenery source |
+| --- | --- | --- |
+| 0 | Bosphorus Fortress | [bosphorus.js](../v06/bosphorus.js) |
+| 1 | Frozen Kingdom | [winter.js](../v06/winter.js) |
+| 2 | Last Frontier | [frontier.js](../v06/frontier.js) |
+| 3 | Dragon’s Passage | [dragon.js](../v06/dragon.js) |
+| 4 | Sakura Shrine | [sakura.js](../v06/sakura.js) |
+
+`showVenues()` moves the game canvas into the draggable panorama. `stopPan()` cancels its animation frame and returns the canvas. Both `world.panorama()` and `world.draw()` call `arenaManager.select()`. On a change it disposes the old environment's graphics resources and builds the new sky, scenery, deck and particles. Fighter meshes stay in the world.
+
+Use `stageKit` for seeded randomness and geometry. Call `batch()` to flush vertices and reset the local coordinate frame. A scenery builder can return an animation function receiving `time`, `dt` and `camera`. Check the scene through the software renderer as well as WebGL. All locations use the engine's 13.5 m movement radius. Keep geometry and weather independent of collisions and hit tests.
+
+`scoreMusic(index)` schedules each arena's melody against the Web Audio clock. Switching locations fades the previous theme. Keep this work outside the combat tick and check pauses, mute and returning to the menu after changing arenas.
 
 ## Follow a hit through the engine
 
@@ -49,14 +78,21 @@ Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
 `rooms.py` pairs two browsers and forwards allowed messages. The WebSocket stays open for signaling, lobby messages and the final match snapshot. `DuelLink` can carry guest `ctrl` and host `world` updates over WebRTC, falling back to the socket. Sequence numbers reject stale updates across both paths. `roundId` identifies the match across rematches, while `g.round` counts rounds within a match.
 
+Protocol **6** adds match format and arena agreement.
+
+1. `sendPick()` sends a `ready` message with the protocol version, fighter, format and venue ID. `n = -1` announces a selection. A later message with `n = nextGame` confirms readiness for that match. `agree()` checks both picks. Only Classic and World Tour can go online, and Tour requires different home arenas.
+2. `versusRoute()` builds the route in host–guest order regardless of simulation slot. Classic uses the host's arena. Tour starts at the host's home, then the guest's. The neutral third pick rotates through the remaining venues using the match number. Extra stops cover draws.
+3. After both players confirm, the host sends `start` with the fighter pair and route. The guest checks the pair and calls `isRoute()` to compare every venue against the expected sequence before starting. Both clients derive the current arena from their agreed route and the host's round number.
+
 When changing a message, check both `receive()` and `takeSnapshot()` in `main.js`. For incompatible changes update the version in `sendPick()` and `agree()`. New message kinds also need relay approval in `rooms.py`.
 
 ## Choose a regression test
 
 | Change | Checks from the repository root |
 | --- | --- |
+| Modes or routes | `node test/modes06.cjs` for solo rules and routes. Rebuild and run `python3 test/check05.py tour06.cjs` for online World Tour. |
 | Combat or timing | `node test/combat05.cjs` exercises both slots. Add detailed cases to `engine05.cjs`, `timing05.cjs` or `combos05.cjs` under `test/`. Preserve `v04/engine.js` as the comparison baseline. |
 | Animation | `node test/poses05.cjs --render` samples 15, 30 and 60 fps and writes review boards under `tmp/`. Check contact at maximum reach and a miss 1 cm beyond it. It also covers jumps, falls, composed poses and scarf length. |
 | Input or networking | Rebuild, then run `python3 test/check05.py --all`. This exercises two clients on a loopback relay with a stub renderer. Verify visual changes separately in the browser. |
 
-See the [README](../README.md) for dependencies and seeded balance runs.
+See [Contributing](../CONTRIBUTING.md) for dependencies, browser checks and seeded balance runs.

@@ -1,4 +1,4 @@
-"""Serve the v0.5 game and relay together over HTTPS for local testing."""
+"""Serve the v0.6 game and relay together over HTTPS for local testing."""
 import argparse
 from ipaddress import IPv4Address
 from pathlib import Path
@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "deploy"))
 import rooms
 
-GAME = ROOT / "work" / "v05" / "index.html"
+GAME = ROOT / "work" / "v06" / "index.html"
 
 
 async def page(request):
@@ -47,7 +47,7 @@ def main():
     if not 1 <= args.port <= 65535:
         parser.error("Choose a port between 1 and 65535")
     if not GAME.is_file():
-        parser.error("Build work/v05/index.html first")
+        parser.error("Build work/v06/index.html first")
     port_suffix = "" if args.port == 443 else f":{args.port}"
     origin = f"https://{address}{port_suffix}"
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

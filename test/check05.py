@@ -12,7 +12,7 @@ import sys
 from aiohttp import web
 
 ROOT = Path(__file__).resolve().parents[1]
-CASES = ("defense05.cjs", "flow05.cjs", "skills05.cjs", "direct05.cjs")
+CASES = ("defense05.cjs", "flow05.cjs", "skills05.cjs", "direct05.cjs", "tour06.cjs")
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "deploy"))
 from rooms import application, ORIGIN
@@ -43,7 +43,10 @@ async def check(scripts):
                 if proc.returncode is None:
                     proc.kill()
                     await proc.wait()
-        results = await asyncio.gather(*(run(s) for s in scripts))
+        # One relay accepts at most eight sockets per IP, two per test.
+        results = []
+        for i in range(0, len(scripts), 4):
+            results.extend(await asyncio.gather(*(run(s) for s in scripts[i:i+4])))
         return int(any(results))
     finally:
         await runner.cleanup()
