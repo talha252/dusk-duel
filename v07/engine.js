@@ -37,9 +37,13 @@ for(const [style,name,title,finisher,life,skills] of [
    {id:"ahead",name:"Two Moves Ahead",desc:"Vanish, appear behind the rival and cut.",cd:9,cost:28,duration:.75,impact:.62,range:6},
    {id:"ideas",name:"Chain of Ideas",desc:"Cut three times in a row, each from a new angle.",cd:9,cost:32,duration:1.05,impact:.24,range:3.6}
  ]],
- // Newcomers use the skills of their style until they get their own.
+ // A newcomer uses the skills of their style until they get their own.
  [1,"Guest 1","The Newcomer",roster[1].finisher,100,roster[1].skills.map(s=>({...s}))],
- [2,"Guest 2","The Newcomer",roster[2].finisher,95,roster[2].skills.map(s=>({...s}))]
+ [2,"Ahmet Hakan","The Seafarer","Perfect Storm",104,[
+   {id:"wave",name:"Rogue Wave",desc:"Send a wave rolling across the deck to throw a rival back. Jump it or dodge aside.",cd:7,cost:26,duration:.8,impact:.45,range:6.4},
+   {id:"afloat",name:"Unsinkable",desc:"Take half damage, keep your footing and stay above zero health for three seconds.",cd:16,cost:22,duration:.5,impact:.2,range:2.6},
+   {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your blades. Guard, jump or dodge to escape.",cd:9,cost:24,duration:.7,impact:.45,range:6.4}
+ ]]
 ])roster.push({...roster[style],name,title,finisher,life,skills});
 // Skills that travel. A snared fighter cannot start them.
 const mobility=['flash','veil','recoil','drift','ahead'];
@@ -100,7 +104,7 @@ function createDuel(pair=[0,1]){
      attackYaw:null,hitStun:false,stunId:0,breakCd:0,counter:0,counterStrike:false,flurry:0,pressure:0,
      react:'',reactTime:0,reactSide:1,
      dodgeQueued:false,dashLead:0,perfected:false,dashX:0,dashZ:0,finishLanded:false,
-     combo:0,queued:false,chainTime:0,chain:0,skill:-1,cool:[0,0,0],rooted:0,boost:0,moveX:0,moveZ:0,vy:0,action:'idle',phase:0,charge:0,elapsed:0,
+     combo:0,queued:false,chainTime:0,chain:0,skill:-1,cool:[0,0,0],rooted:0,boost:0,afloat:0,moveX:0,moveZ:0,vy:0,action:'idle',phase:0,charge:0,elapsed:0,
      duration:0,cd:0,wait:0,rest:0,kx:0,kz:0,dx:0,dz:0,inv:0}));
  }
  reset();
@@ -186,10 +190,14 @@ function createDuel(pair=[0,1]){
    // Successive impacts inside one second use 100%, 67%, 47%, then 33% hitstun.
    // Extra hits during an existing stun never restart its timer.
    p.flurry=p.pressure>0?Math.min(4,p.flurry+1):1;p.pressure=DEFENSE.pressure;
-   const stunFrames=(sword?[0,15,10,7,5]:[0,9,6,4,3])[p.flurry];
-   p.hit=1;p.hp=Math.max(0,p.hp-n);p.kx=dx*push;p.kz=dz*push;
+   // Riptide holds on for the whole drag.
+   const stunFrames=move==='riptide'?24:(sword?[0,15,10,7,5]:[0,9,6,4,3])[p.flurry];
+   // Unsinkable halves the blow and keeps its owner standing. A broken guard still staggers.
+   const afloat=p.afloat>0;
+   if(afloat){n=Math.ceil(n/2);push*=.3}
+   p.hit=1;p.hp=Math.max(+afloat,p.hp-n);p.kx=dx*push;p.kz=dz*push;
    if(!p.hp)set(p,'dead',.62);
-   else if(p.action!=='stun'){set(p,'stun',stunFrames*STEP);p.hitStun=true}
+   else if(!afloat&&p.action!=='stun'){set(p,'stun',stunFrames*STEP);p.hitStun=true}
    if(p.hitStun&&!p.stunId){
      p.stunId=evt+1;
      queues[p.i].until=g.t+p.duration-p.elapsed+DEFENSE.lateBreak
@@ -233,6 +241,28 @@ function createDuel(pair=[0,1]){
        fx('deadline',o,0,t.x,t.z,.12);
        if(dist(q,t)<=1.7&&q.y<.9&&['hit','heavy'].includes(damage(o,q,16,false,3))&&q.hp)q.rooted=1;
        return false
+     }
+     if(t.wave){
+       // It rolls straight on and breaks over anyone still standing in its way.
+       t.x+=9.5*t.dx*h;t.z+=9.5*t.dz*h;
+       const x=q.x-t.x,z=q.z-t.z;
+       if(q.hp>0&&q.y<.8&&Math.abs(x*t.dx+z*t.dz)<.6&&Math.abs(x*t.dz-z*t.dx)<1.9){
+         if(q.inv<=0){
+           if(['hit','heavy'].includes(damage(o,q,20,false,0))){q.kx=17*t.dx;q.kz=17*t.dz}
+           fx('splash',o,0,t.x,t.z,.12);return false
+         }
+         perfect(q)
+       }
+       return t.life>0&&len(t.x,t.z)<13.5
+     }
+     if(t.tide){
+       // It grabs once. A guard or a dodge later on still digs the heels in.
+       const d=dist(q,o);
+       if(t.age<1.5*h)t.held=d<=8&&q.y<.8&&['hit','heavy'].includes(damage(o,q,12,false,0,false,o.yaw,null,'riptide'));
+       if(t.held&&d>2.1&&q.y<.8&&q.inv<=0&&q.action!=='guard'){
+         const v=Math.min(17*h,d-2.1)/d;q.x+=(o.x-q.x)*v;q.z+=(o.z-q.z)*v
+       }
+       return t.life>0
      }
      if(t.life<=0)return false;
      if(t.age>=.38&&q.inv<=0&&q.y<.38&&dist(q,t)<=1.3&&q.hp>0){
@@ -309,6 +339,7 @@ function createDuel(pair=[0,1]){
      }
      if(cross(.5))p.attackYaw=p.yaw
    }
+   if(k.id==='afloat'&&cross(k.impact)){p.afloat=3;fx('afloat',p)}
    if(k.id==='promotion'&&cross(.5)){p.boost=4;p.sp=Math.min(100,p.sp+20);fx('crown',p)}
    if(k.id==='rollback'&&cross(.4)){
      const [x,z,hp]=past[p.i][0]||[p.x,p.z,p.hp],back=clamp(hp-p.hp,0,20);
@@ -363,6 +394,11 @@ function createDuel(pair=[0,1]){
        const t={x:p.x-2.25*Math.sin(yaw),z:p.z-2.25*Math.cos(yaw),i,life:6,age:0};
        arena(t);g.traps.push(t);break
      }
+     case 'wave':{
+       const dx=-Math.sin(yaw),dz=-Math.cos(yaw);
+       g.traps.push({x:p.x+1.1*dx,z:p.z+1.1*dz,i,life:1.15,age:0,wave:true,dx,dz});fx('wave',p);break
+     }
+     case 'riptide':g.traps.push({x:p.x,z:p.z,i,life:.4,age:0,tide:true,held:false});fx('riptide',p)
    }
  }
  function applyContact({p,o,n,push,breaker,landed,trace}){
@@ -394,7 +430,7 @@ function createDuel(pair=[0,1]){
  }
  function player(p,a,h){
    const s=stats(p),stepDown=t=>t<=h+1e-9?0:t-h;
-   for(const k of ['rest','cd','wait','inv','rooted','boost','breakCd','pressure','counter'])p[k]=stepDown(p[k]);
+   for(const k of ['rest','cd','wait','inv','rooted','boost','afloat','breakCd','pressure','counter'])p[k]=stepDown(p[k]);
    for(let j=0;j<3;j++)p.cool[j]=stepDown(p.cool[j]);
    p.hit=Math.max(0,p.hit-4.5*h);
    p.reactTime=stepDown(p.reactTime);if(!p.reactTime)p.react='';
@@ -524,13 +560,16 @@ function createDuel(pair=[0,1]){
        if((tell==='drift'||tell==='ahead')&&o.phase>.42&&o.phase<.62&&d<4&&p.sp>=7&&r<.5){a.guard=true;ai.until=g.t+.2}
        else if(tell==='bass'&&o.phase>.24&&o.phase<.51&&d<5.1&&p.sp>=12&&!p.rooted&&r<.38)a.jump=true;
        else if(tell==='calm'&&o.phase<.68&&d<4&&r<.8){a.x=ai.side;a.z=-.4}
+       else if(tell==='riptide'&&o.phase>.12&&o.phase<.45&&d<8&&p.sp>=16&&r<.5){a.guard=true;ai.until=g.t+.2}
+       else if(o.afloat>.3&&d<4.2&&r<.55){a.z=-.8;a.x=.6*ai.side}
        else if(g.t<ai.until)a.guard=true;
        else if(rival===0&&o.combo===3&&o.phase>.2&&o.phase<.6&&d<4.5&&r<.56)a.dash=true;
        else if(p.chainTime>0&&d<3.5&&r<.62)a.atk=true;
        else if(g.traps.some(t=>t.late&&t.i!==i&&dist(t,p)<1.9)&&!p.rooted&&r<.7){a.dash=!p.cd;a.x=ai.side;a.z=.4}
-       else if(g.traps.some(t=>!t.late&&t.i!==i&&dist(t,p)<2.4)&&!p.rooted&&r<.58){a.jump=true;a.z=1}
+       else if(g.traps.some(t=>!t.late&&!t.tide&&t.i!==i&&dist(t,p)<(t.wave?3.4:2.4))&&!p.rooted&&r<.58){a.jump=true;a.z=1}
        else if(style===0&&(has(0,'calm')?(danger||incoming)&&r<.2:(incoming||windup)&&r<.74)&&ready(0))a.skill=0;
        else if(has(1,'rollback')&&ready(1)&&past[i][0]?.[2]-p.hp>=12&&r<.75)a.skill=1;
+       else if(has(1,'afloat')&&ready(1)&&danger&&r<(p.hp<60?.7:.25))a.skill=1;
        else if(has(0,'drift')&&(incoming||o.action==='guard')&&d<8&&ready(0)&&r<.5){a.skill=0;a.x=ai.side}
        else if(style===2&&((ability(o)==='flash'&&d<7&&o.phase<.56)||(incoming&&r<.8)||(ability(o)==='cleave'&&o.phase<.62&&d<4))&&ready(1)&&has(1,'veil')){a.skill=1;a.x=ai.side}
        else if(style===2&&o.action==='swing'&&o.phase<.42&&d<4&&r<.72&&p.sp>8){a.guard=true;ai.until=g.t+.22}
@@ -544,8 +583,8 @@ function createDuel(pair=[0,1]){
        else if(style===1&&(has(1,'promotion')?d>2.5:d<4.4)&&ready(1)&&r<.49)a.skill=1;
        else if(style===1&&d<5.8&&ready(2)&&r<.52)a.skill=2;
        else if(style===1&&d>2.9&&ready(0)&&r<.31)a.skill=0;
-       else if(style===2&&d<3.45&&ready(2)&&r<.65)a.skill=2;
-       else if(style===2&&d<3.1&&ready(0)&&r<.85)a.skill=0;
+       else if(style===2&&(has(2,'riptide')?d>3.3&&d<7.8&&o.action!=='guard':d<3.45)&&ready(2)&&r<.65)a.skill=2;
+       else if(style===2&&(has(0,'wave')?d>2.2&&d<9&&r<.6:d<3.1)&&ready(0)&&r<.85)a.skill=0;
        else if(d<stats(p).reach+.36){
          if(r<.67)a.atk=true;
          else if(r<.79&&!p.cd){a.dash=true;a.x=ai.side}

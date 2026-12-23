@@ -40,6 +40,12 @@ function sound(type){
  if(type==='bass'){play(74,27,1.1,.6);play(148,40,.4,.24,0,'triangle');play(620,90,.4,.34,0,'noise')}
  if(type==='undo'){play(260,1500,.26,.12,0,'triangle');play(300,2600,.3,.16,0,'noise')}
  if(type==='calm')for(const f of [262,393,524])play(f,f*.998,1.1,.05)
+ if(type==='wave'){play(95,48,1,.3);play(420,1700,1,.36,0,'noise')}
+ if(type==='splash'){play(2900,320,.6,.42,0,'noise');play(120,44,.4,.3)}
+ if(type==='riptide'){play(1900,240,.55,.36,0,'noise');play(390,110,.5,.13,0,'triangle')}
+ // A foghorn.
+ if(type==='afloat')for(const f of [98,123,147])play(f,f*.985,1.15,.13,.02,'triangle');
+ if(type==='storm'){play(5200,800,.14,.3,0,'noise');play(620,60,1.2,.42,.04,'noise');play(110,30,1.2,.36,.04)}
  if(type==='counter')play(300,930,.28,.19,0,'noise');
  if(type==='solar')play(1110,220,.38,.19,0,'noise');
  if(type==='feint')play(1550,470,.13,.11,0,'noise');
@@ -243,6 +249,8 @@ function ensureWorld(){
  try{world=makeWorld($('arena'));faces=world.portraits?.()||[];return true}
  catch(e){console.error(e);trouble('The graphics could not start. Open the game directly in an up-to-date desktop browser.');return false}
 }
+// Build the fighters while the player reads the menu, not after the first tap. A failure here is reported by that tap.
+setTimeout(()=>{if(!world)try{world=makeWorld($('arena'));faces=world.portraits()}catch{world=null}},350);
 let held={}, pulses={}, stickX=0,stickZ=0,remote=STILL(),buffer=null,previous=null,blend=0,stableDelta=.05;
 const mapKeys={KeyQ:'s0',KeyE:'s1',KeyR:'s2',Digit1:'s0',Digit2:'s1',Digit3:'s2',KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyJ:'atk',KeyK:'bow',KeyL:'guard',KeyF:'guard',ShiftLeft:'dash',ShiftRight:'dash',Space:'jump'};
 function playing(){return mode==='match'&&!localPause&&!peerPause&&shade.hidden}
@@ -323,11 +331,11 @@ function resume(){lastIn=performance.now();localPause=false;link?.send({k:'pause
 on('pauseGame',pause);
 function takeSnapshot(g){
  if(!g||!Number.isInteger(g.round)||g.round<1||g.round>999||![-1,0,1].includes(g.winner)||!Array.isArray(g.players)||g.players.length!==2||!Array.isArray(g.arrows)||!Array.isArray(g.fx)||g.arrows.length>20||g.fx.length>24||!Array.isArray(g.score)||g.score.length!==2||g.score.some(x=>!Number.isInteger(x)||x<0||x>2))return;
- if(!['ready','fight','result','over'].includes(g.stage)||!['t','clock','round','count','winner'].every(k=>Number.isFinite(g[k]))||g.players.some((p,i)=>!p||p.i!==i||p.hero!==picks[i]||![0,1,2,3].includes(p.combo)||!Number.isFinite(p.chainTime)||!Array.isArray(p.cool)||p.cool.length!==3||!p.cool.every(Number.isFinite)||!Number.isFinite(p.rooted)||!Number.isFinite(p.boost)||p.boost<0||p.boost>4||(p.action==='skill'&&![0,1,2].includes(p.skill))||!Number.isFinite(p.breakCd)||!Number.isFinite(p.counter)||typeof p.hitStun!=='boolean'||typeof p.dodgeQueued!=='boolean'||(p.attackYaw!==null&&!Number.isFinite(p.attackYaw))||!['feint','recover','skill','idle','swing','guard','dash','jump','draw','shoot','stun','dead'].includes(p.action)||!['yaw','x','y','z','vy','hp','sp','hit','moveX','moveZ','phase','charge'].every(k=>Number.isFinite(p[k]))))return;
+ if(!['ready','fight','result','over'].includes(g.stage)||!['t','clock','round','count','winner'].every(k=>Number.isFinite(g[k]))||g.players.some((p,i)=>!p||p.i!==i||p.hero!==picks[i]||![0,1,2,3].includes(p.combo)||!Number.isFinite(p.chainTime)||!Array.isArray(p.cool)||p.cool.length!==3||!p.cool.every(Number.isFinite)||!Number.isFinite(p.rooted)||!Number.isFinite(p.boost)||p.boost<0||p.boost>4||!(p.afloat>=0&&p.afloat<=3)||(p.action==='skill'&&![0,1,2].includes(p.skill))||!Number.isFinite(p.breakCd)||!Number.isFinite(p.counter)||typeof p.hitStun!=='boolean'||typeof p.dodgeQueued!=='boolean'||(p.attackYaw!==null&&!Number.isFinite(p.attackYaw))||!['feint','recover','skill','idle','swing','guard','dash','jump','draw','shoot','stun','dead'].includes(p.action)||!['yaw','x','y','z','vy','hp','sp','hit','moveX','moveZ','phase','charge'].every(k=>Number.isFinite(p[k]))))return;
  if(g.players.some(p=>!Number.isFinite(p.reactTime)||![-1,1].includes(p.reactSide)||
     !['','hit','heavy','block','parry','deflect','rebound'].includes(p.react)))return;
  if(g.players.some(p=>p.stunId!==undefined&&(!Number.isSafeInteger(p.stunId)||p.stunId<0)))return;
- if(!Array.isArray(g.traps)||g.traps.length>4||g.traps.some(t=>!t||(t.late!==undefined&&typeof t.late!=='boolean')||![0,1].includes(t.i)||!['x','z','age','life'].every(k=>Number.isFinite(t[k]))))return;
+ if(!Array.isArray(g.traps)||g.traps.length>4||g.traps.some(t=>!t||['late','wave','tide','held'].some(k=>t[k]!==undefined&&typeof t[k]!=='boolean')||![0,1].includes(t.i)||!['x','z','age','life',...t.wave?['dx','dz']:[]].every(k=>Number.isFinite(t[k]))))return;
  if(g.arrows.some(b=>!b||![0,1].includes(b.i)||!['x','y','z','vx','vy','vz'].every(k=>Number.isFinite(b[k])))||g.fx.some(f=>!f||f.hero!==g.players[f.i]?.hero||![0,1].includes(f.i)||!Number.isFinite(f.at)||!Number.isFinite(f.id)||!Number.isFinite(f.amount)||!['x','y','z'].every(k=>Number.isFinite(f[k]))))return;
  if(g.fx.some(f=>f.type==='trace'&&(!Number.isFinite(f.attackYaw)||!Number.isFinite(f.reach)||
     f.reach<=0||f.reach>5||!Number.isFinite(f.cone)||f.cone<0||f.cone>180||
@@ -336,7 +344,7 @@ function takeSnapshot(g){
  stableDelta=previous?clamp(g.t-previous.t,.016,.1):.04;
  // Keep the weapon, recoil, HUD and sound on one contact frame, even when
  // interpolating two snapshots. Never defer defensive input to the next frame.
- blend=g.fx.some(f=>f.id>lastFX&&['trace','cut','hit','block','parry','reflect','perfect','breaker','undo','deadline','crown'].includes(f.type))?1:0;
+ blend=g.fx.some(f=>f.id>lastFX&&['trace','cut','hit','block','parry','reflect','perfect','breaker','undo','deadline','crown','splash','riptide','afloat'].includes(f.type))?1:0;
  buffer=g;state=g
 }
 function receive(m){
@@ -451,7 +459,7 @@ function frame(now){
  }
  const pose=impactPose(state,lastFX,now);
  for(const f of state.fx)if(f.id>lastFX){
-   lastFX=f.id;world.collision(f);sound(f.type);if(f.heavy)sound('heavy');
+   lastFX=f.id;world.collision(f);sound(f.type==='phantom'&&roster[f.hero].finisher==='Perfect Storm'?'storm':f.type);if(f.heavy)sound('heavy');
    if(['solar','phantom','frost'].includes(f.type)){
       const burst=$('burst'),src=roster[picks[f.i]];
       if(f.type!=='phantom'||state.players[f.i].phase<.56){
@@ -471,9 +479,9 @@ function frame(now){
      el.style.left=clamp(parseFloat(el.style.left)||innerWidth/2,Math.min(140,innerWidth/2),Math.max(innerWidth/2,innerWidth-140))+'px';
      el.animate([{opacity:1,marginTop:'0'},{opacity:1,marginTop:'-16px',offset:.59},{opacity:0,marginTop:'-40px'}],{duration:740,easing:'ease-out',fill:'forwards'}).onfinish=()=>el.remove()
    }
-   if(['cut','hit','parry','block','break','reflect','snare','crown','deadline'].includes(f.type)||f.type==='undo'&&f.amount){
+   if(['cut','hit','parry','block','break','reflect','snare','crown','deadline','afloat'].includes(f.type)||f.type==='undo'&&f.amount){
       const el=document.createElement('span');
-      el.textContent=f.type==='undo'?'+'+f.amount:f.amount?'−'+f.amount:({crown:'Promoted',deadline:'Time’s up',break:'Guard break',block:'Block',parry:'Parry',reflect:'Reflected',snare:'Snared'})[f.type];
+      el.textContent=f.type==='undo'?'+'+f.amount:f.amount?'−'+f.amount:({afloat:'Unsinkable',crown:'Promoted',deadline:'Time’s up',break:'Guard break',block:'Block',parry:'Parry',reflect:'Reflected',snare:'Snared'})[f.type];
       el.style.color=f.type==='undo'?'#9effe5':f.amount?(f.i===me?'#ff9171':'#fff3db'):'#ffe5a4';
       world.place(el,f.x,f.y+.91,f.z);$('feedback').append(el);
       el.animate([{opacity:1,marginTop:'0'},{opacity:0,marginTop:'-68px'}],{duration:870,easing:'ease-out',fill:'forwards'}).onfinish=()=>el.remove()

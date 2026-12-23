@@ -4,7 +4,7 @@
 .roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .roster img{width:100%;height:auto;aspect-ratio:6/5;object-fit:cover}
 .roster button:disabled img{filter:grayscale(1)}
-.roster button{min-width:0;gap:3px;font-size:clamp(14px,2.7vw,18px);padding:0 0 9px;line-height:1.22;overflow:hidden}
+.roster button{min-width:0;justify-content:start;gap:3px;font-size:clamp(14px,2.7vw,18px);padding:0 0 9px;line-height:1.22;overflow:hidden}
 .roster button span{font-size:clamp(11px,2.1vw,14px);color:#bdcace}
 .roster button[aria-pressed=true]{color:var(--tone);border-color:var(--tone);background:color-mix(in srgb,var(--tone) 9%,#08141d);box-shadow:inset 0 -3px var(--tone)}
 .dojo .roster{gap:8px;grid-template-columns:repeat(8,minmax(0,1fr))}
@@ -51,7 +51,7 @@
 @media(max-height:740px) and (min-width:761px){
  #panel.dojo{width:min(100%,975px);padding:17px 22px}
  #panel.dojo h2{font-size:25px;margin-bottom:9px}
- .dojo .roster button{padding:3px 0;flex-direction:row;gap:9px}.dojo .roster button span{display:none}.dojo .roster{margin-bottom:9px}.dojo .roster img{width:48px;height:48px;aspect-ratio:1;border-radius:4px}
+ .dojo .roster button{padding:3px 0;flex-direction:row;justify-content:center;gap:9px}.dojo .roster button span{display:none}.dojo .roster{margin-bottom:9px}.dojo .roster img{width:48px;height:48px;aspect-ratio:1;border-radius:4px}
  #intro{margin-bottom:6px}.move{padding:7px 11px}.move>span{font-size:13px;gap:3px}
  #stats{margin-top:9px}
  #panel .spar{padding-top:12px;margin-top:12px}
@@ -81,7 +81,7 @@
 }
 @media(max-height:540px) and (orientation:landscape){
  #shade{padding:6px}#panel.dojo{padding:9px 12px}
- #panel.dojo h2{display:none}.dojo .roster{margin:0 43px 7px 0;gap:6px}.dojo .roster button{font-size:13px;padding:3px 0;flex-direction:row;gap:6px}.dojo .roster img{width:34px;height:34px;aspect-ratio:1;border-radius:4px}
+ #panel.dojo h2{display:none}.dojo .roster{margin:0 43px 7px 0;gap:6px}.dojo .roster button{font-size:13px;padding:3px 0;flex-direction:row;justify-content:center;gap:6px}.dojo .roster img{width:34px;height:34px;aspect-ratio:1;border-radius:4px}
  .dojo .roster button span,.move>svg,#intro,#stats{display:none}
  .dojo .close{top:4px!important;right:4px!important}
  .training{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
@@ -90,6 +90,10 @@
  #panel .spar{flex-wrap:nowrap;gap:7px;margin-top:6px;padding-top:6px}
  #panel .spar button,#panel .spar select{padding:5px 12px;font-size:14px;min-height:36px}
  #panel .spar .action{width:auto;min-width:170px}
+}
+@media(max-height:540px) and (max-width:800px) and (orientation:landscape){
+ /* The chosen fighter stands right below. Eight names fit, eight names with faces do not. */
+ .dojo .roster img{display:none}.dojo .roster button{font-size:12px;line-height:1.05;padding:5px 0}
 }
 /* Duel HUD */
 .bar .life b{background:linear-gradient(var(--tone),color-mix(in srgb,var(--tone) 70%,#581827))}

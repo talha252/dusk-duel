@@ -1,4 +1,59 @@
 // One flat-shaded, vertex-coloured mesh per rigid part. Units are metres.
+// One material for skin, cloth, hair and steel. Each vertex carries aux: its shine, then what it is made of
+// (1 skin, .6 hair, 0 to .4 cloth with that much grain, -1 metal). The CPU renderer keeps the plain Lambert.
+function livingMaterial(lite) {
+  const T=THREE,m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  if(lite)return m;
+  m.extensions={derivatives:true}; // WebGL 1 asks for them by name
+  m.onBeforeCompile=s=>{
+    s.vertexShader='attribute vec2 aux;varying vec2 vAux;varying vec3 vRest;\n'+
+      s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvAux=aux;vRest=position;');
+    s.fragmentShader=`varying vec2 vAux;varying vec3 vRest;
+      float skinny(){return smoothstep(.75,.95,vAux.y);}
+      float metal(){return step(vAux.y,-.5);}
+      float hairy(){return step(.5,vAux.y)*step(vAux.y,.65);}
+      float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+      float noise(vec3 x){
+        vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);vec2 e=vec2(0.,1.);
+        return mix(mix(mix(hash(i),hash(i+e.yxx),f.x),mix(hash(i+e.xyx),hash(i+e.yyx),f.x),f.y),
+          mix(mix(hash(i+e.xxy),hash(i+e.yxy),f.x),mix(hash(i+e.xyy),hash(i+e.yyy),f.x),f.y),f.z);
+      }\n`+s.fragmentShader
+      .replace('#include <lights_lambert_pars_fragment>',T.ShaderChunk.lights_lambert_pars_fragment.replace(/float dotNL[\s\S]*?material\.diffuseColor \);/,`
+        float d=dot(geometryNormal,directLight.direction),g=vAux.x;
+        // Skin lets a little red light through past the edge of a shadow.
+        vec3 w=skinny()*vec3(.42,.16,.08);
+        reflectedLight.directDiffuse+=directLight.color*saturate((vec3(d)+w)/(1.+w))*BRDF_Lambert(material.diffuseColor)*(1.-.5*metal());
+        float n=exp2(3.+6.*g),h=saturate(dot(geometryNormal,normalize(directLight.direction+geometryViewDir)));
+        reflectedLight.directSpecular+=directLight.color*pow(h,n)*(n+8.)*.011*g*smoothstep(-.05,.25,d)*mix(vec3(.55),material.diffuseColor*2.2,metal());`))
+      .replace('#include <normal_fragment_maps>',`
+        // Pores and threads fade out before they get smaller than a pixel.
+        float px=length(fwidth(vRest)),fine=1.-smoothstep(.0012,.0036,px),pore=skinny();
+        float thread=step(-.01,vAux.y)*step(vAux.y,.45)*(1.-smoothstep(.16,.36,vAux.x));
+        float grain=noise(vRest*mix(vec3(420.,130.,420.),vec3(330.),pore))-.5;
+        diffuseColor.rgb*=1.+fine*grain*(pore*.07+thread*(.1+vAux.y));
+        diffuseColor.rgb*=1.+pore*.09*(noise(vRest*46.)-.5);
+        float bump=fine*grain*(pore*.00014+thread*.0008);
+        vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);
+        float det=dot(sx,r1)*faceDirection;
+        normal=normalize(abs(det)*normal-sign(det)*(dFdx(bump)*r1+dFdy(bump)*r2));`)
+      .replace('+ totalEmissiveRadiance;',`+ reflectedLight.directSpecular;
+        vec3 eyeDir=normalize(vViewPosition);
+        float away=1.-saturate(dot(normal,eyeDir)),edge=away*away*away;
+        // Magic and hits glow along the outline, so a face stays a face.
+        outgoingLight+=totalEmissiveRadiance*(.26+2.*pow(away,1.7));
+        #if NUM_HEMI_LIGHTS > 0
+          // A painted sky to mirror: dim ground, bright horizon, soft top.
+          vec3 upDir=hemisphereLights[0].direction,sky=hemisphereLights[0].skyColor;
+          float lift=dot(reflect(-eyeDir,normal),upDir);
+          vec3 mirror=mix(hemisphereLights[0].groundColor*.1,sky*.34,smoothstep(-.3,.45,lift))+sky*.42*exp(-lift*lift*22.);
+          outgoingLight+=mirror*vAux.x*mix(vec3(.02+.5*edge),diffuseColor.rgb*1.5,metal())*(1.-.8*hairy());
+          outgoingLight+=sky*edge*.13*(.35+.65*saturate(dot(normal,upDir)+.4))*(.3+diffuseColor.rgb)*(1.-metal())*(1.-.7*hairy());
+        #endif
+        // Bright light rolls off instead of clipping to flat orange.
+        outgoingLight=mix(outgoingLight,1.-.3*exp((.7-outgoingLight)/.3),step(.7,outgoingLight));`)
+  };
+  return m
+}
 function createFighter(index,lite) {
   const T=THREE, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), PI=Math.PI, TAU=PI*2,
     {sin,cos,min,max}=Math, sat=x=>max(0,min(x,1)), mix=(a,b,t)=>a+(b-a)*t;
@@ -24,20 +79,36 @@ function createFighter(index,lite) {
   hip.name='Pelvis';chest.name='Torso';head.name='Head';
   const frame=[,[.914,.991,.952],[.89,.968,.915],[.895,.97,.93],[.95,.975,.95],[1.05,1.015,1.03],[1.02,1,1.02],[1.03,1.01,1.01]][index];
   if(frame)base.scale.set(...frame);
-  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  const mat=livingMaterial(lite),temper=[0x93b9d4,0x93b9d4,0xbc95ff,0xd8a0b6,0xe3bd55,0x93c79c,0xd99a6a,0x63bdf0][index];
+  // What each colour is made of: shine and kind
+  const make=new Map([[steel,[.5,-1]],[trim,[.55,-1]],[gold,[.7,-1]],[0xf9fcff,[.95,-1]],[temper,[.9,-1]],[leather,[.32,0]],[wood,[.4,0]],[ink,[.2,.05]],[dark,[.5,0]],[silk,[.22,.1]],[cloth,[.06,.16]],...[0xe9a649,0xd18a3a,0xe0a047,0xd9973c,0xffcd75].map(c=>[c,[.1,.34]])]);
   const colors=new Map(), up=V(0,1,0), down=V(0,-1,0);
-  let xyz=[],rgb=[];
+  let xyz=[],rgb=[],aux=[];
   function tri(a,b,c,col){
     if(!colors.has(col)) colors.set(col,new T.Color(col));
-    const h=colors.get(col);
-    for(const p of [a,b,c]) {xyz.push(p.x,p.y,p.z);rgb.push(h.r,h.g,h.b)}
+    const h=colors.get(col),[shine,kind]=make.get(col)||[.12,.08];
+    for(const p of [a,b,c]) {xyz.push(p.x,p.y,p.z);rgb.push(h.r,h.g,h.b);aux.push(shine,kind)}
   }
   function quad(a,b,c,d,col){tri(a,b,c,col);tri(c,d,a,col)}
   function bake(parent) {
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
     g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-    g.computeVertexNormals();xyz=[];rgb=[];
+    g.setAttribute('aux',new T.Float32BufferAttribute(aux,2));
+    g.computeVertexNormals();
+    if(!lite){
+      // Round what bends gently, keep the crisp edges: average the faces that meet within 52 degrees.
+      const N=g.attributes.normal.array,meet=new Map(),flat=N.slice(),key=i=>Math.round(xyz[i]*4e3)+','+Math.round(xyz[i+1]*4e3)+','+Math.round(xyz[i+2]*4e3);
+      const keys=Array.from({length:N.length/3},(_,k)=>key(3*k));
+      keys.forEach((k,i)=>{if(!meet.has(k))meet.set(k,[]);meet.get(k).push(3*i)});
+      keys.forEach((k,j)=>{
+        const i=3*j;let x=0,y=0,z=0;
+        for(const o of meet.get(k))if(flat[i]*flat[o]+flat[i+1]*flat[o+1]+flat[i+2]*flat[o+2]>.61){x+=flat[o];y+=flat[o+1];z+=flat[o+2]}
+        N[i]=x;N[i+1]=y;N[i+2]=z
+      });
+      g.normalizeNormals()
+    }
+    xyz=[];rgb=[];aux=[];
     const m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m
   }
   function loop(y,rx,rz,n=10,x=0,z=0) {
@@ -51,33 +122,37 @@ function createFighter(index,lite) {
     }
   }
   function band(y,h,w,d,c,w2=w,d2=d,x=0,z=0,n=10,x2=x,z2=z) {
+    if(!lite&&n>7)n=max(n,26);
     stitch(loop(y,w,d,n,x,z),loop(y+h,w2,d2,n,x2,z2),c)
   }
   function rod(a,b,r,col,s=r,n=6) {
+    if(!lite&&n>4)n=max(n,12);
     const q=new T.Quaternion().setFromUnitVectors(up,b.clone().sub(a).normalize());
     stitch(loop(0,r,r,n).map(v=>v.applyQuaternion(q).add(a)),loop(0,s,s,n).map(v=>v.applyQuaternion(q).add(b)),col)
   }
   function patch(x,y,z,w,h,c){
     quad(V(x-w,y,z),V(x,y+h,z),V(x+w,y,z),V(x,y-h,z),c)
   }
-  const person=guest?createGuest(index,mat,lite):null;
+  const person=createPerson(index,mat,lite);
+  // Silk cords hold the plates together.
+  function lace(y,h,w,d,n,x=0,w2=w,d2=d){
+    if(!lite)for(let i=0;i<n;i++){const a=TAU*(i+.5)/n,p=(k,r,q)=>V(x+(r+.0045)*sin(a),y+k*h,(q+.0045)*cos(a));rod(p(0,w,d),p(1,w2,d2),.0068,ribbon,.0068,4)}
+  }
   if(guest)person.torso(chest);else{
-  // Layered wrap, breastplate, lapels and straps.
+  // Layered wrap, breastplate and straps.
   band(.01,.36,.17,.129,shade,.24,.147);
   band(.37,.218,.24,.147,cloth,.282,.15);
   band(.588,.107,.282,.15,silk,.14,.103);
-  for(const d of [-1,1]){
-    rod(V(-d*.19,.47,-.113),V(d*.045,.65,-.108),.048,d<0?dark:mid,.041,4);
-    rod(V(d*.2,.21,.074),V(-d*.174,.638,.102),.043,leather,.036,4);
-  }
+  for(const d of [-1,1])rod(V(d*.2,.21,.074),V(-d*.174,.638,.102),.043,leather,.036,4);
   for(let i=0;i<4;i++){
     const w=.20+i*.016, y=.112+i*.079;
     band(y,.081,w,.154,dark,w-.005,.15);
     band(y,.009,w+.004,.158,i===3?trim:steel);
-    for(const s of [-1,1])patch(s*.091,y+.037,-.15,.009,.019,ribbon)
+    for(const s of [-1,1])patch(s*.091,y+.037,-.15,.009,.019,ribbon);
+    if(i)lace(y-.02,.052,w,.156,14)
   }
   band(.426,.137,.257,.163,yura?mid:dark,.26,.155);
-  band(.556,.013,.262,.161,trim);
+  band(.556,.013,.262,.161,trim);band(.423,.011,.266,.171,trim,.265,.17);
   patch(0,.49,-.164,.059,.062,gold);patch(0,.49,-.165,.038,.041,dark);
   band(.57,.173,.093,.088,ink)
   }
@@ -125,102 +200,48 @@ function createFighter(index,lite) {
   // Lacquered scabbard, ferrules and companion knife.
   if(kaien||yura)for(let i=0;i<2;i++) {
     const a=V(-.234-i*.046,.04-i*.044,-.224),b=V(-.365-i*.046,-.25+i*.14,.771-i*.396);
-    rod(a,b,.035,ink,.026,8);rod(a,a.clone().lerp(b,.077),.037,trim);
-    rod(b.clone().lerp(a,.036),b,.029,trim);
+    rod(a,b,.035,ink,.026,8);rod(a.clone().lerp(b,-.006),a.clone().lerp(b,.077),.037,trim);
+    rod(b.clone().lerp(a,.036),b.clone().lerp(a,-.006),.029,trim);
     if(i){rod(a,V(-.255,.033,-.425),.021,leather);rod(a,V(-.281,.00,-.24),.057,trim)}
   }
   bake(pelvis);
-  const regalia=guest?person.head(head):null;
+  const looks=index===2?person.fox(head):person.head(head),regalia=looks.crown;
   if(!guest){
-  // Face and veil.
-  band(-.028,.12,.078,.103,ink,.134,.129);
-  band(.086,.156,.134,.129,ink,.143,.141);
-  band(.242,.053,.143,.141,ink,.096,.105);
-  band(.077,.066,.128,.137,0xcc8162,.131,.142,0,-.008);
-  band(-.021,.112,.087,.118,dark,.143,.167,0,-.014,10);
-  band(.078,.012,.143,.168,mid,.144,.168,0,-.014);
-  for(const d of [-1,1]){
-    rod(V(d*.018,.106,-.153),V(d*.083,.117,-.133),.012,ink,.009);
-    rod(V(d*.046,.104,-.155),V(d*.058,.107,-.15),.006,gold);
-  }
   if(index===2){
     // Porcelain kitsune mask. Two folded ears, carved muzzle and long eyes.
-    const pearl=0xfff6ef, blush=0xe83363;
+    band(-.028,.12,.078,.103,ink,.134,.129);
+    band(.086,.156,.134,.129,ink,.143,.141);
     band(-.014,.149,.105,.107,mid,.191,.15,0,.022);
     band(.135,.123,.191,.15,shade,.14,.138,0,.022);
     band(.258,.054,.14,.138,mid,.043,.061,0,.022);
-    const nose=V(0,.048,-.248),brow=V(0,.211,-.189),chin=V(0,-.071,-.185);
     for(const d of [-1,1]){
-      const cheek=V(d*.192,.077,-.118), temple=V(d*.153,.235,-.119),
-        tip=V(d*.242,.507,-.036),baseL=V(d*.062,.195,-.1),baseR=V(d*.186,.166,-.061),
-        fold=V(d*.144,.256,.042);
-      tri(brow,temple,cheek,pearl);tri(brow,cheek,nose,pearl);
-      tri(nose,cheek,chin,0xcec1d7);tri(cheek,V(d*.11,0,.04),chin,trim);
-      tri(tip,baseL,baseR,pearl);tri(tip,baseL,fold,gold);tri(tip,baseR,fold,trim);
-      tri(tip.clone().lerp(fold,.2),baseL,baseR,shadow);
-      tri(V(d*.105,.217,-.11),V(d*.169,.216,-.09),V(d*.215,.426,-.065),blush);
-      tri(V(d*.105,.239,.045),V(d*.17,.217,.026),V(d*.222,.433,-.006),shadow);
-      tri(V(d*.011,.09,-.238),V(d*.159,.167,-.153),V(d*.092,.087,-.21),ink);
-      rod(V(d*.053,.105,-.226),V(d*.092,.118,-.202),.008,ribbon,.005,4);
-      tri(V(d*.018,.148,-.219),V(d*.15,.2,-.155),V(d*.064,.153,-.21),blush);
-      for(let j=0;j<2;j++){
-        const y=.055-j*.031;
-        tri(V(d*.055,y-.023,-.228),V(d*.136,y+.017,-.179),V(d*.106,y-.015,-.186),blush)
+      for(let j=0;j<5;j++){
+        const a=V(d*(.05+j*.031),.215-j*.032,.075),b=V(d*(.075+.036*j),.112-.06*j,.235-.01*j);
+        rod(a,b,.058,j%2?shade:mid,.006,8)
       }
-      for(let j=0;j<4;j++){
-        const a=V(d*(.09+j*.023),.2-j*.03,.062),b=V(d*(.149+.023*j),.099-.056*j,.208);
-        rod(a,b,.064,mid,.009,4)
-      }
-      rod(V(d*.149,.105,.115),V(d*.021,.132,.191),.014,trim)
+      rod(V(d*.185,.09,-.04),V(d*.021,.132,.191),.0085,ribbon);rod(V(d*.185,.09,-.04),V(d*.2,-.06,-.03),.006,ribbon,.006);
+      band(-.1,.05,.004,.004,ribbon,.014,.014,d*.2,-.03,8)
     }
-    tri(brow,V(0,.303,-.068),V(.153,.235,-.119),pearl);
-    tri(brow,V(0,.303,-.068),V(-.153,.235,-.119),pearl);
-    tri(V(-.022,.059,-.247),V(.022,.059,-.247),V(0,.032,-.254),dark);
-    patch(0,.181,-.218,.019,.041,blush);patch(0,.132,.194,.04,.056,sun)
+    patch(0,.132,.194,.04,.056,sun)
   } else if(index===1) {
-    // Folded pale hood, open at the front with turned-back lining.
-    const rings=[
-      loop(-.075,.197,.175,16,0,.048),loop(.097,.184,.189,16,0,.023),
-      loop(.246,.169,.193,16,0,.004),loop(.338,.089,.105,16,0,.046)
-    ];
-    for(let i=0;i<16;i++){
-      const j=(i+1)%16;
-      for(let k=0;k<3;k++){
-        if(i>=5&&i<=9&&k<2)continue;
-        quad(rings[k][i],rings[k][j],rings[k+1][j],rings[k+1][i],k===0?shade:cloth)
-      }
-      tri(rings[3][i],rings[3][j],V(0,.367,.084),silk)
-    }
-    for(const s of [-1,1]){
-      rod(V(.137*s,-.025,-.079),V(.119*s,.206,-.153),.038,silk,.029);
-      rod(V(.124*s,.206,-.153),V(0,.156,-.206),.038,cloth,.027);
-      const tip=V(0,.155,-.214),upper=V(0,.265,-.192),corner=V(.139*s,.201,-.16);
-      tri(corner,tip,upper,silk);
-      const outside=rings[2][s<0?10:5],middle=rings[2][s<0?8:7];
-      tri(corner,upper,outside,silk);tri(upper,middle,outside,cloth);
-      rod(V(.123*s,.191,-.179),V(0,.147,-.228),.009,trim);
-      rod(V(.117*s,.18,.171),V(0,.028,.23),.011,mid)
-    }
-    patch(0,.053,.236,.033,.056,trim);
+    person.hood(head);patch(0,.053,.24,.033,.056,trim)
   } else {
     // Woven kasa. Alternating wedges and concentric bindings show the weave.
-    const n=48, rim=loop(.176,.462,.462,n), cap=loop(.376,.065,.065,n);
+    const n=48, rim=loop(.202,.462,.462,n), cap=loop(.402,.065,.065,n);
     stitch(rim,cap,[0xe9a649,0xd18a3a,0xe0a047,0xd9973c],false);
-    stitch(loop(.155,.461,.461,n),rim,0x70311d,false);
+    stitch(loop(.181,.461,.461,n),rim,0x70311d,false);
     for(let i=0;i<n;i++){
       const j=(i+1)%n;
-      tri(rim[i],V(0,.225,0),rim[j],wood);
+      tri(rim[i],V(0,.251,0),rim[j],wood);
       if(i%3===0)rod(rim[i],cap[i],.004,0xffcd75,.003,4)
     }
-    band(.149,.009,.464,.464,trim,.466,.466,0,0,n);
-    band(.174,.01,.465,.465,gold,.451,.451,0,0,n);
-    band(.211,.012,.397,.397,wood,.375,.375,0,0,n);
-    band(.346,.019,.13,.13,leather,.093,.093,0,0,24);
-    band(.361,.026,.098,.098,trim,.048,.048,0,0,16);
-    band(.387,.014,.048,.048,dark,.034,.034,0,0,12);
-    for(const s of [-1,1])rod(V(s*.172,.172,-.049),V(s*.036,-.055,-.117),.006,gold);
-    band(.021,.156,.118,.086,ink,.149,.123,0,.073);
-    band(.023,.026,.115,.099,mid,.131,.102,0,.073)
+    band(.175,.009,.464,.464,trim,.466,.466,0,0,n);
+    band(.200,.01,.465,.465,gold,.451,.451,0,0,n);
+    band(.237,.012,.397,.397,wood,.375,.375,0,0,n);
+    band(.372,.019,.13,.13,leather,.093,.093,0,0,24);
+    band(.387,.026,.098,.098,trim,.048,.048,0,0,16);
+    band(.413,.014,.048,.048,dark,.034,.034,0,0,12);
+    for(const s of [-1,1])rod(V(s*.2,.2,-.02),V(s*.118,.03,-.03),.005,ribbon);
   }
   bake(head)
   }
@@ -229,23 +250,20 @@ function createFighter(index,lite) {
   for(const d of [-1,1]){
     const thigh=group(hip), shin=group(hip), foot=group(hip), arm=group(hip),
       fore=group(hip),hand=group(hip);
-    if(guest)person.leg(thigh,shin,foot,d);else{
+    if(guest)person.leg(thigh,shin,foot,d);else{person.shoe(foot);
     band(-.447,.385,.144,.155,yura?mid:dark,.122,.124);
     band(-.47,.088,.102,.11,mid,.152,.158);
     for(let j=0;j<(ren?2:4);j++){
       const y=-.337+j*.078,x=d*(.076-j*.003);
       band(y,.079,.136,.186,yura?cloth:mid,.12,.165,x,0,8);
-      band(y-.003,.012,.138,.188,j===0?trim:yura?shade:steel,.137,.185,x,0,8)
+      band(y-.003,.012,.138,.188,j===0?trim:yura?shade:steel,.137,.185,x,0,8);
+      if(j)lace(y-.022,.05,.135,.185,9,x)
     }
     bake(thigh);
     band(-.413,.414,.068,.078,ink,.111,.111);
     band(-.306,.27,.083,.101,steel,.126,.134,0,-.01,8);
     for(const j of [-.316,-.258,-.072])band(j,.026,.094+(j+.3)*.17,.11+(j+.3)*.15,j===-.072?trim:leather,undefined,undefined,0,-.009,8);
     bake(shin);
-    band(-.12,.043,.104,.187,leather,.101,.186,0,-.054,8);
-    band(-.077,.094,.101,.181,dark,.08,.096,0,-.054,8,0,-.003);
-    band(-.02,.058,.089,.096,ink);
-    bake(foot)
     }
     if(guest)person.limb(arm,fore,hand,d);else{
       band(-.343,.317,.103,.109,yura?shade:mid,.105,.123);
@@ -254,7 +272,8 @@ function createFighter(index,lite) {
       for(let j=0;j<(ren?1:3);j++){
         const y=-.171+.077*j, x=d*.044;
         band(y,.081,.114,.142,yura?cloth:ren?mid:dark,.097,.131,x,0,8);
-        band(y-.003,.015,.116,.144,j===0?trim:steel,.112,.143,x,0,8)
+        band(y-.003,.015,.116,.144,j===0?trim:steel,.112,.143,x,0,8);
+        if(j)lace(y-.022,.05,.113,.141,8,x)
       }
       bake(arm);
       band(-.3,.315,.054,.066,ink,.086,.089);
@@ -264,9 +283,7 @@ function createFighter(index,lite) {
         band(y,.014,w,w+.01,y===-.201||y===-.142?steel:trim)
       }
       bake(fore);
-      band(-.078,.112,.064,.077,leather,.069,.072);
-      band(-.028,.063,.07,.081,dark,.067,.076);
-      band(.027,.016,.069,.078,trim);bake(hand)
+      band(.036,.03,.05,.055,dark,.062,.067);band(.062,.012,.066,.071,trim);bake(hand);person.palm(hand,d)
     }
     hand.name=d>0?'Right hand':'Left hand';
     foot.name=d>0?'Right sole':'Left sole';
@@ -286,7 +303,7 @@ function createFighter(index,lite) {
       const a=i/9,b=(i+1)/9,g=i===8?0:1,width=ren?.062:.041;
       for(const d of [-1,1]){
         quad(point(a,0,-width),point(a,d*.017,0),point(b,d*.017*g,0),point(b,0,-width*g),0xf9fcff);
-        quad(point(a,d*.017,0),point(a,0,width),point(b,0,width*g),point(b,d*.017*g,0),ren?0xbc95ff:0x93b9d4)
+        quad(point(a,d*.017,0),point(a,0,width),point(b,0,width*g),point(b,d*.017*g,0),temper)
       }
     }
   }
@@ -408,12 +425,13 @@ function createFighter(index,lite) {
       pos.needsUpdate=true;if(nor)nor.needsUpdate=true
     }
   }
+  const hues=[0xff9f3c,0x57dcff,0xcc79ff,0xff7ba2,0xffcb3d,0x86e060,0xff8040,0x3fb4ff];
   // Sweep the actual weapon through time. The narrow bright edge tapers
   // into a longer fading ribbon. Samples stay in root space while spinning.
   function sweep(side){
     const geo=new T.BufferGeometry(),steps=18,verts=(steps+1)*3;
     const pos=new T.BufferAttribute(new Float32Array(verts*3),3),tint=[],idx=[];
-    const hue=new T.Color([0xff9f3c,0x57dcff,0xcc79ff,0xff7ba2,0xffcb3d,0x86e060,0xff8040,0x4f9dff][index]);
+    const hue=new T.Color(hues[index]);
     for(let i=0;i<=steps;i++){
       const u=(i/steps)**.84;
       tint.push(hue.r,hue.g,hue.b,0,hue.r,hue.g,hue.b,u*.68,1,1,1,u);
@@ -497,9 +515,10 @@ function createFighter(index,lite) {
   glint.position.set(ren?-.074:.074,-.019,0);
   // Each finisher charges the equipped weapon. The accents are local to
   // the grip, so the charge and follow-through stay attached while pivoting.
-  const chargeParts=[];
+  const chargeParts=[],charm=guest?new T.Color(hues[index]).multiplyScalar(.15):new T.Color(...[[.201,.021,0],[0,.092,.189],[.075,.021,.189]][style]);
   function aura(parent){
     const o=group(parent);
+    if(guest){const own=new T.Color(hues[index]);for(let i=0;i<rgb.length;i+=3){const l=max(rgb[i],rgb[i+1],rgb[i+2]),w=min(rgb[i],rgb[i+1],rgb[i+2])*.8;rgb[i]=mix(own.r*l,l,w);rgb[i+1]=mix(own.g*l,l,w);rgb[i+2]=mix(own.b*l,l,w)}}
     const m=bake(o);
     m.material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,
       depthWrite:false,blending:T.AdditiveBlending});
@@ -587,6 +606,7 @@ function createFighter(index,lite) {
       twin=act==='fangs',veil=act==='veil',dance=act==='dance',
       quarters=act==='quarters',crown=act==='promotion',skid=act==='drift',undo=act==='rollback',
       bass=act==='bass',still=act==='calm',ideas=act==='ideas',
+      surge=act==='wave',planted=act==='afloat',tow=act==='riptide',
       attack=chainHit>0&&!finisher,counter=attack&&p.counterStrike,feint=a==='feint',
       firing=a==='shoot',aiming=a==='draw'||firing||volley||recoil||quarters,
       hit=sat(p.hit||0),stun=a==='stun'?sin(PI*raw):hit*.18,dead=sat((fell-.09)/.36)**2,
@@ -672,6 +692,7 @@ function createFighter(index,lite) {
     const dirs=[V(-.91,.16,-.29).normalize(),
       (ren?V(.721,.303,.714):yura?V(.788,-.387,-.54):V(.672,.268,-.762)).normalize()];
     const trailsPower=[0,0];
+    let snap=0;
     const aim=(i,v,d,w=1)=>{
       hands[i].lerp(v,w);dirs[i].lerp(d,w).normalize()
     };
@@ -891,6 +912,33 @@ function createFighter(index,lite) {
       aim(0,V(.13,.4,-.33),V(-.62,.72,-.3),fold);aim(1,V(-.13,.45,-.36),V(.62,.72,-.3),fold);
       lift-=.24*fold;pitch-=.22*fold;twist=mix(twist,0,fold)
     }
+    if(surge){
+      // Scoop low with both blades, then heave the sea forward.
+      const w=pulse(.02,.19,.64,.95),heave=ramp(.25,primary+.05),dip=pulse(.02,.18,.29,primary),throwing=pulse(.36,primary+.05,.62,.9);
+      for(let i=0;i<2;i++){
+        const d=2*i-1;
+        aim(i,V(d*mix(.47,.33,heave),mix(-.05,.8,heave),mix(.2,-.46,heave)),V(d*mix(.34,.3,heave),mix(-.34,.93,heave),mix(.87,-.2,heave)),w)
+      }
+      pitch-=.5*dip-.3*throwing;lift-=.27*dip+.05*throwing;drive+=.1*dip-.16*throwing;stance+=.1*w;twist=mix(twist,0,w)
+    }
+    if(planted){
+      // Crossed low for a moment, then wide open. Let it come.
+      const w=pulse(0,.16,.76,1),open=ramp(.1,.42);
+      for(let i=0;i<2;i++){
+        const d=2*i-1;
+        aim(i,V(d*mix(.05,.53,open),mix(.3,.21,open),mix(-.47,-.13,open)),V(d*mix(-.7,.62,open),mix(.66,-.36,open),mix(-.3,-.7,open)),w)
+      }
+      lift-=.2*w;stance+=.19*w;pitch=mix(pitch,.13*open-.16*(1-open),w);twist=mix(twist,0,w);snap+=.1*w*open
+    }
+    if(tow){
+      // Reach out along the deck, hook the current and haul it home.
+      const w=pulse(.02,.19,.74,.98),haul=ramp(primary-.05,primary+.26);
+      for(let i=0;i<2;i++){
+        const d=2*i-1;
+        aim(i,V(d*mix(.21,.43,haul),mix(.47,.14,haul),mix(-.6,.13,haul)),V(d*mix(.1,.42,haul),mix(-.06,.3,haul),mix(-.99,-.86,haul)),w)
+      }
+      pitch+=w*mix(-.42,.17,haul);drive+=w*mix(-.17,.12,haul);lift-=w*mix(.1,.2,haul);stance+=.12*w;twist=mix(twist,0,w)
+    }
     if(dance){
       const w=pulse(.016,.181,.824,.995);
       // Three successive contacts alternate hands, then the feet pivot home.
@@ -953,7 +1001,6 @@ function createFighter(index,lite) {
     // contact on frame zero. The host supplies the side of the collision.
     const response=p.react||'',side=p.reactSide<0?-1:1;
     const kick=response&&!fell?slide(0,.044,.068,.24,.24-(p.reactTime||0)):0;
-    let snap=0;
     if(stun){
       for(let i=0;i<2;i++)hands[i].lerp(V((2*i-1)*.456,.199,.229),stun);
       // A broken guard or a parried blade leaves the fighter reeling, wide open.
@@ -1063,7 +1110,7 @@ function createFighter(index,lite) {
       if(frost){part.rotation.z=t*5.69;part.scale.set(width,width,1)}
       else{part.rotation.y=t*(solar?11:6);part.scale.set(width,1,width)}
     }
-    mat.emissive.setRGB(hit*.85+.048*guard+magic*(solar?.201:cross?.075:0),hit*.31+(mirror?.099:.007)*guard+magic*(frost?.092:.021),hit*.196+(mirror?.148:.012)*guard+magic*(solar?0:.189));
+    mat.emissive.setRGB(hit*.85+.048*guard+magic*charm.r,hit*.31+(mirror?.099:.007)*guard+magic*charm.g,hit*.196+(mirror?.148:.012)*guard+magic*charm.b);
     glint.visible=p.counter>0&&!dead;
     if(glint.visible){
       glint.material.opacity=sat(p.counter*9);
@@ -1202,8 +1249,8 @@ function createFighter(index,lite) {
       bow.position.set(.067,.364,.323).applyQuaternion(chest.quaternion);
       bow.rotation.set(0,PI,-.928);bow.quaternion.premultiply(chest.quaternion)
     }
-    // Guests have real hands. Turn each palm so its fingers close around the grip.
-    if(guest)for(const [i,{hand,fore}] of limbs.entries()){
+    // Turn each palm so its fingers close around the grip.
+    for(const [i,{hand,fore}] of limbs.entries()){
       const grip=V(0,1,0).applyQuaternion((aiming?bow:i?sword:offhand||sword).quaternion),wrist=V(0,1,0).applyQuaternion(fore.quaternion);
       grip.addScaledVector(wrist,-.6*grip.dot(wrist)).normalize();wrist.addScaledVector(grip,-wrist.dot(grip));
       if(wrist.lengthSq()>.01)hand.quaternion.setFromRotationMatrix(turn.makeBasis(grip,wrist.normalize(),V().crossVectors(grip,wrist)))
@@ -1219,6 +1266,6 @@ function createFighter(index,lite) {
     drape(time,dt)
   }
   pose({action:'idle'},0,0);
-  return {root,pose,cue}
+  return {hairs:looks.hairs,root,pose,cue}
 }
 ;

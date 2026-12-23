@@ -1,4 +1,4 @@
-const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought","Crescent Turn","Shadow Fang"];
+const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought","Crescent Turn","Sea Legs"];
 const tones=['#ff9864','#79e3fc','#d5a2ff','#ff9db8','#ffdb5e','#97e27d','#ff8f56','#74b2ff'];
 const glyphs={
  mirror:'M14 3 4 6v9q1 8 10 13l4-3M14 9v12M29 20H18l9-11m-6 1 6-1 1 6',
@@ -22,6 +22,10 @@ const glyphs={
  calm:'M16 2c4 6 6 8 6 11a6 6 0 0 1-12 0c0-3 2-5 6-11M4 24q6-4 12 0t12 0M8 29q4-3 8 0t8 0',
  ahead:'M3 8l7 8-7 8M11 8l7 8-7 8M22 5l7 5v12l-7 5',
  ideas:'M6 21a3 3 0 1 0 .01 0M16 5a3 3 0 1 0 .01 0M26 19a3 3 0 1 0 .01 0M8 21l7-10M18 10l6 9M9 25l14-2',
+ wave:'M2 27q5-3 9 0t9 0 10 0M3 22C4 11 12 4 22 6q7 2 7 9-3-4-7-3-5 2-4 9M24 12v4m-4 0-2 3',
+ afloat:'M16 9v19M16 9a3 3 0 1 1 .01 0M10 13h12M4 19q1 9 12 9 11 0 12-9M4 19l-2 4m2-4 4 3M28 19l2 4m-2-4-4 3',
+ riptide:'M29 6C18 3 6 7 6 16q0 9 9 9 8 0 8-7 0-5-6-5-4 0-4 4M2 27h9M20 28h9M29 6l-5-4m5 4-4 4',
+ storm:'M8 17a6 6 0 0 1 1-12 8 8 0 0 1 15 2 5 5 0 0 1 0 10M17 12l-5 9h6l-4 9M7 21l-2 5M26 21l-2 5',
  checkmate:'M16 2v6m-3-3h6M9 29h14M11 25h10l-1-9q5-3 2-6-6-3-12 0-3 3 2 6Z',
  send:'M3 14 29 3 19 29l-5-10ZM14 19 29 3',
  eureka:'M11 22c0-4-4-5-4-11a9 9 0 0 1 18 0c0 6-4 7-4 11ZM12 26h8M14 30h4M16 22v-7l-3-3m3 3 3-3'
@@ -47,7 +51,7 @@ const finals=[
  ['send','Cross both blades and hold nothing back.'],
  ['eureka','Split a guard with one bright idea from above.'],
  ['frost','Leap back and fire an enchanted arrow.'],
- ['phantom','Cross both blades in a double shadow strike.']
+ ['storm','Two crossing cuts call down the lightning.']
 ].map(([icon,desc],h)=>({...moveTable[h].chain[3],icon,desc}));
 function chainMove(hero){
  const a=finals[hero],chain=moveTable[hero].chain;
@@ -70,7 +74,7 @@ function sequence(hero,slot,rival){
  if(!roster[rival]||rival===hero)rival=hero?0:1;
  const d=createDuel([hero,rival]),g=d.g,move=lesson(hero,slot),id=move.id,at=id==='rollback'?62:20,frames=[];
  g.stage='fight';g.players[0].z=move.range/2;g.players[1].z=-move.range/2;
- for(let i=0;i<at+Math.ceil((move.duration+(id==='deadline'?1.4:.78))*60);i++){
+ for(let i=0;i<at+Math.ceil((move.duration+({deadline:1.4,wave:1.3,afloat:1.5,riptide:1.2}[id]||.78))*60);i++){
    const a=STILL(),b=STILL();
    if(slot===4){
      b.atk=i===at;a.dash=i===at+12;a.x=a.dash?1:0;a.atk=i===at+16
@@ -85,6 +89,8 @@ function sequence(hero,slot,rival){
    if(id==='drift')b.guard=true;
    if(id==='calm'){b.atk=i===at+6;a.atk=g.players[0].counter>0}
    if(id==='promotion'){a.z=+(i>at+42&&i<at+62);a.atk=i===at+62}
+   if(id==='afloat'){b.atk=[24,62].includes(i-at);a.atk=i===at+66}
+   if(id==='riptide')a.atk=i===at+43;
    if(id==='rollback'&&i<at){a.z=+(i<26);b.atk=i===22}
    d.tick([a,b]);
    const frame=JSON.parse(JSON.stringify(g));
@@ -167,7 +173,7 @@ function fighters(){
    if(!d.active&&!d.reset&&d.oldTurn===d.turn&&d.size===w+h)return;
    d.size=w+h;d.oldTurn=d.turn;
    const t=(idx-d.at)/60,k=d.move,u=t/k.duration;
-   const last={mirror:.88,veil:.87,snare:.91,calm:.88,deadline:.91}[k.id]||(k.combo?k.impact:k.hits?.at(-1))||k.impact;
+   const last={mirror:.88,wave:.5,afloat:.9,riptide:.95,veil:.87,snare:.91,calm:.88,deadline:.91}[k.id]||(k.combo?k.impact:k.hits?.at(-1))||k.impact;
    const phase=t<0?'Ready':u<Math.min(.22,k.impact-.07)?'Wind-up':u<last+.09?'Active':u<1?'Recovery':'Reset';
    const actor=g.players[0];
    const contact=g.fx.find(e=>e.i===0&&e.type==='trace'&&g.t-e.at<.055);
