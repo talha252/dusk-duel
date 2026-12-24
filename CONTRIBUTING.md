@@ -36,6 +36,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | --- | --- |
 | `node test/victory083.cjs` | [Victory animations](docs/victories.md) for all eight fighters |
 | `node test/teamcombat08.cjs` | All skills in teams, loadouts, targeting, knockouts, bots and neutral duel parity against v0.7 |
+| `node test/cards087.cjs` | Card attributes against every move in the engine. Prints new rows after a balance change. |
 | `node test/progress08.cjs` | Career screens, experience, rank thresholds, paths and gear |
 | `node test/saves083.cjs` | Account saves through lost requests, lost answers, closed tabs and conflicts |
 | `.venv/bin/python test/profile08.py` | Account and profile requests against disposable storage |
@@ -56,7 +57,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `node test/timing05.cjs` | Dodge buffer, stun, breaker timing, recovery and counters |
 | `node test/combat05.cjs` | Slot-order regression, feints, reactions and previews |
 | `node test/poses05.cjs --render` | Weapon reach, foot planting and review boards in `tmp/` after npm installation |
-| `node test/picks082.cjs` and `node test/hud082.cjs` | Team-to-solo selections, Dodge prompts, faded buttons and combat cues |
+| `node test/picks082.cjs` and `node test/hud082.cjs` | Team-to-solo selections, Dodge prompts, faded buttons, combat cues and fighter cards |
 | `node test/delay084.cjs` | Delayed guests get the result they pressed for, across swords, arrows, traps and both seats |
 | `node test/latency082.cjs` | Equal results for equally fast hosts and guests in the packed game with simulated delay and jitter |
 | `.venv/bin/python test/reconnect082.py` | Private tickets, multiple missing seats, stalled lines, floods, timeout, replacement and leave |

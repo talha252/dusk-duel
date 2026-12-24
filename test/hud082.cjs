@@ -22,6 +22,9 @@ w.eval([...w.document.scripts].at(-1).textContent+`
    state.stage='fight';state.clock=72;
    return {sim,hud,button,paint(){frame(lastFrame+1)}}
  };
+ window.testCards={openCards,loadCareer,get picked(){return preference},level(level){
+   link={host:true};agree({version:networkVersion,hero:1,venue:0,format:'classic',upgraded,level});link=null;return rivalLevel
+ }};
 `);
 const el=id=>w.document.getElementById(id);
 const status=()=>el('status').textContent;
@@ -93,6 +96,24 @@ function fades(heroes,seat){
  Object.assign(p,rested,{action:'stun',duration:.5,hitStun:true,sp:60,cd:.5,rooted:.5});hud();
  assert(el('touch').classList.contains('canEscape'));assert(!faded()[2]&&!faded()[3])
 }
+function cards(){
+ const {openCards,loadCareer,level}=w.testCards,read=(root,part)=>[...root.querySelectorAll(part)].map(e=>e.textContent);
+ // Mastery runs from 70 to 99. Equipment shows up in the values it changes.
+ loadCareer({v:1,fighters:[0,60,99999,0,0,0,0,0].map((xp,i)=>({xp,matches:1,wins:0,uses:[0,0,0],paths:[0,0,0],gear:[Number(i===1),0,0]}))});
+ openCards();
+ assert.deepEqual(read(el('cardAlbum'),'.fLevel').slice(0,4),['70','71','99','70']);
+ assert.deepEqual(read(el('cardAlbum'),'.fStats i'),['+4','+4']);
+ el('card2').click();
+ assert.equal(el('paneltitle').textContent,'Fighters & moves');assert.equal(w.testCards.picked,2);
+ // Both cards show during the first countdown only. A computer has no mastery.
+ const {sim,hud}=w.testHud([2,1],0),shown=(stage,round,count)=>{Object.assign(sim.g,{stage,round,count});hud();return !el('faceoff').hidden};
+ assert.deepEqual(read(el('faceoff'),'strong'),['Ren','Yura']);assert.deepEqual(read(el('faceoff'),'.fLevel'),['99']);
+ assert(shown('ready',1,2.7));
+ for(const later of [['ready',1,.2],['fight',1,0],['ready',2,2.7],['result',1,3]])assert(!shown(...later));
+ w.testHud([0,1,2,3],0);assert.equal(el('faceoff').children.length,0);
+ // The rival's number comes from the other browser.
+ assert.deepEqual([undefined,'<b>9</b>',2.5,-4,0,12,30,999].map(level),[0,0,0,0,0,12,30,30])
+}
 async function run(){
  // Allow the URL check from startup to finish before closing the DOM.
  await new Promise(resolve=>setImmediate(resolve));
@@ -108,7 +129,8 @@ async function run(){
  paint();assert.equal(el('feedback').textContent,'Promoted');
  assert.equal(el('announcer').textContent,'');
  assert(el('tag3').classList.contains('reporting'));
+ cards();
  assert.deepEqual(errors,[]);
- console.log('PASS Dodge cue and recovery across six seats, held guard, stamina, root, cooldown, queued roll, faded buttons and opening feedback')
+ console.log('PASS Dodge cue and recovery across six seats, held guard, stamina, root, cooldown, queued roll, faded buttons, opening feedback and fighter cards')
 }
 run().finally(()=>w.close());

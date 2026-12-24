@@ -6,7 +6,7 @@ What comes next, in which order, and how to build it. **Nothing on this page is 
 
 | Version | What players get | Waits for |
 | --- | --- | --- |
-| [v0.9.0](#v090--bow-and-close-combat) | Arrows no longer win alone, swords are worth the risk | The players' agreement and one week of v0.8.6 |
+| [v0.9.0](#v090--bow-and-close-combat) | Arrows no longer win alone, swords are worth the risk | The players' agreement and one week of [fighter statistics](v0.8.md#fighter-statistics) |
 | [v0.9.1](#v091--fine-tuning) | Fighters adjusted to real matches | Enough matches |
 
 The protocol stays at 11. The host decides every hit, so players with an older page can still join. The host's rules then apply to both.
@@ -72,7 +72,7 @@ Arrows from skills keep their damage, stun and interruption.
 
 ## v0.9.1 · Fine-tuning
 
-Compare the [fighter statistics](v0.8.md#fighter-statistics) of v0.8.6 and v0.9.0. Change one value at a time. With 100 matches, a fighter who wins half of them can show anything from 40% to 60% by chance. A single pairing needs as many matches for itself, so compare fighters first.
+Compare the [fighter statistics](v0.8.md#fighter-statistics) before and after v0.9.0. The combat of v0.8.6 and v0.8.7 is the same. Change one value at a time. With 100 matches, a fighter who wins half of them can show anything from 40% to 60% by chance. A single pairing needs as many matches for itself, so compare fighters first.
 
 1. Fighters outside 45% to 55% after 100 matches against people.
 2. Controls that nobody uses, or that rarely work.

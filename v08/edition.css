@@ -67,7 +67,7 @@
  .squads #pauseGame{top:calc(max(2.5%,env(safe-area-inset-top)) + 78px);right:3%}
  #swapTarget{right:calc(3% + 52px);top:calc(max(2.5%,env(safe-area-inset-top)) + 78px);font-size:12px}
  #swapTarget kbd{display:none}
- nav{gap:12px}nav button{font-size:14px}
+ nav{gap:clamp(6px,2.3vw,12px)}nav button{font-size:clamp(12px,3.5vw,14px);gap:clamp(4px,1.6vw,8px);white-space:nowrap}
 }
 @media(pointer:coarse),(max-width:840px){
  #swapTarget kbd{display:none}
