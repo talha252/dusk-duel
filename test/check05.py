@@ -12,7 +12,7 @@ import sys
 from aiohttp import web
 
 ROOT = Path(__file__).resolve().parents[1]
-CASES = ("defense05.cjs", "flow05.cjs", "skills05.cjs", "direct05.cjs", "tour06.cjs", "teamlobby08.cjs", "lobby084.cjs")
+CASES = ("defense05.cjs", "flow05.cjs", "skills05.cjs", "direct05.cjs", "tour06.cjs", "teamlobby08.cjs", "lobby084.cjs", "usage086.cjs")
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "deploy"))
 from rooms import application, joins, ORIGIN
@@ -46,7 +46,7 @@ async def check(scripts):
         # One relay accepts at most eight sockets per IP. Run Team Duel
         # on its own, as it opens four seats and replaces disconnected peers.
         results = []
-        isolated = ("teamlobby08.cjs", "lobby084.cjs")
+        isolated = ("teamlobby08.cjs", "lobby084.cjs", "usage086.cjs")
         duels = [s for s in scripts if s not in isolated]
         for i in range(0, len(duels), 4):
             # The fixture uses one loopback IP for all players. Give each

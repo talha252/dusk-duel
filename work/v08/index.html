@@ -1098,6 +1098,27 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 .roomPrivacy span{display:block;font-size:13px;color:#d2e0e4;margin-top:4px;line-height:1.3}
 .postedGame{display:grid;gap:6px;border-left:2px solid #7be2c3;padding:14px 16px;margin:0 0 16px;background:#061a24aa}
 .postedGame span{font-size:14px;color:#96ecd2}
+/* Fighter statistics: the daily table again, with details on demand. */
+#fighterTotals{border-top:1px solid #eac27754;padding-top:12px;margin:14px 0 0}
+.statsMenus{display:flex;gap:8px;margin:0 0 8px}
+#panel .statsMenus select{min-width:0;min-height:44px;padding:0 8px;font:700 14px DM,sans-serif;color:#fbe2b7;background:#0a1a25;border:1px solid #87a2ad42;border-radius:4px}
+#panel .statsMenus select:first-child{flex:1}
+#fighterTotals summary{cursor:pointer;min-height:44px;list-style:none}
+#fighterTotals summary::-webkit-details-marker{display:none}
+#fighterTotals summary b:before{content:"";display:inline-block;margin-right:8px;border:4px solid transparent;border-left-color:currentColor}
+#fighterTotals [open] summary b:before{transform:rotate(90deg) translate(2px,2px)}
+#fighterTotals dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:0 18px;margin:4px 0 10px;font-size:14px;color:#e3edeb}
+#fighterTotals dl div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #b7d9e01c}
+#fighterTotals dt{color:#bed0d8}
+#fighterTotals dd{margin:0;font-variant-numeric:tabular-nums}
+#panel .statsSwitch{display:flex;align-items:center;gap:8px;min-height:44px;margin:4px 0 0;font-size:14px;color:#fbe2b7}
+.statsNotice{text-align:left;border-left:2px solid #7be2c3;background:#061a24aa;padding:10px 14px;margin:12px 0}
+.statsNotice div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 14px}
+.statsNotice strong{color:#96ecd2;font-size:15px}
+#panel .statsNotice .statsSwitch{margin:0}
+#panel .statsNotice p{margin:3px 0 0;font-size:14px;line-height:1.4}
+.roomPrivacy .statsHint{display:none}
+.roomPrivacy:has(input:checked) .statsHint{display:block}
 @media(max-width:535px){
  #panel:has(#duelDirectory){padding:15px 12px}
  .lobbyBar,.lobbyActions,.openRoom,.liveRoom{gap:7px}
@@ -1164,7 +1185,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 </div>
 <footer>
 <nav><button id="how"><svg><use href="#book"/></svg>Tutorial</button><i></i><button id="select"><svg><use href="#mask"/></svg>Fighters &amp; moves</button></nav>
-<small><svg><use href="#flower"/></svg>v0.8.5</small>
+<small><svg><use href="#flower"/></svg>v0.8.6</small>
 </footer>
 </main>
 <div id="tools">
@@ -1203,7 +1224,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script>
 <script>
 'use strict';
-const gameVersion='v0.8.5';
+const gameVersion='v0.8.6';
 // Distances in metres. Only the host advances the 60 Hz simulation.
 // impact is a fraction of the animation. range is the starting distance in the demo.
 const roster=[
@@ -1415,7 +1436,7 @@ function createDuel(pair=[0,1],builds=[]){
    const heavy=breaker||n>=25, offset=dx*Math.cos(attackYaw)-dz*Math.sin(attackYaw);
    const side=Math.abs(offset)<.01?(o.combo===2?-1:1):Math.sign(offset);
    const contact=(type,amount=0)=>fx(type,p,amount,point?.x??p.x-dx*.22,point?.z??p.z-dz*.22,
-      point?.y??p.y+1.05,{attackYaw,heavy:heavy&&amount>0});
+      point?.y??p.y+1.05,{attackYaw,heavy:heavy&&amount>0,...(point&&{source:o.i})});
    const defense=ability(p);
    if(defense==='calm'&&p.phase<.88){
      // Read the attack, turn it aside and have the next word.
@@ -1697,7 +1718,7 @@ function createDuel(pair=[0,1],builds=[]){
    }
    switch(id){
      case 'frost':fx('loose',p);arrow(p,o,36,25,0,true);break;
-     case 'bow':arrow(p,o,21+18*charge,Math.round(stats(p).arrow*(.4+.6*charge)));fx('loose',p);break;
+     case 'bow':arrow(p,o,21+18*charge,Math.round(stats(p).arrow*(.4+.6*charge)));fx('loose',p,0,p.x,p.z,p.y+1.2,{charge});break;
      case 'fan':
        for(const a of [-.21,0,.21])arrow(p,o,33,a===0?20:11,a);
        fx('loose',p);break;
@@ -8238,7 +8259,9 @@ const handbook = {
       {title:'Rematch',
        body:'Select Rematch to play again in the same room. Team Duel shows how many players are ready. Once everyone agrees, the score resets and you keep your fighters and sides. World Tour rotates the neutral arena.'},
       {title:'Reconnect',
-       body:'Keep your tab open. A lost connection in a 1v1 or 2v2 match pauses play for up to 15 seconds. You rejoin automatically. Leaving or refreshing means you need a new invitation.'}
+       body:'Keep your tab open. A lost connection in a 1v1 or 2v2 match pauses play for up to 15 seconds. You rejoin automatically. Leaving or refreshing means you need a new invitation.'},
+      {title:'Fighter statistics',get body(){
+       return 'Finished matches add up to totals for each fighter: results, length, buttons used, hits and blocks. Solo and private matches count too. Names, accounts and single matches are never stored. See the totals in Duel lobby → Live stats.'+statsSwitch()}}
     ]}
   ],
   arenas: [
@@ -9156,6 +9179,119 @@ function openAccount(back=hideModal){
 }
 
 ;
+// Anonymous fighter statistics. Each browser reports its own player, once per finished match: fighter,
+// rival, result, length and how often each control was used. Never a name, account, room or date.
+const statsKey='dusk.statistics.v1';
+let statsChoice='',tally=null;
+try{statsChoice=localStorage.getItem(statsKey)||''}catch{}
+function chooseStats(on){
+ statsChoice=on?'on':'off';
+ try{localStorage.setItem(statsKey,statsChoice)}catch{}
+}
+const statsSwitch=()=>'<label class="statsSwitch"><input type="checkbox" class="countMe"'+(statsChoice==='off'?'':' checked')+'> Count my matches</label>';
+document.addEventListener('change',e=>{if(e.target.matches('.countMe'))chooseStats(e.target.checked)});
+document.getElementById('touch').addEventListener('pointerdown',e=>{if(tally&&e.pointerType!=='mouse')tally.touch=true});
+
+function openTally(){tally={touch:false,counts:{}}}
+function addToTally(name){if(tally&&name)tally.counts[name]=(tally.counts[name]||0)+1}
+// Count what the player presses, not what the fighter manages to do. The engine counts skills.
+function countPress(id){
+ const p=state.players[me];
+ if(state.stage!=='fight'||p.hp<=0||id==='breaker'&&!p.hitStun)return;
+ addToTally({atk:'strike',guard:'guard',dash:'dodge',jump:'jump',breaker:'breaker'}[id])
+}
+// Every player receives the same combat events, so hosts and guests count alike.
+function countEvent(f){
+ if(f.type==='hit'){if(f.source===me)addToTally('arrows');return}
+ if(f.i!==me)return;
+ if(f.type==='trace'){if(['hit','heavy'].includes(f.outcome))addToTally('cuts');return}
+ if(f.type==='loose'){if('charge' in f)addToTally(f.charge===1?'full':'quick');return}
+ addToTally({block:'blocks',parry:'parries',perfect:'perfect',breaker:'escapes'}[f.type])
+}
+// Returns the notice for the first result screen. Nothing is sent before a player has seen it.
+function countMatch(won){
+ const t=tally,p=state.players[me];tally=null;
+ if(!t||!canSync()||statsChoice==='off')return '';
+ if(!statsChoice){
+   chooseStats(true);
+   return '<div class="statsNotice"><div><strong>Fighter statistics</strong>'+statsSwitch()+'</div><p>From your next match on, the game counts your fighter, the result and the buttons you use. Solo and private matches count too. No names or accounts.</p></div>'
+ }
+ p.uses.forEach((n,i)=>{if(n)t.counts['skill'+(i+1)]=n});
+ for(const k in t.counts)t.counts[k]=Math.min(5000,t.counts[k]);
+ const report={op:'played',release:gameVersion,fighter:picks[me],rival:teamMatch?null:picks[1-me],mode:format,
+   person:!!link||!!teamMatch&&teamMatch.humans.some(i=>(i>>1)!==(me>>1)),
+   upgraded:!!(teamMatch?teamMatch.upgraded:!link||upgraded),won,touch:t.touch,
+   seconds:clamp(Math.round(state.t),1,3600),counts:t.counts};
+ askStats(report).catch(()=>{});
+ return ''
+}
+async function askStats(body){
+ const r=await fetch('/duel?matches=1',{method:'POST',credentials:'omit',cache:'no-store',keepalive:true,
+   headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(!r.ok)throw Error('unavailable');
+ return r.json()
+}
+
+// Live stats · every fighter's record. Loaded with the tab and on refresh, not every five seconds.
+async function fighterStats(visit,again=false){
+ if(!canSync()||visit.fighters&&!again)return;
+ visit.fighters=true;
+ const data=await askStats({op:'totals'}).catch(()=>null);
+ if(visit!==directoryVisit)return;
+ if(data)drawFighterStats(data.releases);
+ else $('fighterTotals').innerHTML='<div class="lobbyFootnote">Fighter statistics are unavailable right now.</div>'
+}
+const statsGroups={duel:'Duels between people',team:'Team Duel between people',gear:'People with full upgrades',cpu:'Against the computer'};
+const enoughMatches=20;
+// Sum the stored rows into the groups above. Leave out fighters whose numbers still say little.
+function groupFighterStats(rows){
+ const groups={};
+ for(const [key,row] of Object.entries(rows)){
+   const [hero,mode,rival,rules]=key.split('-');
+   const group=rival==='computer'?'cpu':rules==='upgraded'?'gear':mode==='team'?'team':'duel';
+   const sum=(groups[group]??={})[hero]??={hero:Number(hero),rivals:roster.map(()=>[0,0])};
+   for(const k in row)if(k!=='rivals')sum[k]=(sum[k]||0)+row[k];
+   row.rivals.forEach(([played,won],i)=>{sum.rivals[i][0]+=played;sum.rivals[i][1]+=won})
+ }
+ for(const group in groups){
+   groups[group]=Object.values(groups[group]).filter(s=>s.matches>=enoughMatches).sort((a,b)=>b.wins/b.matches-a.wins/a.matches);
+   if(!groups[group].length)delete groups[group]
+ }
+ return groups
+}
+function drawFighterStats(releases,release,group){
+ const known=Object.keys(releases).filter(v=>/^v[\d.]+$/.test(v)).sort((a,b)=>b.localeCompare(a,'en',{numeric:true}))
+   .map(v=>[v,groupFighterStats(releases[v])]).filter(([,groups])=>Object.keys(groups).length);
+ const [version,groups]=known.find(([v])=>v===release)||known[0]||['',{}];
+ const kinds=Object.keys(statsGroups).filter(k=>groups[k]);
+ if(!groups[group])group=kinds[0];
+ const rows=groups[group]||[];
+ const menu=(id,name,list,value)=>'<select id="'+id+'" aria-label="'+name+'">'+list.map(([v,text])=>'<option value="'+v+'"'+(v===value?' selected':'')+'>'+text+'</option>').join('')+'</select>';
+ const percent=(part,all)=>Math.round(100*part/all)+'%';
+ const box=$('fighterTotals');
+ box.innerHTML='<div class="dailyHeading"><strong>Fighters</strong>'+(rows.length?'<span>Played</span><span>Won</span>':'')+'</div>'+
+   (rows.length?'<div class="statsMenus">'+menu('statsKind','Matches to show',kinds.map(k=>[k,statsGroups[k]]),group)+
+     (known.length>1?menu('statsRelease','Game version',known.map(([v])=>[v,v]),version):'')+'</div>':'')+
+   rows.map(s=>{
+     const hero=s.hero;
+     const each=k=>{const n=s[k]/s.matches;return n<10?n.toFixed(1):Math.round(n)};
+     const facts=[...[['Strike','strike'],['Sword hits','cuts'],['Quick shots','quick'],['Full draws','full'],['Arrow hits','arrows'],['Guard','guard'],
+       ['Blocks','blocks'],['Parries','parries'],['Dodge','dodge'],['Perfect dodges','perfect'],['Jump','jump'],['Breaker tries','breaker'],['Combos broken','escapes'],
+       ...roster[hero].skills.map((skill,i)=>[skill.name,'skill'+(i+1)]),['Seconds','seconds']].map(([name,key])=>[name,each(key)]),['Touchscreen',percent(s.touch,s.matches)]];
+     const rivals=s.rivals.flatMap(([played,won],i)=>played>=enoughMatches?[roster[i].name+' '+percent(won,played)]:[]);
+     return '<details><summary class="dailyRow"><b style="color:'+tones[hero]+'">'+roster[hero].name+'</b><span>'+s.matches+'</span>'+
+       '<span><i style="--fill:'+100*s.wins/s.matches+'%"></i>'+percent(s.wins,s.matches)+'</span></summary>'+
+       '<div class="lobbyFootnote">Average per match</div><dl>'+facts.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>'+
+       (rivals.length?'<div class="lobbyFootnote">Won against '+rivals.join(', ')+'</div>':'')+'</details>'
+   }).join('')+
+   '<div class="lobbyFootnote">'+(rows.length?'Tap a fighter for details. With 100 matches, luck alone can move a win rate by 10 points. ':'')+
+   'A fighter appears after '+enoughMatches+' finished matches. Solo and private matches count too, without names or accounts.</div>'+statsSwitch();
+ for(const id of ['statsKind','statsRelease'])if($(id))$(id).onchange=()=>{
+   drawFighterStats(releases,$('statsRelease')?.value,$('statsKind').value);$(id)?.focus({preventScroll:true})
+ }
+}
+
+;
 // The directory is fetched only while the player is looking at it. Invitation
 // keys, seat tickets, profiles and fighter names are never sent to it.
 let directoryVisit=null;
@@ -9168,7 +9304,8 @@ function closeDirectory(){
 }
 function privacyChoice(prefix){
  return '<div id="'+prefix+'Privacy" class="roomPrivacy"><label><input id="'+prefix+'Private" type="checkbox"> Private match</label>'+
-   '<span id="'+prefix+'Visibility"></span></div>'
+   '<span id="'+prefix+'Visibility"></span>'+
+   (statsChoice==='off'?'':'<span class="statsHint">It still counts in the fighter statistics, without names.</span>')+'</div>'
 }
 function bindPrivacy(prefix,button,privateLabel){
  const box=$(prefix+'Private');
@@ -9188,7 +9325,7 @@ function browseDuels(live=false,notice=''){
    '<svg viewBox="0 0 32 32"><path d="M27 14A11 11 0 1 0 25 22M27 5v9h-9"/></svg></button></div>'+
    '<div id="lobbyNotice" role="alert" hidden></div><div id="openDuels"></div>'+
    '<div id="lobbyStats" hidden><div id="liveDuels"></div><div id="matchHistory"></div>'+
-   '<div class="lobbyFootnote">Public matches only. Scores and median round-trip delay come from the host. Daily totals contain no player details.</div></div>'+
+   '<div class="lobbyFootnote">Public matches only. Scores and median round-trip delay come from the host. Daily totals contain no player details.</div><div id="fighterTotals"></div></div>'+
    '<div id="lobbyStatus" role="status">Looking for matches…</div>'+
    '<div class="lobbyActions">'+action('postDuel','Host 1v1')+action('postTeam','Host 2v2',true)+
    '<button id="joinbtn">'+icon('join')+'Private link</button></div></div>',menu);
@@ -9196,7 +9333,8 @@ function browseDuels(live=false,notice=''){
  if(notice){$('lobbyNotice').hidden=false;label($('lobbyNotice'),notice)}
  function tab(stats){
    for(const [id,b] of [['openTab',!stats],['liveTab',stats]])$(id).setAttribute('aria-pressed',String(b));
-   $('openDuels').hidden=stats;$('lobbyStats').hidden=!stats
+   $('openDuels').hidden=stats;$('lobbyStats').hidden=!stats;
+   if(stats)fighterStats(visit)
  }
  tab(live);
  on('openTab',()=>tab(false));on('liveTab',()=>tab(true));
@@ -9292,7 +9430,7 @@ function browseDuels(live=false,notice=''){
      if(visit===directoryVisit)$('browseRefresh').disabled=false
    }
  }
- on('browseRefresh',refresh);visit.visible=refresh;
+ on('browseRefresh',()=>{refresh();if(!$('lobbyStats').hidden)fighterStats(visit,true)});visit.visible=refresh;
  document.addEventListener('visibilitychange',refresh);
  visit.timer=setInterval(refresh,5000);refresh()
 }
@@ -10145,10 +10283,10 @@ function clearControls(){
 function button(id,on){
  if(on&&playing()){
    if(!held[id]){
-     pulses[id]=true;
+     pulses[id]=true;countPress(id);
      // Capture the overlap, even if both inputs are released before the next network tick.
      if((id==='guard'&&held.dash)||(id==='dash'&&held.guard)){
-       pulses.breaker=true;
+       pulses.breaker=true;countPress('breaker');
        const p=state.players[me];
        if((link&&!link.host||teamMatch&&!teamMatch.host)&&canBreak(p)&&p.stunId)pulses.hitToken=p.stunId
      }
@@ -10317,7 +10455,7 @@ function start(i){
  cancelAnimationFrame(frameId);mode='match';me=i;localPause=peerPause=localReady=peerReady=false;
  hideVictory();
  clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;
- resetLatency();
+ resetLatency();openTally();
  $('arena').focus({preventScroll:true});sim=coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])]);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
@@ -10334,7 +10472,8 @@ function start(i){
 function finish(){
  if(mode!=='match')return;reportDuel(true);mode='over';if(link)nextGame++;clearControls();hideVictory();
  stopScore();
- rewards=!coach&&state.winner!==-1?earnCareer(picks[me],state.winner===(teamMatch?me>>1:me),state.players[me].uses):'';
+ const won=state.winner===(teamMatch?me>>1:me);
+ rewards=!coach&&state.winner!==-1?earnCareer(picks[me],won,state.players[me].uses)+countMatch(won):'';
  if(teamMatch){teamResult();return}
  if(solo){runResult();return}
  if(link)readyScreen(true);
@@ -10377,7 +10516,7 @@ function frame(now){
  }
  const pose=impactPose(state,lastFX,now);
  for(const f of state.fx)if(f.id>lastFX){
-   lastFX=f.id;world.collision(f);
+   lastFX=f.id;world.collision(f);countEvent(f);
    // Two finishers bring their own voice. The struck fighter reports the arrow's burst.
    sound({'Perfect Storm':{phantom:'storm'},'Signal Flare':{frost:'whistle',ice:'firework'}}[roster[picks[f.type==='ice'?(f.source??1-f.i):f.i]].finisher]?.[f.type]||f.type);if(f.heavy)sound('heavy');
    if(['solar','phantom','frost'].includes(f.type)){

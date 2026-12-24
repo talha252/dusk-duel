@@ -330,10 +330,10 @@ function clearControls(){
 function button(id,on){
  if(on&&playing()){
    if(!held[id]){
-     pulses[id]=true;
+     pulses[id]=true;countPress(id);
      // Capture the overlap, even if both inputs are released before the next network tick.
      if((id==='guard'&&held.dash)||(id==='dash'&&held.guard)){
-       pulses.breaker=true;
+       pulses.breaker=true;countPress('breaker');
        const p=state.players[me];
        if((link&&!link.host||teamMatch&&!teamMatch.host)&&canBreak(p)&&p.stunId)pulses.hitToken=p.stunId
      }
@@ -502,7 +502,7 @@ function start(i){
  cancelAnimationFrame(frameId);mode='match';me=i;localPause=peerPause=localReady=peerReady=false;
  hideVictory();
  clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;
- resetLatency();
+ resetLatency();openTally();
  $('arena').focus({preventScroll:true});sim=coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])]);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
@@ -519,7 +519,8 @@ function start(i){
 function finish(){
  if(mode!=='match')return;reportDuel(true);mode='over';if(link)nextGame++;clearControls();hideVictory();
  stopScore();
- rewards=!coach&&state.winner!==-1?earnCareer(picks[me],state.winner===(teamMatch?me>>1:me),state.players[me].uses):'';
+ const won=state.winner===(teamMatch?me>>1:me);
+ rewards=!coach&&state.winner!==-1?earnCareer(picks[me],won,state.players[me].uses)+countMatch(won):'';
  if(teamMatch){teamResult();return}
  if(solo){runResult();return}
  if(link)readyScreen(true);
@@ -562,7 +563,7 @@ function frame(now){
  }
  const pose=impactPose(state,lastFX,now);
  for(const f of state.fx)if(f.id>lastFX){
-   lastFX=f.id;world.collision(f);
+   lastFX=f.id;world.collision(f);countEvent(f);
    // Two finishers bring their own voice. The struck fighter reports the arrow's burst.
    sound({'Perfect Storm':{phantom:'storm'},'Signal Flare':{frost:'whistle',ice:'firework'}}[roster[picks[f.type==='ice'?(f.source??1-f.i):f.i]].finisher]?.[f.type]||f.type);if(f.heavy)sound('heavy');
    if(['solar','phantom','frost'].includes(f.type)){

@@ -6,7 +6,7 @@ Pick one of eight fighters and duel in five arenas. Play solo, challenge a frien
 
 [![Ferit, Merve, Talha, Ahmet Hakan and Enes in the arena](docs/guests.jpg)](docs/v0.8.md#fighters)
 
-**New in v0.8.5** · [Touch buttons](docs/v0.8.md#touch-controls) are bigger in landscape, have their own colors and fade while a move is unavailable. [Invitations](#invite-friends) survive a switch to another app. [Latency compensation](docs/v0.8.md#network-timing-tests) lets remote players defend by what they see on their own screen.
+**New in v0.8.6** · [Fighter statistics](docs/v0.8.md#fighter-statistics) show how often each fighter wins and which controls people use. They hold no names, and you can switch your own matches off. [Touch buttons](docs/v0.8.md#touch-controls) are bigger in landscape, have their own colors and fade while a move is unavailable.
 
 ## Play
 
@@ -31,7 +31,7 @@ To host, choose **Host duel**, **World Tour → Online**, or **Team Duel → Co-
 
 ### Invite friends
 
-Select **Private match** before hosting. Choose **Create match link** for 1v1 or **Create team link** for 2v2. Send the same link privately to everyone playing. Friends can open the link or paste it into **Duel lobby → Private link**. Private matches stay out of the lobby, live stats and daily totals.
+Select **Private match** before hosting. Choose **Create match link** for 1v1 or **Create team link** for 2v2. Send the same link privately to everyone playing. Friends can open the link or paste it into **Duel lobby → Private link**. Private matches stay out of the lobby, live scores and daily totals. They count only in the anonymous [fighter statistics](docs/v0.8.md#fighter-statistics).
 
 Most messengers show the title picture with your link. Invitations expire after 15 minutes. You can switch to another app to send the link. Keep the game tab open, and your friend joins as soon as you are back. If the connection drops during a match, keep the tab open. The game pauses for up to [15 seconds to reconnect](docs/v0.8.md#stability-update). Choose **Rematch** together to reuse the room.
 
