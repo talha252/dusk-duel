@@ -1022,6 +1022,46 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  .dodgeMeter u.stocked{animation:dodgeReadyFlash .25s ease-out}
  @keyframes dodgeReadyFlash{from{background:white;box-shadow:0 0 8px #80edff}}
 }
+
+.switch:has(#trainingTab){grid-template-columns:repeat(3,1fr)}
+.damageMeter{display:grid;grid-template-columns:repeat(5,1fr);background:#081520eb;border:1px solid #d5ae6859;border-radius:6px;color:#c6d4df;text-align:center;font:700 clamp(10px,1vw,13px) DM,sans-serif;padding:5px 0;position:relative}
+.damageMeter div+div{border-left:1px solid #ffffff21}
+.damageMeter strong{display:block;color:#ffe1a7;font:700 clamp(16px,2vw,26px) Dusk;font-variant-numeric:tabular-nums}
+#damageDPS{color:#83efd8}
+#resetDummy{position:absolute;right:0;top:calc(100% + 5px);pointer-events:auto;background:#081520eb;color:#ffe1a7;border:1px solid #d5ae6877;border-radius:5px;padding:6px 12px;font:700 13px DM,sans-serif}
+@media(pointer:coarse){#resetDummy kbd{display:none}}
+#traceButton{display:block;position:absolute;top:calc(100% + 5px);right:104px;background:#081520ed;color:#ffe1a7;border:1px solid #d5ae6877;border-radius:5px;padding:6px 10px;font:700 13px DM,sans-serif;pointer-events:auto;width:clamp(180px,17vw,240px)}
+#traceStrip{display:flex;height:4px;border-radius:3px;overflow:hidden;background:#ffffff18;margin-top:5px}
+#traceLive span{display:flex;gap:5px;text-align:left;justify-content:space-between;color:var(--ink);font-size:12px;margin-top:5px}
+#panel:has(#traceReport){width:min(100%,780px)}
+#traceReport{text-align:left;color:#e7edef;font:600 14px/1.4 DM,sans-serif;font-variant-numeric:tabular-nums}
+#traceReport p,.traceAxis{font-size:12px;color:#aebdc7;margin:7px 0}
+.traceHead,.traceAxis{display:flex;align-items:center;justify-content:space-between}
+.traceHead{color:#ffe1a7;margin:10px 0 6px;min-height:24px}
+.traceHead span{color:#80e6d2}
+.tracePlot{width:100%;height:clamp(48px,10vh,94px);display:block;background:#07151f88;border-radius:4px}
+.traceColumns{display:grid;grid-template-columns:1.1fr 1fr;gap:24px}
+.traceSource,#traceHits>div{display:grid;align-items:center;gap:6px;min-height:34px;border:0;background:#06131c88;color:#edf5fc;padding:7px 9px}
+.traceSource{width:100%;grid-template-columns:1fr auto 42px 54px;text-align:right;position:relative;margin:0 0 5px;font:inherit;border-radius:4px;overflow:hidden}
+.traceSource span{text-align:left}
+.traceSource small,#traceHits time{color:#afbfca;font-size:12px}
+.traceSource strong{color:var(--ink)}
+.traceSource i{position:absolute;bottom:0;left:0;height:3px;background:var(--ink)}
+.traceSource:hover,.traceSource[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ink)}
+#traceHits{max-height:245px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y}
+#traceHits>div{grid-template-columns:62px 1fr auto;border-bottom:1px solid #ffffff12}
+#allHits{background:none;border:0;color:#80e6d2;font:inherit;font-size:12px;padding:4px}
+#allHits:disabled{opacity:.5}
+@media(pointer:coarse),(max-height:580px),(max-width:960px){
+ #traceButton{right:72px;width:calc(100% - 74px);padding:5px;font-size:12px}
+ #traceLive,#traceButton kbd{display:none}
+ #traceStrip{margin-top:2px}
+}
+@media(max-width:650px){
+ .traceColumns{grid-template-columns:1fr;gap:2px}
+ #traceReport{font-size:12px}
+ #traceButton{right:0;top:calc(100% + 42px);width:100%}
+}
 #reconnect{position:fixed;inset:0;z-index:2000;background:#050e19ba;display:grid;place-items:center;text-align:center;touch-action:manipulation}
 #reconnect>div{background:#10202df5;border:1px solid #dfc7989e;border-radius:8px;padding:22px;width:min(90%,360px);box-shadow:0 12px 60px #040b13a6}
 #reconnect h2{font-size:23px;margin:0;color:var(--cream)}
@@ -1439,7 +1479,7 @@ function skillCooldown(p,j){
  const discount=(rank>=3&&p.build.paths[j]===0?12:0)+(rank===5?10:0);
  return base*(100-discount)/100
 }
-function createDuel(pair=[0,1],builds=[]){
+function createDuel(pair=[0,1],builds=[],onDamage=null){
  const valid=n=>Number.isInteger(n)&&n>=0&&n<roster.length;
  const heroes=Array.isArray(pair)&&[2,4].includes(pair.length)&&[...pair].every(valid)&&
    new Set(pair).size===pair.length?[...pair]:[0,1];
@@ -1574,13 +1614,14 @@ function createDuel(pair=[0,1],builds=[]){
      p.stunId=evt+1;
      queues[p.i].until=g.t+p.duration-p.elapsed+DEFENSE.lateBreak
    }
+   onDamage?.(p.i,move||point?.originMove,n,g.t,false);
    const outcome=heavy?'heavy':'hit';
    react(p,outcome,side);contact(sword?'cut':'hit',n);return outcome
  }
- function arrow(p,o,v,damage,spread=0,frost=false,fire=false,near=0){
+ function arrow(p,o,originMove,v,damage,spread=0,frost=false,fire=false,near=0){
    const dx=o.x-p.x,dz=o.z-p.z,d=dist(p,o)||.1;
    const a=(p.attackYaw==null?Math.atan2(dx,dz):p.attackYaw+Math.PI)+spread,ux=Math.sin(a),uz=Math.cos(a),fly=Math.max(.02,(d-.38)/v),y=p.y+1.44;
-   g.arrows.push({id:++serial,i:p.i,x:p.x+.38*ux,z:p.z+.38*uz,y,vx:v*ux,vz:v*uz,
+   g.arrows.push({...(onDamage&&{originMove}),id:++serial,i:p.i,x:p.x+.38*ux,z:p.z+.38*uz,y,vx:v*ux,vz:v*uz,
      vy:(o.y+1.1-y)/fly+4.9*fly,age:0,damage,frost,...(fire&&{fire}),...(near&&{near})})
  }
  // A burning arrow sets the ground alight where it ends, hit or miss.
@@ -1593,6 +1634,7 @@ function createDuel(pair=[0,1],builds=[]){
    n=equippedDamage(o,p,n);
    const afloat=p.afloat>0;if(afloat)n=Math.ceil(n/2);
    p.hit=Math.max(p.hit,.5);p.hp=Math.max(+afloat,p.hp-n);fx('burn',p,n);
+   onDamage?.(p.i,'ember',n,g.t,true);
    if(!p.hp)set(p,'dead',.62)
  }
  function pierce(b,p){
@@ -1601,7 +1643,7 @@ function createDuel(pair=[0,1],builds=[]){
    if(b.frost&&o.action==='swing'&&o.combo===3)o.finishLanded=true;
    if(ability(p)==='mirror'&&p.hp>0){
      fx('reflect',p,0,b.x,b.z,b.y);
-     arrow(p,o,len(b.vx,b.vz),b.damage,0,b.frost,b.fire)
+     arrow(p,o,'mirror',len(b.vx,b.vz),b.damage,0,b.frost,b.fire)
    }else{
      const hp=p.hp,far=b.near?Math.max(0,b.age*len(b.vx,b.vz)-b.near):0;
      damage(o,p,Math.round(b.damage*Math.max(.5,1-.5*far/BOW.fade)),false,4,false,Math.atan2(-b.vx,-b.vz),b);
@@ -1636,7 +1678,7 @@ function createDuel(pair=[0,1],builds=[]){
        fx('deadline',o,0,t.x,t.z,.12);
        for(const q of targets){
          if(dist(q,t)<=1.7&&q.y<.9)deliver(q,()=>{
-           if(q.y<.9&&['hit','heavy'].includes(damage(o,q,16,false,3))&&q.hp)q.rooted=1
+           if(q.y<.9&&['hit','heavy'].includes(damage(o,q,16,false,3,false,o.yaw,null,'deadline'))&&q.hp)q.rooted=1
          },t)
        }
        return false
@@ -1650,7 +1692,7 @@ function createDuel(pair=[0,1],builds=[]){
          if(q.hp>0&&q.y<.8&&Math.abs(x*t.dx+z*t.dz)<.6&&Math.abs(x*t.dz-z*t.dx)<1.9){
            if(q.inv>0)perfect(q);
            else{
-             deliver(q,()=>{if(q.y<.8&&['hit','heavy'].includes(damage(o,q,20,false,0))){q.kx=17*t.dx;q.kz=17*t.dz}},t);
+             deliver(q,()=>{if(q.y<.8&&['hit','heavy'].includes(damage(o,q,20,false,0,false,o.yaw,null,'wave'))){q.kx=17*t.dx;q.kz=17*t.dz}},t);
              splash=true
            }
          }
@@ -1816,14 +1858,14 @@ function createDuel(pair=[0,1],builds=[]){
      return
    }
    switch(id){
-     case 'frost':fx('loose',p);arrow(p,o,36,25,0,true);break;
-     case 'bow':arrow(p,o,21+18*charge,Math.round(stats(p).arrow*(BOW.quick+(1-BOW.quick)*charge)),0,false,false,BOW.near[styleOf(p)]);fx('loose',p,0,p.x,p.z,p.y+1.2,{charge});break;
+     case 'frost':fx('loose',p);arrow(p,o,id,36,25,0,true);break;
+     case 'bow':arrow(p,o,id,21+18*charge,Math.round(stats(p).arrow*(BOW.quick+(1-BOW.quick)*charge)),0,false,false,BOW.near[styleOf(p)]);fx('loose',p,0,p.x,p.z,p.y+1.2,{charge});break;
      case 'fan':
-       for(const a of [-.21,0,.21])arrow(p,o,33,a===0?20:11,a);
+       for(const a of [-.21,0,.21])arrow(p,o,id,33,a===0?20:11,a);
        fx('loose',p);break;
-     case 'recoil':arrow(p,o,37,23);fx('loose',p);break;
-     case 'quarters':arrow(p,o,35,7);fx('loose',p);break;
-     case 'ember':arrow(p,o,31,12,0,false,true);fx('loose',p);break;
+     case 'recoil':arrow(p,o,id,37,23);fx('loose',p);break;
+     case 'quarters':arrow(p,o,id,35,7);fx('loose',p);break;
+     case 'ember':arrow(p,o,id,31,12,0,false,true);fx('loose',p);break;
      case 'camp':{
        const t={x:p.x-.9*Math.sin(yaw),z:p.z-.9*Math.cos(yaw),i,life:5,age:0,camp:true};
        arena(t);g.traps.push(t);fx('kindle',p,0,t.x,t.z,.12);break
@@ -2508,6 +2550,48 @@ function soloFormat(kind,start,hero,opponent){
    run.wins++;
    if(kind==='survival')run.health=Math.min(roster[hero].life,g.players[0].hp+20);
    return kind==='tour'&&run.wins===route.length?'complete':'next'
+ };
+ return run
+}
+
+// Use the same hits and status effects as a duel. Anchor the target after
+// each step and restore its health before the next one.
+function trainingDuel(pair,build,instant){
+ const {g,tick}=createDuel(pair,[build],record),[hero,dummy]=g.players;
+ const run={g,instant,last:0,hits:0,combo:0,dps:0,total:0,sources:new Map(),log:[],samples:[]};
+ const fighter=roster[hero.hero];
+ const names=new Map(fighter.skills.map(s=>[s.id,s.name]));
+ for(const id of ['solar','frost','phantom'])names.set(id,fighter.finisher);
+ names.set('swing','Strike');names.set('follow','Follow-up');names.set('bow','Bow');
+ // The engine reports each landed hit, even when several arrive on the same tick.
+ function record(target,id,amount,at,burn){
+   if(target!==dummy.i||amount<=0)return;
+   if(at-lastAt>2)run.hits=run.combo=0;
+   lastAt=at;run.last=amount;run.hits++;run.combo+=amount;run.total+=amount;
+   if(!run.sources.has(id))run.sources.set(id,{id,name:names.get(id)||id,total:0,hits:0,index:run.sources.size});
+   const source=run.sources.get(id);
+   source.hits++;source.total+=amount;
+   run.log.push({at,source,amount,burn});
+   if(run.log.length>200)run.log.shift()
+ }
+ // Compare cumulative damage with the same point one simulation second ago.
+ const history=new Array(Math.round(1/STEP)).fill(0);
+ let cursor=0;
+ let lastAt=-Infinity;
+ g.stage='fight';g.count=0;
+ hero.z=2;dummy.z=0;
+ run.tick=inputs=>{
+   tick([inputs[0],STILL()]);
+   g.clock=75;
+   dummy.hp=roster[dummy.hero].life;
+   dummy.x=dummy.z=dummy.kx=dummy.kz=0;
+   if(instant){hero.cool.fill(0);hero.sp=100}
+   run.dps=run.total-history[cursor];
+   history[cursor]=run.total;
+   cursor=(cursor+1)%history.length;
+   // Retain every tick so brief peaks survive even if rendering drops frames.
+   run.samples.push(run.dps);
+   if(run.samples.length>20*history.length)run.samples.shift()
  };
  return run
 }
@@ -8077,22 +8161,23 @@ function selectFighter(hero=preference){
  if(sparring===hero)sparring=previous;
  if(sparring===hero||!Number.isInteger(sparring)||!roster[sparring])sparring=hero===0?1:0
 }
-function setup(kind,online=false,privateRoom=false){
+function setup(kind,online=false,privateRoom=false,training=false){
  if(!ensureWorld())return;
  selectFighter();
  format=kind;solo=null;
  const tour=kind==='tour',survival=kind==='survival';
  const tabs=!survival;
- const note=tour?'Beat five different rivals. Recover fully between stops and retry a lost stop.':
+ const note=training?'Stationary dummy. Unlimited time, no XP. Pause to change fighters.':tour?'Beat five different rivals. Recover fully between stops and retry a lost stop.':
    survival?'One life. Face all seven rivals in rotation and recover up to 20 HP per win.':
    'Fight a computer rival in a first-to-two duel.';
- const right=(tabs?'<div class="switch"><button id="soloTab" aria-pressed="'+!online+'">Solo</button><button id="versusTab" aria-pressed="'+online+'">Online</button></div>':'')+
+ const right=(tabs?'<div class="switch"><button id="soloTab" aria-pressed="'+(!online&&!training)+'">Solo</button>'+(kind==='classic'?'<button id="trainingTab" aria-pressed="'+training+'">Training</button>':'')+'<button id="versusTab" aria-pressed="'+online+'">Online</button></div>':'')+
  '<div class="eyebrow">Your fighter</div>'+chooseMarkup()+'<div id="identity"></div>'+
- (online?moveDetails():'<label class="setting">'+(tour||survival?'First rival':'Rival')+'<select id="opponent"></select></label>')+
+ (online?moveDetails():'<label class="setting">'+(training?'Dummy':tour||survival?'First rival':'Rival')+'<select id="opponent"></select></label>')+
  (online?'<label class="duelUpgrade"><input type="checkbox" id="duelUpgrades"> Full upgrades <small>Off for balanced play</small></label>':'')+
+ (training?'<label class="duelUpgrade"><input type="checkbox" id="instantSkills" checked> Instant skill recharge</label>':'')+
  (online?privacyChoice('duel'):'<p class="rules">'+note+'</p>')+
  (survival?'<div class="record">Best streak <b>'+bestWave()+'</b></div>':'')+
- action(online?'makeInvite':'playSolo',online?'Host public match':tour?'Start tour':survival?'Start survival':'Fight')+
+ action(online?'makeInvite':'playSolo',online?'Host public match':training?'Start training':tour?'Start tour':survival?'Start survival':'Fight')+
  (online?'<button class="alt" id="changeMode">'+(tour?'Switch to Classic Duel':'Switch to World Tour')+'</button>':'');
  modal(modeNames[kind],'<div class="atlas">'+arenaMarkup(online&&tour?'Your home arena':tour||survival?'Starting arena':'Arena')+'<div class="settings">'+right+'</div></div>',menu);
  showVenues(homeArena,v=>homeArena=v);
@@ -8100,7 +8185,8 @@ function setup(kind,online=false,privateRoom=false){
  // turn an invite-only room into a public listing.
  const privacy=()=>online?$('duelPrivate').checked:privateRoom;
  if(tabs){
-   on('soloTab',()=>online&&setup(kind,false,privacy()));on('versusTab',()=>!online&&setup(kind,true,privacy()))
+   if(kind==='classic')on('trainingTab',()=>!training&&setup(kind,false,privacy(),true));
+   on('soloTab',()=>(online||training)&&setup(kind,false,privacy()));on('versusTab',()=>!online&&setup(kind,true,privacy()))
  }
  chooser(()=>{
    const hero=roster[preference];
@@ -8116,7 +8202,7 @@ function setup(kind,online=false,privateRoom=false){
    on('makeInvite',()=>{upgraded=$('duelUpgrades').checked;guestArena=(homeArena+1)%venues.length;pair(true,null,!$('duelPrivate').checked)})
  }else{
    $('opponent').onchange=e=>sparring=Number(e.target.value);
-   on('playSolo',()=>startSolo(kind))
+   on('playSolo',()=>training?startTraining($('instantSkills').checked):startSolo(kind))
  }
 }
 function startSolo(kind){
@@ -10125,6 +10211,68 @@ async function landscape(){
 }
 
 ;
+// The compact HUD stays live. The detailed report pauses the simulation.
+const trainingStats=['Last','Hits','Combo','DPS','Total'];
+const traceColors=['#80e6d2','#ffca7e','#99beff','#ff9b90','#d4acf7','#c2e484','#f4a9ce'];
+const sourceColor=s=>traceColors[s.index%traceColors.length];
+const damageShare=s=>(100*s.total/trainingRun.total).toFixed(1)+'%';
+const damageSources=()=>[...trainingRun.sources.values()].sort((a,b)=>b.total-a.total);
+function trainingMeter(){
+ $('theirs').innerHTML='<div class="damageMeter">'+
+   trainingStats.map(k=>'<div>'+k+'<strong id="damage'+k+'">0</strong></div>').join('')+
+   '<button id="resetDummy" type="button">Reset <kbd>T</kbd></button>'+
+   '<button id="traceButton" type="button">Damage log <kbd>H</kbd><span id="traceStrip"></span><span id="traceLive"></span></button></div>';
+ on('resetDummy',()=>startTraining(trainingRun.instant));
+ on('traceButton',openDamageLog)
+}
+function updateDamageSplit(){
+ const strip=$('traceStrip'),run=trainingRun;
+ if(strip.dataset.total===String(run.total))return;
+ strip.dataset.total=run.total;
+ const rows=damageSources();
+ strip.innerHTML=rows.map(s=>'<i style="width:'+damageShare(s)+';background:'+sourceColor(s)+'"></i>').join('');
+ $('traceLive').innerHTML=rows.map(s=>'<span style="--ink:'+sourceColor(s)+'">'+s.name+'<b>'+damageShare(s)+'</b></span>').join('')
+}
+function dpsChart(run){
+ const data=run.samples,peak=Math.max(0,...data);
+ const seconds=Math.max(1,Math.ceil(data.length*STEP));
+ const x=i=>500*(1-(data.length-1-i)*STEP/seconds);
+ const points=data.map((n,i)=>x(i).toFixed(2)+','+(64-60*n/(peak||1)).toFixed(2)).join(' ');
+ return '<div class="traceHead">DPS &middot; Last '+seconds+'s <span>Peak '+peak+'</span></div>'+
+   '<svg class="tracePlot" viewBox="0 0 500 66" preserveAspectRatio="none" role="img" aria-label="Rolling DPS over the last 20 seconds">'+
+   '<path d="M0 4H500 M0 34H500 M0 64H500" stroke="#ffffff22" stroke-dasharray="4 4"/>'+
+   '<polygon points="'+Math.min(500,x(0))+',64 '+points+' 500,64" fill="#80e6d222"/>'+
+   '<polyline points="'+points+'" fill="none" stroke="#80e6d2" stroke-width="2"/></svg>'+
+   '<div class="traceAxis"><span>−'+seconds+'s</span><span>−'+seconds/2+'s</span><span>Now</span></div>'
+}
+function openDamageLog(){
+ if(playing()){clearControls();localPause=true;stopScore()}
+ const run=trainingRun,rows=damageSources();
+ const bars=rows.map(s=>'<button class="traceSource" aria-pressed="false" style="--ink:'+sourceColor(s)+'">'+
+   '<span>'+s.name+'</span><small>'+s.hits+' hit'+(s.hits===1?'':'s')+'</small><b>'+s.total+'</b><strong>'+damageShare(s)+'</strong>'+
+   '<i style="width:'+damageShare(s)+'"></i></button>').join('');
+ modal('Damage log','<div id="traceReport">'+
+   '<div class="traceHead">'+roster[run.g.players[0].hero].name+' &middot; '+run.g.t.toFixed(1)+'s <span>'+run.total+' damage</span></div>'+
+   dpsChart(run)+'<div class="traceColumns"><section><div class="traceHead">Damage share</div>'+
+   (bars||'<p>Land a hit to see your damage split.</p>')+
+   (bars?'<p>Choose a move to filter the log.</p>':'')+'</section>'+
+   '<section><div class="traceHead">Hits <button id="allHits">Show all</button></div>'+
+   '<div id="traceHits" tabindex="0"></div><p>Latest 200 impacts &middot; Newest first</p></section></div></div>'+
+   action('traceResume','Resume training'),resume);
+ const buttons=[...panel.querySelectorAll('.traceSource')];
+ function filter(source){
+   buttons.forEach((el,i)=>el.setAttribute('aria-pressed',String(rows[i]===source)));
+   $('allHits').disabled=!source;
+   const hits=run.log.filter(h=>!source||h.source===source).reverse();
+   $('traceHits').innerHTML=hits.map(h=>'<div><time>'+h.at.toFixed(2)+'s</time><span style="color:'+sourceColor(h.source)+'">'+h.source.name+
+     (h.burn?' · Burn':'')+'</span><b>'+h.amount+'</b></div>').join('')||'<p>No recent hits.</p>';
+   $('traceHits').scrollTop=0
+ }
+ buttons.forEach((el,i)=>el.onclick=()=>filter(el.getAttribute('aria-pressed')==='true'?null:rows[i]));
+ on('allHits',()=>filter(null));on('traceResume',resume);filter(null)
+}
+
+;
 const $=id=>document.getElementById(id), on=(id,fn)=>$(id).onclick=fn, icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const home=$('home'), game=$('game'), panel=$('panel'), shade=$('shade');
 let preference=0, me=0, link=null, world=null, mode='home', sim, state, muted=false,ac, noiseBuf, toastId, cancelModal, focusBack;
@@ -10244,6 +10392,7 @@ function disconnect(){
  clearTimeout(timer);link?.close();link=null;paired=false;localPause=peerPause=localReady=peerReady=false;ping=pingAt=0;nextGame=0;
 }
 function menu(){
+ trainingRun=null;
  teamDisconnect();teamMatch=null;picks=[preference,sparring];upgraded=false;duelBuilds=[null,null];
  showTeamBoard();refreshCareer();
  clearCoach();
@@ -10442,6 +10591,12 @@ function practice(){
  if(ensureWorld())startSolo('classic')
 }
 on('practice',()=>setup('classic'));
+
+let trainingRun=null;
+function startTraining(instant){
+ trainingRun=trainingDuel([preference,sparring],careerBuild(preference),instant);
+ startSolo('classic')
+}
 function ensureWorld(){
  initSound();if(world)return true;
  try{world=makeWorld($('arena'));faces=world.portraits?.()||[];return true}
@@ -10497,6 +10652,8 @@ document.addEventListener('keydown',e=>{
  }
  if(e.key==='Escape'&&!e.repeat){if(!shade.hidden)cancelModal?.();else if(playing())pause();return}
  if(!playing()||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(trainingRun&&e.code==='KeyH'&&!e.repeat){openDamageLog();return}
+ if(trainingRun&&e.code==='KeyT'&&!e.repeat){startTraining(trainingRun.instant);return}
  if(teamMatch&&['KeyT','Tab'].includes(e.code)){e.preventDefault();if(!e.repeat)switchTarget();return}
  if(e.code==='KeyM'&&!e.repeat)toggleSound();
  if(mapKeys[e.code]){e.preventDefault();if(!e.repeat)button(mapKeys[e.code],true)}
@@ -10558,12 +10715,14 @@ function pauseMenu(){
  stopScore();
  if(coach){coachPause();return}
  modal(localPause?'Paused':teamMatch?'Player paused':'Rival paused','<p>'+modeNames[format]+' · '+venueName(currentVenue())+'</p>'+
- (localPause?action('resume','Resume'):'<p class="sub">Waiting for everyone to resume.</p>')+action('showHelp','How to play',true)+action('toggle',muted?'Enable sound':'Mute sound',true)+action('rotateNow','Landscape mode',true)+(link||teamMatch?'':action('repeat',solo?(format==='survival'?'Restart run':'Retry this stop'):'Restart practice',true))+action('quit','Leave duel',true),localPause?resume:null);
+ (localPause?action('resume','Resume'):'<p class="sub">Waiting for everyone to resume.</p>')+action('showHelp','How to play',true)+action('toggle',muted?'Enable sound':'Mute sound',true)+action('rotateNow','Landscape mode',true)+(link||teamMatch?'':action('repeat',trainingRun?'Reset training':solo?(format==='survival'?'Restart run':'Retry this stop'):'Restart practice',true))+(trainingRun?action('pauseLog','Damage log',true)+action('changeHero','Change fighter',true):'')+action('quit','Leave duel',true),localPause?resume:null);
  if(localPause)on('resume',resume);
  on('showHelp',()=>openTutorial('keys',true));
  on('toggle',()=>{toggleSound();$('toggle').textContent=muted?'Enable sound':'Mute sound'});
  on('rotateNow',landscape);
- if(!link&&!teamMatch)on('repeat',solo?(format==='survival'?()=>startSolo(format):continueRun):practice);on('quit',menu)
+ if(trainingRun)on('pauseLog',openDamageLog);
+ if(trainingRun)on('changeHero',()=>{menu();setup('classic',false,false,true)});
+ if(!link&&!teamMatch)on('repeat',trainingRun?()=>startTraining(trainingRun.instant):solo?(format==='survival'?()=>startSolo(format):continueRun):practice);on('quit',menu)
 }
 function pause(){if(!playing())return;clearControls();localPause=true;if(teamMatch)syncPause();link?.send({k:'pause',v:true});pauseMenu()}
 function resume(){lastIn=performance.now();localPause=false;if(teamMatch)syncPause();link?.send({k:'pause',v:false});pauseMenu()}
@@ -10663,14 +10822,17 @@ function start(i){
  hideVictory();
  clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;
  resetLatency();openTally();
- $('arena').focus({preventScroll:true});sim=coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])]);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
+ $('arena').focus({preventScroll:true});sim=trainingRun||(coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])]));setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
- showTeamBoard();faceOff();
+ showTeamBoard();
+ $('locationName').hidden=!!trainingRun;
+ if(!trainingRun)faceOff();
  if(!teamMatch)for(const [id,k] of [['mine',me],['theirs',1-me]]){
    $(id).className='bar';$(id).style.setProperty('--tone',tones[picks[k]]);
    $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'+dodgeMeter
  }
+ if(trainingRun)trainingMeter();
  frameId=requestAnimationFrame(frame)
  reportDuel(true);
  // A ready player may have switched tabs before the other player accepted.
@@ -10778,23 +10940,28 @@ function frame(now){
 function label(el,v){if(el.textContent!==String(v))el.textContent=v}
 function hud(){
  const g=state,p=g.players[me],o=g.players[p.target??1-me];
- const round=solo?(format==='tour'?'Stop '+(solo.wins+1)+'/5':'Wave '+(solo.wins+1)):'Round '+g.round;
+ const round=trainingRun?'Dummy':solo?(format==='tour'?'Stop '+(solo.wins+1)+'/5':'Wave '+(solo.wins+1)):'Round '+g.round;
  label($('locationName'),venues[currentVenue()].country+' · '+venues[currentVenue()].name);
- $('board').classList.toggle('single',!!solo);
+ $('board').classList.toggle('single',!!solo||!!trainingRun);
  if(teamMatch)teamHUD(g,p);
  else for(const [q,id] of [[p,'mine'],[o,'theirs']]){
+   if(trainingRun&&id==='theirs'){
+     updateDamageSplit();
+     for(const key of trainingStats)label($('damage'+key),trainingRun[key.toLowerCase()]);
+     continue
+   }
    const bar=$(id),s=roster[q.hero];bar.querySelector('.life b').style.transform='scaleX('+(q.hp/s.life)+')';bar.querySelector('.stamina b').style.transform='scaleX('+(q.sp/100)+')';
    paintDodge(bar.querySelector('.dodgeMeter'),q);
    label(bar.querySelector('span'),q.hp);bar.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('won',i<g.score[q.i]))
  }
  $('faceoff').hidden=g.stage!=='ready'||g.round>1||g.count<.3;
- $('hurt').style.opacity=p.hit*.72;label($('clock'),Math.ceil(g.clock));label($('rnum'),round);
+ $('hurt').style.opacity=p.hit*.72;label($('clock'),trainingRun?'∞':Math.ceil(g.clock));label($('rnum'),round);
  let msg='';
  if(g.stage==='ready')msg='<small>'+round+' · '+venues[currentVenue()].country+'</small>'+Math.ceil(g.count);
  // The first skill can land while the opening announcement is visible.
  // Give that feedback priority and keep names off their own popups.
  const feedback=$('feedback').children;
- if(g.stage==='fight'&&g.clock>74.4&&!feedback.length)msg='Fight';
+ if(!trainingRun&&g.stage==='fight'&&g.clock>74.4&&!feedback.length)msg='Fight';
  if(teamMatch){
    let reporting=0;
    for(const el of feedback)reporting|=1<<el.dataset.seat;

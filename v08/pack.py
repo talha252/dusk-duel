@@ -13,7 +13,7 @@ modules = [
     *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura'.split()),
     prev / 'people.js', prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
     base / 'showcase.js', base / 'menu.js', arenas / 'soundscape.js',
-    base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress cards cloud usage lobby team latency squad main'.split())
+    base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress cards cloud usage lobby team latency squad training main'.split())
 ]
 a, b = s.index('// World units are metres.'), s.index('</script>\n<!-- LICENSES')
 s = s[:a] + f"const gameVersion='{version}';\n" + '\n;\n'.join(p.read_text() for p in modules) + '\n' + s[b:]

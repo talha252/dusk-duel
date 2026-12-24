@@ -4,6 +4,8 @@
 
 **Current release · v0.9.0**
 
+Local addition · [Training dummy](v0.8.md#training-dummy) for testing moves and measuring damage in Practice.
+
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
 ## Next versions

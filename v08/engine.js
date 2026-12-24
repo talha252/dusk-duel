@@ -137,7 +137,7 @@ function skillCooldown(p,j){
  const discount=(rank>=3&&p.build.paths[j]===0?12:0)+(rank===5?10:0);
  return base*(100-discount)/100
 }
-function createDuel(pair=[0,1],builds=[]){
+function createDuel(pair=[0,1],builds=[],onDamage=null){
  const valid=n=>Number.isInteger(n)&&n>=0&&n<roster.length;
  const heroes=Array.isArray(pair)&&[2,4].includes(pair.length)&&[...pair].every(valid)&&
    new Set(pair).size===pair.length?[...pair]:[0,1];
@@ -272,13 +272,14 @@ function createDuel(pair=[0,1],builds=[]){
      p.stunId=evt+1;
      queues[p.i].until=g.t+p.duration-p.elapsed+DEFENSE.lateBreak
    }
+   onDamage?.(p.i,move||point?.originMove,n,g.t,false);
    const outcome=heavy?'heavy':'hit';
    react(p,outcome,side);contact(sword?'cut':'hit',n);return outcome
  }
- function arrow(p,o,v,damage,spread=0,frost=false,fire=false,near=0){
+ function arrow(p,o,originMove,v,damage,spread=0,frost=false,fire=false,near=0){
    const dx=o.x-p.x,dz=o.z-p.z,d=dist(p,o)||.1;
    const a=(p.attackYaw==null?Math.atan2(dx,dz):p.attackYaw+Math.PI)+spread,ux=Math.sin(a),uz=Math.cos(a),fly=Math.max(.02,(d-.38)/v),y=p.y+1.44;
-   g.arrows.push({id:++serial,i:p.i,x:p.x+.38*ux,z:p.z+.38*uz,y,vx:v*ux,vz:v*uz,
+   g.arrows.push({...(onDamage&&{originMove}),id:++serial,i:p.i,x:p.x+.38*ux,z:p.z+.38*uz,y,vx:v*ux,vz:v*uz,
      vy:(o.y+1.1-y)/fly+4.9*fly,age:0,damage,frost,...(fire&&{fire}),...(near&&{near})})
  }
  // A burning arrow sets the ground alight where it ends, hit or miss.
@@ -291,6 +292,7 @@ function createDuel(pair=[0,1],builds=[]){
    n=equippedDamage(o,p,n);
    const afloat=p.afloat>0;if(afloat)n=Math.ceil(n/2);
    p.hit=Math.max(p.hit,.5);p.hp=Math.max(+afloat,p.hp-n);fx('burn',p,n);
+   onDamage?.(p.i,'ember',n,g.t,true);
    if(!p.hp)set(p,'dead',.62)
  }
  function pierce(b,p){
@@ -299,7 +301,7 @@ function createDuel(pair=[0,1],builds=[]){
    if(b.frost&&o.action==='swing'&&o.combo===3)o.finishLanded=true;
    if(ability(p)==='mirror'&&p.hp>0){
      fx('reflect',p,0,b.x,b.z,b.y);
-     arrow(p,o,len(b.vx,b.vz),b.damage,0,b.frost,b.fire)
+     arrow(p,o,'mirror',len(b.vx,b.vz),b.damage,0,b.frost,b.fire)
    }else{
      const hp=p.hp,far=b.near?Math.max(0,b.age*len(b.vx,b.vz)-b.near):0;
      damage(o,p,Math.round(b.damage*Math.max(.5,1-.5*far/BOW.fade)),false,4,false,Math.atan2(-b.vx,-b.vz),b);
@@ -334,7 +336,7 @@ function createDuel(pair=[0,1],builds=[]){
        fx('deadline',o,0,t.x,t.z,.12);
        for(const q of targets){
          if(dist(q,t)<=1.7&&q.y<.9)deliver(q,()=>{
-           if(q.y<.9&&['hit','heavy'].includes(damage(o,q,16,false,3))&&q.hp)q.rooted=1
+           if(q.y<.9&&['hit','heavy'].includes(damage(o,q,16,false,3,false,o.yaw,null,'deadline'))&&q.hp)q.rooted=1
          },t)
        }
        return false
@@ -348,7 +350,7 @@ function createDuel(pair=[0,1],builds=[]){
          if(q.hp>0&&q.y<.8&&Math.abs(x*t.dx+z*t.dz)<.6&&Math.abs(x*t.dz-z*t.dx)<1.9){
            if(q.inv>0)perfect(q);
            else{
-             deliver(q,()=>{if(q.y<.8&&['hit','heavy'].includes(damage(o,q,20,false,0))){q.kx=17*t.dx;q.kz=17*t.dz}},t);
+             deliver(q,()=>{if(q.y<.8&&['hit','heavy'].includes(damage(o,q,20,false,0,false,o.yaw,null,'wave'))){q.kx=17*t.dx;q.kz=17*t.dz}},t);
              splash=true
            }
          }
@@ -514,14 +516,14 @@ function createDuel(pair=[0,1],builds=[]){
      return
    }
    switch(id){
-     case 'frost':fx('loose',p);arrow(p,o,36,25,0,true);break;
-     case 'bow':arrow(p,o,21+18*charge,Math.round(stats(p).arrow*(BOW.quick+(1-BOW.quick)*charge)),0,false,false,BOW.near[styleOf(p)]);fx('loose',p,0,p.x,p.z,p.y+1.2,{charge});break;
+     case 'frost':fx('loose',p);arrow(p,o,id,36,25,0,true);break;
+     case 'bow':arrow(p,o,id,21+18*charge,Math.round(stats(p).arrow*(BOW.quick+(1-BOW.quick)*charge)),0,false,false,BOW.near[styleOf(p)]);fx('loose',p,0,p.x,p.z,p.y+1.2,{charge});break;
      case 'fan':
-       for(const a of [-.21,0,.21])arrow(p,o,33,a===0?20:11,a);
+       for(const a of [-.21,0,.21])arrow(p,o,id,33,a===0?20:11,a);
        fx('loose',p);break;
-     case 'recoil':arrow(p,o,37,23);fx('loose',p);break;
-     case 'quarters':arrow(p,o,35,7);fx('loose',p);break;
-     case 'ember':arrow(p,o,31,12,0,false,true);fx('loose',p);break;
+     case 'recoil':arrow(p,o,id,37,23);fx('loose',p);break;
+     case 'quarters':arrow(p,o,id,35,7);fx('loose',p);break;
+     case 'ember':arrow(p,o,id,31,12,0,false,true);fx('loose',p);break;
      case 'camp':{
        const t={x:p.x-.9*Math.sin(yaw),z:p.z-.9*Math.cos(yaw),i,life:5,age:0,camp:true};
        arena(t);g.traps.push(t);fx('kindle',p,0,t.x,t.z,.12);break
