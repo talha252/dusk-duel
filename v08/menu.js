@@ -62,27 +62,30 @@ function selectFighter(hero=preference){
  if(sparring===hero)sparring=previous;
  if(sparring===hero||!Number.isInteger(sparring)||!roster[sparring])sparring=hero===0?1:0
 }
-function setup(kind,online=false){
+function setup(kind,online=false,privateRoom=false){
  if(!ensureWorld())return;
  selectFighter();
  format=kind;solo=null;
  const tour=kind==='tour',survival=kind==='survival';
  const tabs=!survival;
- const note=tour?(online?'Fight at home, then at your friend’s arena. A neutral arena settles a tie.':'Beat five different rivals. Recover fully between stops and retry a lost stop.') :
+ const note=tour?'Beat five different rivals. Recover fully between stops and retry a lost stop.':
    survival?'One life. Face all seven rivals in rotation and recover up to 20 HP per win.':
-   online?'Win two rounds in the same arena. Send a private invitation to a friend.':'Fight a computer rival in a first-to-two duel.';
- const right=(tabs?'<div class="switch"><button id="soloTab" aria-pressed="'+!online+'">Solo</button><button id="versusTab" aria-pressed="'+online+'">With a friend</button></div>':'')+
+   'Fight a computer rival in a first-to-two duel.';
+ const right=(tabs?'<div class="switch"><button id="soloTab" aria-pressed="'+!online+'">Solo</button><button id="versusTab" aria-pressed="'+online+'">Online</button></div>':'')+
  '<div class="eyebrow">Your fighter</div>'+chooseMarkup()+'<div id="identity"></div>'+
  (online?moveDetails():'<label class="setting">'+(tour||survival?'First rival':'Rival')+'<select id="opponent"></select></label>')+
  (online?'<label class="duelUpgrade"><input type="checkbox" id="duelUpgrades"> Full upgrades <small>Off for balanced play</small></label>':'')+
- '<p class="rules">'+note+'</p>'+
+ (online?privacyChoice('duel'):'<p class="rules">'+note+'</p>')+
  (survival?'<div class="record">Best streak <b>'+bestWave()+'</b></div>':'')+
- action(online?'makeInvite':'playSolo',online?'Create match link':tour?'Start tour':survival?'Start survival':'Fight')+
+ action(online?'makeInvite':'playSolo',online?'Host public match':tour?'Start tour':survival?'Start survival':'Fight')+
  (online?'<button class="alt" id="changeMode">'+(tour?'Switch to Classic Duel':'Switch to World Tour')+'</button>':'');
  modal(modeNames[kind],'<div class="atlas">'+arenaMarkup(online&&tour?'Your home arena':tour||survival?'Starting arena':'Arena')+'<div class="settings">'+right+'</div></div>',menu);
  showVenues(homeArena,v=>homeArena=v);
+ // Changing the format or accidentally tapping the same tab must never
+ // turn an invite-only room into a public listing.
+ const privacy=()=>online?$('duelPrivate').checked:privateRoom;
  if(tabs){
-   on('soloTab',()=>setup(kind));on('versusTab',()=>setup(kind,true))
+   on('soloTab',()=>online&&setup(kind,false,privacy()));on('versusTab',()=>!online&&setup(kind,true,privacy()))
  }
  chooser(()=>{
    const hero=roster[preference];
@@ -92,8 +95,10 @@ function setup(kind,online=false){
    $('opponent').value=String(sparring);
  });
  if(online){
-   on('changeMode',()=>setup(tour?'classic':'tour',true));
-   on('makeInvite',()=>{upgraded=$('duelUpgrades').checked;guestArena=(homeArena+1)%venues.length;pair(true)})
+   on('changeMode',()=>setup(tour?'classic':'tour',true,privacy()));
+   $('duelPrivate').checked=privateRoom;
+   bindPrivacy('duel','makeInvite','Create match link');
+   on('makeInvite',()=>{upgraded=$('duelUpgrades').checked;guestArena=(homeArena+1)%venues.length;pair(true,null,!$('duelPrivate').checked)})
  }else{
    $('opponent').onchange=e=>sparring=Number(e.target.value);
    on('playSolo',()=>startSolo(kind))

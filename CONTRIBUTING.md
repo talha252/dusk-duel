@@ -41,6 +41,8 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `.venv/bin/python test/profile08.py` | Account and profile requests against disposable storage |
 | `.venv/bin/python test/teamnet08.py` | Team lobby rules, relay and seat ownership |
 | `.venv/bin/python test/check05.py teamlobby08.cjs` | Bundled team UI, online play and synchronization |
+| `.venv/bin/python test/directory084.py` | Public and private rooms, simultaneous joins, reconnects, rematches and seven-day totals |
+| `.venv/bin/python test/check05.py lobby084.cjs` | Public lobby and live stats with the bundled client and a local relay |
 | `node test/drills07.cjs` | Lesson objectives and demonstration inputs in the core suite |
 | `node test/tutorial07.cjs` | Packed tutorial, quick reference, progress, pause and solo modes after rebuilding and installing test dependencies |
 | `node test/modes06.cjs` | Solo progression, health carry-over, arena routes and animated geometry |
@@ -52,7 +54,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `node test/combat05.cjs` | Slot-order regression, feints, reactions and previews |
 | `node test/poses05.cjs --render` | Weapon reach, foot planting and review boards in `tmp/` after npm installation |
 | `node test/picks082.cjs` and `node test/hud082.cjs` | Team-to-solo selections, Dodge prompts and combat cues |
-| `node test/latency082.cjs` | Timed guest and host defenses with simulated delay and jitter |
+| `node test/latency082.cjs` | 1v1 and 2v2 strike timing and defenses with simulated delay and jitter |
 | `.venv/bin/python test/reconnect082.py` | Private tickets, multiple missing seats, timeout, replacement and leave |
 | `.venv/bin/python test/check05.py direct05.cjs` | WebRTC upgrade, relay fallback, rematch and disconnect |
 | `.venv/bin/python test/check05.py defense05.cjs` | Keyboard and touch defense, feints and mirrored outcomes |
@@ -71,6 +73,7 @@ Check the affected rows in a browser. For touch, camera or layout changes, inclu
 | Touch | Rotate between portrait and landscape. Try fullscreen from home and pause. Tap Strike rapidly, switch targets and check that the camera stays steady. |
 | Team Duel | Test all three setups. Swap seats, switch targets, lose a teammate and check the score, camera and winner on each device. |
 | Online | Split two World Tour rounds and rematch. Verify the neutral venue rotates and Classic stays fixed. Test pause, a brief dropout, a 15-second timeout and **Leave duel**. |
+| Duel lobby | Join public 1v1 and 2v2 rooms without links. Watch **Live stats** from another tab through a pause, finish and rematch. Verify private matches stay out of both lists and daily totals. |
 | Career | Use disposable profiles and isolated storage. Check XP once per result, none on interruption, owned gear, both upgrade rules, save conflicts and guest restoration after sign-out. |
 | Tutorial | Complete a timed drill at both speeds. Reload to check progress. Try keyboard and touch. Open **How to play** during pause and resume. |
 | Solo | Tour from Japan to Türkiye, retry a loss and finish all five stops at full starting health. In Survival check recovery of up to 20 HP and the saved best streak. |

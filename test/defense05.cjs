@@ -50,7 +50,7 @@ function client(name, url) {
   w.WebSocket = class LocalSocket extends WS {
     send(data, ...rest) {
       const packet = JSON.parse(data);
-      if (packet.k === 'ctrl' || packet.k === 'ready') packets.push(packet);
+      if ((packet.k === 'ctrl' && packet.a) || packet.k === 'ready') packets.push(packet);
       return super.send(data,...rest);
     }
     constructor(url, protocols) {
@@ -462,7 +462,7 @@ async function main(){
   const host=client('host',origin+'/');
   host.click('host');
   host.click('pick0');
-  host.click('makeInvite');
+  host.click('duelPrivate');host.click('makeInvite');
   await waitFor('private match invitation',()=>host.el('code')?.value);
   const url=new URL(host.el('code').value);
   assert.equal(url.origin,origin);
@@ -476,10 +476,10 @@ async function main(){
   await ready(host,guest);
   for(const c of clients){
     const messages=c.packets.filter(p=>p.k==='ready');
-    assert.ok(messages.length&&messages.every(p=>p.version===10),'protocol v10');
+    assert.ok(messages.length&&messages.every(p=>p.version===11),'protocol v11');
   }
   await defenseReset();
-  console.log('PASS real relay, version 10, distinct fighters, readiness and fresh HUD');
+  console.log('PASS real relay, version 11, distinct fighters, readiness and fresh HUD');
   await whiff();
   await breakout(1,'key',false);
   await rejectSecondAndDodge(1);

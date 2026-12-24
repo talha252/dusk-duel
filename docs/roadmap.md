@@ -2,20 +2,18 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.8.3**
+**Current release · v0.8.4**
 
-All eight fighters now have a [victory animation](victories.md). The next proposed priority is making late defenses fairer online. The work below has no fixed release date.
+Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play. Online melee timing now accounts for each defender’s measured delay.
 
-## Next investigation · Online defense
+## Next investigation · Real-world play
 
-In a [repeatable test](v0.8.md#network-timing-tests), a player presses Guard 150 ms after seeing Kaien start a swing. With 120 ms of round-trip delay, the host parries and the guest takes the hit. At 0 and 60 ms, both parry. This measures a single exchange. Overall host advantage remains unknown.
+In v0.8.3, a guest who guarded 150 ms after seeing Kaien swing took damage at 120 ms round-trip delay. The host parried. In the [v0.8.4 simulation](v0.8.md#network-timing-tests), both parry at 150 ms and take damage at 300 ms. This covers one exchange. Overall host advantage remains unknown.
 
-1. **Measure the difference.** Record when each player sees the swing, when they press Guard and when the host resolves the hit. Swap sides in both 1v1 and 2v2.
-2. **Compare fixes.** Try a small host input delay and a limited allowance for delayed defensive inputs in separate experiments. Compare responsiveness and fairness against the current rules.
-3. **Decide from the results.** Require equivalent outcomes for equivalent reactions in the agreed delay range. Keep genuinely late blocks punishable. Recheck perfect dodges, breakers, feints and simultaneous hits with steady and variable delay.
-4. **Play against a person.** Repeat on two devices, then on four. Record connection delay, missed inputs and whether the result matched what players saw.
-
-Start with `node test/latency082.cjs` after installing the [test dependencies](../CONTRIBUTING.md). Keep the current 80 scenarios as a baseline. No latency compensation or balance change shipped with v0.8.3.
+1. **Play on separate devices.** Swap hosts on two devices, then four. Compare Wi-Fi and mobile data. Record missed inputs and whether the outcome matched what players saw.
+2. **Check the limits.** Reproduce the 180 scenarios with `node test/latency082.cjs` after installing the [test dependencies](../CONTRIBUTING.md). Test asymmetric delay, packet loss and slow rendering before considering wider compensation.
+3. **Check other exchanges.** Measure perfect dodges, simultaneous attacks, recovery after a miss, arrows and finishers. Keep late blocks punishable.
+4. **Observe lobby use.** Try joining the last seat at the same time. Check whether players understand the public default and private invitations. Compare anonymous starts and finishes over several days. A gap alone cannot explain why players left.
 
 ## Improvement backlog
 
@@ -43,6 +41,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
+| v0.8.4 | Public lobby, private invitations, live scores, daily totals and melee latency compensation | [Duel lobby](v0.8.md#duel-lobby-and-live-stats) |
 | v0.8.3 | Match victories, two-person celebrations, replay controls and updated guides | [Winning animations](victories.md) |
 | v0.8.2 | Consistent fighter selection, timed Dodge cues, compact phone display, reconnection and delay tests | [Connection rules](v0.8.md#stability-update) |
 | v0.8.1 | Same-room rematches, target switching and stable framing during rapid taps | [Rematches](v0.8.md#rematches) |

@@ -146,7 +146,7 @@ async function ready(first, second, match, expected) {
     const last = c.handshakes.at(-1);
     assert.equal(last.n, match);
     assert.equal(last.venue, c.name === 'host' ? 0 : 3);
-    assert.ok(c.handshakes.every(m => m.version === 10 && m.format === 'tour'));
+    assert.ok(c.handshakes.every(m => m.version === 11 && m.format === 'tour'));
     assert.ok(c.handshakes.every(m => m.upgraded), 'Upgrade flag mismatch');
     assert.ok(state.players.every(p => p.build.power === 4 && p.build.skills[0] === 5));
     assert.equal(format, 'tour');
@@ -186,7 +186,7 @@ async function round(host, number, site, winner, score) {
 
 async function main() {
   const host = client('host', origin + '/');
-  for (const id of ['tour', 'versusTab', 'pick1', 'site3', 'duelUpgrades', 'makeInvite']) host.click(id);
+  for (const id of ['tour', 'versusTab', 'pick1', 'site3', 'duelUpgrades', 'duelPrivate', 'makeInvite']) host.click(id);
   await waitFor('invitation', () => host.el('code')?.value);
   const invite = new URL(host.el('code').value);
   assert.equal(invite.origin, origin);
@@ -199,7 +199,7 @@ async function main() {
   guest.click('pick5');
   guest.click('site0');
   await ready(guest, host, 0, [3, 0, 4, 1, 2]);
-  console.log('PASS v10 full upgrades invitation, Enes vs Yura, separate home choices, ready barrier and shared World Tour route');
+  console.log('PASS v11 full upgrades invitation, Enes vs Yura, separate home choices, ready barrier and shared World Tour route');
 
   await round(host, 1, 3, 1, [0, 1]);
   await round(host, 2, 0, 0, [1, 1]);
@@ -222,7 +222,7 @@ async function main() {
     for (const c of clients.splice(0)) c.close();
     const host = client('host', origin + '/', oldHost);
     host.click('host');
-    host.click('makeInvite');
+    host.click('duelPrivate');host.click('makeInvite');
     await waitFor('legacy invitation', () => host.el('code')?.value);
     const guest = client('guest', host.el('code').value, !oldHost);
     await waitFor('legacy join prompt', () => guest.el('acceptInvite'));

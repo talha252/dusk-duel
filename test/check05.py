@@ -12,7 +12,7 @@ import sys
 from aiohttp import web
 
 ROOT = Path(__file__).resolve().parents[1]
-CASES = ("defense05.cjs", "flow05.cjs", "skills05.cjs", "direct05.cjs", "tour06.cjs", "teamlobby08.cjs")
+CASES = ("defense05.cjs", "flow05.cjs", "skills05.cjs", "direct05.cjs", "tour06.cjs", "teamlobby08.cjs", "lobby084.cjs")
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "deploy"))
 from rooms import application, joins, ORIGIN
@@ -46,15 +46,18 @@ async def check(scripts):
         # One relay accepts at most eight sockets per IP. Run Team Duel
         # on its own, as it opens four seats and replaces disconnected peers.
         results = []
-        duels = [s for s in scripts if s != "teamlobby08.cjs"]
+        isolated = ("teamlobby08.cjs", "lobby084.cjs")
+        duels = [s for s in scripts if s not in isolated]
         for i in range(0, len(duels), 4):
             # The fixture uses one loopback IP for all players. Give each
             # batch its own fresh connection-rate window.
             joins.clear()
             results.extend(await asyncio.gather(*(run(s) for s in duels[i:i+4])))
-        if "teamlobby08.cjs" in scripts:
+        for script in isolated:
+            if script not in scripts:
+                continue
             joins.clear()
-            results.append(await run("teamlobby08.cjs"))
+            results.append(await run(script))
         return int(any(results))
     finally:
         await runner.cleanup()

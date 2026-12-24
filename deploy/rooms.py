@@ -1,20 +1,23 @@
-"""Invitation service. No room list, request logs or persistent match state."""
-import asyncio, json, socket, time, re
+"""Relay for unlisted invitations and explicitly public rooms."""
+import asyncio, json, socket, time
 from collections import Counter
 from aiohttp import web, WSMsgType
 if __package__:
-    from . import teams, profiles, reconnect
+    from . import teams, profiles, reconnect, directory
 else:
     # The isolated systemd process (-I) omits the script directory.
     if __name__ == "__main__":
         import sys
         from pathlib import Path
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import teams, profiles, reconnect
+    import teams, profiles, reconnect, directory
 
 ORIGIN = "https://duel.021c3e6c.nip.io"
 ROOM_TTL = 15*60
 MATCH_TTL = 3*3600
+BOARD = web.AppKey("matches", directory.Directory)
+
+
 class Room:
     def __init__(self, seat, host, key):
         self.key = key
@@ -24,6 +27,7 @@ class Room:
         self.expires = time.monotonic()+ROOM_TTL
         self.done = False
         self.recovery = None
+        self.listing = None
     async def close(self):
         if self.recovery:
             return await self.recovery.end()
@@ -63,6 +67,7 @@ async def duel(req):
     ip = req.headers.get('X-Duel-IP','local')
     if not allowed(ip):
         raise web.HTTPTooManyRequests()
+    board = req.app[BOARD]
     team = req.query.get("teams") == "1"
     ws = web.WebSocketResponse(heartbeat=25,timeout=2,compress=False,max_msg_size=65536 if team else 32768)
     if not ws.can_prepare(req).ok:
@@ -79,7 +84,7 @@ async def duel(req):
         if not isinstance(hello,dict):
             return await refuse(ws, "invalid")
         if team:
-            return await teams.play(ws, hello, refuse, ROOM_TTL, MATCH_TTL)
+            return await teams.play(ws, hello, refuse, ROOM_TTL, MATCH_TTL, board)
         host = hello.get("op") == "host"
         if hello.get("op") == "resume":
             room = await reconnect.resume(ws, hello, False)
@@ -87,22 +92,33 @@ async def duel(req):
                 return await refuse(ws, "expired")
             host = room.recovery.peers[0] is ws
         elif host and type(hello.get("seat")) is int and hello["seat"] in (0,1):
+            if type(hello.get("public", False)) is not bool:
+                return await refuse(ws, "invalid")
             ticket,key=reconnect.invitation(hello)
-            old=pending.get(key)
             room=Room(hello["seat"],ws,key)
             room.version = hello.get("version")
-            pending[key]=room
+            if hello.get("public"):
+                if type(room.version) is not int or room.version != reconnect.VERSION:
+                    return await refuse(ws, "version")
+                if (hello.get("mode") not in ("classic", "tour")
+                        or not directory.number(hello.get("venue"), 0, 4)
+                        or type(hello.get("upgraded")) is not bool):
+                    return await refuse(ws, "invalid")
+                board.register(room, hello["mode"], hello)
+            old, pending[key] = pending.get(key), room
             await ws.send_json({"op":"created","key":key,"ticket":ticket})
             if old:
                 # The host is back before the server noticed the dead line.
                 await old.close()
-        elif hello.get("op") == "join" and isinstance(hello.get("key"),str) and re.fullmatch('[A-Za-z0-9_-]{32}',hello["key"]):
-            # Removing before awaiting makes a join exclusive even for simultaneous requests.
-            room=pending.pop(hello["key"],None)
-            if not room or room.done or room.host.closed or time.monotonic() > room.expires:
+        elif hello.get("op") == "join":
+            candidate = board.lookup(hello, False, pending)
+            if not candidate or candidate.done or candidate.host.closed or time.monotonic() >= candidate.expires:
                 return await refuse(ws,"expired")
-            if room.version != hello.get("version"):
+            if (candidate.version != hello.get("version")
+                    or type(candidate.version) is not type(hello.get("version"))):
                 return await refuse(ws, "version")
+            # Claim only after validation, without yielding to concurrent joins.
+            room = pending.pop(candidate.key)
             room.guest=ws
             room.expires=time.monotonic()+MATCH_TTL
             event={"op":"paired","seat":room.seat}
@@ -112,7 +128,9 @@ async def duel(req):
             return await refuse(ws,"invalid")
         window=time.monotonic()
         msgs=size=0
-        kinds={'ready','pause','ping','pong','bye','ice','path','sdp','start' if host else 'ctrl'}
+        kinds={'ready','pause','ping','pong','bye','start' if host else 'ctrl'}
+        if not room.listing:
+            kinds.update(('ice','path','sdp'))
         if host:
             kinds.add('world')
         while not room.done and not ws.closed:
@@ -139,6 +157,11 @@ async def duel(req):
             if msgs>150 or size>490000:
                 return await refuse(ws,"limit")
             data=json.loads(msg.data)
+            if isinstance(data, dict) and data.get("k") == "stats":
+                lost = True
+                if host and room.listing and room.recovery and not room.recovery.deadline:
+                    room.listing.report(data)
+                continue
             if not isinstance(data,dict) or data.get("k") not in kinds or "op" in data:
                 return await refuse(ws,"invalid")
             if data["k"]=='bye':
@@ -155,6 +178,8 @@ async def duel(req):
                     continue
                 if room.recovery.deadline:
                     continue
+                if host and room.listing and data["k"] in ("start", "world"):
+                    room.listing.observe(data)
                 target = room.recovery.peers[int(host)]
             else:
                 target=room.guest if host else room.host
@@ -184,8 +209,17 @@ async def duel(req):
 
 def application():
     app=web.Application(client_max_size=32768)
+    board = app[BOARD] = directory.Directory(reconnect.VERSION)
+    app.on_cleanup.append(board.totals.close)
+    profile = profiles.handler(lambda: ORIGIN)
+
+    async def post(req):
+        if req.query.get("matches") == "1":
+            return await board.browse(req, ORIGIN)
+        return await profile(req)
+
     app.router.add_get('/duel',duel,allow_head=False)
-    app.router.add_post('/duel', profiles.handler(lambda: ORIGIN))
+    app.router.add_post('/duel', post)
     return app
 
 if __name__=="__main__":

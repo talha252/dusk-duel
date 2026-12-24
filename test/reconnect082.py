@@ -16,11 +16,11 @@ class Reconnect(TeamRelay):
         # Host chooses the second fighter slot. The connection's role and
         # player index must stay separate when either socket is replaced.
         self.path = DUEL
-        host = await self.open(dict(op="host", version=10, seat=1), DUEL)
+        host = await self.open(dict(op="host", version=11, seat=1), DUEL)
         invite = await host.receive_json(timeout=2)
         self.assertEqual(set(invite), {"op", "key", "ticket"})
         self.assertEqual(invite["op"], "created")
-        self.join = dict(op="join", version=10, key=invite["key"])
+        self.join = dict(op="join", version=11, key=invite["key"])
         guest = await self.open(self.join, DUEL)
         self.players = [host, guest]
         for ws in self.players:
@@ -64,7 +64,7 @@ class Reconnect(TeamRelay):
 
     async def resume(self, i, op="back"):
         # A stale seat hint must never determine the sender's role.
-        packet = dict(op="resume", version=10, ticket=self.tickets[i], seat=int(i == 0))
+        packet = dict(op="resume", version=11, ticket=self.tickets[i], seat=int(i == 0))
         self.players[i] = await self.open(packet, self.path)
         await self.notice(op)
 
@@ -87,7 +87,7 @@ class Reconnect(TeamRelay):
                 self.assertEqual(msg.type, WSMsgType.CLOSE)
                 self.assertEqual(msg.data, code)
         self.assertTrue(set(self.tickets).isdisjoint(reconnect.tickets))
-        await self.reject(dict(op="resume", version=10, ticket=self.tickets[0]), "expired", self.path)
+        await self.reject(dict(op="resume", version=11, ticket=self.tickets[0]), "expired", self.path)
 
     async def test_duel_both_roles(self):
         self.assertEqual(reconnect.GRACE, 15)
@@ -108,7 +108,7 @@ class Reconnect(TeamRelay):
 
     async def check_tickets(self, wrong_path, version_error):
         await self.drop(1)
-        packet = dict(op="resume", version=10, ticket=self.tickets[1])
+        packet = dict(op="resume", version=11, ticket=self.tickets[1])
         await self.reject(packet, "expired", wrong_path)
         await self.reject(self.join, "expired", self.path)
         await self.reject(dict(packet, version=9), version_error, self.path)

@@ -1,7 +1,6 @@
-"""Private Team Duel lobbies. Only the host simulates combat."""
+"""Public and private Team Duel lobbies. Only the host simulates combat."""
 import asyncio
 import json
-import re
 import time
 
 from aiohttp import WSMsgType
@@ -54,6 +53,7 @@ class TeamRoom:
         self.lock = asyncio.Lock()
         self.started = self.done = False
         self.recovery = None
+        self.listing = None
         self.reset()
 
     def reset(self):
@@ -155,6 +155,10 @@ class TeamRoom:
         return False
 
     async def route(self, ws, msg, raw):
+        if msg.get("k") == "stats":
+            if self.listing and self.started and ws is self.seats[0] and not self.recovery.deadline:
+                self.listing.report(msg)
+            return True
         if "op" in msg:
             async with self.lock:
                 if not self.done and not self.started:
@@ -172,6 +176,8 @@ class TeamRoom:
             return True
         if self.recovery.deadline:
             return True
+        if self.listing and seat == 0 and msg["k"] == "world":
+            self.listing.observe(msg)
         # Sender identity is assigned here, outside the user-supplied payload.
         frame = '{"from":%d,"msg":%s}' % (seat, raw)
         recipients = self.seats[1:] if seat == 0 else self.seats[:1]
@@ -184,8 +190,8 @@ class TeamRoom:
         return True
 
 
-async def play(ws, hello, refuse, room_ttl, match_ttl):
-    if hello.get("version") != VERSION:
+async def play(ws, hello, refuse, room_ttl, match_ttl, board):
+    if type(hello.get("version")) is not int or hello["version"] != VERSION:
         return await refuse(ws, "version")
     host = hello.get("op") == "host"
     resume = hello.get("op") == "resume"
@@ -197,16 +203,18 @@ async def play(ws, hello, refuse, room_ttl, match_ttl):
         host = room.seats[0] is ws
     elif host:
         picks = hello.get("picks")
-        if (type(hello.get("count")) is not int or hello["count"] not in (2, 4)
+        if (type(hello.get("public", False)) is not bool
+                or type(hello.get("count")) is not int or hello["count"] not in (2, 4)
                 or type(hello.get("upgraded")) is not bool or not index(hello.get("venue"), 5)
                 or not isinstance(picks, list) or len(picks) != 4
                 or not all(index(hero, 8) for hero in picks) or len(set(picks)) != 4):
             return await refuse(ws, "invalid")
         room = TeamRoom(hello, room_ttl, match_ttl)
+        if hello.get("public"):
+            board.register(room, "team", hello)
         old, waiting[room.key] = waiting.get(room.key), room
-    elif (hello.get("op") == "join" and isinstance(hello.get("key"), str)
-          and re.fullmatch("[A-Za-z0-9_-]{32}", hello["key"])):
-        room = waiting.get(hello["key"])
+    elif hello.get("op") == "join":
+        room = board.lookup(hello, True, waiting)
         if room is None:
             return await refuse(ws, "expired")
     else:

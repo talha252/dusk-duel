@@ -10,8 +10,10 @@ The host browser runs combat at 60 ticks per second. Guests send inputs and draw
 
 | Change | Start here |
 | --- | --- |
-| Damage, timing, movement, defense or bots | [engine.js](../v08/engine.js) · `createDuel(pair, builds)` returns mutable state `g` and `tick(inputs)`. |
+| Damage, timing, movement, defense or bots | [engine.js](../v08/engine.js) · `createDuel(pair, builds, warning)` returns mutable state `g` and `tick(inputs)`. |
 | Team setup, lobby and gameplay | [team.js](../v08/team.js), [team.css](../v08/team.css), [squad.js](../v08/squad.js) and [teams.py](../deploy/teams.py) |
+| Public rooms and live stats | [lobby.js](../v08/lobby.js), [lobby.css](../v08/lobby.css) and [directory.py](../deploy/directory.py) |
+| Latency compensation | [latency.js](../v08/latency.js), [engine.js](../v08/engine.js), [main.js](../v08/main.js) and [squad.js](../v08/squad.js) |
 | Experience, equipment, unlocks and skill paths | [progress.js](../v08/progress.js) and [progress.css](../v08/progress.css) |
 | Accounts, local storage and profile sync | [cloud.js](../v08/cloud.js) and [profiles.py](../deploy/profiles.py) |
 | Fullscreen, screen rotation and mobile layout | [squad.js](../v08/squad.js) and [edition.css](../v08/edition.css) |
@@ -127,11 +129,33 @@ Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
 ## Network ownership
 
+Protocol **11** adds public rooms, host reports and latency probes. Keep `networkVersion` in `v08/reconnect.js` aligned with `VERSION` in `deploy/reconnect.py`. Reject incompatible joins without consuming a waiting seat.
+
+### Public rooms and live stats
+
+The UI defaults to public hosting. The relay lists a room only when the host explicitly sends `public: true`. Guests join by a random public `id` on the matching WebSocket endpoint. Private rooms accept an invitation `key` instead. Keep both separate from reconnect tickets. Public rooms use the relay exclusively and reject WebRTC signaling.
+
+While visible, the lobby sends `{"op":"browse","version":11}` to `POST /duel?matches=1` every five seconds. The same-origin response contains three arrays.
+
+| Array | Contents |
+| --- | --- |
+| `waiting` | Joinable rooms with a public ID, mode, venue, upgrade rule, occupied human seats and capacity. |
+| `live` | Public matches with mode, venue, upgrade rule, human seat count, score, round, pause state and median round-trip time in milliseconds or `null`. No identifiers. |
+| `days` | Anonymous public starts and completions by UTC date, newest first, for today and the previous six days. |
+
+Only the host reports `k: "stats"` over the existing socket on stage changes and about every two seconds. The relay validates fields, consumes reports locally and marks the match as paused during recovery. A final ordered snapshot can also close a match. Count each rematch once and ignore duplicate results. Private and solo games never enter these arrays. Only daily counts persist under [configured storage](self-hosting.md#keep-saves-across-releases).
+
+### Latency compensation
+
+The host sends a numbered `probe` in a `world` snapshot about once a second. Guests echo it in `ctrl`. The host measures round-trip time on its own clock, keeps a median per guest over five seconds and reports the median of those medians. Stale or duplicate echoes give no new sample.
+
+When an ordinary first or second strike starts, the host checks the target's measured delay. Above 75 ms the engine can delay contact by up to five ticks, giving the remote defender more warning. The allowance stays fixed through the swing. Total move duration, damage, movement and feint timing stay unchanged. Counters, finishers, skills and local play use standard timing.
+
 ### One-on-one rooms
 
-`rooms.py` pairs two browsers and forwards allowed messages. The WebSocket stays open for signaling, lobby messages and the final match snapshot. `DuelLink` can carry guest `ctrl` and host `world` updates over WebRTC, falling back to the socket. Sequence numbers reject stale updates across both paths. `roundId` identifies the match across rematches, while `g.round` counts rounds within a match.
+`rooms.py` pairs two browsers and forwards allowed messages. The WebSocket stays open for lobby messages and the final match snapshot. In private rooms `DuelLink` can carry guest `ctrl` and host `world` updates over WebRTC, falling back to the socket. Sequence numbers reject stale updates across both paths. `roundId` identifies the match across rematches, while `g.round` counts rounds within a match.
 
-Protocol **10** adds seat recovery and retains room upgrade rules, bounded builds, seat targets and use counts. Reject older versions during selection and ask players to reload. The host keeps the two-second Rollback history private. Send the resulting position and HP, Promotion timer (`boost`), Unsinkable timer (`afloat`), effect owner (`fx[].hero`) and everything on the deck (`traps`) with the normal snapshot. A trap without a flag is a snare. The flags are `late` for Deadline, `wave` with its direction `dx` and `dz`, `tide` with `held` for Riptide, `fire` for burning ground and `camp` for Campfire. Burning arrows carry `fire`.
+The host keeps the two-second Rollback history private. Send the resulting position and HP, Promotion timer (`boost`), Unsinkable timer (`afloat`), effect owner (`fx[].hero`) and everything on the deck (`traps`) with the normal snapshot. A trap without a flag is a snare. The flags are `late` for Deadline, `wave` with its direction `dx` and `dz`, `tide` with `held` for Riptide, `fire` for burning ground and `camp` for Campfire. Burning arrows carry `fire`.
 
 1. `sendPick()` sends a `ready` message with the protocol version, fighter, format, venue ID, upgrade rule and build. `n = -1` announces a selection. A later message with `n = nextGame` confirms readiness for that match. `agree()` checks both picks. The host sets the room rules. The one-on-one path supports Classic and World Tour. Tour requires different home arenas.
 2. `versusRoute()` builds the route in host–guest order regardless of simulation slot. Classic uses the host's arena. Tour starts at the host's home, then the guest's. The neutral third pick rotates through the remaining venues using the match number. Extra stops cover draws.
@@ -139,13 +163,13 @@ Protocol **10** adds seat recovery and retains room upgrade rules, bounded build
 
 ### Team rooms
 
-1. The host selects four distinct fighters, a venue, upgrade rules and a human player count. With one human, `team.js` launches locally. With two or four, it opens `/duel?teams=1` and shares the lobby key in a `#team=` fragment.
+1. The host selects four distinct fighters, a venue, upgrade rules and a human player count. With one human, `team.js` launches locally. With two or four, it opens `/duel?teams=1`. Guests join through the public lobby or a private link with a `#team=` fragment.
 2. `TeamRoom` in `teams.py` owns seat assignment. The host stays in seat 0 and can edit AI picks. A guest can move to a vacant guest seat or request a swap with another guest. Seat changes reset readiness. Each human confirms their seat, fighter and optional build. The relay removes the waiting key and sends `start` when everyone is ready.
 3. `beginTeam()` in `squad.js` initializes local state. The relay stamps messages with the sender's assigned seat. Only the host runs ticks and sends `world` snapshots. Guests send `ctrl` inputs. The host keeps a set of paused seats and broadcasts changes. A disconnected player has 15 seconds to recover their seat.
 4. The results screen keeps the socket open. Guests request a rematch through `ctrl`. The host counts each human seat once and sends the ready count and restart through `world`. These messages use the ordered relay. The match number distinguishes fresh play from delayed packets for the previous match.
 5. Once every human agrees, the host starts a fresh simulation with the same seats, fighters, venue and rules. Refresh the human builds for Full upgrades and keep bots at base stats. Leaving while waiting ends the rematch offer and preserves the finished match’s XP.
 
-`takeSnapshot()` in `main.js` checks seat count, picks, targets, uses, scores and effects in both modes. Guests restore builds from the agreed settings. When changing messages, update `receive()`, `receiveTeam()`, validators and relay permissions together. For incompatible changes, coordinate the protocol in `main.js`, `team.js` and `teams.py`.
+`takeSnapshot()` in `main.js` checks seat count, picks, targets, uses, scores and effects in both modes. Guests restore builds from the agreed settings. When changing messages, update `receive()`, `receiveTeam()`, validators and relay permissions together.
 
 ## Reconnecting during a match
 
@@ -153,7 +177,7 @@ At match start, the relay gives each connected browser a unique ticket separate 
 
 A connection loss freezes the host simulation and clears held controls. The first lost seat starts a single 15-second deadline. Further losses share that deadline. The original tab retries automatically using its ticket over the same endpoint. The relay checks the role and replaces stale sockets. Once every seat returns, the host resends state and pause flags. The relay clears reservations on timeout, explicit exit or match-session expiry. No reconnect is possible across a page reload or service restart.
 
-Before the match, only the host has a ticket. The invitation link holds its digest, so `invitation()` in `reconnect.py` can reopen the same link without storing anything. `DuelLink.lost()` and `search()` in `team.js` redial until the match begins. A guest who finds nobody behind the link keeps asking for up to 15 minutes.
+Before the match, only the host has a ticket. The invitation link holds its digest, so `invitation()` in `reconnect.py` can reopen the same link without storing anything. `DuelLink.lost()` and `search()` in `team.js` redial until the match begins. A guest who finds nobody behind the link keeps asking for up to 15 minutes. A public host is listed again the same way, under a new public ID. Guests who came from the list return to it.
 
 ## Choose a regression test
 
@@ -162,6 +186,8 @@ Before the match, only the host has a ticket. The invitation link holds its dige
 | Team combat | `node test/teamcombat08.cjs` checks casts, friendly fire, target locks, team scoring and parity with v0.7. |
 | Career or cloud | `node test/progress08.cjs` and `python3 test/profile08.py` cover progression and disposable account storage. |
 | Team sessions | `python3 test/teamnet08.py` and `python3 test/check05.py teamlobby08.cjs` exercise the relay and bundled client. |
+| Lobby and stats | `python3 test/directory084.py` checks privacy and counts. `python3 test/check05.py lobby084.cjs` covers the packed client. |
+| Latency | `node test/latency082.cjs` simulates 1v1 and 2v2 delay, jitter and defense timing. |
 | Modes or routes | `node test/modes06.cjs` for solo rules and routes. Rebuild and run `python3 test/check05.py tour06.cjs` for online World Tour. |
 | Tutorial | `node test/drills07.cjs` exercises lesson goals. Rebuild, then run `node test/tutorial07.cjs` for the interface and saved progress. |
 | Combat or timing | `node test/combat05.cjs` exercises both slots. Add detailed cases to `engine05.cjs`, `timing05.cjs` or `combos05.cjs` under `test/`. Preserve `v04/engine.js` as the comparison baseline. |

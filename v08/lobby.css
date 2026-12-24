@@ -1,0 +1,86 @@
+/* The lobby shares the game's gold type, venue emblems and ink-blue panels. */
+#panel:has(#duelDirectory){
+ width:min(100%,726px);padding:clamp(17px,3.5vw,32px);
+ background:radial-gradient(ellipse at 0 0,#23445455,transparent 68%),linear-gradient(135deg,#142936,#09151f 85%);
+ border-color:#c2a5729c
+}
+#panel:has(#duelDirectory) h2{color:#ffe4b4;margin-top:0;display:flex;gap:18px;align-items:center}
+#panel:has(#duelDirectory) h2:after{content:"";height:1px;flex:1;margin-right:32px;background:linear-gradient(90deg,#dca75988,transparent)}
+.lobbyBar,.lobbyActions,.openRoom,.liveRoom,#duelDirectory .switch button,.roomInfo strong{display:flex;align-items:center;gap:12px}
+.lobbyBar .switch{flex:1}
+#duelDirectory .switch button{min-height:42px;padding:7px;gap:8px;justify-content:center}
+#duelDirectory .switch b{display:inline-block;color:#afa992;min-width:1.6em;font:700 13px/1.5 DM,sans-serif;background:#0003;border-radius:4px}
+#duelDirectory [aria-pressed=true] b{color:#ffe1a0}
+#browseRefresh{width:42px;height:42px;border:1px solid #87a2ad42;border-radius:4px;color:#c8dce2}
+#browseRefresh:hover,#joinbtn:hover{color:var(--gold);background:#f8d48811}
+#browseRefresh svg,#joinbtn svg{width:20px;height:20px}
+#lobbyNotice{color:#ffd299;margin:12px 0}
+#openDuels,#liveDuels{margin:10px 0 0}
+.openRoom,.liveRoom{border-bottom:1px solid #b7d9e01c;min-height:88px;padding:12px 4px;gap:18px}
+.venueStamp{background:linear-gradient(140deg,#3a4641,#1e3036 60%);border:1px solid #dbc49c40;
+ width:51px;height:51px;flex-shrink:0;display:grid;place-items:center;border-radius:6px}
+.venueStamp svg{width:66%;height:66%;color:#edce96;stroke-width:1.6}
+.roomInfo{flex:1;display:grid;gap:3px}
+.roomInfo strong,.dailyHeading strong,.quietLobby strong,.postedGame strong{font:700 20px/1.16 Dusk,Georgia,serif;color:#fff4dd}
+.roomInfo strong small{color:var(--gold);font:700 13px DM,sans-serif}
+.roomInfo span,.roomSeats small,.liveScore small,.lobbyFootnote,.quietLobby,.postedGame div,#lobbyStatus{color:#bccbd3;font-size:14px}
+.roomInfo>small{color:#8de1c8;font-size:12px}
+.roomSeats,.liveScore{text-align:center;font-size:16px;font-variant-numeric:tabular-nums}
+.roomSeats small,.liveScore b{display:block}
+.liveScore b{font:700 22px/1.3 DM,sans-serif;color:#ffe5b0}
+.liveScore .blueScore{color:#8fdcff}
+.liveScore .redScore{color:#ff9e91}
+.roomDelay{min-width:82px;text-align:right;color:#91dfce;font-size:14px}
+.joinRoom{border:1px solid #fa7e50;border-radius:4px;background:#b63119;color:#fff4df;font:bold 16px DM,sans-serif;min-width:84px;min-height:44px}
+.joinRoom:hover{background:#da431e}
+.quietLobby{text-align:center;padding:18px 0}
+#openDuels .quietLobby{min-height:182px;display:grid;justify-items:center;align-content:center;gap:7px}
+.quietLobby svg{width:44px;height:44px;color:#efd196;stroke-width:1.25;margin-bottom:5px}
+#matchHistory{border-top:1px solid #eac27754;padding-top:12px;margin:10px 0}
+.dailyHeading,.dailyRow{display:grid;grid-template-columns:1.12fr 1fr 1fr;align-items:center;gap:17px}
+.dailyHeading{font-size:14px;color:#e3efef;margin-bottom:6px}
+.dailyHeading strong{font-size:18px}
+.dailyHeading small{font:12px DM,sans-serif;color:#b4c9d6}
+.dailyRow{font:14px/1.7 DM,sans-serif;color:#e3edeb;font-variant-numeric:tabular-nums}
+.dailyRow time{color:#bed0d8}
+.dailyRow span{display:flex;align-items:center;gap:8px}
+.dailyRow i{flex:1;height:5px;border-radius:2px;background:linear-gradient(to right,#e7bd77 var(--fill),#ffffff12 var(--fill))}
+.dailyRow span:last-child i{background:linear-gradient(to right,#75ccb3 var(--fill),#ffffff12 var(--fill))}
+.lobbyFootnote,#lobbyStatus{font-size:13px;line-height:1.42}
+#lobbyStatus{margin:10px 0;text-align:center}
+.lobbyActions{border-top:1px solid #dac19647;padding-top:16px}
+#panel .lobbyActions button{min-width:0;flex:1;margin:0;padding:8px;min-height:44px}
+#joinbtn{color:var(--gold);font-weight:bold;gap:7px}
+#panel .roomPrivacy{border-block:1px solid #d8bc823d;padding:9px 0;margin:8px 0}
+#panel .roomPrivacy label{color:#fbe2b7;margin:0;font-size:14px}
+.roomPrivacy span{display:block;font-size:13px;color:#d2e0e4;margin-top:4px;line-height:1.3}
+.postedGame{display:grid;gap:6px;border-left:2px solid #7be2c3;padding:14px 16px;margin:0 0 16px;background:#061a24aa}
+.postedGame span{font-size:14px;color:#96ecd2}
+@media(max-width:535px){
+ #panel:has(#duelDirectory){padding:15px 12px}
+ .lobbyBar,.lobbyActions,.openRoom,.liveRoom{gap:7px}
+ .lobbyBar .switch{gap:4px}
+ #duelDirectory .switch button{font-size:13px;padding:5px 2px;gap:4px}
+ .venueStamp{display:none}
+ .roomInfo strong{font-size:16px;gap:6px}
+ .roomInfo span,.roomSeats small,.liveScore small,.roomDelay{font-size:12px}
+ .roomDelay{min-width:55px}
+ .joinRoom{font-size:14px;min-width:56px}
+ #panel .lobbyActions button{font-size:13px;padding:6px 1px}
+ #joinbtn svg{display:none}
+ .dailyHeading,.dailyRow{gap:8px;font-size:12px}
+ .dailyHeading strong{font-size:15px}
+ .dailyHeading small{display:block}
+}
+@media(orientation:landscape) and (max-height:530px){
+ #panel:has(#duelDirectory){padding:11px 17px}
+ #panel:has(#duelDirectory) h2{font-size:22px;margin-bottom:8px}
+ #panel:has(#duelDirectory) .close{top:1px}
+ #openDuels .quietLobby{min-height:90px;gap:4px;padding:10px}
+ .quietLobby svg{display:none}
+ #openDuels,#liveDuels,#lobbyStatus{margin:4px 0}
+ .lobbyActions{padding-top:8px}
+ .openRoom,.liveRoom{min-height:65px;padding:7px 4px}
+ #panel .roomPrivacy{padding:5px 0;margin:4px 0}
+ .roomPrivacy span{font-size:12px}
+}
