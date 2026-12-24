@@ -132,6 +132,8 @@ Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
 ## Network ownership
 
+The host tracks `dodgeCharges` (0–3), `dodgeRecharge` (0–180 ticks) and `dodgeLockout` (0–27 ticks) per fighter. Advance timers once per fight tick before input, including during hitstun and delayed contacts. Only an executed dash spends a charge. The cooldown `cd` still reports seconds until the next available dodge. Protocol 11 guests validate the three fields together. If all players omit them, hide the charge indicators and use the older host’s stamina rule.
+
 Protocol **11** adds public rooms, host reports and latency probes. Keep `networkVersion` in `v08/reconnect.js` aligned with `VERSION` in `deploy/reconnect.py`. Reject incompatible joins without consuming a waiting seat.
 
 ### Public rooms and live stats
@@ -168,7 +170,7 @@ Each guest `ctrl` message carries `seen`, the host time of the last frame that g
 
 `rooms.py` pairs two browsers and forwards allowed messages. The WebSocket stays open for lobby messages and the final match snapshot. In private rooms `DuelLink` can carry guest `ctrl` and host `world` updates over WebRTC, falling back to the socket. Sequence numbers reject stale updates across both paths. `roundId` identifies the match across rematches, while `g.round` counts rounds within a match.
 
-The host keeps the two-second Rollback history private. Send the resulting position and HP, Promotion timer (`boost`), Unsinkable timer (`afloat`), effect owner (`fx[].hero`) and everything on the deck (`traps`) with the normal snapshot. A trap without a flag is a snare. The flags are `late` for Deadline, `wave` with its direction `dx` and `dz`, `tide` with `held` for Riptide, `fire` for burning ground and `camp` for Campfire. Burning arrows carry `fire`.
+The host keeps the two-second Rollback history private. Send the resulting position and HP, Promotion timer (`boost`), Unsinkable timer (`afloat`), effect owner (`fx[].hero`) and everything on the deck (`traps`) with the normal snapshot. A trap without a flag is a snare. The flags are `late` for Deadline, `wave` with its direction `dx` and `dz`, `tide` with `held` for Riptide, `fire` for burning ground and `camp` for Campfire. Burning arrows carry `fire`. Arrows from the bow carry `near`, the metres before their damage fades. Arrows from skills have no such limit.
 
 1. `sendPick()` sends a `ready` message with the protocol version, fighter, format, venue ID, upgrade rule, build and the mastery level for the fighter card. `n = -1` announces a selection. A later message with `n = nextGame` confirms readiness for that match. `agree()` checks both picks. The host sets the room rules. The one-on-one path supports Classic and World Tour. Tour requires different home arenas.
 2. `versusRoute()` builds the route in host–guest order regardless of simulation slot. Classic uses the host's arena. Tour starts at the host's home, then the guest's. The neutral third pick rotates through the remaining venues using the match number. Extra stops cover draws.
@@ -204,7 +206,7 @@ Before the match, only the host has a ticket. The invitation link holds its dige
 | Modes or routes | `node test/modes06.cjs` for solo rules and routes. Rebuild and run `python3 test/check05.py tour06.cjs` for online World Tour. |
 | Tutorial | `node test/drills07.cjs` exercises lesson goals. Rebuild, then run `node test/tutorial07.cjs` for the interface and saved progress. |
 | Defense with delay | `node test/delay084.cjs` compares each delayed defense with the same press at the host. `node test/latency082.cjs` repeats this with the packed client. |
-| Combat or timing | `node test/combat05.cjs` exercises both slots. Add detailed cases to `engine05.cjs`, `timing05.cjs` or `combos05.cjs` under `test/`. Preserve `v04/engine.js` as the comparison baseline. |
+| Combat or timing | `node test/combat05.cjs` exercises both slots. It and `teamcombat08.cjs` compare whole fights with older engines. `test/oldrules.cjs` takes back the bow, sword and dodge rules of v0.9.0 for that, so any other difference fails. Add detailed cases to `engine05.cjs`, `timing05.cjs` or `combos05.cjs` under `test/`. Preserve `v04/engine.js` as the comparison baseline. |
 | Match victories | `node test/victory083.cjs` checks final results, winning sides, joint motion and preview rewind. |
 | Animation | `node test/poses05.cjs --render` samples 15, 30 and 60 fps and writes review boards under `tmp/`. Check contact at maximum reach and a miss 1 cm beyond it. It also covers jumps, falls, composed poses and scarf length. |
 | Input or networking | Rebuild, then run `python3 test/check05.py --all`. This exercises online matches on a loopback relay with a stub renderer. Verify visual changes separately in the browser. |

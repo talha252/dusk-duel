@@ -383,8 +383,28 @@ game.oncontextmenu=e=>e.preventDefault();
 const mouse=['atk','guard','bow'];
 $('arena').addEventListener('pointerdown',e=>{if(playing()&&e.pointerType==='mouse'&&mouse[e.button]){e.preventDefault();button(mouse[e.button],true)}});
 window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&mouse[e.button])button(mouse[e.button],false)});
+const dodgeMeter='<div class="dodgeMeter" role="meter" aria-label="Dodge charges" aria-valuemin="0" aria-valuemax="'+DODGE.max+'">'+'<u></u>'.repeat(DODGE.max)+'</div>';
+function paintDodge(meter,p){
+ const n=p.dodgeCharges;
+ meter.hidden=n===undefined;
+ if(meter.hidden)return;
+ if(meter.getAttribute('aria-valuenow')!==String(n)){
+   meter.setAttribute('aria-valuenow',n);
+   for(let i=0;i<DODGE.max;i++){
+     meter.children[i].className=i<n?'stocked':i===n?'filling':''
+   }
+ }
+ if(meter.dataset.ticks!==String(p.dodgeRecharge)){
+   meter.dataset.ticks=p.dodgeRecharge;
+   meter.parentElement.style.setProperty('--refill',(1-p.dodgeRecharge/DODGE.recharge)*100+'%')
+ }
+}
 for(const [id,sym,txt] of [['atk','sword','Strike'],['bow','bow','Bow'],['guard','guard','Guard'],['dash','dash','Dodge'],['jump','jump','Jump']]){
  const b=document.createElement('button');b.innerHTML=icon(sym)+txt;
+ if(id==='dash'){
+   b.id='dodgeButton';
+   b.insertAdjacentHTML('beforeend',dodgeMeter)
+ }
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);button(id,true);b.classList.add('active')};
  b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{button(id,false);b.classList.remove('active')};
  document.querySelector('.touchkeys').append(b)
@@ -421,10 +441,22 @@ function pauseMenu(){
 function pause(){if(!playing())return;clearControls();localPause=true;if(teamMatch)syncPause();link?.send({k:'pause',v:true});pauseMenu()}
 function resume(){lastIn=performance.now();localPause=false;if(teamMatch)syncPause();link?.send({k:'pause',v:false});pauseMenu()}
 on('pauseGame',pause);
+// Protocol 11 hosts before the rework send only a cooldown in seconds.
+function validDodges(players){
+ const legacy=players[0].dodgeCharges===undefined;
+ const bounded=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;
+ return players.every(p=>{
+   const {dodgeCharges:n,dodgeRecharge:r,dodgeLockout:l,cd}=p;
+   if(legacy)return n===undefined&&r===undefined&&l===undefined&&Number.isFinite(cd)&&cd>=0;
+   return bounded(n,DODGE.max)&&bounded(r,DODGE.recharge)&&bounded(l,DODGE.lockout)&&
+     (n===DODGE.max)===(r===0)&&cd===dodgeCooldown(p)
+ })
+}
 function takeSnapshot(g){
  const count=teamMatch?4:2,seat=i=>Number.isInteger(i)&&i>=0&&i<count;
  if(!g||!Number.isInteger(g.round)||g.round<1||g.round>999||![-1,0,1].includes(g.winner)||!Array.isArray(g.players)||g.players.length!==count||!Array.isArray(g.arrows)||!Array.isArray(g.fx)||g.arrows.length>40||g.fx.length>24||!Array.isArray(g.score)||g.score.length!==2||g.score.some(x=>!Number.isInteger(x)||x<0||x>2))return;
  if(!['ready','fight','result','over'].includes(g.stage)||!['t','clock','round','count','winner'].every(k=>Number.isFinite(g[k]))||g.players.some((p,i)=>!p||p.i!==i||p.hero!==picks[i]||![0,1,2,3].includes(p.combo)||!Number.isFinite(p.chainTime)||!Array.isArray(p.cool)||p.cool.length!==3||!p.cool.every(Number.isFinite)||!Number.isFinite(p.rooted)||!Number.isFinite(p.boost)||p.boost<0||p.boost>4||!(p.afloat>=0&&p.afloat<=3)||(p.action==='skill'&&![0,1,2].includes(p.skill))||!Number.isFinite(p.breakCd)||!Number.isFinite(p.counter)||typeof p.hitStun!=='boolean'||typeof p.dodgeQueued!=='boolean'||(p.attackYaw!==null&&!Number.isFinite(p.attackYaw))||!['feint','recover','skill','idle','swing','guard','dash','jump','draw','shoot','stun','dead'].includes(p.action)||!['yaw','x','y','z','vy','hp','sp','hit','moveX','moveZ','phase','charge'].every(k=>Number.isFinite(p[k]))))return;
+ if(!validDodges(g.players))return;
  if(g.players.some(p=>!Number.isFinite(p.reactTime)||![-1,1].includes(p.reactSide)||
     !['','hit','heavy','block','parry','deflect','rebound'].includes(p.react)))return;
  if(g.players.some(p=>p.stunId!==undefined&&(!Number.isSafeInteger(p.stunId)||p.stunId<0)))return;
@@ -510,7 +542,7 @@ function start(i){
  showTeamBoard();faceOff();
  if(!teamMatch)for(const [id,k] of [['mine',me],['theirs',1-me]]){
    $(id).className='bar';$(id).style.setProperty('--tone',tones[picks[k]]);
-   $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'
+   $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'+dodgeMeter
  }
  frameId=requestAnimationFrame(frame)
  reportDuel(true);
@@ -625,6 +657,7 @@ function hud(){
  if(teamMatch)teamHUD(g,p);
  else for(const [q,id] of [[p,'mine'],[o,'theirs']]){
    const bar=$(id),s=roster[q.hero];bar.querySelector('.life b').style.transform='scaleX('+(q.hp/s.life)+')';bar.querySelector('.stamina b').style.transform='scaleX('+(q.sp/100)+')';
+   paintDodge(bar.querySelector('.dodgeMeter'),q);
    label(bar.querySelector('span'),q.hp);bar.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('won',i<g.score[q.i]))
  }
  $('faceoff').hidden=g.stage!=='ready'||g.round>1||g.count<.3;
@@ -648,6 +681,11 @@ function hud(){
  if($('announcer').dataset.prev!==msg){$('announcer').innerHTML=msg;$('announcer').dataset.prev=msg}
  renderSpecials(p);
  const defense=renderBreaker(p);
+ const dodgeButton=$('dodgeButton');
+ paintDodge(dodgeButton.querySelector('.dodgeMeter'),p);
+ const empty=p.dodgeCharges===0&&!canBreak(p);
+ dodgeButton.classList.toggle('empty',empty);
+ if(empty)dodgeButton.dataset.time=(Math.ceil(p.cd*10)/10).toFixed(1)+'s';
  const latency=link&&ping?ping+' ms':'';
  if($('clock').dataset.ping!==latency)$('clock').dataset.ping=latency;
  const chain=$('chain'),step=p.combo||(p.chainTime>0?p.chain:0);
@@ -665,7 +703,7 @@ function hud(){
  if(teamMatch&&p.hp<=0&&g.stage==='fight'){
    label($('status'),'Knocked out · Watching '+faceName(me^1));return
  }
- const distance=len(p.x-o.x,p.z-o.z);
+ const distance=len(p.x-o.x,p.z-o.z),far=distance>BOW.near[styleOf(p)];
  label($('status'),
    g.stage==='ready'?modeNames[format]+(solo?'':link&&link.direct?' · Direct':' · First to 2'):
    g.stage!=='fight'||!chain.hidden?'':
@@ -674,7 +712,7 @@ function hud(){
    p.counter>0?'Counter · Strike now':o.action==='recover'?'Opening · Strike':
    p.rooted?'Snared · Guard or strike':
    p.action==='skill'?roster[p.hero].skills[p.skill].name:
-   aim?(p.charge>=1?'Full draw · Release':'Drawing bow'):
+   aim?(p.charge<1?far?'Far · Less damage':'Drawing bow':far?'Full draw · Less damage':'Full draw · Release'):
    p.action==='guard'?'Guarding':p.sp<strikeCost[1]?'Recovering stamina':
    distance<=roster[p.hero].reach?'Melee range':Math.round(distance)+' m')
 }

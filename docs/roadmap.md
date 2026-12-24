@@ -2,17 +2,16 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.8.7**
+**Current release · v0.9.0**
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
 ## Next versions
 
-Players asked for weaker arrows and more reasons to use a sword. [Next releases](next-releases.md) has the detailed plan with steps, values and tests.
+v0.9.0 separated dodging from stamina, weakened arrows and made sword strikes cheaper, as players asked. [Next releases](next-releases.md) describes how to fine-tune it.
 
 | Version | What players get | Status |
 | --- | --- | --- |
-| [v0.9.0](next-releases.md#v090--bow-and-close-combat) | Weaker quick and distant shots, skills that survive arrows, cheaper sword strikes | Needs the players' agreement |
 | [v0.9.1](next-releases.md#v091--fine-tuning) | Fighters adjusted to real matches | Needs enough [fighter statistics](v0.8.md#fighter-statistics) |
 
 Removing stamina is [not planned](next-releases.md#not-planned). It would upset the balance between the fighters.
@@ -51,6 +50,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
+| v0.9.0 | Three dodge charges with one restored every three seconds, weaker quick and distant arrows, skills that survive plain arrows, cheaper sword strikes and a distance hint while drawing | [Bow and sword](v0.8.md#bow-and-sword) |
 | v0.8.7 | A card for every fighter with six measured attributes and your own mastery, shown in an album and before each duel | [Fighter cards](v0.8.md#fighter-cards) |
 | v0.8.6 | Anonymous fighter statistics from finished matches, with a notice and a switch | [Fighter statistics](v0.8.md#fighter-statistics) |
 | v0.8.5 | Bigger, colored touch buttons that fade when a move is unavailable, clearer connection messages, invitations that survive an app switch, saves that retry and fair defense for remote players | [Touch controls](v0.8.md#touch-controls) |

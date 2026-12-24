@@ -47,7 +47,7 @@ check('24 unique skills, safe roster selection and two seat identities',()=>{
 check('Mirror Edge reflects a full charged shot, preserving damage',()=>{
  start(0,1,9);tick(55,{},{bow:true});cast(0);tick(14);
  assert.equal(g.arrows[0].i,0);assert.ok(seen('reflect',0));
- tick(22);assert.equal(q.hp,yuraHP-31);assert.equal(p.hp,kaienHP);
+ tick(22);assert.equal(q.hp,yuraHP-33);assert.equal(p.hp,kaienHP);
  tick(35);assert.equal(p.action,'skill');tick(1);assert.equal(p.action,'idle')
 });
 check('Flash Cut rush reaches a target six metres away at .56 and cannot be spammed',()=>{
@@ -103,11 +103,39 @@ check('Blade Dance has three hit windows',()=>{
  for(const [at,hp] of [[.26,kaienHP-11],[.52,kaienHP-22],[.78,kaienHP-33]]){reach(at);assert.equal(q.hp,hp)}
 });
 check('Original bow and sword damage, guard, parry, air guard and dodge',()=>{
- start();tick(66,{bow:true},{bow:true});tick(38);assert.equal(q.hp,yuraHP-25);assert.equal(p.hp,kaienHP-31);
+ start(0,1,4);tick(66,{bow:true},{bow:true});tick(38);assert.equal(q.hp,yuraHP-25);assert.equal(p.hp,kaienHP-33);
  start(1,0,2);tick(1,{atk:true},{atk:true});tick(25);assert.equal(q.hp,kaienHP-18);assert.equal(p.hp,yuraHP-23);
  start(0,1,2);tick(25,{atk:true},{guard:true});assert.equal(q.hp,yuraHP);assert.ok(seen('block'));
  start(0,1,2);tick(10,{atk:true});tick(10,{},{guard:true});assert.ok(seen('parry'));assert.equal(p.action,'stun');
  start();tick(1,{jump:true,guard:true},{dash:true,z:1});assert.equal(p.action,'idle');assert.ok(p.y>0&&q.inv>0)
+});
+check('Quick and distant arrows are weak and never interrupt a skill',()=>{
+ const shot=(hero,metres,quick)=>{
+   start(hero,hero===0?1:0,metres);const hp=q.hp;
+   do tick(1,{bow:true});while(!quick&&p.charge<1);
+   for(let k=0;k<60&&q.hp===hp;k++)tick();
+   return hp-q.hp
+ };
+ for(const [hero,near,far] of [[0,4,11],[1,8,15],[2,4,11],[6,8,15]]){
+   const full=roster[hero].arrow;
+   assert.equal(shot(hero,near),full);assert.equal(shot(hero,far+1),Math.round(full/2));
+   const between=shot(hero,(near+far)/2);assert.ok(between<.85*full&&between>.65*full);
+   assert.ok(shot(hero,3,true)<=.2*full)
+ }
+ // Four hits in quick succession: 5, 3, 2 and 2 ticks of stun.
+ start(1,0,5);const stuns=[];
+ for(let k=0,last=q.hp;k<200&&stuns.length<4;k++){
+   tick(1,{bow:p.action!=='draw'});q.pressure=1;
+   if(q.hp<last){last=q.hp;stuns.push(Math.round(q.duration*60))}
+ }
+ assert.deepEqual(stuns,[5,3,2,2]);
+ // The rival finishes the blow through a plain arrow. An arrow from a skill still stops it.
+ for(const skill of [false,true]){
+   start(1,0,2.6);tick(skill?1:48,skill?{skill:0}:{bow:true});if(skill)reach(.3);
+   const hp=q.hp;tick(1,{},{skill:2});
+   for(let k=0;k<30&&q.hp===hp;k++)tick();
+   assert.ok(q.hp<hp);assert.equal(q.action,skill?'stun':'skill')
+ }
 });
 check('No priority bias for simultaneous fatal attacks and double KO redraw',()=>{
  start(0,1,2);p.hp=q.hp=1;tick(1,{atk:true},{atk:true});tick(20);assert.equal(g.stage,'result');assert.deepEqual(g.score,[0,0]);

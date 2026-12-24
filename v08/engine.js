@@ -6,7 +6,7 @@ const roster=[
    {id:"flash",name:"Flash Cut",desc:"Dash forward and draw your sword in one swift cut.",cd:5,cost:24,duration:.7,impact:.56,range:6},
    {id:"cleave",name:"Mountain Cleave",desc:"Break through a guard with a heavy overhead strike.",cd:8,cost:32,duration:1.1,impact:.62,range:2.7}
  ]},
- {name:"Yura",style:1,finisher:"Frostfall",title:"The Huntress",life:100,speed:6.1,power:18,arrow:31,draw:.78,reach:2.9,skills:[
+ {name:"Yura",style:1,finisher:"Frostfall",title:"The Huntress",life:100,speed:6.1,power:18,arrow:33,draw:.78,reach:2.9,skills:[
    {id:"fan",name:"Fan Volley",desc:"Loose three arrows in a spread to catch a sidestep.",cd:5,cost:23,duration:.8,impact:.46,range:7.5},
    {id:"recoil",name:"Recoil Shot",desc:"Leap backward and shoot from the top of the jump.",cd:6,cost:25,duration:.96,impact:.45,range:4.5,
     arc:{begin:.13,end:.78,top:1.43}},
@@ -19,8 +19,8 @@ const roster=[
  ]}
 ];
 // style picks the weapon, moves, finisher and bot: 0 heavy, 1 ranged, 2 fast.
-// Guests inherit their style's movement and weapons, with independent health and skills.
-for(const [style,name,title,finisher,life,skills] of [
+// Guests inherit their style's movement and weapons, with independent health and skills. The last entry overrides more.
+for(const [style,name,title,finisher,life,skills,own] of [
  [1,"Merve","The Queen","Checkmate",100,[
    {id:"quarters",name:"Quarterly Targets",desc:"Fire four arrows in a row. Each one takes aim again.",cd:7,cost:28,duration:1.05,impact:.3,range:7},
    {id:"promotion",name:"Promotion",desc:"Put on the crown. Recover stamina and hit 20% harder for four seconds.",cd:16,cost:10,duration:.7,impact:.5,range:4.5},
@@ -42,13 +42,13 @@ for(const [style,name,title,finisher,life,skills] of [
    {id:"camp",name:"Campfire",desc:"Light a fire and win back up to 20 health beside it. A rival can stamp it out.",cd:16,cost:18,duration:.8,impact:.6,range:6.4},
    {id:"zip",name:"Zip Line",desc:"Hook a rival up to 8 metres away and swing in feet first.",cd:8,cost:27,duration:.9,impact:.68,range:6.4,
     arc:{begin:.28,end:.76,top:1.05}}
- ]],
+ ],{arrow:31}],
  [2,"Ahmet Hakan","The Seafarer","Perfect Storm",104,[
    {id:"wave",name:"Rogue Wave",desc:"Send a wave rolling across the deck to throw a rival back. Jump it or dodge aside.",cd:7,cost:26,duration:.8,impact:.45,range:6.4},
    {id:"afloat",name:"Unsinkable",desc:"Take half damage, keep your footing and stay above zero health for three seconds.",cd:16,cost:22,duration:.5,impact:.2,range:2.6},
    {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your blades. Guard, jump or dodge to escape.",cd:9,cost:24,duration:.7,impact:.45,range:6.4}
  ]]
-])roster.push({...roster[style],name,title,finisher,life,skills});
+])roster.push({...roster[style],name,title,finisher,life,skills,...own});
 // Skills that travel. A snared fighter cannot start them.
 const mobility=['flash','veil','recoil','drift','ahead','zip'];
 const styleOf=p=>roster[p.hero].style;
@@ -83,14 +83,37 @@ const canFeint=p=>p.action==='swing'&&p.combo===1&&!p.counterStrike&&p.elapsed+1
 const DEFENSE={buffer:9*STEP,breakCost:50,breakSeconds:12,breakRadius:4,lateBreak:9*STEP,
   perfect:6*STEP,refund:12,counter:25*STEP,whiff:30*STEP,pressure:1,patience:12};
 const canBreak=p=>p.action==='stun'&&p.hitStun&&p.sp>=DEFENSE.breakCost&&p.breakCd<=0;
-const strikeCost=[0,14,11,19];
+// The host counts fight ticks. Keep cd in seconds for protocol 11 guests.
+const DODGE={max:3,recharge:180,lockout:27,duration:.26,invulnerability:.215};
+const dodgeReady=p=>!p.rooted&&!p.cd&&(p.dodgeCharges===undefined?p.sp>=22:p.dodgeCharges>0);
+const spareDodge=p=>dodgeReady(p)&&p.dodgeCharges>1;
+const dodgeCooldown=p=>Math.max(p.dodgeLockout,p.dodgeCharges?0:p.dodgeRecharge)*STEP;
+function spendDodge(p){
+ p.dodgeCharges--;
+ if(!p.dodgeRecharge)p.dodgeRecharge=DODGE.recharge;
+ p.dodgeLockout=DODGE.lockout;
+ p.cd=dodgeCooldown(p)
+}
+function tickDodge(p){
+ if(p.dodgeLockout)p.dodgeLockout--;
+ if(p.dodgeRecharge>0&&--p.dodgeRecharge===0){
+   p.dodgeCharges++;
+   if(p.dodgeCharges<DODGE.max)p.dodgeRecharge=DODGE.recharge
+ }
+ p.cd=dodgeCooldown(p)
+}
+const strikeCost=[0,11,9,15];
+// Arrows from the bow. A quick shot does 15% of a full draw. The damage holds for some metres (heavy, ranged and
+// fast style) and falls to half within the next seven. Stun is in ticks for hits in quick succession.
+// They never interrupt a skill. Arrows from skills have none of these limits.
+const BOW={quick:.15,near:[4,8,4],fade:7,stun:[0,5,3,2,2]};
 // Strike, Bow, Guard, Dodge and Jump: true if stamina, a cooldown or a snare rules the move out.
 // Keep this in step with player(). A held Bow or Guard is already paid for.
 const unavailable=p=>[
   p.sp<(p.counter>0?DEFENSE.refund:strikeCost[(p.combo||p.chain)%3+1]),
   p.action!=='draw'&&(p.sp<17||p.wait>0),
   p.action!=='guard'&&p.sp<7,
-  !canBreak(p)&&(p.sp<22||p.cd>0||p.rooted>0),
+  !canBreak(p)&&!dodgeReady(p),
   p.sp<12||p.rooted>0];
 // A knockout freezes, then eases from slow motion back to full speed within 0.7 s.
 function knockoutPace(g){
@@ -138,7 +161,7 @@ function createDuel(pair=[0,1],builds=[]){
      x:team?(i%2?3:-3):0,y:0,z:teamOf(i)?-7:7,yaw:teamOf(i)?Math.PI:0,hp:roster[hero].life,sp:100,hit:0,
      attackYaw:null,hitStun:false,stunId:0,breakCd:0,counter:0,counterStrike:false,flurry:0,pressure:0,
      react:'',reactTime:0,reactSide:1,
-     dodgeQueued:false,dashLead:0,perfected:false,dashX:0,dashZ:0,finishLanded:false,
+     dodgeCharges:DODGE.max,dodgeRecharge:0,dodgeLockout:0,dodgeQueued:false,dashLead:0,perfected:false,dashX:0,dashZ:0,finishLanded:false,
      combo:0,queued:false,chainTime:0,chain:0,skill:-1,cool:[0,0,0],rooted:0,boost:0,afloat:0,moveX:0,moveZ:0,vy:0,action:'idle',phase:0,charge:0,elapsed:0,
      duration:0,cd:0,wait:0,rest:0,kx:0,kz:0,dx:0,dz:0,inv:0}));
    opponents=g.players.map(p=>g.players.filter(q=>teamOf(q.i)!==teamOf(p.i)))
@@ -167,7 +190,7 @@ function createDuel(pair=[0,1],builds=[]){
    if(action!=='draw'&&action!=='shoot')p.charge=0
  }
  function fatigue(p,amt){p.sp=Math.max(0,p.sp-amt);p.rest=.52}
- // Each dash may earn at most one refund. A skill's invulnerability never counts.
+ // Each dash may earn at most one stamina bonus. A skill's invulnerability never counts.
  function onTime(p){
    return p.action==='dash'&&!p.perfected&&p.inv>0&&p.dashLead+p.elapsed+1e-9<DEFENSE.perfect
  }
@@ -238,13 +261,13 @@ function createDuel(pair=[0,1],builds=[]){
    // Extra hits during an existing stun never restart its timer.
    p.flurry=p.pressure>0?Math.min(4,p.flurry+1):1;p.pressure=DEFENSE.pressure;
    // Riptide holds on for the whole drag.
-   const stunFrames=move==='riptide'?24:(sword?[0,15,10,7,5]:[0,9,6,4,3])[p.flurry];
+   const stunFrames=move==='riptide'?24:(sword?[0,15,10,7,5]:point?.near?BOW.stun:[0,9,6,4,3])[p.flurry];
    // Unsinkable halves the blow and keeps its owner standing. A broken guard still staggers.
    const afloat=p.afloat>0;
    if(afloat){n=Math.ceil(n/2);push*=.3}
    p.hit=1;p.hp=Math.max(+afloat,p.hp-n);p.kx=dx*push;p.kz=dz*push;
    if(!p.hp)set(p,'dead',.62);
-   else if(!afloat&&p.action!=='stun'){set(p,'stun',stunFrames*STEP);p.hitStun=true}
+   else if(!afloat&&p.action!=='stun'&&!(point?.near&&p.action==='skill')){set(p,'stun',stunFrames*STEP);p.hitStun=true}
    if(p.hitStun&&!p.stunId){
      p.stunId=evt+1;
      queues[p.i].until=g.t+p.duration-p.elapsed+DEFENSE.lateBreak
@@ -252,11 +275,11 @@ function createDuel(pair=[0,1],builds=[]){
    const outcome=heavy?'heavy':'hit';
    react(p,outcome,side);contact(sword?'cut':'hit',n);return outcome
  }
- function arrow(p,o,v,damage,spread=0,frost=false,fire=false){
+ function arrow(p,o,v,damage,spread=0,frost=false,fire=false,near=0){
    const dx=o.x-p.x,dz=o.z-p.z,d=dist(p,o)||.1;
    const a=(p.attackYaw==null?Math.atan2(dx,dz):p.attackYaw+Math.PI)+spread,ux=Math.sin(a),uz=Math.cos(a),fly=Math.max(.02,(d-.38)/v),y=p.y+1.44;
    g.arrows.push({id:++serial,i:p.i,x:p.x+.38*ux,z:p.z+.38*uz,y,vx:v*ux,vz:v*uz,
-     vy:(o.y+1.1-y)/fly+4.9*fly,age:0,damage,frost,...(fire&&{fire})})
+     vy:(o.y+1.1-y)/fly+4.9*fly,age:0,damage,frost,...(fire&&{fire}),...(near&&{near})})
  }
  // A burning arrow sets the ground alight where it ends, hit or miss.
  function kindle(b){
@@ -278,7 +301,8 @@ function createDuel(pair=[0,1],builds=[]){
      fx('reflect',p,0,b.x,b.z,b.y);
      arrow(p,o,len(b.vx,b.vz),b.damage,0,b.frost,b.fire)
    }else{
-     const hp=p.hp;damage(o,p,b.damage,false,4,false,Math.atan2(-b.vx,-b.vz),b);
+     const hp=p.hp,far=b.near?Math.max(0,b.age*len(b.vx,b.vz)-b.near):0;
+     damage(o,p,Math.round(b.damage*Math.max(.5,1-.5*far/BOW.fade)),false,4,false,Math.atan2(-b.vx,-b.vz),b);
      if(b.frost&&hp>p.hp)fx('ice',p,0,p.x,p.z,p.y+1.2,{source:b.i});
      if(b.fire)kindle(b)
    }
@@ -491,7 +515,7 @@ function createDuel(pair=[0,1],builds=[]){
    }
    switch(id){
      case 'frost':fx('loose',p);arrow(p,o,36,25,0,true);break;
-     case 'bow':arrow(p,o,21+18*charge,Math.round(stats(p).arrow*(.4+.6*charge)));fx('loose',p,0,p.x,p.z,p.y+1.2,{charge});break;
+     case 'bow':arrow(p,o,21+18*charge,Math.round(stats(p).arrow*(BOW.quick+(1-BOW.quick)*charge)),0,false,false,BOW.near[styleOf(p)]);fx('loose',p,0,p.x,p.z,p.y+1.2,{charge});break;
      case 'fan':
        for(const a of [-.21,0,.21])arrow(p,o,33,a===0?20:11,a);
        fx('loose',p);break;
@@ -569,7 +593,7 @@ function createDuel(pair=[0,1],builds=[]){
  }
  function player(p,a,h){
    const s=stats(p),stepDown=t=>t<=h+1e-9?0:t-h;
-   for(const k of ['rest','cd','wait','inv','rooted','boost','afloat','breakCd','pressure','counter'])p[k]=stepDown(p[k]);
+   for(const k of ['rest','wait','inv','rooted','boost','afloat','breakCd','pressure','counter'])p[k]=stepDown(p[k]);
    for(let j=0;j<3;j++)p.cool[j]=stepDown(p.cool[j]);
    p.hit=Math.max(0,p.hit-4.5*h);
    p.reactTime=stepDown(p.reactTime);if(!p.reactTime)p.react='';
@@ -616,8 +640,8 @@ function createDuel(pair=[0,1],builds=[]){
      return
    }
    if(p.phase>=1)set(p,'idle');
-   // Recheck stamina, snare and cooldown on the first legal frame. Never auto-repeat.
-   const buffered=!!saved&&a.dash!==true&&p.sp>=22&&!p.cd&&!p.rooted;
+   // Recheck charges, snare and cooldown on the first legal frame. Never auto-repeat.
+   const buffered=!!saved&&a.dash!==true&&dodgeReady(p);
    const input=buffered?saved:a;
    const side=Number.isFinite(input.x)?clamp(input.x,-1,1):0,forward=Number.isFinite(input.z)?clamp(input.z,-1,1):0;
    const im=Math.max(1,len(side,forward)),
@@ -625,7 +649,7 @@ function createDuel(pair=[0,1],builds=[]){
    if((p.action==='idle'||p.action==='guard'||p.action==='draw')&&!buffered&&canCast(p,a.skill)){
      cast(p,a.skill,side);was=0
    }
-   const dodge=!chord&&(a.dash===true||buffered)&&p.sp>=22&&p.cd===0&&!p.rooted;
+   const dodge=!chord&&(a.dash===true||buffered)&&dodgeReady(p);
    if(p.action==='guard'){
      if(a.guard!==true||dodge||p.sp<1)set(p,'idle');
      else fatigue(p,4*h)
@@ -642,8 +666,8 @@ function createDuel(pair=[0,1],builds=[]){
        p.stunId=0;p.vy=8.2;fatigue(p,12);fx('jump',p);lifted[p.i]=false;
        if(held.some(c=>c.o===p))soar(p)
      }
-     if(dodge&&p.sp>=22){
-       set(p,'dash',.26);p.dashLead=(buffered?g.t-saved.at:0)+lag[p.i]*h;p.inv=.215;p.cd=.85;fatigue(p,22);
+     if(dodge){
+       set(p,'dash',DODGE.duration);p.dashLead=(buffered?g.t-saved.at:0)+lag[p.i]*h;p.inv=DODGE.invulnerability;spendDodge(p);
        const m=len(ax,az);p.dx=m>.1?ax/m:Math.sin(p.yaw);p.dz=m>.1?az/m:Math.cos(p.yaw);fx('dash',p)
      }else if(a.guard===true&&p.sp>=7&&p.y===0&&p.vy===0){
        // The press may be older than the news of it, but never older than this moment of freedom.
@@ -704,7 +728,7 @@ function createDuel(pair=[0,1],builds=[]){
      const danger=o.action==='swing'&&o.phase<.4&&d<4.25||o.action==='skill'&&tell!=='rollback'&&d<4;
      if(p.action==='stun'&&p.hitStun){
        if(canBreak(p)&&d<4&&p.flurry>=2&&r<.56)a.breaker=true;
-       else if(p.duration-p.elapsed<=DEFENSE.buffer&&p.cd===0&&p.sp>=22&&r<.55){a.dash=true;a.x=ai.side}
+       else if(p.duration-p.elapsed<=DEFENSE.buffer&&dodgeReady(p)&&r<.55){a.dash=true;a.x=ai.side}
      }
      else if(p.counter>0&&d<stats(p).reach+.55)a.atk=true;
      else if(canFeint(p)&&p.elapsed>.05&&o.action==='guard'&&o.elapsed<.17&&r<.55)a.guard=true;
@@ -721,9 +745,11 @@ function createDuel(pair=[0,1],builds=[]){
        else if(tell==='riptide'&&o.phase>.12&&o.phase<.45&&d<8&&p.sp>=16&&r<.5){a.guard=true;ai.until=g.t+.2}
        else if(o.afloat>.3&&d<4.2&&r<.55){a.z=-.8;a.x=.6*ai.side}
        else if(g.t<ai.until)a.guard=true;
-       else if(otherStyle===0&&o.combo===3&&o.phase>.2&&o.phase<.6&&d<4.5&&r<.56)a.dash=true;
+       else if(otherStyle===0&&o.combo===3&&o.phase>.2&&o.phase<.6&&d<4.5&&dodgeReady(p)&&r<.56)a.dash=true;
+       // Merve lacks a movement skill, so she rolls away from close attacks more often.
+       else if(style===1&&danger&&dodgeReady(p)&&r<(has(1,"promotion")?.5:.4))a.dash=true;
        else if(p.chainTime>0&&d<3.5&&r<.62)a.atk=true;
-       else if(g.traps.some(t=>(t.late||t.fire)&&teamOf(t.i)!==teamOf(i)&&dist(t,p)<1.9)&&!p.rooted&&r<.7){a.dash=!p.cd;a.x=ai.side;a.z=.4}
+       else if(g.traps.some(t=>(t.late||t.fire)&&teamOf(t.i)!==teamOf(i)&&dist(t,p)<1.9)&&!p.rooted&&r<.7){a.dash=dodgeReady(p);a.x=ai.side;a.z=.4}
        else if(g.traps.some(t=>!t.late&&!t.tide&&!t.fire&&!t.camp&&teamOf(t.i)!==teamOf(i)&&dist(t,p)<(t.wave?3.4:2.4))&&!p.rooted&&r<.58){a.jump=true;a.z=1}
        else if(style===0&&(has(0,'calm')?(danger||incoming)&&r<.2:(incoming||windup)&&r<.74)&&ready(0))a.skill=0;
        else if(has(1,'rollback')&&ready(1)&&past[i][0]?.[2]-p.hp>=12&&r<.75)a.skill=1;
@@ -732,7 +758,7 @@ function createDuel(pair=[0,1],builds=[]){
        else if(style===2&&((ability(o)==='flash'&&d<7&&o.phase<.56)||(incoming&&r<.8)||(ability(o)==='cleave'&&o.phase<.62&&d<4))&&ready(1)&&has(1,'veil')){a.skill=1;a.x=ai.side}
        else if(style===2&&o.action==='swing'&&o.phase<.42&&d<4&&r<.72&&p.sp>8){a.guard=true;ai.until=g.t+.22}
        else if(style===2&&windup&&d>4){a.x=ai.side;a.z=.57}
-       else if(style===2&&d>3.5&&d<6.7&&!p.cd&&p.sp>=45&&r<.68){a.dash=true;a.z=1}
+       else if(style===2&&d>3.5&&d<6.7&&spareDodge(p)&&p.sp>=strikeCost[1]&&r<.68){a.dash=true;a.z=1}
        else if((incoming||danger)&&r<.34&&p.sp>8){a.guard=true;ai.until=g.t+.31}
        else if(p.sp<18){a.z=-.6;a.x=.55*ai.side}
        else if(style===0&&d<3.45&&ready(2)&&(o.action==='guard'||r<.41))a.skill=2;
@@ -747,10 +773,10 @@ function createDuel(pair=[0,1],builds=[]){
        else if(style===2&&(has(0,'wave')?d>2.2&&d<9&&r<.6:d<3.1)&&ready(0)&&r<.85)a.skill=0;
        else if(d<stats(p).reach+.36){
          if(r<.67)a.atk=true;
-         else if(r<.79&&!p.cd){a.dash=true;a.x=ai.side}
+         else if(r<.79&&spareDodge(p)){a.dash=true;a.x=ai.side}
          else {a.z=-.62;a.x=.7*ai.side}
        }else if(d>5&&!p.wait&&Math.random()<(style===1?.34:style===0?.15:.08))a.bow=true;
-       else {a.z=.86;a.x=ai.side*(r<.55?.5:0);if(d>7&&r>.91)a.dash=true}
+       else {a.z=.86;a.x=ai.side*(r<.55?.5:0);if(d>7&&r>.91&&spareDodge(p))a.dash=true}
      }
      ai.move=a
    }
@@ -800,6 +826,8 @@ function createDuel(pair=[0,1],builds=[]){
    }
    g.clock=Math.max(0,g.clock-h);
    const pl=g.players;
+   // Even a delayed contact holds only movement, not the recharge clock.
+   for(const p of pl)if(p.hp)tickDodge(p);
    // Plan all turns on the previous state, then move, then apply every queued hit.
    const moves=pl.map(p=>p.hp?(inputs?.[p.i]??bot(p.i)):STILL());
    strikes.length=releases.length=contacts.length=0;

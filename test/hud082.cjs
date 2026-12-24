@@ -16,6 +16,7 @@ w.requestAnimationFrame=()=>0;
 w.Element.prototype.animate=()=>({});
 w.eval([...w.document.scripts].at(-1).textContent+`
  world={draw(){},collision(){},place(el){el.style.top='250px';el.style.left='350px';return true}};
+ window.validDodges=validDodges;
  window.testHud=(heroes,seat)=>{
    if(heroes.length===4)beginTeam({picks:heroes,seat,venue:0,humans:[seat],host:true,builds:[]});
    else{teamMatch=null;picks=heroes;start(seat)}
@@ -32,13 +33,13 @@ const highlighted=()=>el('touch').classList.contains('canRoll');
 function check(heroes,seat){
  const {sim,hud,button}=w.testHud(heroes,seat);
  const p=sim.g.players[seat],r=sim.g.players[p.target];
- // Kaien breaks Yura's held guard. She has enough stamina for a roll only.
+ // Kaien breaks Yura's held guard. She can roll even at zero stamina.
  p.sp=70;
  const direction=Math.sign(p.z);
  p.z=direction*1.25;r.z=-p.z;
  const tick=(input={},skill=-1)=>sim.tick(heroes.map((_,i)=>i===seat?input:i===r.i?{skill}:{}));
  for(let t=0;t<60&&!p.hitStun;t++)tick({guard:true},t===0?2:-1);
- assert.equal(p.duration,.65);assert(p.hitStun&&p.sp<50&&p.sp>=22);
+ assert.equal(p.duration,.65);assert(p.hitStun&&p.sp<50);p.sp=0;
  for(let t=0;t<30;t++){
    hud();
    assert.equal(status(),'Stunned','A premature Dodge cue appeared on tick '+t);
@@ -49,7 +50,7 @@ function check(heroes,seat){
  // A held guard would convert the press into an unaffordable combo breaker.
  button('guard',true);hud();assert.equal(status(),'Release Guard');assert(!highlighted());
  button('guard',false);
- for(const [key,value] of [['sp',21],['cd',.5],['rooted',.5]]){
+ for(const [key,value] of [['dodgeCharges',0],['cd',.5],['rooted',.5]]){
    const old=p[key];p[key]=value;hud();
    assert.equal(status(),'Stunned');assert(!highlighted());p[key]=old
  }
@@ -69,10 +70,10 @@ const faded=()=>[...w.document.querySelectorAll('.touchkeys button')].map(b=>b.c
 function fades(heroes,seat){
  const {sim,hud}=w.testHud(heroes,seat),p=sim.g.players[seat];
  const tick=input=>sim.tick(heroes.map((_,i)=>i===seat?input:{}));
- const rested={hp:90,sp:100,y:0,vy:0,cd:0,wait:0,rooted:0,rest:0,counter:0,combo:0,chain:0,chainTime:0,queued:false,
+ const rested={dodgeCharges:3,dodgeRecharge:0,dodgeLockout:0,hp:90,sp:100,y:0,vy:0,cd:0,wait:0,rooted:0,rest:0,counter:0,combo:0,chain:0,chainTime:0,queued:false,
    action:'idle',phase:0,elapsed:0,duration:0,charge:0,inv:0,attackYaw:null,counterStrike:false,hitStun:false,stunId:0};
- for(const change of [...[100,22,21,17,16,14,13,12,11,7,6,0].map(sp=>({sp})),{cd:.5},{wait:.5},{rooted:.5},
-   {sp:13,counter:.3},{sp:11,counter:.3},...[11,10].map(sp=>({sp,chain:1,chainTime:.3})),...[19,18].map(sp=>({sp,chain:2,chainTime:.3}))])
+ for(const change of [...[100,22,21,17,16,12,11,10,7,6,0].map(sp=>({sp})),{cd:.45,dodgeLockout:27},{cd:2,dodgeCharges:0,dodgeRecharge:120},{wait:.5},{rooted:.5},
+   {sp:13,counter:.3},{sp:11,counter:.3},...[9,8].map(sp=>({sp,chain:1,chainTime:.3})),...[15,14].map(sp=>({sp,chain:2,chainTime:.3}))])
    moves.forEach((move,i)=>{
      tick({});Object.assign(p,rested,change);hud();const off=faded()[i];
      tick({[move]:true});
@@ -80,7 +81,7 @@ function fades(heroes,seat){
      assert.equal(off,!began,'seat '+seat+' '+move+' '+JSON.stringify(change))
    });
  // The next strike has its own price. Keep the button honest while the current one lands.
- for(const [sp,next] of [[25,true],[24,false]]){
+ for(const [sp,next] of [[20,true],[19,false]]){
    tick({});Object.assign(p,rested,{sp});tick({atk:true});hud();
    assert.equal(faded()[0],!next);
    while(p.phase<.3)tick({});
@@ -95,6 +96,36 @@ function fades(heroes,seat){
  // The breaker needs Guard + Dodge even when a roll is impossible.
  Object.assign(p,rested,{action:'stun',duration:.5,hitStun:true,sp:60,cd:.5,rooted:.5});hud();
  assert(el('touch').classList.contains('canEscape'));assert(!faded()[2]&&!faded()[3])
+}
+function charges(){
+ const {sim,hud}=w.testHud([0,1,2,3],2),players=sim.g.players;
+ const meter=el('unit2').querySelector('.dodgeMeter'),button=el('dodgeButton');
+ for(let t=0;t<=180;t++){
+   sim.tick(players.map((_,i)=>({dash:i===2&&[0,27,54].includes(t)})));
+   assert(w.validDodges(JSON.parse(JSON.stringify(players))));
+   if(t===60){
+     hud();assert.equal(meter.getAttribute('aria-valuenow'),'0');
+     assert.equal(button.dataset.time,'2.0s');assert(button.classList.contains('empty'));
+     assert.equal(el('unit0').querySelectorAll('.stocked').length,3)
+   }
+ }
+ hud();assert.equal(meter.querySelectorAll('.stocked').length,1);
+ assert(!button.classList.contains('empty'));
+ for(const bad of [{dodgeCharges:4},{dodgeCharges:1.5},{dodgeLockout:-1},{dodgeRecharge:181},{dodgeRecharge:0},{cd:2}]){
+   const copy=JSON.parse(JSON.stringify(players));Object.assign(copy[2],bad);assert(!w.validDodges(copy))
+ }
+ for(const p of players){delete p.dodgeCharges;delete p.dodgeRecharge;delete p.dodgeLockout}
+ assert(w.validDodges(players));players[2].sp=21;hud();assert(meter.hidden&&faded()[3]);
+ players[2].sp=22;hud();assert(!faded()[3])
+}
+function aiming(){
+ // While drawing, the status line tells whether the arrow will arrive at full strength.
+ for(const [heroes,near] of [[[0,1],4],[[1,0],8],[[2,1],4],[[6,0],8]])for(const seat of [0,1]){
+   const {sim,hud}=w.testHud(seat?[...heroes].reverse():heroes,seat),p=sim.g.players[seat],o=sim.g.players[1-seat];
+   const read=(metres,charge)=>{Object.assign(p,{action:'draw',charge,z:metres/2});o.z=-metres/2;hud();return status()};
+   assert.deepEqual([read(near,.5),read(near,1),read(near+.1,.5),read(near+.1,1)],
+     ['Drawing bow','Full draw · Release','Far · Less damage','Full draw · Less damage'])
+ }
 }
 function cards(){
  const {openCards,loadCareer,level}=w.testCards,read=(root,part)=>[...root.querySelectorAll(part)].map(e=>e.textContent);
@@ -129,9 +160,9 @@ async function run(){
  paint();assert.equal(el('feedback').textContent,'Promoted');
  assert.equal(el('announcer').textContent,'');
  assert(el('tag3').classList.contains('reporting'));
- cards();
+ charges();aiming();cards();
  assert.deepEqual(errors,[]);
- console.log('PASS Dodge cue and recovery across six seats, held guard, stamina, root, cooldown, queued roll, faded buttons, opening feedback and fighter cards')
+ console.log('PASS Dodge cue and recovery across six seats, held guard, stamina, root, cooldown, queued roll, faded buttons, shooting distance, opening feedback and fighter cards')
 }
 function testMark(){
  const page=(host,script)=>{

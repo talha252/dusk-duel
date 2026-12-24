@@ -229,7 +229,7 @@ async function main() {
     guest.click('acceptInvite');
     const current = oldHost ? guest : host;
     await waitFor('version mismatch', () => current.el('ending')?.textContent);
-    assert.match(current.el('ending').textContent, /v0\.8.*refresh/i);
+    assert.match(current.el('ending').textContent, /v\d+\.\d+.*refresh/i);
     assert.ok(both(g => g.mode !== 'match'));
   }
   console.log('PASS both incompatible v6 handshakes rejected with a refresh prompt');

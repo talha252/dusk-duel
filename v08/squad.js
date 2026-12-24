@@ -176,7 +176,7 @@ function showTeamBoard(){
  const row=i=>{
    const enemy=(i>>1)!==(me>>1),tag=enemy?'button':'div';
    const attrs=enemy?' type="button" aria-label="Target '+faceName(i)+'"':'';
-   return '<'+tag+attrs+' class="unitBar" id="unit'+i+'"><b>'+(i===me?'YOU · ':'')+faceName(i)+'</b><strong></strong><span><i></i></span><em></em></'+tag+'>'
+   return '<'+tag+attrs+' class="unitBar" id="unit'+i+'"><b>'+(i===me?'YOU · ':'')+faceName(i)+'</b><strong></strong><span><i></i></span><em></em>'+dodgeMeter+'</'+tag+'>'
  };
  const side=i=>'<section class="'+(i?'redSide':'blueSide')+'">'+row(i)+row(i+1)+'</section>';
  $('teamBoard').innerHTML=side(0)+'<div class="squadTime"><b id="teamScore"></b><span id="teamClock"></span></div>'+side(2);
@@ -196,6 +196,7 @@ function teamHUD(g,self){
    }
    bar.classList.toggle('eliminated',!q.hp);
    bar.classList.toggle('targeted',selected);tag.classList.toggle('targeted',selected);
+   paintDodge(bar.querySelector('.dodgeMeter'),q);
    label(bar.querySelector('strong'),q.hp||'KO');
    bar.querySelector('i').style.transform='scaleX('+q.hp/roster[q.hero].life+')';
    bar.querySelector('em').style.transform='scaleX('+q.sp/100+')';

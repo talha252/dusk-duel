@@ -1,8 +1,9 @@
 'use strict';
 // node test/teamcombat08.cjs runs without a renderer, network or wall clock.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-function engine(version='v08',seed=8062026){
- const source=fs.readFileSync(path.join(__dirname,'..',version,'engine.js'),'utf8');
+const oldRules=require('./oldrules.cjs');
+function engine(version='v08',seed=8062026,rules=source=>source){
+ const source=rules(fs.readFileSync(path.join(__dirname,'..',version,'engine.js'),'utf8'));
  const math=Object.create(Math);
  math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
  const extra=version==='v08'?',cleanBuild,skillCost,skillCooldown':'';
@@ -125,14 +126,14 @@ console.log('PASS target changes, committed attacks, KO retargeting and falls, a
  position([0,5],[0,3],[0,-3],[0,0]);
  run(85,t=>[{bow:t<60}]);
  assert.equal(p[1].hp,life(p[1]));assert.equal(p[2].hp,life(p[2]));
- assert.equal(p[3].hp,life(p[3])-31)
+ assert.equal(p[3].hp,life(p[3])-roster[1].arrow)
 }
 {
  const {p,position,run,events}=match([1,2,0,3]);
  position([0,5],[0,3],[0,-3],[0,-5]);
  run(105,t=>({0:{bow:t<60},2:{skill:t===56?0:-1}}));
  // The reflected shot now belongs to Kaien. Ren can intercept it for Yura.
- assert.equal(p[1].hp,life(p[1])-31);assert.equal(events('reflect').length,1)
+ assert.equal(p[1].hp,life(p[1])-roster[1].arrow);assert.equal(events('reflect').length,1)
 }
 {
  const {p,position,step,run,events}=match([7,2,0,1]);
@@ -174,16 +175,16 @@ console.log('PASS projectile interception, Mirror Edge, Riptide, burning ground 
 }
 console.log('PASS synchronized double elimination, normalized team HP, draw, first to two and match-long use counts');
 
-// Compare complete unmodified duel snapshots, excluding only v0.8 metadata.
-const before=engine('v07'),after=engine();
+// Compare complete unmodified duel snapshots under the old bow and sword rules, excluding only v0.8 metadata.
+const before=engine('v07'),after=engine('v08',undefined,oldRules);
 let frames=0;
 for(const pair of [[0,1],[2,3],[4,5],[6,7]]){
  const a=before.createDuel(pair),b=after.createDuel(pair);
  for(let t=0;t<18500&&a.g.stage!=='over';t++){
    a.tick();b.tick();frames++;
    const players=b.g.players.map(({uses,target,build,...p})=>p);
-   const fx=b.g.fx.map(({source,charge,...e})=>e);
-   assert.deepEqual({...b.g,players,fx},a.g)
+   const fx=b.g.fx.map(({source,charge,...e})=>e),arrows=b.g.arrows.map(({near,...e})=>e);
+   assert.deepEqual({...b.g,players,fx,arrows},a.g)
  }
  assert.equal(a.g.stage,'over')
 }
