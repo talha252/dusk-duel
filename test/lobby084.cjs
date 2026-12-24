@@ -65,7 +65,8 @@ function client(url = origin, relay = loopback) {
       for (const secret of secrets) assert.ok(!raw.includes(secret), 'An invitation or seat ticket was published');
       assert.ok(!/"(?:ip|key|ticket|user|name|profile|address|token|session|email|cookie|sdp)":/i.test(raw),
         'Unexpected personal or connection data in public directory');
-      reports.push(report);
+      // Fighter statistics share the address. Only answers to the lobby's own polls count here.
+      if (JSON.parse(options.body).op === 'browse') reports.push(report);
       return response;
     } catch (error) {
       errors.push(error);

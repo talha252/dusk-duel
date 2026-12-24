@@ -2,7 +2,7 @@
 
 [Current release](v0.8.md) · [Victory animations](victories.md) · [Testing](../CONTRIBUTING.md) · [Roadmap](roadmap.md)
 
-**Upgrading to v0.8.5?** Deploy the built page and all five relay modules together between matches. Keep the profile database in place. Coming from v0.8.3 or older, check that the proxy forwards JSON requests to `/duel?matches=1` for the public lobby and live stats.
+**Upgrading to v0.8.6?** Deploy the built page and all six relay modules together between matches. [usage.py](../deploy/usage.py) is new. Keep the profile database in place. Coming from v0.8.3 or older, check that the proxy forwards JSON requests to `/duel?matches=1` for the public lobby and live stats.
 
 | Goal | What you need |
 | --- | --- |
@@ -48,14 +48,14 @@ Choose **Team Duel → Co-op** to face two computer rivals or **Four players** f
 ## Put the game behind a reverse proxy
 
 1. Serve only the built page at `/`. Review the [asset terms](../ASSETS.md) before distributing a build. The page contains its own icon. Messengers load the [preview picture](invite.jpg) from this repository, so point `og:image` in [pack.py](../v08/pack.py) to a public address of your own when you change the artwork. iPhones before iOS 26 ignore the embedded icon and show a screenshot of the page.
-2. Install [rooms.py](../deploy/rooms.py), [teams.py](../deploy/teams.py), [reconnect.py](../deploy/reconnect.py), [directory.py](../deploy/directory.py) and [profiles.py](../deploy/profiles.py) together outside the web root. Keep the backend private.
+2. Install [rooms.py](../deploy/rooms.py), [teams.py](../deploy/teams.py), [reconnect.py](../deploy/reconnect.py), [directory.py](../deploy/directory.py), [usage.py](../deploy/usage.py) and [profiles.py](../deploy/profiles.py) together outside the web root. Keep the backend private.
 3. Forward **all methods** on the exact path `/duel` to one relay process. Preserve query strings, WebSocket upgrades, the browser's `Origin`, cookies and `Set-Cookie`. Overwrite `X-Duel-IP` with the actual client address for rate limiting.
 
 | Request | Purpose |
 | --- | --- |
 | WebSocket `GET /duel` | One-on-one rooms, private signaling and relay traffic |
 | WebSocket `GET /duel?teams=1` | Team lobby and all 2v2 traffic |
-| JSON `POST /duel?matches=1` | Public waiting rooms, live stats and anonymous daily totals |
+| JSON `POST /duel?matches=1` | Public waiting rooms, live stats, anonymous daily totals and fighter statistics |
 | JSON `POST /duel?profile=1` | Registration, sign-in, save, session check and sign-out |
 
 The visible lobby sends `{"op":"browse","version":11}` every five seconds with `Content-Type: application/json` and no cookies. Preserve `Cache-Control: no-store` on responses. The relay limits browsing to 120 requests per IP per minute, separately from joins and saves.
@@ -81,6 +81,7 @@ reverse_proxy /duel 127.0.0.1:8090 {
 - **Storage.** The service saves `profiles.sqlite3` under `STATE_DIRECTORY`, defaulting to `~/.local/share/dusk-duel`. With systemd, add `StateDirectory=dusk-duel` under `[Service]`. Keep storage outside the repository, release and web root. Restrict access to the service account.
 - **Backup.** Before an upgrade, use SQLite's backup facility or stop writes before copying the database. Keep the previous page and relay files available for rollback.
 - **Stats.** With `STATE_DIRECTORY` set, the relay writes only the dates and anonymous counts of public starts and finishes for seven UTC days to `duel-totals.json`. Otherwise totals reset on restart. Room details and live scores stay in memory. Private and solo games never enter these stats.
+- **Fighter statistics.** `duel-usage.json` in the same folder holds sums per release, fighter and kind of match, including solo and private ones. It never holds names, accounts, addresses, dates or single matches. Players can switch their reports off. Delete the file while the relay is stopped to start again from zero.
 - **Relay changes.** A restart closes all rooms. Refresh all tabs and issue new invitations. If versions differ, check proxy and browser caches.
 
 Accounts have [name and passphrase limits](v0.8.md#saves-and-devices) and no reset flow. The service stores a salted scrypt verifier and hashes session tokens. Secure, HttpOnly, SameSite=Strict cookies apply to `/duel` for up to 30 days. Exclude credentials, cookies and request bodies from logs.

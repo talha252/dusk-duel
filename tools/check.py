@@ -82,6 +82,7 @@ def main():
         run(sys.executable, "test/directory084.py")
         run(sys.executable, "test/reconnect082.py")
         run(sys.executable, "test/profile08.py")
+        run(sys.executable, "test/usage086.py")
         run(sys.executable, "test/teamnet08.py")
         run("node", "test/tutorial07.cjs")
         run(sys.executable, "test/relay05.py")

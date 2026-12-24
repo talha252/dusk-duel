@@ -1,0 +1,135 @@
+"""Fighter statistics on a loopback relay: validation, sums, limits, restarts and what never gets stored."""
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from teamnet08 import ORIGIN, TeamRelay, serve
+
+usage = serve.rooms.usage
+BOARD = "/duel?matches=1"
+REPORT = dict(op="played", release="v0.8.6", fighter=0, rival=3, mode="classic", person=True, upgraded=False, won=True,
+              seconds=61, touch=True, counts=dict(strike=20, cuts=7, quick=3, full=2, skill1=4))
+
+
+class Statistics(TeamRelay):
+    async def get_application(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.file = Path(temp.name) / "duel-usage.json"
+        self.state = patch.dict(os.environ, STATE_DIRECTORY=temp.name)
+        self.state.start()
+        self.addCleanup(self.state.stop)
+        app = await super().get_application()
+        self.played = app.on_cleanup[-1].__self__
+        return app
+
+    async def send(self, body, status=200, **headers):
+        raw = body if isinstance(body, (str, bytes)) else json.dumps(body)
+        response = await self.client.post(BOARD, data=raw, headers={
+            "Origin": ORIGIN, "Content-Type": "application/json", **headers})
+        self.assertEqual(response.status, status, raw[:200])
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        return await response.json()
+
+    async def totals(self):
+        return (await self.send(dict(op="totals")))["releases"]
+
+    async def test_sums(self):
+        self.assertEqual(await self.totals(), {})
+        await self.send(REPORT)
+        await self.send(dict(REPORT, won=False, seconds=40, touch=False, counts=dict(strike=1, escapes=1)))
+        await self.send(dict(REPORT, fighter=3, rival=0, won=False))
+        await self.send(dict(REPORT, mode="survival", person=False, upgraded=True, counts={}))
+        await self.send(dict(REPORT, mode="team", rival=None))
+        rows = (await self.totals())["v0.8.6"]
+        self.assertEqual(set(rows), {"0-classic-person-balanced", "3-classic-person-balanced",
+                                     "0-survival-computer-upgraded", "0-team-person-balanced"})
+        row = rows["0-classic-person-balanced"]
+        self.assertEqual({k: n for k, n in row.items() if n and k != "rivals"},
+                         dict(matches=2, wins=1, seconds=101, touch=1, strike=21, cuts=7, quick=3, full=2, skill1=4, escapes=1))
+        self.assertEqual(set(row), {*usage.FIELDS, "rivals"})
+        self.assertEqual(row["rivals"], [[0, 0]] * 3 + [[2, 1]] + [[0, 0]] * 4)
+        self.assertEqual(rows["0-team-person-balanced"]["rivals"], [[0, 0]] * 8)
+        self.assertEqual(rows["3-classic-person-balanced"]["rivals"][0], [1, 0])
+
+    async def test_refused(self):
+        await self.send(REPORT)
+        before = await self.totals()
+        for change in (dict(release="0.8.6"), dict(release="v0.8.6<b>"), dict(release="v0.8.6\n"), dict(release=None), dict(fighter=8),
+                       dict(fighter=-1), dict(fighter=True), dict(fighter="0"), dict(rival=0), dict(rival=None), dict(rival=8),
+                       dict(mode="team"), dict(mode="ranked"), dict(mode=[]), dict(person=1), dict(upgraded=None), dict(won="yes"),
+                       dict(seconds=0), dict(seconds=3601), dict(seconds=1.5), dict(touch=0), dict(counts=[]),
+                       dict(counts=dict(strike=-1)), dict(counts=dict(strike=5001)), dict(counts=dict(strike=1.5)),
+                       dict(counts=dict(matches=5)), dict(counts=dict(name=1)), dict(name="Kaien"), dict(op="save"), dict(op=[])):
+            await self.send(dict(REPORT, **change), 400)
+        for name in REPORT:
+            await self.send({k: v for k, v in REPORT.items() if k != name}, 400)
+        for raw in ("", "[]", "null", "{", '"totals"', "[" * 1000, b"\xff\xfe"):
+            await self.send(raw, 400)
+        await self.send(json.dumps(REPORT) + " " * 2048, 413)
+        await self.send(REPORT, 415, **{"Content-Type": "text/plain"})
+        await self.send(REPORT, 403, Origin="https://elsewhere.example")
+        self.assertEqual(await self.totals(), before)
+        await self.send(dict(REPORT, op="totals"))
+        self.assertEqual(await self.totals(), before, "Asking for totals never counts a match")
+        # The lobby answers on the same address, and its polls do not use up anyone's reports.
+        for _ in range(100):
+            self.assertIn("waiting", await self.send(dict(op="browse", version=11)))
+        self.assertLess(sum(self.played.visits.values()), 100)
+
+    async def test_limit(self):
+        for _ in range(240):
+            await self.send(REPORT)
+        await self.send(REPORT, 429)
+        clock = [1000]
+        with patch.object(usage, "time", SimpleNamespace(monotonic=lambda: clock[0])):
+            totals = usage.Usage()
+            self.assertEqual(sum(totals.allowed("a") for _ in range(300)), 240)
+            self.assertTrue(totals.allowed("b"))
+            self.assertEqual(sum(totals.allowed(str(n)) for n in range(5000)), 4094)
+            self.assertTrue(totals.allowed("b"), "Known addresses keep their share when many others arrive")
+            clock[0] += 3600
+            self.assertTrue(totals.allowed("a"))
+            self.assertEqual(set(totals.visits), {"a"}, "Old addresses are forgotten")
+
+    async def test_nothing_personal_is_stored(self):
+        await self.send(REPORT, Cookie="dusk_session=secret", **{"User-Agent": "Phone of Someone"})
+        await self.app.cleanup()
+        text = self.file.read_text()
+        self.assertEqual(set(json.loads(text)["v0.8.6"]), {"0-classic-person-balanced"})
+        for trace in ("127.0", "secret", "Phone", "202", "http", "session"):
+            self.assertNotIn(trace, text)
+        self.assertEqual([p.name for p in self.file.parent.iterdir()], ["duel-usage.json"])
+
+    async def test_restart(self):
+        await self.send(REPORT)
+        await self.app.cleanup()
+        self.assertEqual(usage.Usage().rows["v0.8.6"]["0-classic-person-balanced"]["strike"], 20)
+        # A later version counts something new. Older rows start it at zero.
+        saved = json.loads(self.file.read_text())
+        del saved["v0.8.6"]["0-classic-person-balanced"]["escapes"]
+        self.file.write_text(json.dumps(saved))
+        again = usage.Usage()
+        self.assertEqual(again.rows["v0.8.6"]["0-classic-person-balanced"]["escapes"], 0)
+        again.path = None
+        again.add(REPORT)
+        self.assertEqual(again.rows["v0.8.6"]["0-classic-person-balanced"]["matches"], 2)
+        for damaged in ("", "[]", "{", '{"v0.8.6":[]}', '{"v0.8.6":{"0-classic-person-balanced":{"matches":"9"}}}',
+                        '{"v0.8.6":{"0-classic-person-balanced":{"rivals":[[1,1]]}}}', "[" * 100_000):
+            self.file.write_text(damaged)
+            self.assertEqual(usage.Usage().rows, {}, damaged[:60])
+
+    async def test_old_releases_make_room(self):
+        for n in range(usage.RELEASES):
+            for _ in range(1 if n == 4 else 2):
+                await self.send(dict(REPORT, release=f"v0.9.{n}"))
+        await self.send(dict(REPORT, release="v1.0.0"))
+        self.assertEqual(set(await self.totals()), {"v1.0.0", *(f"v0.9.{n}" for n in range(usage.RELEASES) if n != 4)})
+
+
+if __name__ == "__main__":
+    unittest.main()

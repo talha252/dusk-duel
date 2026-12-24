@@ -4,47 +4,12 @@
 
 What comes next, in which order, and how to build it. **Nothing on this page is in the game yet.**
 
-| Version | What players get | Server restart | Waits for |
-| --- | --- | --- | --- |
-| [v0.8.6](#v086--match-statistics) | Anonymous numbers on how people play | Yes | A decision on solo and private matches |
-| [v0.9.0](#v090--bow-and-close-combat) | Arrows no longer win alone, swords are worth the risk | No | The players' agreement and one week of v0.8.6 |
-| [v0.9.1](#v091--fine-tuning) | Fighters adjusted to real matches | No | Enough matches |
+| Version | What players get | Waits for |
+| --- | --- | --- |
+| [v0.9.0](#v090--bow-and-close-combat) | Arrows no longer win alone, swords are worth the risk | The players' agreement and one week of v0.8.6 |
+| [v0.9.1](#v091--fine-tuning) | Fighters adjusted to real matches | Enough matches |
 
 The protocol stays at 11. The host decides every hit, so players with an older page can still join. The host's rules then apply to both.
-
-## v0.8.6 · Match statistics
-
-Computer rivals suggest that the fighters are balanced. This shows whether that holds for people, and which controls they use.
-
-**What is counted.** Each browser reports its own player once, when a match ends.
-
-| Group | Numbers |
-| --- | --- |
-| Match | Mode, person or computer as the rival, both fighters in a duel, result, length, touch or keyboard |
-| Controls | Presses of Strike, Guard, Dodge, Jump, Breaker and each skill, quick and full bow shots |
-| Results | Sword hits, arrow hits, blocks, parries, perfect dodges and escaped combos |
-
-**What is stored.** One file with totals per release and fighter. No dates, names, accounts, addresses, room links or single matches. Totals per release also show directly what v0.9.0 changed.
-
-| Step | Where | What to do |
-| --- | --- | --- |
-| 1. Count presses | New `v08/usage.js`, `button()` in `v08/main.js`, `setupSpecials()` in `v08/showcase.js` | Count each fresh press once. Remember whether touch was used. |
-| 2. Count results | The event loop in `frame()`, `v08/main.js` | Read the combat events that every player already receives. Add the shooter to `hit` and the draw strength to `loose`. |
-| 3. Report | `finish()` in `v08/main.js` | Send one `POST /duel?played=1` without cookies. Ignore failures and never retry. Lessons, previews, draws and unfinished matches send nothing. |
-| 4. Check and add | New `deploy/usage.py`, one line in `post()` of `deploy/rooms.py` | Accept known fields within limits, at most 2 KB and 30 reports per address and hour. Keep the address in memory only. Save like `Totals` in `deploy/directory.py`. |
-| 5. Show | **Live stats** in `v08/lobby.js` | Show win rates and controls per fighter, with people and computer rivals apart. Hide a fighter with fewer than 20 matches. |
-| 6. Tell players | `v08/handbook.js` and the pause menu | Say what is counted and offer a switch that stops it. |
-| 7. Update the rules | [AGENTS.md](../AGENTS.md), [self-hosting](self-hosting.md), [architecture](architecture.md) | Allow anonymous totals per release next to the daily counts. |
-
-New files keep the changes to existing code small. The numbers come from browsers and can be faked, so never use them for rankings or rewards.
-
-> **Decision needed.** Solo and private matches stay out of all statistics today. Counting them too is recommended, with the notice and the switch from step 6. Public matches alone may be too few.
-
-**Test.** New `test/usage086.py` covers limits, unknown fields, totals and a restart. New `test/usage086.cjs` plays scripted matches as host and guest and checks every number, the switch and that lessons send nothing. Repeat `test/latency082.cjs`.
-
-**Done when** ten scripted matches give exactly the expected totals.
-
-**Reading the numbers.** With 100 matches, a fighter who wins half of them can show anything from 40% to 60% by chance. A single pairing needs as many matches for itself, so compare fighters first.
 
 ## v0.9.0 · Bow and close combat
 
@@ -107,7 +72,7 @@ Arrows from skills keep their damage, stun and interruption.
 
 ## v0.9.1 · Fine-tuning
 
-Compare the statistics of v0.8.6 and v0.9.0. Change one value at a time.
+Compare the [fighter statistics](v0.8.md#fighter-statistics) of v0.8.6 and v0.9.0. Change one value at a time. With 100 matches, a fighter who wins half of them can show anything from 40% to 60% by chance. A single pairing needs as many matches for itself, so compare fighters first.
 
 1. Fighters outside 45% to 55% after 100 matches against people.
 2. Controls that nobody uses, or that rarely work.
@@ -125,8 +90,7 @@ Compare the statistics of v0.8.6 and v0.9.0. Change one value at a time.
 
 1. **Build.** Work on a branch, rebuild the page and run `python3 tools/check.py --full`.
 2. **Document.** Update the version name, the README, the player guide and the [release history](roadmap.md#release-history).
-3. **Merge** and note the commit here. v0.8.5 is `41cb228`. The live page before it came from `e053bbc`.
-4. **Try it.** The live server checks `main` every few minutes. It tests the new version together with its own changes and puts it on a separate test address. Send a private link through a messenger, return to the game, play a duel and a rematch on two phones.
-5. **Go live.** The tested version waits until the owner publishes it. It is installed once nobody is playing, after a backup. Only changed relay files need a restart. If the checks afterwards fail, the previous version returns. Commits that leave the game unchanged, such as documentation, need no publishing.
-
-Never copy files over the live ones, because the server has changes of its own. To run your own copy, see [self-hosting](self-hosting.md#keep-saves-across-releases).
+3. **Merge.** This does not change the live game yet. The live server tests the new version together with its own changes and puts it on a separate test address.
+4. **Try it on two phones** at the test address. Send a private link through a messenger, return to the game, play a duel and a rematch.
+5. **Go live.** The tested version waits until the owner publishes it. It is installed once nobody is playing, after a backup. If the checks afterwards fail, the previous version returns. Commits that leave the game unchanged, such as documentation, need no publishing. Never change live files by hand.
+6. **Check** the version name on the live title screen.

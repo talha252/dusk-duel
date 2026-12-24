@@ -182,7 +182,7 @@ for(const pair of [[0,1],[2,3],[4,5],[6,7]]){
  for(let t=0;t<18500&&a.g.stage!=='over';t++){
    a.tick();b.tick();frames++;
    const players=b.g.players.map(({uses,target,build,...p})=>p);
-   const fx=b.g.fx.map(({source,...e})=>e);
+   const fx=b.g.fx.map(({source,charge,...e})=>e);
    assert.deepEqual({...b.g,players,fx},a.g)
  }
  assert.equal(a.g.stage,'over')

@@ -13,6 +13,7 @@ The host browser runs combat at 60 ticks per second. Guests send inputs and draw
 | Damage, timing, movement, defense or bots | [engine.js](../v08/engine.js) · `createDuel(pair, builds, warning)` returns mutable state `g` and `tick(inputs)`. |
 | Team setup, lobby and gameplay | [team.js](../v08/team.js), [team.css](../v08/team.css), [squad.js](../v08/squad.js) and [teams.py](../deploy/teams.py) |
 | Public rooms and live stats | [lobby.js](../v08/lobby.js), [lobby.css](../v08/lobby.css) and [directory.py](../deploy/directory.py) |
+| Fighter statistics | [usage.js](../v08/usage.js) and [usage.py](../deploy/usage.py) |
 | Latency compensation | [latency.js](../v08/latency.js), [engine.js](../v08/engine.js), [main.js](../v08/main.js) and [squad.js](../v08/squad.js) |
 | Experience, equipment, unlocks and skill paths | [progress.js](../v08/progress.js) and [progress.css](../v08/progress.css) |
 | Accounts, local storage and profile sync | [cloud.js](../v08/cloud.js) and [profiles.py](../deploy/profiles.py) |
@@ -145,6 +146,14 @@ While visible, the lobby sends `{"op":"browse","version":11}` to `POST /duel?mat
 
 Only the host reports `k: "stats"` over the existing socket on stage changes and about every two seconds. The relay validates fields, consumes reports locally and marks the match as paused during recovery. A final ordered snapshot can also close a match. Count each rematch once and ignore duplicate results. Private and solo games never enter these arrays. Only daily counts persist under [configured storage](self-hosting.md#keep-saves-across-releases).
 
+### Fighter statistics
+
+Each browser reports its own player once, when a match is decided. [usage.js](../v08/usage.js) counts fresh presses in `button()` and results in the event loop of `frame()`. Hosts and guests receive the same events, so both count alike. An arrow's `hit` names its shooter in `source`, and a bow shot's `loose` carries its `charge`. The engine already counts skills in `uses`.
+
+`countMatch()` sends `{"op":"played", …}` to `POST /duel?matches=1`, the lobby's address, so a proxy needs no new rule. It sends no cookies, ignores failures and never retries. Lessons, draws, unfinished matches and offline play send nothing. The first result screen shows the notice instead of sending. `dusk.statistics.v1` keeps the player's choice in the browser.
+
+[usage.py](../deploy/usage.py) accepts only known fields within limits, up to 2 KB, and 240 requests per address and hour. Addresses stay in memory. It adds the numbers to one row per release, fighter, mode, kind of rival and upgrade rule, and keeps 12 releases. `{"op":"totals"}` returns all rows. Reports can be faked, so never use them for rankings or rewards.
+
 ### Latency compensation
 
 The host sends a numbered `probe` in a `world` snapshot about once a second. Guests echo it in `ctrl`. The host measures round-trip time on its own clock, keeps a median per guest over five seconds and reports the median of those medians. Stale or duplicate echoes give no new sample. Only the live stats use this number.
@@ -189,6 +198,7 @@ Before the match, only the host has a ticket. The invitation link holds its dige
 | Career or cloud | `node test/progress08.cjs` and `python3 test/profile08.py` cover progression and disposable account storage. |
 | Team sessions | `python3 test/teamnet08.py` and `python3 test/check05.py teamlobby08.cjs` exercise the relay and bundled client. |
 | Lobby and stats | `python3 test/directory084.py` checks privacy and counts. `python3 test/check05.py lobby084.cjs` covers the packed client. |
+| Fighter statistics | `python3 test/usage086.py` checks the relay. `python3 test/check05.py usage086.cjs` compares every report with the pressed keys and the host's combat events. |
 | Modes or routes | `node test/modes06.cjs` for solo rules and routes. Rebuild and run `python3 test/check05.py tour06.cjs` for online World Tour. |
 | Tutorial | `node test/drills07.cjs` exercises lesson goals. Rebuild, then run `node test/tutorial07.cjs` for the interface and saved progress. |
 | Defense with delay | `node test/delay084.cjs` compares each delayed defense with the same press at the host. `node test/latency082.cjs` repeats this with the packed client. |
