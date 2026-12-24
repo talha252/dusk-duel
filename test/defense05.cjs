@@ -162,6 +162,7 @@ async function ready(first, second) {
   second.click('ready');
   await waitFor('match', () => both(g => g.mode === 'match'));
   assert.ok(both(g => g.state.stage === 'ready' && g.state.score.join() === '0,0'));
+  assert.ok(clients.every(c => c.el('faceoff').querySelectorAll('.fLevel').length === 2), 'Both cards show their mastery');
   await advance('fight countdown', () => fighting(1));
 }
 const tap = (client,key) => {client.key('keydown',key);client.key('keyup',key)};

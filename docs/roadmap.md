@@ -2,7 +2,7 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.8.6**
+**Current release · v0.8.7**
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
@@ -51,6 +51,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
+| v0.8.7 | A card for every fighter with six measured attributes and your own mastery, shown in an album and before each duel | [Fighter cards](v0.8.md#fighter-cards) |
 | v0.8.6 | Anonymous fighter statistics from finished matches, with a notice and a switch | [Fighter statistics](v0.8.md#fighter-statistics) |
 | v0.8.5 | Bigger, colored touch buttons that fade when a move is unavailable, clearer connection messages, invitations that survive an app switch, saves that retry and fair defense for remote players | [Touch controls](v0.8.md#touch-controls) |
 | v0.8.4 | Public lobby, private invitations, live scores, daily totals and melee latency compensation | [Duel lobby](v0.8.md#duel-lobby-and-live-stats) |

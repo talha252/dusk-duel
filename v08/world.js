@@ -1155,7 +1155,9 @@ function makeWorld(canvas){
  }
  // The picker crops these squares to wide cards. Keep each face in the
  // middle 55%, with consistent light independent of the selected arena.
- function portraits(size=240){
+ // One fighter alone is for a card: down to the belt, in front of their own color.
+ function portraits(size=240,only=-1){
+   const card=only>=0;
    clearFX();renderer.setSize(size,size,false);camera.aspect=1;camera.fov=25;camera.updateProjectionMatrix();
    const studio=new T.Scene(),key=new T.DirectionalLight(0xffe2cd,2.15),rim=new T.DirectionalLight(0xc5e4ff,1.7);
    key.position.set(2,4,-6);rim.position.set(-4,3,4);
@@ -1165,19 +1167,21 @@ function makeWorld(canvas){
    const plane=new T.PlaneGeometry(2,2,26,26),points=plane.attributes.position,colors=[];
    for(let j=0;j<points.count;j++){
      const u=points.getX(j)+.17,v=points.getY(j)-.08;
-     const c=new T.Color(0x0c1722).lerp(new T.Color(0x456071),Math.exp(-2.6*(u*u+v*v)));
+     const c=new T.Color(0x0c1722).lerp(card?new T.Color(tones[only]).multiplyScalar(.42):new T.Color(0x456071),Math.exp(-2.6*(u*u+v*v)));
      colors.push(c.r,c.g,c.b)
    }
    plane.setAttribute('color',new T.Float32BufferAttribute(colors,3));
    const backdrop=new T.Mesh(plane,new T.MeshBasicMaterial({vertexColors:true}));
    studio.add(backdrop);
-   const shots=models.map((f,hero)=>{
+   const shots=(card?[only]:[...models.keys()]).map(hero=>{
+     const f=models[hero];
      studio.add(f.root);f.hairs?.geometry.setDrawRange(0,Infinity);
      f.root.visible=true;f.root.position.set(0,0,0);f.root.rotation.y=0;
      f.pose({hero,action:'idle',x:0,y:0,z:0,yaw:0,phase:0,gaze:-.3},0,0,hero>2&&roster[hero].style!==2?1:0);f.root.updateMatrixWorld(true);
      const at=f.root.getObjectByName('Head').getWorldPosition(V()).add(V(0,[.065,.115,.15,.13,.08,.116,.085,.112][hero],0)),r=[2.08,2.05,2.15,2,1.74,1.99,1.78,1.97][hero];
      if(!soft){key.target.position.copy(at);key.position.set(2,3,-6).add(at);const c=key.shadow.camera;c.left=c.bottom=-.75;c.right=c.top=.75;c.near=1;c.far=14;c.updateProjectionMatrix()}
-     camera.position.set(at.x+.46*r,at.y+(hero?.05:-.2)*r,at.z-.89*r); // look up under Kaien's hat
+     const far=card?1.42*r:r;if(card)at.y-=.2;
+     camera.position.set(at.x+.46*far,at.y+(hero?.05:-.2)*(card?.5:1)*far,at.z-.89*far); // look up under Kaien's hat
      camera.lookAt(at);camera.updateMatrixWorld();
      backdrop.position.set(0,0,-4).applyMatrix4(camera.matrixWorld);backdrop.quaternion.copy(camera.quaternion);
      renderer.render(studio,camera);

@@ -1,0 +1,52 @@
+/* Fighter cards: a cut-corner frame in the metal of your mastery, ink inside, the fighter's color behind the picture.
+   Every size follows the width of the card. */
+.fCard{container-type:inline-size;position:relative;display:block;width:100%;aspect-ratio:5/7.8;padding:0;text-align:left;color:#fff4dd;
+ --metal:#dda06a;--deep:#74431f;--cut:polygon(9% 0,91% 0,100% 5.8%,100% 94.2%,91% 100%,9% 100%,0 94.2%,0 5.8%);filter:drop-shadow(0 5px 9px #0009)}
+.fCard[data-metal=silver]{--metal:#e6eff4;--deep:#76899a}
+.fCard[data-metal=gold]{--metal:#ffe493;--deep:#a56f17}
+.fCard[data-metal=dusk]{--metal:#ffd58c;--deep:#d5361b}
+.fCard:before{content:"";position:absolute;inset:0;clip-path:var(--cut);background:linear-gradient(155deg,var(--deep),var(--metal) 26%,var(--deep) 47%,var(--metal) 73%,var(--deep))}
+.fBody{position:absolute;inset:1.7cqw;clip-path:var(--cut);overflow:hidden;background:#0b1822}
+.fBody img{position:absolute;inset:0 0 auto;width:100%;aspect-ratio:1;-webkit-mask-image:linear-gradient(#000 60%,transparent 97%);mask-image:linear-gradient(#000 60%,transparent 97%)}
+.fLevel{position:absolute;top:5.5cqw;left:5.5cqw;width:19cqw;height:19cqw;display:grid;place-items:center}
+.fLevel:before{content:"";position:absolute;inset:0;transform:rotate(45deg) scale(.83);background:linear-gradient(45deg,var(--deep),var(--metal));border:.7cqw solid #0b1822;outline:.7cqw solid var(--metal)}
+.fLevel b{position:relative;font:700 max(13px,10.5cqw)/1 DM,sans-serif;color:#1a1209;font-variant-numeric:tabular-nums}
+.fWeapon{position:absolute;top:5.5cqw;right:5.5cqw;color:var(--metal)}
+.fWeapon svg{display:block;width:12.5cqw;height:12.5cqw;filter:drop-shadow(0 1px 2px #000)}
+.fInfo{position:absolute;inset:auto 5.4cqw 4.5cqw;display:grid}
+.fInfo strong{font:700 12.6cqw/1 Dusk,Georgia,serif;text-shadow:0 1px 3px #000,0 0 9px #0b1822}
+.fInfo strong.long{font-size:10cqw}
+.fInfo small{font:700 max(10px,6cqw)/1.45 DM,sans-serif;color:var(--tone);text-shadow:0 1px 2px #000}
+.fStats{display:grid;grid-template-columns:1fr 1fr;gap:1.6cqw 5.6cqw;margin-top:1.4cqw}
+.fStats span{display:flex;align-items:baseline;gap:1cqw;font:500 max(10.5px,6.3cqw)/1.35 DM,sans-serif;color:#d5e0e4;padding-bottom:1.6cqw;
+ background:linear-gradient(90deg,var(--tone) var(--fill),#ffffff24 var(--fill)) bottom/100% max(2px,1.1cqw) no-repeat}
+.fStats b{margin-left:auto;font-size:max(12px,7.6cqw);color:#fff;font-variant-numeric:tabular-nums}
+.fStats i{font-style:normal;font-weight:700;font-size:.82em;color:#8ff0b4}
+@container(max-width:138px){.fStats i{display:none}}
+.fMoves{display:flex;justify-content:space-between;margin-top:3.2cqw;color:var(--tone)}
+.fMoves svg{width:10.5cqw;height:10.5cqw}
+
+#panel:has(#cardAlbum){width:min(100%,940px);padding:clamp(14px,3vw,30px)}
+#panel:has(#cardAlbum) .sub{margin:0 0 12px}
+#cardAlbum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+#cardAlbum .fCard{transition:transform .15s}
+#cardAlbum .fCard:hover{transform:translateY(-3px)}
+@media(min-width:620px){#cardAlbum{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+@media(min-width:900px) and (min-height:680px){#panel:has(#cardAlbum){width:min(100%,106dvh,1080px)}} /* all eight at once */
+
+#faceoff{position:absolute;inset:max(35%,250px) 0 auto;display:flex;justify-content:center;gap:3vw;pointer-events:none}
+#faceoff .fCard{width:min(44vw,250px);animation:faceLeft .38s cubic-bezier(.2,.9,.3,1.1)}
+#faceoff .fCard+.fCard{animation-name:faceRight}
+@media(min-aspect-ratio:1/1){
+ #faceoff{inset:8dvh 0 0;align-items:center;gap:clamp(186px,19.5vw,340px)} /* room for the round and the country */
+ #faceoff .fCard{width:clamp(150px,36dvh,280px)}
+}
+/* The touch buttons come back for the fight. They already work under the cards. */
+@media(pointer:coarse){
+ #touch,#specials{transition:opacity .25s}
+ #game:has(#faceoff:not([hidden])) :is(#touch,#specials){opacity:0}
+}
+/* Browsers older than 2023 cannot size the cards. */
+@supports not (width:1cqw){#cards,#faceoff{display:none}}
+@keyframes faceLeft{from{transform:translateX(-60vw) rotate(-9deg)}}
+@keyframes faceRight{from{transform:translateX(60vw) rotate(9deg)}}

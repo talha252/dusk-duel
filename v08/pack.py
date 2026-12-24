@@ -6,14 +6,14 @@ base = Path(__file__).resolve().parent
 prev = base.parent / 'v07'
 arenas = base.parent / 'v06'
 src, out = map(Path, sys.argv[1:])
-version = 'v0.8.6'  # The title screen and every message take it from here.
+version = 'v0.8.7'  # The title screen and every message take it from here.
 s = src.read_text()
 modules = [
     base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
     *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura'.split()),
     prev / 'people.js', prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
     base / 'showcase.js', base / 'menu.js', arenas / 'soundscape.js',
-    base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress cloud usage lobby team latency squad main'.split())
+    base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress cards cloud usage lobby team latency squad main'.split())
 ]
 a, b = s.index('// World units are metres.'), s.index('</script>\n<!-- LICENSES')
 s = s[:a] + f"const gameVersion='{version}';\n" + '\n;\n'.join(p.read_text() for p in modules) + '\n' + s[b:]
@@ -25,7 +25,7 @@ def replace(old, new):
 
 replace('</style></head>', ''.join((prev / css).read_text() for css in
         ('extras.css', 'journey.css', 'tutorial.css')) + ''.join(
-            (base / css).read_text() for css in ('team.css', 'progress.css', 'edition.css', 'reconnect.css', 'victory.css', 'lobby.css')) + '</style></head>')
+            (base / css).read_text() for css in ('team.css', 'progress.css', 'edition.css', 'reconnect.css', 'victory.css', 'lobby.css', 'cards.css')) + '</style></head>')
 replace('\n-->\n</body>', '\n\n' + (prev/'MEDIAPIPE.txt').read_text() + '\n-->\n</body>')
 # Messengers read only the top of the page, so keep this above the embedded fonts. They need a public
 # address for the picture. Leave out og:url, or some would open that address without the invitation.
@@ -50,7 +50,7 @@ replace('<meta name="theme-color" content="#0b151e">', f'''<meta name="descripti
 <link rel="apple-touch-icon" href="{icon}">''')
 replace('Dusk Duel · A two-player samurai game', 'Dusk Duel · Team Duel')
 replace('>v0.2</small>', f'>{version}</small>')
-replace('</svg>Fighters</button>', '</svg>Fighters &amp; moves</button>')
+replace('</svg>Fighters</button>', '''</svg>Fighters &amp; moves</button><i></i><button id="cards"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m12 6 13-3 4 20-13 3zM12 6 3 10l7 18 7-2.5M20 9l2 3-1 3-3-2z"/></svg>Cards</button>''')
 replace('</svg>How to play</button>', '</svg>Tutorial</button>')
 replace('<div id="touch">','<div id="breaker" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4 4 7v9l2 5 6 6-1-8 5-4-4-2 5-9M21 5l7 2v9l-3 6-9 7 3-10-3-2 6-5-3-2z"/></svg><span>Breaker</span><b></b></div><div id="burst"></div><div id="chain" hidden><i></i><i></i><i></i><b></b></div><div id="specials" aria-label="Special abilities"></div><div id="touch">')
 replace('id="joinbtn"><svg><use href="#join"/></svg>Join duel','id="browse"><svg><use href="#join"/></svg>Duel lobby')
@@ -70,7 +70,7 @@ replace('<button type="button" class="menuAction" id="tour">', '''<button type="
 replace('<div id="hud">', '''<div id="hud">
 <div id="victoryStage" role="status" aria-atomic="true" hidden>
 <div id="victoryTitle"></div><div id="victoryCast"></div></div>
-<div id="teamBoard" hidden></div><div id="teamLabels"></div>
+<div id="faceoff" aria-hidden="true" hidden></div><div id="teamBoard" hidden></div><div id="teamLabels"></div>
 <button id="swapTarget" hidden aria-label="Switch enemy target"><svg><use href="#target"/></svg><span>Target</span> <kbd>T</kbd></button>''')
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(s)

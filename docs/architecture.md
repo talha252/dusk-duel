@@ -23,6 +23,7 @@ The host browser runs combat at 60 ticks per second. Guests send inputs and draw
 | Controls, HUD, match loop or snapshot validation | [main.js](../v08/main.js) and [extras.css](../v07/extras.css) |
 | Arena audio or combat cues | [soundscape.js](../v06/soundscape.js) and [main.js](../v08/main.js) |
 | Fighter selection, move previews or skill buttons | [showcase.js](../v08/showcase.js) · `sequence()` records a simulated fight for playback. |
+| Fighter cards and their attributes | [cards.js](../v08/cards.js) and [cards.css](../v08/cards.css) · `measured` holds results from the engine. |
 | Lesson goals, demonstrations or reference | [drills.js](../v07/drills.js), [handbook.js](../v08/handbook.js), [tutorial.js](../v07/tutorial.js) and [tutorial.css](../v07/tutorial.css) |
 | Character models, poses or blade trails | [fighters.js](../v07/fighters.js) · `createFighter(hero)` returns `root`, `cue` and `pose(player, time, dt, composure = 0)`. |
 | Match winners, poses and replay timing | [victory.js](../v08/victory.js), [victory.css](../v08/victory.css) and [victory guide](victories.md) |
@@ -115,7 +116,7 @@ Host and guest draw motion from the same state. Poses and effects stay out of th
 
 The roster index identifies the fighter. `style` selects the inherited strike chain, movement and weapons. Each fighter has independent maximum HP. Merve and Ferit share Yura’s style, Talha and Ahmet Hakan share Ren’s, and Enes shares Kaien’s. Use the hero ID for skill lookup, pose, UI, clothing and effects. Combat seats are independent of hero ID.
 
-[people.js](../v07/people.js) builds the faces, hair, hands and outfits. The five guests start from their own proportions, while Kaien and Yura share an averaged face and Ren wears a mask. [fighters.js](../v07/fighters.js) attaches them to the animated skeleton. `portraits()` creates eight picker images from the same models.
+[people.js](../v07/people.js) builds the faces, hair, hands and outfits. The five guests start from their own proportions, while Kaien and Yura share an averaged face and Ren wears a mask. [fighters.js](../v07/fighters.js) attaches them to the animated skeleton. `portraits()` creates eight picker images from the same models, or one larger picture for a fighter card.
 
 `livingMaterial()` in `fighters.js` shades skin, cloth, hair and metal in one draw call. Each vertex carries its shine and material in `aux`. The CPU renderer keeps plain Lambert and gets lighter meshes. In `world.js`, `follow()` moves one small shadow map along with the fighters and turns it off for the rest of the visit when frames stay above 31 ms. Beyond 2.9 m a head draws about half of its hair. The face layout notice ships in [MEDIAPIPE.txt](../v07/MEDIAPIPE.txt) and in the generated client. See [v0.7](v0.7.md) for the matchups and test seeds.
 
@@ -127,6 +128,7 @@ Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 2. Set commitment in `cast()` and movement in `technique()`. Melee skills with `damage` use the shared contact path. Projectiles and traps have separate branches in `resolve()`.
 3. Pose the move using the shared hit phases. Add any world effects and sound, then update the glyph and demo inputs in `showcase.js`. A fourth skill slot also needs changes to cooldown arrays, controls, preview slot numbers, career saves, profile migration and network validation.
 4. Update the reference, lesson cue, objective and `drillExample()` inputs. Check both a successful attempt and a failed one against the new contact timing.
+5. Run `node test/cards087.cjs`. It repeats every move in the engine and prints new rows for `cards.js` when the attributes changed.
 
 ## Network ownership
 
@@ -168,7 +170,7 @@ Each guest `ctrl` message carries `seen`, the host time of the last frame that g
 
 The host keeps the two-second Rollback history private. Send the resulting position and HP, Promotion timer (`boost`), Unsinkable timer (`afloat`), effect owner (`fx[].hero`) and everything on the deck (`traps`) with the normal snapshot. A trap without a flag is a snare. The flags are `late` for Deadline, `wave` with its direction `dx` and `dz`, `tide` with `held` for Riptide, `fire` for burning ground and `camp` for Campfire. Burning arrows carry `fire`.
 
-1. `sendPick()` sends a `ready` message with the protocol version, fighter, format, venue ID, upgrade rule and build. `n = -1` announces a selection. A later message with `n = nextGame` confirms readiness for that match. `agree()` checks both picks. The host sets the room rules. The one-on-one path supports Classic and World Tour. Tour requires different home arenas.
+1. `sendPick()` sends a `ready` message with the protocol version, fighter, format, venue ID, upgrade rule, build and the mastery level for the fighter card. `n = -1` announces a selection. A later message with `n = nextGame` confirms readiness for that match. `agree()` checks both picks. The host sets the room rules. The one-on-one path supports Classic and World Tour. Tour requires different home arenas.
 2. `versusRoute()` builds the route in host–guest order regardless of simulation slot. Classic uses the host's arena. Tour starts at the host's home, then the guest's. The neutral third pick rotates through the remaining venues using the match number. Extra stops cover draws.
 3. After both players confirm, the host sends `start` with the fighter pair and route. The guest checks the pair and calls `isRoute()` to compare every venue against the expected sequence before starting. Both clients derive the current arena from their agreed route and the host's round number.
 

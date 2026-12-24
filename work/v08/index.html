@@ -888,7 +888,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  .squads #pauseGame{top:calc(max(2.5%,env(safe-area-inset-top)) + 78px);right:3%}
  #swapTarget{right:calc(3% + 52px);top:calc(max(2.5%,env(safe-area-inset-top)) + 78px);font-size:12px}
  #swapTarget kbd{display:none}
- nav{gap:12px}nav button{font-size:14px}
+ nav{gap:clamp(6px,2.3vw,12px)}nav button{font-size:clamp(12px,3.5vw,14px);gap:clamp(4px,1.6vw,8px);white-space:nowrap}
 }
 @media(pointer:coarse),(max-width:840px){
  #swapTarget kbd{display:none}
@@ -1147,6 +1147,58 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #panel .roomPrivacy{padding:5px 0;margin:4px 0}
  .roomPrivacy span{font-size:12px}
 }
+/* Fighter cards: a cut-corner frame in the metal of your mastery, ink inside, the fighter's color behind the picture.
+   Every size follows the width of the card. */
+.fCard{container-type:inline-size;position:relative;display:block;width:100%;aspect-ratio:5/7.8;padding:0;text-align:left;color:#fff4dd;
+ --metal:#dda06a;--deep:#74431f;--cut:polygon(9% 0,91% 0,100% 5.8%,100% 94.2%,91% 100%,9% 100%,0 94.2%,0 5.8%);filter:drop-shadow(0 5px 9px #0009)}
+.fCard[data-metal=silver]{--metal:#e6eff4;--deep:#76899a}
+.fCard[data-metal=gold]{--metal:#ffe493;--deep:#a56f17}
+.fCard[data-metal=dusk]{--metal:#ffd58c;--deep:#d5361b}
+.fCard:before{content:"";position:absolute;inset:0;clip-path:var(--cut);background:linear-gradient(155deg,var(--deep),var(--metal) 26%,var(--deep) 47%,var(--metal) 73%,var(--deep))}
+.fBody{position:absolute;inset:1.7cqw;clip-path:var(--cut);overflow:hidden;background:#0b1822}
+.fBody img{position:absolute;inset:0 0 auto;width:100%;aspect-ratio:1;-webkit-mask-image:linear-gradient(#000 60%,transparent 97%);mask-image:linear-gradient(#000 60%,transparent 97%)}
+.fLevel{position:absolute;top:5.5cqw;left:5.5cqw;width:19cqw;height:19cqw;display:grid;place-items:center}
+.fLevel:before{content:"";position:absolute;inset:0;transform:rotate(45deg) scale(.83);background:linear-gradient(45deg,var(--deep),var(--metal));border:.7cqw solid #0b1822;outline:.7cqw solid var(--metal)}
+.fLevel b{position:relative;font:700 max(13px,10.5cqw)/1 DM,sans-serif;color:#1a1209;font-variant-numeric:tabular-nums}
+.fWeapon{position:absolute;top:5.5cqw;right:5.5cqw;color:var(--metal)}
+.fWeapon svg{display:block;width:12.5cqw;height:12.5cqw;filter:drop-shadow(0 1px 2px #000)}
+.fInfo{position:absolute;inset:auto 5.4cqw 4.5cqw;display:grid}
+.fInfo strong{font:700 12.6cqw/1 Dusk,Georgia,serif;text-shadow:0 1px 3px #000,0 0 9px #0b1822}
+.fInfo strong.long{font-size:10cqw}
+.fInfo small{font:700 max(10px,6cqw)/1.45 DM,sans-serif;color:var(--tone);text-shadow:0 1px 2px #000}
+.fStats{display:grid;grid-template-columns:1fr 1fr;gap:1.6cqw 5.6cqw;margin-top:1.4cqw}
+.fStats span{display:flex;align-items:baseline;gap:1cqw;font:500 max(10.5px,6.3cqw)/1.35 DM,sans-serif;color:#d5e0e4;padding-bottom:1.6cqw;
+ background:linear-gradient(90deg,var(--tone) var(--fill),#ffffff24 var(--fill)) bottom/100% max(2px,1.1cqw) no-repeat}
+.fStats b{margin-left:auto;font-size:max(12px,7.6cqw);color:#fff;font-variant-numeric:tabular-nums}
+.fStats i{font-style:normal;font-weight:700;font-size:.82em;color:#8ff0b4}
+@container(max-width:138px){.fStats i{display:none}}
+.fMoves{display:flex;justify-content:space-between;margin-top:3.2cqw;color:var(--tone)}
+.fMoves svg{width:10.5cqw;height:10.5cqw}
+
+#panel:has(#cardAlbum){width:min(100%,940px);padding:clamp(14px,3vw,30px)}
+#panel:has(#cardAlbum) .sub{margin:0 0 12px}
+#cardAlbum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+#cardAlbum .fCard{transition:transform .15s}
+#cardAlbum .fCard:hover{transform:translateY(-3px)}
+@media(min-width:620px){#cardAlbum{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+@media(min-width:900px) and (min-height:680px){#panel:has(#cardAlbum){width:min(100%,106dvh,1080px)}} /* all eight at once */
+
+#faceoff{position:absolute;inset:max(35%,250px) 0 auto;display:flex;justify-content:center;gap:3vw;pointer-events:none}
+#faceoff .fCard{width:min(44vw,250px);animation:faceLeft .38s cubic-bezier(.2,.9,.3,1.1)}
+#faceoff .fCard+.fCard{animation-name:faceRight}
+@media(min-aspect-ratio:1/1){
+ #faceoff{inset:8dvh 0 0;align-items:center;gap:clamp(186px,19.5vw,340px)} /* room for the round and the country */
+ #faceoff .fCard{width:clamp(150px,36dvh,280px)}
+}
+/* The touch buttons come back for the fight. They already work under the cards. */
+@media(pointer:coarse){
+ #touch,#specials{transition:opacity .25s}
+ #game:has(#faceoff:not([hidden])) :is(#touch,#specials){opacity:0}
+}
+/* Browsers older than 2023 cannot size the cards. */
+@supports not (width:1cqw){#cards,#faceoff{display:none}}
+@keyframes faceLeft{from{transform:translateX(-60vw) rotate(-9deg)}}
+@keyframes faceRight{from{transform:translateX(60vw) rotate(9deg)}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1184,8 +1236,8 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 </div>
 </div>
 <footer>
-<nav><button id="how"><svg><use href="#book"/></svg>Tutorial</button><i></i><button id="select"><svg><use href="#mask"/></svg>Fighters &amp; moves</button></nav>
-<small><svg><use href="#flower"/></svg>v0.8.6</small>
+<nav><button id="how"><svg><use href="#book"/></svg>Tutorial</button><i></i><button id="select"><svg><use href="#mask"/></svg>Fighters &amp; moves</button><i></i><button id="cards"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m12 6 13-3 4 20-13 3zM12 6 3 10l7 18 7-2.5M20 9l2 3-1 3-3-2z"/></svg>Cards</button></nav>
+<small><svg><use href="#flower"/></svg>v0.8.7</small>
 </footer>
 </main>
 <div id="tools">
@@ -1200,7 +1252,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 <div id="hud">
 <div id="victoryStage" role="status" aria-atomic="true" hidden>
 <div id="victoryTitle"></div><div id="victoryCast"></div></div>
-<div id="teamBoard" hidden></div><div id="teamLabels"></div>
+<div id="faceoff" aria-hidden="true" hidden></div><div id="teamBoard" hidden></div><div id="teamLabels"></div>
 <button id="swapTarget" hidden aria-label="Switch enemy target"><svg><use href="#target"/></svg><span>Target</span> <kbd>T</kbd></button>
 <div id="board"><div class="bar" id="mine"></div><div class="timer"><div id="rnum"></div><b id="clock"></b></div><div id="theirs" class="bar"></div></div>
 <button id="pauseGame" aria-label="Game menu" class="square"><svg><use href="#pause"/></svg></button>
@@ -1224,7 +1276,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script>
 <script>
 'use strict';
-const gameVersion='v0.8.6';
+const gameVersion='v0.8.7';
 // Distances in metres. Only the host advances the 60 Hz simulation.
 // impact is a fraction of the animation. range is the starting distance in the demo.
 const roster=[
@@ -7605,7 +7657,9 @@ function makeWorld(canvas){
  }
  // The picker crops these squares to wide cards. Keep each face in the
  // middle 55%, with consistent light independent of the selected arena.
- function portraits(size=240){
+ // One fighter alone is for a card: down to the belt, in front of their own color.
+ function portraits(size=240,only=-1){
+   const card=only>=0;
    clearFX();renderer.setSize(size,size,false);camera.aspect=1;camera.fov=25;camera.updateProjectionMatrix();
    const studio=new T.Scene(),key=new T.DirectionalLight(0xffe2cd,2.15),rim=new T.DirectionalLight(0xc5e4ff,1.7);
    key.position.set(2,4,-6);rim.position.set(-4,3,4);
@@ -7615,19 +7669,21 @@ function makeWorld(canvas){
    const plane=new T.PlaneGeometry(2,2,26,26),points=plane.attributes.position,colors=[];
    for(let j=0;j<points.count;j++){
      const u=points.getX(j)+.17,v=points.getY(j)-.08;
-     const c=new T.Color(0x0c1722).lerp(new T.Color(0x456071),Math.exp(-2.6*(u*u+v*v)));
+     const c=new T.Color(0x0c1722).lerp(card?new T.Color(tones[only]).multiplyScalar(.42):new T.Color(0x456071),Math.exp(-2.6*(u*u+v*v)));
      colors.push(c.r,c.g,c.b)
    }
    plane.setAttribute('color',new T.Float32BufferAttribute(colors,3));
    const backdrop=new T.Mesh(plane,new T.MeshBasicMaterial({vertexColors:true}));
    studio.add(backdrop);
-   const shots=models.map((f,hero)=>{
+   const shots=(card?[only]:[...models.keys()]).map(hero=>{
+     const f=models[hero];
      studio.add(f.root);f.hairs?.geometry.setDrawRange(0,Infinity);
      f.root.visible=true;f.root.position.set(0,0,0);f.root.rotation.y=0;
      f.pose({hero,action:'idle',x:0,y:0,z:0,yaw:0,phase:0,gaze:-.3},0,0,hero>2&&roster[hero].style!==2?1:0);f.root.updateMatrixWorld(true);
      const at=f.root.getObjectByName('Head').getWorldPosition(V()).add(V(0,[.065,.115,.15,.13,.08,.116,.085,.112][hero],0)),r=[2.08,2.05,2.15,2,1.74,1.99,1.78,1.97][hero];
      if(!soft){key.target.position.copy(at);key.position.set(2,3,-6).add(at);const c=key.shadow.camera;c.left=c.bottom=-.75;c.right=c.top=.75;c.near=1;c.far=14;c.updateProjectionMatrix()}
-     camera.position.set(at.x+.46*r,at.y+(hero?.05:-.2)*r,at.z-.89*r); // look up under Kaien's hat
+     const far=card?1.42*r:r;if(card)at.y-=.2;
+     camera.position.set(at.x+.46*far,at.y+(hero?.05:-.2)*(card?.5:1)*far,at.z-.89*far); // look up under Kaien's hat
      camera.lookAt(at);camera.updateMatrixWorld();
      backdrop.position.set(0,0,-4).applyMatrix4(camera.matrixWorld);backdrop.quaternion.copy(camera.quaternion);
      renderer.render(studio,camera);
@@ -8836,7 +8892,7 @@ function updateCoach(now){
 ;
 // Only counters and per-fighter choices are saved. Derive every bonus locally
 // from the same tables used to show unlocks, even when loading a cloud profile.
-const {readCareer,loadCareer,careerBuild,careerSummary,earnCareer,openCareer}=(()=>{
+const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,openCareer}=(()=>{
  const maxCount=999999999,rankUses=[0,3,8,18,36];
  const rank=uses=>rankUses.filter(n=>uses>=n).length;
  const count=n=>Number.isSafeInteger(n)?Math.min(maxCount,Math.max(n,0)):0;
@@ -8878,6 +8934,7 @@ const {readCareer,loadCareer,careerBuild,careerSummary,earnCareer,openCareer}=((
    const [power,guard,speed]=stats.map((_,i)=>f.gear.reduce((sum,item,slot)=>sum+(inventory[slot][item-1]?.stats[i]||0),0));
    return {power,guard,speed,skills:f.uses.map(rank),paths:[...f.paths]}
  }
+ const careerLevel=hero=>mastery(fighters[hero].xp).level;
  function careerSummary(hero=preference){
    const {level,label}=mastery(fighters[hero].xp);
    return roster[hero].name+' · Lv '+level+' · '+label
@@ -9003,8 +9060,68 @@ const {readCareer,loadCareer,careerBuild,careerSummary,earnCareer,openCareer}=((
    on('cGear',()=>{gear=true;showPage()});
    select(hero)
  }
- return {readCareer,loadCareer,careerBuild,careerSummary,earnCareer,openCareer}
+ return {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,openCareer}
 })();
+
+;
+// Fighter cards. Every row was measured in the engine: damage without arrows, damage with arrows, running
+// speed with the travel of skills, health with healing, seconds of protection, time a rival is held or pushed.
+// After a balance change test/cards087.cjs fails and prints the new rows.
+const measured=[
+ [124,23.81,5.88,115,1.2,0.94],
+ [31,107.74,6.46,100,0,2.08],
+ [116,23.91,7.27,95,0.45,1.24],
+ [58.2,92.74,6.1,100,0,1.74],
+ [99,23.91,7.38,118,0.3,0.92],
+ [100,23.81,6.45,107,0.93,1.15],
+ [51,100.74,6.57,120,0,0.78],
+ [89,23.91,6.7,104,1.5,1.79]
+];
+const attributes=['Power','Bow','Speed','Health','Guard','Control'];
+// The best fighter at something gets 95, the weakest 55. Equipment adds its own percent on top.
+function cardStats(hero,build){
+ const bonus=[build?.power,build?.power,build?.speed,0,build?.guard,0];
+ return attributes.map((name,k)=>{
+   const all=measured.map(row=>row[k]),low=Math.min(...all),plus=bonus[k]||0;
+   return {name,plus,value:Math.min(99,Math.round(55+40*(measured[hero][k]-low)/(Math.max(...all)-low))+plus)}
+ })
+}
+// The frame and the number show the player's own mastery: 70 at level 1, 99 at level 30.
+const cardMetals=[[30,'dusk'],[20,'gold'],[10,'silver'],[0,'bronze']];
+const cardArt=[];
+function fighterCard(hero,{level=0,build,id}={}){
+ const r=roster[hero],stats=cardStats(hero,build),art=cardArt[hero]||faces[hero],tag=id?'button':'div';
+ return '<'+tag+(id?' id="'+id+'" aria-label="'+r.name+', mastery '+(69+level)+'. '+stats.map(s=>s.name+' '+s.value).join(', ')+'"':'')+
+   ' class="fCard" data-hero="'+hero+'" data-metal="'+cardMetals.find(([from])=>level>=from)[1]+'" style="--tone:'+tones[hero]+'"><span class="fBody">'+
+   (art?'<img alt="" src="'+art+'">':'')+
+   (level?'<span class="fLevel"><b>'+(69+level)+'</b></span>':'')+'<span class="fWeapon">'+icon(['sword','bow','swords'][r.style])+'</span>'+
+   '<span class="fInfo"><strong'+(r.name.length>8?' class="long"':'')+'>'+r.name+'</strong><small>'+r.title+'</small>'+
+   '<span class="fStats">'+stats.map(s=>'<span style="--fill:'+2*(s.value-50)+'%">'+s.name+(s.plus?'<i>+'+s.plus+'</i>':'')+'<b>'+s.value+'</b></span>').join('')+'</span>'+
+   '<span class="fMoves">'+[finals[hero].icon,...r.skills.map(k=>k.id)].map(mark).join('')+'</span></span></span></'+tag+'>'
+}
+// Larger pictures are drawn when a card first needs them. Without a graphics chip the small ones stay.
+function drawCardArt(hero){
+ if(cardArt[hero]||!world?.portraits||world.soft)return;
+ cardArt[hero]=world.portraits(320,hero)[0];
+ document.querySelectorAll('.fCard[data-hero="'+hero+'"] img').forEach(img=>img.src=cardArt[hero])
+}
+function openCards(){
+ if(!ensureWorld())return;
+ modal('Cards','<p class="sub">The big number is your mastery. Play a fighter to raise it from 70 to 99. The other six are measured from real moves.</p><div id="cardAlbum">'+
+   roster.map((_,i)=>fighterCard(i,{level:careerLevel(i),build:careerBuild(i),id:'card'+i})).join('')+'</div>');
+ roster.forEach((_,i)=>on('card'+i,()=>{selectFighter(i);fighters()}));
+ // One picture per frame keeps the screen responsive.
+ let next=0;
+ const draw=()=>{if($('cardAlbum')&&next<roster.length){drawCardArt(next++);requestAnimationFrame(draw)}};
+ requestAnimationFrame(draw)
+}
+// Both cards meet during the first countdown of a duel.
+let rivalLevel=0;
+function faceOff(){
+ const pair=teamMatch||coach?[]:[me,1-me];
+ for(const i of pair)drawCardArt(picks[i]);
+ $('faceoff').innerHTML=pair.map(i=>fighterCard(picks[i],{level:i===me?careerLevel(picks[me]):link?rivalLevel:0,build:state.players[i].build})).join('')
+}
 
 ;
 // A guest and a signed-in player have separate save slots, even on a shared phone.
@@ -10065,7 +10182,7 @@ on('landscape',landscape);on('team',teamMenu);
 on('swapTarget',switchTarget);
 const profileReady=bootCareer();
 on('how',()=>openTutorial());
-on('select',fighters);
+on('select',fighters);on('cards',openCards);
 function disconnect(){
  clearTimeout(timer);link?.close();link=null;paired=false;localPause=peerPause=localReady=peerReady=false;ping=pingAt=0;nextGame=0;
 }
@@ -10193,7 +10310,7 @@ else queueMicrotask(openInvitation);
 ;
 function confirmPick(n){
  const venue=link.host?homeArena:guestArena;
- return link.send({k:'ready',n,hero:picks[me],version:networkVersion,format,venue,upgraded,build:duelBuilds[me]})
+ return link.send({k:'ready',n,hero:picks[me],version:networkVersion,format,venue,upgraded,build:duelBuilds[me],level:careerLevel(picks[me])})
 }
 function sendPick(n=-1){
  duelBuilds[me]=cleanBuild(upgraded?careerBuild(picks[me]):null);
@@ -10207,6 +10324,7 @@ function agree(m){
  if(!Number.isInteger(m.hero)||!roster[m.hero]||!validVenue(m.venue)||!['classic','tour'].includes(m.format))return;
  if(!link.host&&!paired&&m.n===-1)upgraded=m.upgraded===true;
  if(m.upgraded!==upgraded)return;
+ rivalLevel=Number.isInteger(m.level)?clamp(m.level,0,30):0;
  if(m.n===-1&&mode==='lobby'&&!peerReady){
    if(link.host){
      if(m.hero===picks[me]||m.format!==format||(format==='tour'&&m.venue===homeArena))return;
@@ -10459,7 +10577,7 @@ function start(i){
  $('arena').focus({preventScroll:true});sim=coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])]);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
- showTeamBoard();
+ showTeamBoard();faceOff();
  if(!teamMatch)for(const [id,k] of [['mine',me],['theirs',1-me]]){
    $(id).className='bar';$(id).style.setProperty('--tone',tones[picks[k]]);
    $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'
@@ -10579,6 +10697,7 @@ function hud(){
    const bar=$(id),s=roster[q.hero];bar.querySelector('.life b').style.transform='scaleX('+(q.hp/s.life)+')';bar.querySelector('.stamina b').style.transform='scaleX('+(q.sp/100)+')';
    label(bar.querySelector('span'),q.hp);bar.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('won',i<g.score[q.i]))
  }
+ $('faceoff').hidden=g.stage!=='ready'||g.round>1||g.count<.3;
  $('hurt').style.opacity=p.hit*.72;label($('clock'),Math.ceil(g.clock));label($('rnum'),round);
  let msg='';
  if(g.stage==='ready')msg='<small>'+round+' · '+venues[currentVenue()].country+'</small>'+Math.ceil(g.count);

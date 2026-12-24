@@ -1,6 +1,6 @@
 // Only counters and per-fighter choices are saved. Derive every bonus locally
 // from the same tables used to show unlocks, even when loading a cloud profile.
-const {readCareer,loadCareer,careerBuild,careerSummary,earnCareer,openCareer}=(()=>{
+const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,openCareer}=(()=>{
  const maxCount=999999999,rankUses=[0,3,8,18,36];
  const rank=uses=>rankUses.filter(n=>uses>=n).length;
  const count=n=>Number.isSafeInteger(n)?Math.min(maxCount,Math.max(n,0)):0;
@@ -42,6 +42,7 @@ const {readCareer,loadCareer,careerBuild,careerSummary,earnCareer,openCareer}=((
    const [power,guard,speed]=stats.map((_,i)=>f.gear.reduce((sum,item,slot)=>sum+(inventory[slot][item-1]?.stats[i]||0),0));
    return {power,guard,speed,skills:f.uses.map(rank),paths:[...f.paths]}
  }
+ const careerLevel=hero=>mastery(fighters[hero].xp).level;
  function careerSummary(hero=preference){
    const {level,label}=mastery(fighters[hero].xp);
    return roster[hero].name+' · Lv '+level+' · '+label
@@ -167,5 +168,5 @@ const {readCareer,loadCareer,careerBuild,careerSummary,earnCareer,openCareer}=((
    on('cGear',()=>{gear=true;showPage()});
    select(hero)
  }
- return {readCareer,loadCareer,careerBuild,careerSummary,earnCareer,openCareer}
+ return {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,openCareer}
 })();

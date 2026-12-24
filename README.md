@@ -6,7 +6,7 @@ Pick one of eight fighters and duel in five arenas. Play solo, challenge a frien
 
 [![Ferit, Merve, Talha, Ahmet Hakan and Enes in the arena](docs/guests.jpg)](docs/v0.8.md#fighters)
 
-**New in v0.8.6** · [Fighter statistics](docs/v0.8.md#fighter-statistics) show how often each fighter wins and which controls people use. They hold no names, and you can switch your own matches off. [Touch buttons](docs/v0.8.md#touch-controls) are bigger in landscape, have their own colors and fade while a move is unavailable.
+**New in v0.8.7** · [Fighter cards](docs/v0.8.md#fighter-cards) rate all eight fighters in power, bow, speed, health, guard and control, measured from their real moves. The big number is your own mastery and grows from 70 to 99 as you play. Before a duel, both cards meet.
 
 ## Play
 
