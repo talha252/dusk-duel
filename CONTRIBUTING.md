@@ -37,6 +37,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `node test/victory083.cjs` | [Victory animations](docs/victories.md) for all eight fighters |
 | `node test/teamcombat08.cjs` | All skills in teams, loadouts, targeting, knockouts, bots and neutral duel parity against v0.7 |
 | `node test/progress08.cjs` | Career screens, experience, rank thresholds, paths and gear |
+| `node test/saves083.cjs` | Account saves through lost requests, lost answers, closed tabs and conflicts |
 | `.venv/bin/python test/profile08.py` | Account and profile requests against disposable storage |
 | `.venv/bin/python test/teamnet08.py` | Team lobby rules, relay and seat ownership |
 | `.venv/bin/python test/check05.py teamlobby08.cjs` | Bundled team UI, online play and synchronization |

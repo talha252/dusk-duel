@@ -8777,6 +8777,17 @@ const {readCareer,loadCareer,careerBuild,careerSummary,earnCareer,openCareer}=((
 // A guest and a signed-in player have separate save slots, even on a shared phone.
 const careerKey='dusk.career.v1',streakKey='dusk.duel.survival.v1';
 let playerAccount=null,cloudBusy=null,unsaved=false,conflict=null,cloudWarning='',bestRecord=0;
+// saveBlocked waits for the player's choice. lastSent recognizes our own save when its answer gets lost.
+let saveBlocked=false,saveRetry,lastSent='';
+function stored(key){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
+// Progress the server lacks also stays on this device, in case the tab closes before it gets through.
+const pendingKey=()=>'dusk.pending.v1.'+playerAccount.name;
+function keepPending(data){
+ try{
+   if(data)localStorage.setItem(pendingKey(),JSON.stringify({revision:playerAccount.revision,sent:lastSent,data}));
+   else localStorage.removeItem(pendingKey())
+ }catch{}
+}
 function profileData(){return {career:readCareer(),lessons:[...completedDrills],best:bestRecord}}
 function restoreProfile(data){
  loadCareer(data?.career);
@@ -8786,11 +8797,10 @@ function restoreProfile(data){
  refreshCareer()
 }
 function guestData(){
- function read(key){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
- const lessons=read(lessonRecord);
- return {career:read(careerKey),lessons:Array.isArray(lessons)?lessons:[],best:read(streakKey)}
+ const lessons=stored(lessonRecord);
+ return {career:stored(careerKey),lessons:Array.isArray(lessons)?lessons:[],best:stored(streakKey)}
 }
-function accountStatus(){return playerAccount?playerAccount.name+' · '+(cloudWarning?'Check save':unsaved||cloudBusy?'Saving…':'Synced'):'Sign in'}
+function accountStatus(){return playerAccount?playerAccount.name+' · '+(saveBlocked?'Check save':unsaved||cloudBusy?'Saving…':'Synced'):'Sign in'}
 function refreshCareer(){
  label($('careerSummary'),careerSummary());
  label($('accountLabel'),accountStatus());
@@ -8800,7 +8810,7 @@ function refreshCareer(){
 function saveCareer(){
  if(playerAccount){
    unsaved=true;
-   if(!cloudWarning)flushProfile()
+   flushProfile();keepPending(profileData())
  }else try{
    localStorage.setItem(careerKey,JSON.stringify(readCareer()));
    localStorage.setItem(lessonRecord,JSON.stringify([...completedDrills]));
@@ -8820,28 +8830,45 @@ async function accountRequest(op,fields={}){
    const data=await r.json();
    if(r.ok)return data;
    if(op==='save'&&r.status===409)conflict=data;
-   throw Error(({400:'Check your name and passphrase.',401:op==='save'?'Session ended. Sign in again to save.':'Name or passphrase did not match.',409:op==='save'?'Another device saved changes. Choose which progress to keep.':'Name taken. Try another.',429:'Too many requests. Try again in a minute.',503:'Another sign-in is finishing. Please try again.'})[r.status]||'Account service unavailable.')
- }catch(e){throw Error(e.name==='Error'?e.message:'Could not reach the account service. Try again.')}
+   throw Object.assign(Error(({400:'Check your name and passphrase.',401:op==='save'?'Session ended. Sign in again to save.':'Name or passphrase did not match.',409:op==='save'?'Another device saved changes. Choose which progress to keep.':'Name taken. Try another.',429:'Too many requests. Try again in a minute.',503:'Another sign-in is finishing. Please try again.'})[r.status]||'Account service unavailable.'),{status:r.status})
+ }catch(e){throw e.name==='Error'?e:Error('Could not reach the account service. Try again.')}
  finally{clearTimeout(timer)}
 }
 function flushProfile(){
- if(cloudBusy||!playerAccount||!unsaved||cloudWarning)return cloudBusy;
+ clearTimeout(saveRetry);
+ if(cloudBusy||!playerAccount||!unsaved||saveBlocked)return cloudBusy;
  unsaved=false;
- cloudBusy=accountRequest('save',{...playerAccount,data:profileData()}).then(data=>{
-   playerAccount.revision=data.revision
+ const data=profileData(),previous=lastSent;
+ lastSent=JSON.stringify(data);
+ cloudBusy=accountRequest('save',{...playerAccount,data}).then(saved=>{
+   playerAccount.revision=saved.revision;cloudWarning='';
+   keepPending(unsaved&&profileData())
  }).catch(e=>{
-   unsaved=true;cloudWarning=e.message;toast('Progress pending · Open your account before leaving.')
+   unsaved=true;
+   if(conflict&&[previous,lastSent].includes(JSON.stringify(conflict.data))){
+     playerAccount.revision=conflict.revision;conflict=null;cloudWarning='';return
+   }
+   // A lost connection fixes itself. A conflict or an ended session needs the player.
+   saveBlocked=e.status===401||e.status===409;
+   if(!saveBlocked)saveRetry=setTimeout(flushProfile,15000);
+   if(!cloudWarning)toast(saveBlocked?'Progress pending · Open your account before leaving.':'Save delayed · Your progress is kept here and sent again soon.');
+   cloudWarning=e.message
  }).finally(()=>{
-   cloudBusy=null;flushProfile();refreshCareer()
+   cloudBusy=null;if(!cloudWarning)flushProfile();refreshCareer()
  });
  return cloudBusy
 }
+window.addEventListener('online',()=>flushProfile());
 window.addEventListener('beforeunload',event=>{
  if(unsaved||cloudBusy){event.preventDefault();event.returnValue=true}
 });
 function setAccount(data){
  playerAccount=data?.name?{name:data.name,revision:data.revision}:null;
- cloudWarning='';conflict=null;unsaved=false;restoreProfile(data?.data||guestData())
+ cloudWarning='';conflict=null;unsaved=saveBlocked=false;clearTimeout(saveRetry);
+ const kept=playerAccount&&stored(pendingKey());
+ restoreProfile(kept?.data||data?.data||guestData());
+ // The tab closed before this reached the server. If another device saved since, the player still chooses.
+ if(kept?.data){playerAccount.revision=kept.revision;lastSent=kept.sent;unsaved=true;flushProfile()}
 }
 async function bootCareer(){
  setAccount(null);
@@ -8872,10 +8899,11 @@ function openAccount(back=hideModal){
    on('accountBack',back);
    $('signOut').disabled=!!cloudWarning;
    const retry=async()=>{
-     conflict=null;cloudWarning='';await flushProfile();again()
+     conflict=null;cloudWarning='';saveBlocked=false;await flushProfile();
+     if($('accountDetail'))again()
    };
    if(conflict){
-     on('loadLatest',()=>{setAccount({...conflict,name:playerAccount.name});exit()});
+     on('loadLatest',()=>{keepPending();setAccount({...conflict,name:playerAccount.name});exit()});
      on('keepLocal',()=>{playerAccount.revision=conflict.revision;retry()})
    }else if(cloudWarning)on('retrySave',retry);
    on('signOut',async()=>{
@@ -8905,7 +8933,7 @@ function openAccount(back=hideModal){
      if(!renew)$('switchAuth').disabled=true;
      try{
        const data=await accountRequest(create?'register':'login',{name:$('playerName').value.trim(),password:$('passphrase').value,...create?{data:profileData()}:{}});
-       if(renew){cloudWarning='';flushProfile()}else setAccount(data);
+       if(renew){cloudWarning='';saveBlocked=false;flushProfile()}else setAccount(data);
        exit();toast('Signed in · '+data.name)
      }catch(err){
        btn.disabled=false;cancelModal=back;$('closePanel').disabled=false;
