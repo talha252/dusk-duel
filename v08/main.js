@@ -227,6 +227,12 @@ function openInvitation(){
  if(mode==='home'&&!link)joinMenu(k)
 }
 window.addEventListener('hashchange',openInvitation);
+// Nobody should mistake a test version for the live game.
+if(location.hostname.startsWith('test-')){
+ const mark=document.createElement('div');
+ mark.id='testMark';mark.textContent='TEST';home.append(mark);
+ document.title='TEST · '+document.title
+}
 // Load the account first, so XP goes to the right player. A slow answer must not hide the invitation.
 if(canSync()&&location.hash)Promise.race([profileReady,new Promise(done=>setTimeout(done,2500))]).then(openInvitation);
 else queueMicrotask(openInvitation);

@@ -66,7 +66,7 @@ For a proxy on the same machine, replace the example origin below with the exact
 .venv/bin/python -c 'from aiohttp import web; from deploy import rooms; rooms.ORIGIN="https://duel.example.org"; web.run_app(rooms.application(), host="127.0.0.1", port=8090, access_log=None)'
 ```
 
-`ORIGIN` is a Python module constant. An origin mismatch returns HTTP 403. Running `deploy/rooms.py` directly expects a systemd Unix socket on file descriptor 3.
+`ORIGIN` takes its value from the environment variable `DUEL_ORIGIN` if it is set. An origin mismatch returns HTTP 403. Running `deploy/rooms.py` directly expects a systemd Unix socket on file descriptor 3.
 
 For Caddy directly facing the internet, the relay portion of the site block can use the following rule. Adapt the upstream to your private listener. A matcher restricted to WebSocket upgrades would exclude saves and the lobby.
 
@@ -75,6 +75,10 @@ reverse_proxy /duel 127.0.0.1:8090 {
     header_up X-Duel-IP {remote_host}
 }
 ```
+
+### Run a test version next to the live game
+
+Give the second copy its own hostname, service, socket and `STATE_DIRECTORY`, and set `DUEL_ORIGIN` to its address. If the hostname starts with `test-`, the title screen shows **TEST**. Browsers keep guest progress and sign-ins apart by hostname. Send `X-Robots-Tag: noindex` so that search engines skip it.
 
 ## Keep saves across releases
 

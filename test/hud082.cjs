@@ -111,4 +111,16 @@ async function run(){
  assert.deepEqual(errors,[]);
  console.log('PASS Dodge cue and recovery across six seats, held guard, stamina, root, cooldown, queued roll, faded buttons and opening feedback')
 }
-run().finally(()=>w.close());
+function testMark(){
+ const page=(host,script)=>{
+   const {window:t}=new JSDOM(html,{url:'https://'+host+'/',pretendToBeVisual:true,runScripts:'outside-only',virtualConsole:log});
+   t.requestAnimationFrame=()=>0;t.eval(script);
+   const seen=[t.document.getElementById('testMark')?.textContent,t.document.title.startsWith('TEST')];
+   t.close();return seen
+ };
+ const script=[...w.document.scripts].at(-1).textContent;
+ assert.deepEqual(page('test-duel.invalid',script),['TEST',true]);
+ for(const host of ['duel.invalid','latest-duel.invalid','duel.test-site.invalid'])assert.deepEqual(page(host,script),[undefined,false]);
+ console.log('PASS Only a test address shows TEST')
+}
+run().then(testMark).finally(()=>w.close());

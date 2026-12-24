@@ -1,5 +1,5 @@
 """Relay for unlisted invitations and explicitly public rooms."""
-import asyncio, json, socket, time
+import asyncio, json, os, socket, time
 from collections import Counter
 from aiohttp import web, WSMsgType
 if __package__:
@@ -12,7 +12,8 @@ else:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
     import teams, profiles, reconnect, directory
 
-ORIGIN = "https://duel.021c3e6c.nip.io"
+# A second copy, such as a test version, sets its own address.
+ORIGIN = os.environ.get("DUEL_ORIGIN") or "https://duel.021c3e6c.nip.io"
 ROOM_TTL = 15*60
 MATCH_TTL = 3*3600
 BOARD = web.AppKey("matches", directory.Directory)
