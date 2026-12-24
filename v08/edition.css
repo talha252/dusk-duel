@@ -177,7 +177,7 @@
  .dojo #lessons button{flex-direction:column;justify-content:center;gap:2px;padding:4px}
  .dojo #lessons svg{width:15px;height:15px}
 }
-#testMark{position:absolute;z-index:2;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));padding:5px 13px;border-radius:4px;background:#f3cc8d;color:#0b1822;font:700 15px/1.4 DM,sans-serif;letter-spacing:.14em;pointer-events:none}
+#testMark{position:absolute;z-index:2;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));padding:5px 13px;border-radius:4px;background:#f3cc8d;color:#0b1822;font:700 15px/1.4 DM,sans-serif;letter-spacing:.14em;cursor:pointer}
 
 /* The next empty segment fills, even when a different move is in progress. */
 .dodgeMeter{display:flex;gap:4px;height:5px;margin-top:3px;pointer-events:none}
@@ -242,3 +242,20 @@
  #traceButton{text-transform:capitalize}.wordy{display:none}
  #traceReport{font-size:12px}
 }
+
+/* Test address only: other values, replays and feedback. */
+#game.watching :is(#touch,#specials){visibility:hidden}
+#panel:has(#tuneRows){width:min(100%,720px)}
+#panel:has(#tuneRows) .switch{grid-template-columns:repeat(3,1fr)}
+#tuneRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 18px}
+#tuneRows h3{grid-column:1/-1;margin:10px 0 0;color:#ffe1a7;font:700 16px Dusk,serif}
+#tuneRows label{display:grid;grid-template-columns:1fr auto;gap:0;margin:0;padding:0;font-size:13px;color:#d5e0e4}
+#tuneRows output{font-weight:700;font-variant-numeric:tabular-nums}#tuneRows output.changed{color:#8ff0b4}
+#tuneRows input{grid-column:1/-1;width:100%;height:28px;accent-color:#d5ae68;touch-action:pan-y}
+.changedRules{color:#8ff0b4!important}.changedRules b{display:block}
+#tuneSummary code{user-select:all;overflow-wrap:anywhere}
+#panel .filePick{display:grid;place-items:center;cursor:pointer}.filePick input{position:absolute;opacity:0;width:1px;height:1px}.filePick:focus-within{outline:2px solid #ffe1a7}
+.feedback{margin-top:16px;padding:12px;border:1px solid #d9bd8644;border-radius:5px;text-align:left}
+#panel .feedback p{margin:8px 0 4px;font-size:14px}.feedback div{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.feedback button{min-height:38px;padding:6px 12px;border:1px solid #d9bd8666;border-radius:20px;font:700 14px DM,sans-serif}
+.feedback button:disabled{opacity:.45}.feedback button.chosen{opacity:1;background:#8ff0b4;color:#0b1822}

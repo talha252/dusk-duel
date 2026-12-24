@@ -62,21 +62,23 @@ function selectFighter(hero=preference){
  if(sparring===hero)sparring=previous;
  if(sparring===hero||!Number.isInteger(sparring)||!roster[sparring])sparring=hero===0?1:0
 }
+let dummyHabit='still';
 function setup(kind,online=false,privateRoom=false,training=false){
  if(!ensureWorld())return;
  selectFighter();
  format=kind;solo=null;
  const tour=kind==='tour',survival=kind==='survival';
  const tabs=!survival;
- const note=training?'Stationary dummy. Unlimited time, no XP. Pause to change fighters.':tour?'Beat five different rivals. Recover fully between stops and retry a lost stop.':
+ const note=training?'Unlimited time, no XP. Pause for slow motion or another fighter.':tour?'Beat five different rivals. Recover fully between stops and retry a lost stop.':
    survival?'One life. Face all seven rivals in rotation and recover up to 20 HP per win.':
    'Fight a computer rival in a first-to-two duel.';
  const right=(tabs?'<div class="switch"><button id="soloTab" aria-pressed="'+(!online&&!training)+'">Solo</button>'+(kind==='classic'?'<button id="trainingTab" aria-pressed="'+training+'">Training</button>':'')+'<button id="versusTab" aria-pressed="'+online+'">Online</button></div>':'')+
  '<div class="eyebrow">Your fighter</div>'+chooseMarkup()+'<div id="identity"></div>'+
  (online?moveDetails():'<label class="setting">'+(training?'Dummy':tour||survival?'First rival':'Rival')+'<select id="opponent"></select></label>')+
+ (training?'<label class="setting">What it does<select id="dummyHabit">'+Object.entries(dummyHabits).map(([k,text])=>'<option value="'+k+'"'+(k===dummyHabit?' selected':'')+'>'+text+'</option>').join('')+'</select></label>':'')+
  (online?'<label class="duelUpgrade"><input type="checkbox" id="duelUpgrades"> Full upgrades <small>Off for balanced play</small></label>':'')+
  (training?'<label class="duelUpgrade"><input type="checkbox" id="instantSkills" checked> Instant skill recharge</label>':'')+
- (online?privacyChoice('duel'):'<p class="rules">'+note+'</p>')+
+ (online?privacyChoice('duel'):'<p class="rules">'+note+'</p>')+rulesNote()+
  (survival?'<div class="record">Best streak <b>'+bestWave()+'</b></div>':'')+
  action(online?'makeInvite':'playSolo',online?'Host public match':training?'Start training':tour?'Start tour':survival?'Start survival':'Fight')+
  (online?'<button class="alt" id="changeMode">'+(tour?'Switch to Classic Duel':'Switch to World Tour')+'</button>':'');
@@ -103,7 +105,7 @@ function setup(kind,online=false,privateRoom=false,training=false){
    on('makeInvite',()=>{upgraded=$('duelUpgrades').checked;guestArena=(homeArena+1)%venues.length;pair(true,null,!$('duelPrivate').checked)})
  }else{
    $('opponent').onchange=e=>sparring=Number(e.target.value);
-   on('playSolo',()=>training?startTraining($('instantSkills').checked):startSolo(kind))
+   on('playSolo',()=>training?startTraining($('instantSkills').checked,dummyHabit=$('dummyHabit').value):startSolo(kind))
  }
 }
 function startSolo(kind){

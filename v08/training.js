@@ -3,13 +3,14 @@ const trainingStats=['Last','Hits','Combo','DPS','Total'];
 const traceColors=['#80e6d2','#ffca7e','#99beff','#ff9b90','#d4acf7','#c2e484','#f4a9ce'];
 const sourceColor=s=>traceColors[s.index%traceColors.length];
 const damageShare=s=>(100*s.total/trainingRun.total).toFixed(1)+'%';
+const leadText=s=>(s>0?'+':s<0?'−':'±')+Math.round(1000*Math.abs(s))+' ms';
 const damageSources=()=>[...trainingRun.sources.values()].sort((a,b)=>b.total-a.total);
 function trainingMeter(){
  $('theirs').innerHTML='<div class="damageMeter">'+
    trainingStats.map(k=>'<div>'+k+'<strong id="damage'+k+'">0</strong></div>').join('')+
    '<button id="resetDummy" type="button">Reset <kbd>T</kbd></button>'+
    '<button id="traceButton" type="button"><span class="wordy">Damage </span>log <kbd>H</kbd><span id="traceStrip"></span><span id="traceLive"></span></button></div>';
- on('resetDummy',()=>startTraining(trainingRun.instant));
+ on('resetDummy',()=>startTraining(trainingRun.instant,trainingRun.habit));
  on('traceButton',openDamageLog)
 }
 function updateDamageSplit(){
@@ -36,10 +37,11 @@ function openDamageLog(){
  if(playing()){clearControls();localPause=true;stopScore()}
  const run=trainingRun,rows=damageSources();
  const bars=rows.map(s=>'<button class="traceSource" aria-pressed="false" style="--ink:'+sourceColor(s)+'">'+
-   '<span>'+s.name+'</span><small>'+s.hits+' hit'+(s.hits===1?'':'s')+'</small><b>'+s.total+'</b><strong>'+damageShare(s)+'</strong>'+
+   '<span>'+s.name+'</span><small>'+s.hits+' hit'+(s.hits===1?'':'s')+(s.lead===undefined?'':' · '+leadText(s.lead))+'</small><b>'+s.total+'</b><strong>'+damageShare(s)+'</strong>'+
    '<i style="width:'+damageShare(s)+'"></i></button>').join('');
  modal('Damage log','<div id="traceReport">'+
    '<div class="traceHead">'+roster[run.g.players[0].hero].name+' &middot; '+run.g.t.toFixed(1)+'s <span>'+run.total+' damage</span></div>'+
+   (run.lead===null?'':'<p>After the last contact '+(run.lead?(run.lead>0?'you act first, ':'the dummy acts first, ')+Math.round(1000*Math.abs(run.lead))+' ms ahead':'you both act at the same time')+'.</p>')+
    dpsChart(run)+'<div class="traceColumns"><section><div class="traceHead">Damage share</div>'+
    (bars||'<p>Land a hit to see your damage split.</p>')+
    (bars?'<p>Choose a move to filter the log.</p>':'')+'</section>'+

@@ -1,5 +1,6 @@
 // Distances in metres. Only the host advances the 60 Hz simulation.
 // impact is a fraction of the animation. range is the starting distance in the demo.
+// amount is the main number of a skill without a blade: damage, healing or seconds.
 const roster=[
  {name:"Kaien",style:0,finisher:"Solar Rift",title:"The Ronin",life:115,speed:5.4,power:23,arrow:25,draw:1.05,reach:3.1,skills:[
    {id:"mirror",name:"Mirror Edge",desc:"Reflect incoming arrows back at the shooter for 1.2 seconds.",cd:6,cost:16,duration:1.2,impact:.5,range:7},
@@ -7,10 +8,10 @@ const roster=[
    {id:"cleave",name:"Mountain Cleave",desc:"Break through a guard with a heavy overhead strike.",cd:8,cost:32,duration:1.1,impact:.62,range:2.7}
  ]},
  {name:"Yura",style:1,finisher:"Frostfall",title:"The Huntress",life:100,speed:6.1,power:18,arrow:33,draw:.78,reach:2.9,skills:[
-   {id:"fan",name:"Fan Volley",desc:"Loose three arrows in a spread to catch a sidestep.",cd:5,cost:23,duration:.8,impact:.46,range:7.5},
-   {id:"recoil",name:"Recoil Shot",desc:"Leap backward and shoot from the top of the jump.",cd:6,cost:25,duration:.96,impact:.45,range:4.5,
+   {id:"fan",name:"Fan Volley",desc:"Loose three arrows in a spread to catch a sidestep.",cd:5,cost:23,amount:20,duration:.8,impact:.46,range:7.5},
+   {id:"recoil",name:"Recoil Shot",desc:"Leap backward and shoot from the top of the jump.",cd:6,cost:25,amount:23,duration:.96,impact:.45,range:4.5,
     arc:{begin:.13,end:.78,top:1.43}},
-   {id:"snare",name:"Snare",desc:"Set a trap ahead. It arms in 0.38 seconds and roots a rival for 1.6 seconds.",cd:8,cost:19,duration:.74,impact:.46,range:2.3}
+   {id:"snare",name:"Snare",desc:"Set a trap ahead. It arms in 0.38 seconds and roots a rival for 1.6 seconds.",cd:8,cost:19,amount:1.6,duration:.74,impact:.46,range:2.3}
  ]},
  {name:"Ren",style:2,finisher:"Phantom Cross",title:"The Shinobi",life:95,speed:6.7,power:17,arrow:22,draw:.92,reach:2.75,skills:[
    {id:"fangs",name:"Twin Fangs",desc:"Strike twice in quick succession with paired blades.",cd:4,cost:20,duration:.7,impact:.30,range:2.4},
@@ -22,13 +23,13 @@ const roster=[
 // Guests inherit their style's movement and weapons, with independent health and skills. The last entry overrides more.
 for(const [style,name,title,finisher,life,skills,own] of [
  [1,"Merve","The Queen","Checkmate",100,[
-   {id:"quarters",name:"Quarterly Targets",desc:"Fire four arrows in a row. Each one takes aim again.",cd:7,cost:28,duration:1.05,impact:.3,range:7},
-   {id:"promotion",name:"Promotion",desc:"Put on the crown. Recover stamina and hit 20% harder for four seconds.",cd:16,cost:10,duration:.7,impact:.5,range:4.5},
-   {id:"deadline",name:"Deadline",desc:"Mark the ground under the rival. It goes off in 1.2 seconds and roots anyone still inside.",cd:10,cost:24,duration:.7,impact:.46,range:4.5}
+   {id:"quarters",name:"Quarterly Targets",desc:"Fire four arrows in a row. Each one takes aim again.",cd:7,cost:28,amount:7,duration:1.05,impact:.3,range:7},
+   {id:"promotion",name:"Promotion",desc:"Put on the crown. Recover stamina and hit 20% harder for four seconds.",cd:16,cost:10,amount:4,duration:.7,impact:.5,range:4.5},
+   {id:"deadline",name:"Deadline",desc:"Mark the ground under the rival. It goes off in 1.2 seconds and roots anyone still inside.",cd:10,cost:24,amount:16,duration:.7,impact:.46,range:4.5}
  ]],
  [2,"Talha","The Maker","Full Send",98,[
    {id:"drift",name:"Drift",desc:"Circle past a held guard. A timed parry stops the cut.",cd:6,cost:24,duration:.8,impact:.66,range:4},
-   {id:"rollback",name:"Rollback",desc:"Return to where you stood two seconds ago and win back up to 20 lost health.",cd:10,cost:24,duration:.5,impact:.4,range:4.6},
+   {id:"rollback",name:"Rollback",desc:"Return to where you stood two seconds ago and win back up to 20 lost health.",cd:10,cost:24,amount:20,duration:.5,impact:.4,range:4.6},
    {id:"bass",name:"Bass Drop",desc:"Leap and slam both blades. The shockwave hits all around. Jump over it.",cd:9,cost:32,duration:1,impact:.6,range:3.6,
     arc:{begin:.08,end:.6,top:1.5}}
  ]],
@@ -38,17 +39,18 @@ for(const [style,name,title,finisher,life,skills,own] of [
    {id:"ideas",name:"Chain of Ideas",desc:"Cut three times in a row, each from a new angle.",cd:9,cost:32,duration:1.05,impact:.24,range:3.6}
  ]],
  [1,"Ferit","The Trailblazer","Signal Flare",100,[
-   {id:"ember",name:"Firestarter",desc:"Shoot a burning arrow. The ground stays on fire for three seconds where it lands.",cd:7,cost:24,duration:.78,impact:.46,range:7},
-   {id:"camp",name:"Campfire",desc:"Light a fire and win back up to 20 health beside it. A rival can stamp it out.",cd:16,cost:18,duration:.8,impact:.6,range:6.4},
+   {id:"ember",name:"Firestarter",desc:"Shoot a burning arrow. The ground stays on fire for three seconds where it lands.",cd:7,cost:24,amount:12,duration:.78,impact:.46,range:7},
+   {id:"camp",name:"Campfire",desc:"Light a fire and win back up to 20 health beside it. A rival can stamp it out.",cd:16,cost:18,amount:20,duration:.8,impact:.6,range:6.4},
    {id:"zip",name:"Zip Line",desc:"Hook a rival up to 8 metres away and swing in feet first.",cd:8,cost:27,duration:.9,impact:.68,range:6.4,
     arc:{begin:.28,end:.76,top:1.05}}
  ],{arrow:31}],
  [2,"Ahmet Hakan","The Seafarer","Perfect Storm",104,[
-   {id:"wave",name:"Rogue Wave",desc:"Send a wave rolling across the deck to throw a rival back. Jump it or dodge aside.",cd:7,cost:26,duration:.8,impact:.45,range:6.4},
-   {id:"afloat",name:"Unsinkable",desc:"Take half damage, keep your footing and stay above zero health for three seconds.",cd:16,cost:22,duration:.5,impact:.2,range:2.6},
-   {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your blades. Guard, jump or dodge to escape.",cd:9,cost:24,duration:.7,impact:.45,range:6.4}
+   {id:"wave",name:"Rogue Wave",desc:"Send a wave rolling across the deck to throw a rival back. Jump it or dodge aside.",cd:7,cost:26,amount:20,duration:.8,impact:.45,range:6.4},
+   {id:"afloat",name:"Unsinkable",desc:"Take half damage, keep your footing and stay above zero health for three seconds.",cd:16,cost:22,amount:3,duration:.5,impact:.2,range:2.6},
+   {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your blades. Guard, jump or dodge to escape.",cd:9,cost:24,amount:12,duration:.7,impact:.45,range:6.4}
  ]]
 ])roster.push({...roster[style],name,title,finisher,life,skills,...own});
+const skillById=Object.fromEntries(roster.flatMap(r=>r.skills.map(s=>[s.id,s])));
 // Skills that travel. A snared fighter cannot start them.
 const mobility=['flash','veil','recoil','drift','ahead','zip'];
 const styleOf=p=>roster[p.hero].style;
@@ -137,7 +139,9 @@ function skillCooldown(p,j){
  const discount=(rank>=3&&p.build.paths[j]===0?12:0)+(rank===5?10:0);
  return base*(100-discount)/100
 }
-function createDuel(pair=[0,1],builds=[],onDamage=null){
+// watch is for tools: watch.damage(target, move, amount, time, burn) after every loss of health and
+// watch.moves(inputs, time) with what each fighter does in a step, including computer players.
+function createDuel(pair=[0,1],builds=[],watch=null){
  const valid=n=>Number.isInteger(n)&&n>=0&&n<roster.length;
  const heroes=Array.isArray(pair)&&[2,4].includes(pair.length)&&[...pair].every(valid)&&
    new Set(pair).size===pair.length?[...pair]:[0,1];
@@ -272,14 +276,14 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
      p.stunId=evt+1;
      queues[p.i].until=g.t+p.duration-p.elapsed+DEFENSE.lateBreak
    }
-   onDamage?.(p.i,move||point?.originMove,n,g.t,false);
+   watch?.damage?.(p.i,move||point?.originMove,n,g.t,false);
    const outcome=heavy?'heavy':'hit';
    react(p,outcome,side);contact(sword?'cut':'hit',n);return outcome
  }
  function arrow(p,o,originMove,v,damage,spread=0,frost=false,fire=false,near=0){
    const dx=o.x-p.x,dz=o.z-p.z,d=dist(p,o)||.1;
    const a=(p.attackYaw==null?Math.atan2(dx,dz):p.attackYaw+Math.PI)+spread,ux=Math.sin(a),uz=Math.cos(a),fly=Math.max(.02,(d-.38)/v),y=p.y+1.44;
-   g.arrows.push({...(onDamage&&{originMove}),id:++serial,i:p.i,x:p.x+.38*ux,z:p.z+.38*uz,y,vx:v*ux,vz:v*uz,
+   g.arrows.push({...(watch&&{originMove}),id:++serial,i:p.i,x:p.x+.38*ux,z:p.z+.38*uz,y,vx:v*ux,vz:v*uz,
      vy:(o.y+1.1-y)/fly+4.9*fly,age:0,damage,frost,...(fire&&{fire}),...(near&&{near})})
  }
  // A burning arrow sets the ground alight where it ends, hit or miss.
@@ -292,7 +296,7 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
    n=equippedDamage(o,p,n);
    const afloat=p.afloat>0;if(afloat)n=Math.ceil(n/2);
    p.hit=Math.max(p.hit,.5);p.hp=Math.max(+afloat,p.hp-n);fx('burn',p,n);
-   onDamage?.(p.i,'ember',n,g.t,true);
+   watch?.damage?.(p.i,'ember',n,g.t,true);
    if(!p.hp)set(p,'dead',.62)
  }
  function pierce(b,p){
@@ -336,7 +340,7 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
        fx('deadline',o,0,t.x,t.z,.12);
        for(const q of targets){
          if(dist(q,t)<=1.7&&q.y<.9)deliver(q,()=>{
-           if(q.y<.9&&['hit','heavy'].includes(damage(o,q,16,false,3,false,o.yaw,null,'deadline'))&&q.hp)q.rooted=1
+           if(q.y<.9&&['hit','heavy'].includes(damage(o,q,skillById.deadline.amount,false,3,false,o.yaw,null,'deadline'))&&q.hp)q.rooted=1
          },t)
        }
        return false
@@ -350,7 +354,7 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
          if(q.hp>0&&q.y<.8&&Math.abs(x*t.dx+z*t.dz)<.6&&Math.abs(x*t.dz-z*t.dx)<1.9){
            if(q.inv>0)perfect(q);
            else{
-             deliver(q,()=>{if(q.y<.8&&['hit','heavy'].includes(damage(o,q,20,false,0,false,o.yaw,null,'wave'))){q.kx=17*t.dx;q.kz=17*t.dz}},t);
+             deliver(q,()=>{if(q.y<.8&&['hit','heavy'].includes(damage(o,q,skillById.wave.amount,false,0,false,o.yaw,null,'wave'))){q.kx=17*t.dx;q.kz=17*t.dz}},t);
              splash=true
            }
          }
@@ -363,7 +367,7 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
        const q=g.players[t.target]??rival(o),d=dist(q,o);
        if(team&&(!q.hp||!o.hp))return false;
        if(t.age<1.5*h&&d<=8&&q.y<.8)deliver(q,wait=>{
-         t.held=q.y<.8&&['hit','heavy'].includes(damage(o,q,12,false,0,false,o.yaw,null,'riptide'));t.life+=wait*h
+         t.held=q.y<.8&&['hit','heavy'].includes(damage(o,q,skillById.riptide.amount,false,0,false,o.yaw,null,'riptide'));t.life+=wait*h
        },o);
        if(t.held&&d>2.1&&q.y<.8&&q.inv<=0&&q.action!=='guard'){
          const v=Math.min(17*h,d-2.1)/d;q.x+=(o.x-q.x)*v;q.z+=(o.z-q.z)*v
@@ -378,14 +382,14 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
      }
      if(t.camp){
        if(targets.some(q=>q.hp>0&&q.y<.4&&dist(q,t)<.95)){fx('douse',o,0,t.x,t.z,.12);return false}
-       const n=Math.min(2,stats(o).life-o.hp);
+       const n=Math.min(skillById.camp.amount/10,stats(o).life-o.hp); // ten times in five seconds
        if(beat&&n>0&&o.hp>0&&dist(o,t)<=2.2){o.hp+=n;fx('warm',o,n)}
        return t.life>0
      }
      if(t.life<=0)return false;
      if(t.age>=.38)for(const q of targets){
        if(q.inv<=0&&q.y<.38&&dist(q,t)<=1.3&&q.hp>0){
-         q.rooted=1.6;fx('snare',q,0,t.x,t.z,.12);return false
+         q.rooted=skillById.snare.amount;fx('snare',q,0,t.x,t.z,.12);return false
        }
      }
      return true
@@ -468,10 +472,10 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
      if(cross(k.arc.begin)){p.attackYaw=p.yaw;p.dz=clamp(d-1.75,0,5.7);fx('rush',p)}
      leap(p,k.arc,was);forward=glide(k.arc.begin,k.impact,p.dz)
    }
-   if(k.id==='afloat'&&cross(k.impact)){p.afloat=3;fx('afloat',p)}
-   if(k.id==='promotion'&&cross(.5)){p.boost=4;p.sp=Math.min(100,p.sp+20);fx('crown',p)}
+   if(k.id==='afloat'&&cross(k.impact)){p.afloat=k.amount;fx('afloat',p)}
+   if(k.id==='promotion'&&cross(.5)){p.boost=k.amount;p.sp=Math.min(100,p.sp+20);fx('crown',p)}
    if(k.id==='rollback'&&cross(.4)){
-     const [x,z,hp]=past[p.i][0]||[p.x,p.z,p.hp],back=clamp(hp-p.hp,0,20);
+     const [x,z,hp]=past[p.i][0]||[p.x,p.z,p.hp],back=clamp(hp-p.hp,0,k.amount);
      fx('undo',p);p.x=x;p.z=z;p.hp+=back;p.rooted=p.kx=p.kz=0;fx('undo',p,back)
    }
    if(forward){const yaw=p.attackYaw??p.yaw;p.moveX=-forward*Math.sin(yaw);p.moveZ=-forward*Math.cos(yaw)}
@@ -519,11 +523,11 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
      case 'frost':fx('loose',p);arrow(p,o,id,36,25,0,true);break;
      case 'bow':arrow(p,o,id,21+18*charge,Math.round(stats(p).arrow*(BOW.quick+(1-BOW.quick)*charge)),0,false,false,BOW.near[styleOf(p)]);fx('loose',p,0,p.x,p.z,p.y+1.2,{charge});break;
      case 'fan':
-       for(const a of [-.21,0,.21])arrow(p,o,id,33,a===0?20:11,a);
+       for(const a of [-.21,0,.21])arrow(p,o,id,33,Math.round(skillById.fan.amount*(a===0?1:.55)),a);
        fx('loose',p);break;
-     case 'recoil':arrow(p,o,id,37,23);fx('loose',p);break;
-     case 'quarters':arrow(p,o,id,35,7);fx('loose',p);break;
-     case 'ember':arrow(p,o,id,31,12,0,false,true);fx('loose',p);break;
+     case 'recoil':arrow(p,o,id,37,skillById.recoil.amount);fx('loose',p);break;
+     case 'quarters':arrow(p,o,id,35,skillById.quarters.amount);fx('loose',p);break;
+     case 'ember':arrow(p,o,id,31,skillById.ember.amount,0,false,true);fx('loose',p);break;
      case 'camp':{
        const t={x:p.x-.9*Math.sin(yaw),z:p.z-.9*Math.cos(yaw),i,life:5,age:0,camp:true};
        arena(t);g.traps.push(t);fx('kindle',p,0,t.x,t.z,.12);break
@@ -832,6 +836,7 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
    for(const p of pl)if(p.hp)tickDodge(p);
    // Plan all turns on the previous state, then move, then apply every queued hit.
    const moves=pl.map(p=>p.hp?(inputs?.[p.i]??bot(p.i)):STILL());
+   watch?.moves?.(moves,g.t);
    strikes.length=releases.length=contacts.length=0;
    lag=moves.map(a=>clamp(Math.round((g.t-a.seen)/h)-1||0,0,DEFENSE.patience));
    const answers=({i})=>['guard','dash','jump','breaker'].some(k=>moves[i][k]===true)||moves[i].skill>=0;

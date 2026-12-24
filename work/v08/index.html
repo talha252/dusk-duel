@@ -998,7 +998,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  .dojo #lessons button{flex-direction:column;justify-content:center;gap:2px;padding:4px}
  .dojo #lessons svg{width:15px;height:15px}
 }
-#testMark{position:absolute;z-index:2;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));padding:5px 13px;border-radius:4px;background:#f3cc8d;color:#0b1822;font:700 15px/1.4 DM,sans-serif;letter-spacing:.14em;pointer-events:none}
+#testMark{position:absolute;z-index:2;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));padding:5px 13px;border-radius:4px;background:#f3cc8d;color:#0b1822;font:700 15px/1.4 DM,sans-serif;letter-spacing:.14em;cursor:pointer}
 
 /* The next empty segment fills, even when a different move is in progress. */
 .dodgeMeter{display:flex;gap:4px;height:5px;margin-top:3px;pointer-events:none}
@@ -1063,6 +1063,23 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #traceButton{text-transform:capitalize}.wordy{display:none}
  #traceReport{font-size:12px}
 }
+
+/* Test address only: other values, replays and feedback. */
+#game.watching :is(#touch,#specials){visibility:hidden}
+#panel:has(#tuneRows){width:min(100%,720px)}
+#panel:has(#tuneRows) .switch{grid-template-columns:repeat(3,1fr)}
+#tuneRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 18px}
+#tuneRows h3{grid-column:1/-1;margin:10px 0 0;color:#ffe1a7;font:700 16px Dusk,serif}
+#tuneRows label{display:grid;grid-template-columns:1fr auto;gap:0;margin:0;padding:0;font-size:13px;color:#d5e0e4}
+#tuneRows output{font-weight:700;font-variant-numeric:tabular-nums}#tuneRows output.changed{color:#8ff0b4}
+#tuneRows input{grid-column:1/-1;width:100%;height:28px;accent-color:#d5ae68;touch-action:pan-y}
+.changedRules{color:#8ff0b4!important}.changedRules b{display:block}
+#tuneSummary code{user-select:all;overflow-wrap:anywhere}
+#panel .filePick{display:grid;place-items:center;cursor:pointer}.filePick input{position:absolute;opacity:0;width:1px;height:1px}.filePick:focus-within{outline:2px solid #ffe1a7}
+.feedback{margin-top:16px;padding:12px;border:1px solid #d9bd8644;border-radius:5px;text-align:left}
+#panel .feedback p{margin:8px 0 4px;font-size:14px}.feedback div{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.feedback button{min-height:38px;padding:6px 12px;border:1px solid #d9bd8666;border-radius:20px;font:700 14px DM,sans-serif}
+.feedback button:disabled{opacity:.45}.feedback button.chosen{opacity:1;background:#8ff0b4;color:#0b1822}
 #reconnect{position:fixed;inset:0;z-index:2000;background:#050e19ba;display:grid;place-items:center;text-align:center;touch-action:manipulation}
 #reconnect>div{background:#10202df5;border:1px solid #dfc7989e;border-radius:8px;padding:22px;width:min(90%,360px);box-shadow:0 12px 60px #040b13a6}
 #reconnect h2{font-size:23px;margin:0;color:var(--cream)}
@@ -1343,6 +1360,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 const gameVersion='v0.9.1';
 // Distances in metres. Only the host advances the 60 Hz simulation.
 // impact is a fraction of the animation. range is the starting distance in the demo.
+// amount is the main number of a skill without a blade: damage, healing or seconds.
 const roster=[
  {name:"Kaien",style:0,finisher:"Solar Rift",title:"The Ronin",life:115,speed:5.4,power:23,arrow:25,draw:1.05,reach:3.1,skills:[
    {id:"mirror",name:"Mirror Edge",desc:"Reflect incoming arrows back at the shooter for 1.2 seconds.",cd:6,cost:16,duration:1.2,impact:.5,range:7},
@@ -1350,10 +1368,10 @@ const roster=[
    {id:"cleave",name:"Mountain Cleave",desc:"Break through a guard with a heavy overhead strike.",cd:8,cost:32,duration:1.1,impact:.62,range:2.7}
  ]},
  {name:"Yura",style:1,finisher:"Frostfall",title:"The Huntress",life:100,speed:6.1,power:18,arrow:33,draw:.78,reach:2.9,skills:[
-   {id:"fan",name:"Fan Volley",desc:"Loose three arrows in a spread to catch a sidestep.",cd:5,cost:23,duration:.8,impact:.46,range:7.5},
-   {id:"recoil",name:"Recoil Shot",desc:"Leap backward and shoot from the top of the jump.",cd:6,cost:25,duration:.96,impact:.45,range:4.5,
+   {id:"fan",name:"Fan Volley",desc:"Loose three arrows in a spread to catch a sidestep.",cd:5,cost:23,amount:20,duration:.8,impact:.46,range:7.5},
+   {id:"recoil",name:"Recoil Shot",desc:"Leap backward and shoot from the top of the jump.",cd:6,cost:25,amount:23,duration:.96,impact:.45,range:4.5,
     arc:{begin:.13,end:.78,top:1.43}},
-   {id:"snare",name:"Snare",desc:"Set a trap ahead. It arms in 0.38 seconds and roots a rival for 1.6 seconds.",cd:8,cost:19,duration:.74,impact:.46,range:2.3}
+   {id:"snare",name:"Snare",desc:"Set a trap ahead. It arms in 0.38 seconds and roots a rival for 1.6 seconds.",cd:8,cost:19,amount:1.6,duration:.74,impact:.46,range:2.3}
  ]},
  {name:"Ren",style:2,finisher:"Phantom Cross",title:"The Shinobi",life:95,speed:6.7,power:17,arrow:22,draw:.92,reach:2.75,skills:[
    {id:"fangs",name:"Twin Fangs",desc:"Strike twice in quick succession with paired blades.",cd:4,cost:20,duration:.7,impact:.30,range:2.4},
@@ -1365,13 +1383,13 @@ const roster=[
 // Guests inherit their style's movement and weapons, with independent health and skills. The last entry overrides more.
 for(const [style,name,title,finisher,life,skills,own] of [
  [1,"Merve","The Queen","Checkmate",100,[
-   {id:"quarters",name:"Quarterly Targets",desc:"Fire four arrows in a row. Each one takes aim again.",cd:7,cost:28,duration:1.05,impact:.3,range:7},
-   {id:"promotion",name:"Promotion",desc:"Put on the crown. Recover stamina and hit 20% harder for four seconds.",cd:16,cost:10,duration:.7,impact:.5,range:4.5},
-   {id:"deadline",name:"Deadline",desc:"Mark the ground under the rival. It goes off in 1.2 seconds and roots anyone still inside.",cd:10,cost:24,duration:.7,impact:.46,range:4.5}
+   {id:"quarters",name:"Quarterly Targets",desc:"Fire four arrows in a row. Each one takes aim again.",cd:7,cost:28,amount:7,duration:1.05,impact:.3,range:7},
+   {id:"promotion",name:"Promotion",desc:"Put on the crown. Recover stamina and hit 20% harder for four seconds.",cd:16,cost:10,amount:4,duration:.7,impact:.5,range:4.5},
+   {id:"deadline",name:"Deadline",desc:"Mark the ground under the rival. It goes off in 1.2 seconds and roots anyone still inside.",cd:10,cost:24,amount:16,duration:.7,impact:.46,range:4.5}
  ]],
  [2,"Talha","The Maker","Full Send",98,[
    {id:"drift",name:"Drift",desc:"Circle past a held guard. A timed parry stops the cut.",cd:6,cost:24,duration:.8,impact:.66,range:4},
-   {id:"rollback",name:"Rollback",desc:"Return to where you stood two seconds ago and win back up to 20 lost health.",cd:10,cost:24,duration:.5,impact:.4,range:4.6},
+   {id:"rollback",name:"Rollback",desc:"Return to where you stood two seconds ago and win back up to 20 lost health.",cd:10,cost:24,amount:20,duration:.5,impact:.4,range:4.6},
    {id:"bass",name:"Bass Drop",desc:"Leap and slam both blades. The shockwave hits all around. Jump over it.",cd:9,cost:32,duration:1,impact:.6,range:3.6,
     arc:{begin:.08,end:.6,top:1.5}}
  ]],
@@ -1381,17 +1399,18 @@ for(const [style,name,title,finisher,life,skills,own] of [
    {id:"ideas",name:"Chain of Ideas",desc:"Cut three times in a row, each from a new angle.",cd:9,cost:32,duration:1.05,impact:.24,range:3.6}
  ]],
  [1,"Ferit","The Trailblazer","Signal Flare",100,[
-   {id:"ember",name:"Firestarter",desc:"Shoot a burning arrow. The ground stays on fire for three seconds where it lands.",cd:7,cost:24,duration:.78,impact:.46,range:7},
-   {id:"camp",name:"Campfire",desc:"Light a fire and win back up to 20 health beside it. A rival can stamp it out.",cd:16,cost:18,duration:.8,impact:.6,range:6.4},
+   {id:"ember",name:"Firestarter",desc:"Shoot a burning arrow. The ground stays on fire for three seconds where it lands.",cd:7,cost:24,amount:12,duration:.78,impact:.46,range:7},
+   {id:"camp",name:"Campfire",desc:"Light a fire and win back up to 20 health beside it. A rival can stamp it out.",cd:16,cost:18,amount:20,duration:.8,impact:.6,range:6.4},
    {id:"zip",name:"Zip Line",desc:"Hook a rival up to 8 metres away and swing in feet first.",cd:8,cost:27,duration:.9,impact:.68,range:6.4,
     arc:{begin:.28,end:.76,top:1.05}}
  ],{arrow:31}],
  [2,"Ahmet Hakan","The Seafarer","Perfect Storm",104,[
-   {id:"wave",name:"Rogue Wave",desc:"Send a wave rolling across the deck to throw a rival back. Jump it or dodge aside.",cd:7,cost:26,duration:.8,impact:.45,range:6.4},
-   {id:"afloat",name:"Unsinkable",desc:"Take half damage, keep your footing and stay above zero health for three seconds.",cd:16,cost:22,duration:.5,impact:.2,range:2.6},
-   {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your blades. Guard, jump or dodge to escape.",cd:9,cost:24,duration:.7,impact:.45,range:6.4}
+   {id:"wave",name:"Rogue Wave",desc:"Send a wave rolling across the deck to throw a rival back. Jump it or dodge aside.",cd:7,cost:26,amount:20,duration:.8,impact:.45,range:6.4},
+   {id:"afloat",name:"Unsinkable",desc:"Take half damage, keep your footing and stay above zero health for three seconds.",cd:16,cost:22,amount:3,duration:.5,impact:.2,range:2.6},
+   {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your blades. Guard, jump or dodge to escape.",cd:9,cost:24,amount:12,duration:.7,impact:.45,range:6.4}
  ]]
 ])roster.push({...roster[style],name,title,finisher,life,skills,...own});
+const skillById=Object.fromEntries(roster.flatMap(r=>r.skills.map(s=>[s.id,s])));
 // Skills that travel. A snared fighter cannot start them.
 const mobility=['flash','veil','recoil','drift','ahead','zip'];
 const styleOf=p=>roster[p.hero].style;
@@ -1480,7 +1499,9 @@ function skillCooldown(p,j){
  const discount=(rank>=3&&p.build.paths[j]===0?12:0)+(rank===5?10:0);
  return base*(100-discount)/100
 }
-function createDuel(pair=[0,1],builds=[],onDamage=null){
+// watch is for tools: watch.damage(target, move, amount, time, burn) after every loss of health and
+// watch.moves(inputs, time) with what each fighter does in a step, including computer players.
+function createDuel(pair=[0,1],builds=[],watch=null){
  const valid=n=>Number.isInteger(n)&&n>=0&&n<roster.length;
  const heroes=Array.isArray(pair)&&[2,4].includes(pair.length)&&[...pair].every(valid)&&
    new Set(pair).size===pair.length?[...pair]:[0,1];
@@ -1615,14 +1636,14 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
      p.stunId=evt+1;
      queues[p.i].until=g.t+p.duration-p.elapsed+DEFENSE.lateBreak
    }
-   onDamage?.(p.i,move||point?.originMove,n,g.t,false);
+   watch?.damage?.(p.i,move||point?.originMove,n,g.t,false);
    const outcome=heavy?'heavy':'hit';
    react(p,outcome,side);contact(sword?'cut':'hit',n);return outcome
  }
  function arrow(p,o,originMove,v,damage,spread=0,frost=false,fire=false,near=0){
    const dx=o.x-p.x,dz=o.z-p.z,d=dist(p,o)||.1;
    const a=(p.attackYaw==null?Math.atan2(dx,dz):p.attackYaw+Math.PI)+spread,ux=Math.sin(a),uz=Math.cos(a),fly=Math.max(.02,(d-.38)/v),y=p.y+1.44;
-   g.arrows.push({...(onDamage&&{originMove}),id:++serial,i:p.i,x:p.x+.38*ux,z:p.z+.38*uz,y,vx:v*ux,vz:v*uz,
+   g.arrows.push({...(watch&&{originMove}),id:++serial,i:p.i,x:p.x+.38*ux,z:p.z+.38*uz,y,vx:v*ux,vz:v*uz,
      vy:(o.y+1.1-y)/fly+4.9*fly,age:0,damage,frost,...(fire&&{fire}),...(near&&{near})})
  }
  // A burning arrow sets the ground alight where it ends, hit or miss.
@@ -1635,7 +1656,7 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
    n=equippedDamage(o,p,n);
    const afloat=p.afloat>0;if(afloat)n=Math.ceil(n/2);
    p.hit=Math.max(p.hit,.5);p.hp=Math.max(+afloat,p.hp-n);fx('burn',p,n);
-   onDamage?.(p.i,'ember',n,g.t,true);
+   watch?.damage?.(p.i,'ember',n,g.t,true);
    if(!p.hp)set(p,'dead',.62)
  }
  function pierce(b,p){
@@ -1679,7 +1700,7 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
        fx('deadline',o,0,t.x,t.z,.12);
        for(const q of targets){
          if(dist(q,t)<=1.7&&q.y<.9)deliver(q,()=>{
-           if(q.y<.9&&['hit','heavy'].includes(damage(o,q,16,false,3,false,o.yaw,null,'deadline'))&&q.hp)q.rooted=1
+           if(q.y<.9&&['hit','heavy'].includes(damage(o,q,skillById.deadline.amount,false,3,false,o.yaw,null,'deadline'))&&q.hp)q.rooted=1
          },t)
        }
        return false
@@ -1693,7 +1714,7 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
          if(q.hp>0&&q.y<.8&&Math.abs(x*t.dx+z*t.dz)<.6&&Math.abs(x*t.dz-z*t.dx)<1.9){
            if(q.inv>0)perfect(q);
            else{
-             deliver(q,()=>{if(q.y<.8&&['hit','heavy'].includes(damage(o,q,20,false,0,false,o.yaw,null,'wave'))){q.kx=17*t.dx;q.kz=17*t.dz}},t);
+             deliver(q,()=>{if(q.y<.8&&['hit','heavy'].includes(damage(o,q,skillById.wave.amount,false,0,false,o.yaw,null,'wave'))){q.kx=17*t.dx;q.kz=17*t.dz}},t);
              splash=true
            }
          }
@@ -1706,7 +1727,7 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
        const q=g.players[t.target]??rival(o),d=dist(q,o);
        if(team&&(!q.hp||!o.hp))return false;
        if(t.age<1.5*h&&d<=8&&q.y<.8)deliver(q,wait=>{
-         t.held=q.y<.8&&['hit','heavy'].includes(damage(o,q,12,false,0,false,o.yaw,null,'riptide'));t.life+=wait*h
+         t.held=q.y<.8&&['hit','heavy'].includes(damage(o,q,skillById.riptide.amount,false,0,false,o.yaw,null,'riptide'));t.life+=wait*h
        },o);
        if(t.held&&d>2.1&&q.y<.8&&q.inv<=0&&q.action!=='guard'){
          const v=Math.min(17*h,d-2.1)/d;q.x+=(o.x-q.x)*v;q.z+=(o.z-q.z)*v
@@ -1721,14 +1742,14 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
      }
      if(t.camp){
        if(targets.some(q=>q.hp>0&&q.y<.4&&dist(q,t)<.95)){fx('douse',o,0,t.x,t.z,.12);return false}
-       const n=Math.min(2,stats(o).life-o.hp);
+       const n=Math.min(skillById.camp.amount/10,stats(o).life-o.hp); // ten times in five seconds
        if(beat&&n>0&&o.hp>0&&dist(o,t)<=2.2){o.hp+=n;fx('warm',o,n)}
        return t.life>0
      }
      if(t.life<=0)return false;
      if(t.age>=.38)for(const q of targets){
        if(q.inv<=0&&q.y<.38&&dist(q,t)<=1.3&&q.hp>0){
-         q.rooted=1.6;fx('snare',q,0,t.x,t.z,.12);return false
+         q.rooted=skillById.snare.amount;fx('snare',q,0,t.x,t.z,.12);return false
        }
      }
      return true
@@ -1811,10 +1832,10 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
      if(cross(k.arc.begin)){p.attackYaw=p.yaw;p.dz=clamp(d-1.75,0,5.7);fx('rush',p)}
      leap(p,k.arc,was);forward=glide(k.arc.begin,k.impact,p.dz)
    }
-   if(k.id==='afloat'&&cross(k.impact)){p.afloat=3;fx('afloat',p)}
-   if(k.id==='promotion'&&cross(.5)){p.boost=4;p.sp=Math.min(100,p.sp+20);fx('crown',p)}
+   if(k.id==='afloat'&&cross(k.impact)){p.afloat=k.amount;fx('afloat',p)}
+   if(k.id==='promotion'&&cross(.5)){p.boost=k.amount;p.sp=Math.min(100,p.sp+20);fx('crown',p)}
    if(k.id==='rollback'&&cross(.4)){
-     const [x,z,hp]=past[p.i][0]||[p.x,p.z,p.hp],back=clamp(hp-p.hp,0,20);
+     const [x,z,hp]=past[p.i][0]||[p.x,p.z,p.hp],back=clamp(hp-p.hp,0,k.amount);
      fx('undo',p);p.x=x;p.z=z;p.hp+=back;p.rooted=p.kx=p.kz=0;fx('undo',p,back)
    }
    if(forward){const yaw=p.attackYaw??p.yaw;p.moveX=-forward*Math.sin(yaw);p.moveZ=-forward*Math.cos(yaw)}
@@ -1862,11 +1883,11 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
      case 'frost':fx('loose',p);arrow(p,o,id,36,25,0,true);break;
      case 'bow':arrow(p,o,id,21+18*charge,Math.round(stats(p).arrow*(BOW.quick+(1-BOW.quick)*charge)),0,false,false,BOW.near[styleOf(p)]);fx('loose',p,0,p.x,p.z,p.y+1.2,{charge});break;
      case 'fan':
-       for(const a of [-.21,0,.21])arrow(p,o,id,33,a===0?20:11,a);
+       for(const a of [-.21,0,.21])arrow(p,o,id,33,Math.round(skillById.fan.amount*(a===0?1:.55)),a);
        fx('loose',p);break;
-     case 'recoil':arrow(p,o,id,37,23);fx('loose',p);break;
-     case 'quarters':arrow(p,o,id,35,7);fx('loose',p);break;
-     case 'ember':arrow(p,o,id,31,12,0,false,true);fx('loose',p);break;
+     case 'recoil':arrow(p,o,id,37,skillById.recoil.amount);fx('loose',p);break;
+     case 'quarters':arrow(p,o,id,35,skillById.quarters.amount);fx('loose',p);break;
+     case 'ember':arrow(p,o,id,31,skillById.ember.amount,0,false,true);fx('loose',p);break;
      case 'camp':{
        const t={x:p.x-.9*Math.sin(yaw),z:p.z-.9*Math.cos(yaw),i,life:5,age:0,camp:true};
        arena(t);g.traps.push(t);fx('kindle',p,0,t.x,t.z,.12);break
@@ -2175,6 +2196,7 @@ function createDuel(pair=[0,1],builds=[],onDamage=null){
    for(const p of pl)if(p.hp)tickDodge(p);
    // Plan all turns on the previous state, then move, then apply every queued hit.
    const moves=pl.map(p=>p.hp?(inputs?.[p.i]??bot(p.i)):STILL());
+   watch?.moves?.(moves,g.t);
    strikes.length=releases.length=contacts.length=0;
    lag=moves.map(a=>clamp(Math.round((g.t-a.seen)/h)-1||0,0,DEFENSE.patience));
    const answers=({i})=>['guard','dash','jump','breaker'].some(k=>moves[i][k]===true)||moves[i].skill>=0;
@@ -2525,8 +2547,8 @@ function soloFormat(kind,start,hero,opponent){
  const rivals=roster.map((_,i)=>(opponent+i)%roster.length).filter(i=>i!==hero);
  run.rival=()=>rivals[run.wins%rivals.length];
  run.venue=()=>route[run.wins%route.length];
- run.begin=build=>{
-   const duel=createDuel([hero,run.rival()],[build]),g=duel.g;
+ run.begin=(build,watch)=>{
+   const duel=createDuel([hero,run.rival()],[build],watch),g=duel.g;
    g.players[0].hp=run.health;
    const tick=duel.tick;
    duel.tick=inputs=>{
@@ -2555,15 +2577,18 @@ function soloFormat(kind,start,hero,opponent){
  return run
 }
 
+// How the damage log and tools/lab.cjs call each source of damage.
+const moveNames=hero=>new Map([['swing','Strike'],['follow','Follow-up'],['bow','Bow'],
+ ...['solar','frost','phantom'].map(id=>[id,roster[hero].finisher]),...roster[hero].skills.map(s=>[s.id,s.name])]);
+
+// What the dummy does. All but the last two keep it in place.
+const dummyHabits={still:'Stands still',guard:'Guards',shoot:'Shoots',dodge:'Dodges',fight:'Fights back'};
 // Use the same hits and status effects as a duel. Anchor the target after
-// each step and restore its health before the next one.
-function trainingDuel(pair,build,instant){
- const {g,tick}=createDuel(pair,[build],record),[hero,dummy]=g.players;
- const run={g,instant,last:0,hits:0,combo:0,dps:0,total:0,sources:new Map(),log:[],samples:[]};
- const fighter=roster[hero.hero];
- const names=new Map(fighter.skills.map(s=>[s.id,s.name]));
- for(const id of ['solar','frost','phantom'])names.set(id,fighter.finisher);
- names.set('swing','Strike');names.set('follow','Follow-up');names.set('bow','Bow');
+// each step and restore health before the next one.
+function trainingDuel(pair,build,instant,habit='still'){
+ const {g,tick}=createDuel(pair,[build],{damage:record}),[hero,dummy]=g.players;
+ const run={g,instant,habit,speed:1,lead:null,last:0,hits:0,combo:0,dps:0,total:0,sources:new Map(),log:[],samples:[]};
+ const fighter=roster[hero.hero],names=moveNames(hero.hero);
  // The engine reports each landed hit, even when several arrive on the same tick.
  function record(target,id,amount,at,burn){
    if(target!==dummy.i||amount<=0)return;
@@ -2572,20 +2597,43 @@ function trainingDuel(pair,build,instant){
    if(!run.sources.has(id))run.sources.set(id,{id,name:names.get(id)||id,total:0,hits:0,index:run.sources.size});
    const source=run.sources.get(id);
    source.hits++;source.total+=amount;
-   run.log.push({at,source,amount,burn});
+   run.log.push({at,source,amount,burn});lastSource=source;
    if(run.log.length>200)run.log.shift()
  }
  // Compare cumulative damage with the same point one simulation second ago.
  const history=new Array(Math.round(1/STEP)).fill(0);
  let cursor=0;
  let lastAt=-Infinity;
+ let lastSource=null,contact=null,ticks=0,answered=0;
+ function dummyMove(){
+   const a=STILL(),attack=moveSpec(hero);
+   if(habit==='fight')return null;
+   if(habit==='guard')a.guard=true;
+   if(habit==='shoot')a.bow=dummy.action==='draw'?dummy.charge<1:!dummy.wait;
+   // One roll per attack, a fifth of a second after it starts.
+   if(!attack||hero.elapsed<answered)answered=0;
+   if(habit==='dodge'&&attack&&!answered&&hero.elapsed>=.2){a.dash=true;a.x=ticks%2?1:-1;answered=hero.elapsed}
+   return a
+ }
+ // Who can act first after a blow or a block? Positive: the player, by this many seconds.
+ function measureLead(){
+   if(g.fx.some(f=>f.at===g.t&&f.i===dummy.i&&['cut','hit','block','parry','break'].includes(f.type)))contact={source:lastSource};
+   if(!contact)return;
+   for(const [who,p] of [['hero',hero],['dummy',dummy]])if(contact[who]===undefined&&(p.action==='idle'||who==='dummy'&&p.action==='guard'&&!p.kx))contact[who]=ticks;
+   if(contact.hero===undefined||contact.dummy===undefined)return;
+   run.lead=(contact.dummy-contact.hero)*STEP;
+   if(contact.source)contact.source.lead=run.lead;
+   contact=null
+ }
  g.stage='fight';g.count=0;
  hero.z=2;dummy.z=0;
  run.tick=inputs=>{
-   tick([inputs[0],STILL()]);
+   tick([inputs[0],dummyMove()]);
+   ticks++;measureLead();
    g.clock=75;
-   dummy.hp=roster[dummy.hero].life;
-   dummy.x=dummy.z=dummy.kx=dummy.kz=0;
+   dummy.hp=roster[dummy.hero].life;hero.hp=fighter.life;
+   if(habit==='guard'||habit==='dodge'){dummy.sp=100;dummy.dodgeCharges=DODGE.max;dummy.dodgeRecharge=0;dummy.cd=dodgeCooldown(dummy)}
+   if(habit!=='dodge'&&habit!=='fight')dummy.x=dummy.z=dummy.kx=dummy.kz=0;
    if(instant){hero.cool.fill(0);hero.sp=100}
    run.dps=run.total-history[cursor];
    history[cursor]=run.total;
@@ -8162,21 +8210,23 @@ function selectFighter(hero=preference){
  if(sparring===hero)sparring=previous;
  if(sparring===hero||!Number.isInteger(sparring)||!roster[sparring])sparring=hero===0?1:0
 }
+let dummyHabit='still';
 function setup(kind,online=false,privateRoom=false,training=false){
  if(!ensureWorld())return;
  selectFighter();
  format=kind;solo=null;
  const tour=kind==='tour',survival=kind==='survival';
  const tabs=!survival;
- const note=training?'Stationary dummy. Unlimited time, no XP. Pause to change fighters.':tour?'Beat five different rivals. Recover fully between stops and retry a lost stop.':
+ const note=training?'Unlimited time, no XP. Pause for slow motion or another fighter.':tour?'Beat five different rivals. Recover fully between stops and retry a lost stop.':
    survival?'One life. Face all seven rivals in rotation and recover up to 20 HP per win.':
    'Fight a computer rival in a first-to-two duel.';
  const right=(tabs?'<div class="switch"><button id="soloTab" aria-pressed="'+(!online&&!training)+'">Solo</button>'+(kind==='classic'?'<button id="trainingTab" aria-pressed="'+training+'">Training</button>':'')+'<button id="versusTab" aria-pressed="'+online+'">Online</button></div>':'')+
  '<div class="eyebrow">Your fighter</div>'+chooseMarkup()+'<div id="identity"></div>'+
  (online?moveDetails():'<label class="setting">'+(training?'Dummy':tour||survival?'First rival':'Rival')+'<select id="opponent"></select></label>')+
+ (training?'<label class="setting">What it does<select id="dummyHabit">'+Object.entries(dummyHabits).map(([k,text])=>'<option value="'+k+'"'+(k===dummyHabit?' selected':'')+'>'+text+'</option>').join('')+'</select></label>':'')+
  (online?'<label class="duelUpgrade"><input type="checkbox" id="duelUpgrades"> Full upgrades <small>Off for balanced play</small></label>':'')+
  (training?'<label class="duelUpgrade"><input type="checkbox" id="instantSkills" checked> Instant skill recharge</label>':'')+
- (online?privacyChoice('duel'):'<p class="rules">'+note+'</p>')+
+ (online?privacyChoice('duel'):'<p class="rules">'+note+'</p>')+rulesNote()+
  (survival?'<div class="record">Best streak <b>'+bestWave()+'</b></div>':'')+
  action(online?'makeInvite':'playSolo',online?'Host public match':training?'Start training':tour?'Start tour':survival?'Start survival':'Fight')+
  (online?'<button class="alt" id="changeMode">'+(tour?'Switch to Classic Duel':'Switch to World Tour')+'</button>':'');
@@ -8203,7 +8253,7 @@ function setup(kind,online=false,privateRoom=false,training=false){
    on('makeInvite',()=>{upgraded=$('duelUpgrades').checked;guestArena=(homeArena+1)%venues.length;pair(true,null,!$('duelPrivate').checked)})
  }else{
    $('opponent').onchange=e=>sparring=Number(e.target.value);
-   on('playSolo',()=>training?startTraining($('instantSkills').checked):startSolo(kind))
+   on('playSolo',()=>training?startTraining($('instantSkills').checked,dummyHabit=$('dummyHabit').value):startSolo(kind))
  }
 }
 function startSolo(kind){
@@ -9994,6 +10044,7 @@ function newAttack(g){
 // One host advances the four bodies. Only the relay can assign an input seat.
 let teamMatch=null;
 function beginTeam(match){
+ if(match.humans.length>1)tune(); // Teams have no way to agree on changed values yet.
  teamMatch=match;solo=null;format='team';route=[match.venue];picks=match.picks;
  match.matchNo=(match.matchNo??-1)+1;
  match.rematchAvailable=true;
@@ -10212,18 +10263,101 @@ async function landscape(){
 }
 
 ;
+// Tools for the test address and tools/lab.cjs. Players on the live address never reach them.
+// Values to try out. Names are fighter.value or skill.value, for example talha.health or drift.damage.
+const tunables=new Map();
+roster.forEach((fighter,hero)=>{
+ const add=(name,label,read,write,step=1,highest=1.5)=>{
+   const base=read(),tidy=n=>Number((base+Math.round((n-base)/step)*step).toFixed(2));
+   tunables.set(name,{name,hero,label,read,write,base,step,tidy,min:tidy(base/2),max:tidy(base*highest)})
+ };
+ const value=(of,key)=>[()=>of[key],n=>{of[key]=n}],who=fighter.name.toLowerCase().replaceAll(' ','');
+ const {chain,counter}=moveTable[hero];
+ add(who+'.health','Health',...value(fighter,'life'));
+ add(who+'.speed','Speed in m/s',...value(fighter,'speed'),.1);
+ add(who+'.strike','First strike',()=>chain[1].damage,n=>{chain[1].damage=counter.damage=n});
+ add(who+'.arrow','Full draw',...value(fighter,'arrow'));
+ add(who+'.draw','Seconds to draw',...value(fighter,'draw'),.05);
+ for(const skill of fighter.skills){
+   if(skill.damage)add(skill.id+'.damage','Damage',...value(skill,'damage'));
+   else if(skill.id==='camp')add('camp.healing','Healing',...value(skill,'amount'),10);
+   else if(skill.id==='rollback')add('rollback.healing','Healing',...value(skill,'amount'));
+   // The other player's browser refuses effects that last longer than usual.
+   else if(['snare','promotion','afloat'].includes(skill.id))add(skill.id+'.seconds','Seconds',...value(skill,'amount'),.1,1);
+   else if(skill.amount)add(skill.id+'.damage','Damage',...value(skill,'amount'));
+   add(skill.id+'.cooldown','Cooldown in seconds',...value(skill,'cd'),.5);
+   add(skill.id+'.stamina','Stamina',...value(skill,'cost'))
+ }
+});
+// Sets the given values and puts every other one back to normal. Ignores unknown names and anything but numbers.
+function tune(values){
+ for(const t of tunables.values()){
+   const n=values&&Object.hasOwn(values,t.name)?values[t.name]:t.base;
+   t.write(Number.isFinite(n)?clamp(t.tidy(n),t.min,t.max):t.base)
+ }
+}
+const changedValues=()=>Object.fromEntries([...tunables.values()].filter(t=>t.read()!==t.base).map(t=>[t.name,t.read()]));
+
+// Replays. The same start and the same controls give the same fight, so a file holds nothing else and no names.
+const replayKeys=['bow','guard','guardTap','atk','jump','dash','breaker','swap'];
+// Pass this to createDuel() as watch. save() returns what openReplay() needs.
+function recordFight(heroes,builds,seat=0){
+ const rows=[],last=[];let ticks=0,health=heroes.map(h=>roster[h].life);
+ return {
+   // Survival starts with the health that is left.
+   begin(g){health=g.players.map(p=>p.hp)},
+   moves(inputs,t){
+     ticks++;
+     inputs.forEach((a,i)=>{
+       const keys=replayKeys.reduce((n,k,bit)=>a[k]===true?n|1<<bit:n,0),lag=clamp(Math.round((t-a.seen)/STEP)-1||0,0,DEFENSE.patience);
+       const row=[i,keys,a.x||0,a.z||0,a.skill??-1,lag,a.hitToken||0],text=row.join();
+       if(text!==last[i]){last[i]=text;rows.push([ticks,...row])}
+     })
+   },
+   save:g=>({game:'Dusk Duel',version:gameVersion,heroes:[...heroes],builds,values:changedValues(),seat,health,ticks,rows,
+     score:[...g.score],end:g.players.map(p=>p.hp)})
+ }
+}
+// Runs a saved fight under its own values. tick() ignores controls, so it fits wherever a duel does.
+function openReplay(file){
+ const pair=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite);
+ if(file?.game!=='Dusk Duel'||!/^v[\d.]{1,12}$/.test(file.version)||![file.heroes,file.health,file.score,file.end].every(pair)||
+   !Number.isInteger(file.ticks)||!Array.isArray(file.rows)||!file.rows.every(r=>Array.isArray(r)&&r.length===8&&r.every(Number.isFinite)&&(r[1]===0||r[1]===1)))
+   throw Error('This is not a Dusk Duel replay.');
+ tune(file.values);
+ const {g,tick}=createDuel(file.heroes,file.builds),now=[STILL(),STILL()];
+ let n=0,at=0;
+ g.players.forEach((p,i)=>{p.hp=clamp(file.health[i],1,roster[p.hero].life)});
+ return {g,file,speed:1,
+   exact:()=>String([g.score,g.players.map(p=>p.hp)])===String([file.score,file.end]),
+   tick(){
+     if(n>=file.ticks&&(g.stage==='fight'||g.stage==='result'&&g.count<=STEP)){g.stage='over';return}
+     if(g.stage==='fight'){
+       n++;
+       for(;file.rows[at]?.[0]===n;at++){
+         const [,i,keys,x,z,skill,lag,hitToken]=file.rows[at];
+         now[i]={x,z,skill,lag,hitToken};replayKeys.forEach((k,bit)=>{now[i][k]=!!(keys>>bit&1)})
+       }
+     }
+     tick(now.map(a=>({...a,seen:g.t-(a.lag||0)*STEP})))
+   }
+ }
+}
+
+;
 // The compact HUD stays live. The detailed report pauses the simulation.
 const trainingStats=['Last','Hits','Combo','DPS','Total'];
 const traceColors=['#80e6d2','#ffca7e','#99beff','#ff9b90','#d4acf7','#c2e484','#f4a9ce'];
 const sourceColor=s=>traceColors[s.index%traceColors.length];
 const damageShare=s=>(100*s.total/trainingRun.total).toFixed(1)+'%';
+const leadText=s=>(s>0?'+':s<0?'−':'±')+Math.round(1000*Math.abs(s))+' ms';
 const damageSources=()=>[...trainingRun.sources.values()].sort((a,b)=>b.total-a.total);
 function trainingMeter(){
  $('theirs').innerHTML='<div class="damageMeter">'+
    trainingStats.map(k=>'<div>'+k+'<strong id="damage'+k+'">0</strong></div>').join('')+
    '<button id="resetDummy" type="button">Reset <kbd>T</kbd></button>'+
    '<button id="traceButton" type="button"><span class="wordy">Damage </span>log <kbd>H</kbd><span id="traceStrip"></span><span id="traceLive"></span></button></div>';
- on('resetDummy',()=>startTraining(trainingRun.instant));
+ on('resetDummy',()=>startTraining(trainingRun.instant,trainingRun.habit));
  on('traceButton',openDamageLog)
 }
 function updateDamageSplit(){
@@ -10250,10 +10384,11 @@ function openDamageLog(){
  if(playing()){clearControls();localPause=true;stopScore()}
  const run=trainingRun,rows=damageSources();
  const bars=rows.map(s=>'<button class="traceSource" aria-pressed="false" style="--ink:'+sourceColor(s)+'">'+
-   '<span>'+s.name+'</span><small>'+s.hits+' hit'+(s.hits===1?'':'s')+'</small><b>'+s.total+'</b><strong>'+damageShare(s)+'</strong>'+
+   '<span>'+s.name+'</span><small>'+s.hits+' hit'+(s.hits===1?'':'s')+(s.lead===undefined?'':' · '+leadText(s.lead))+'</small><b>'+s.total+'</b><strong>'+damageShare(s)+'</strong>'+
    '<i style="width:'+damageShare(s)+'"></i></button>').join('');
  modal('Damage log','<div id="traceReport">'+
    '<div class="traceHead">'+roster[run.g.players[0].hero].name+' &middot; '+run.g.t.toFixed(1)+'s <span>'+run.total+' damage</span></div>'+
+   (run.lead===null?'':'<p>After the last contact '+(run.lead?(run.lead>0?'you act first, ':'the dummy acts first, ')+Math.round(1000*Math.abs(run.lead))+' ms ahead':'you both act at the same time')+'.</p>')+
    dpsChart(run)+'<div class="traceColumns"><section><div class="traceHead">Damage share</div>'+
    (bars||'<p>Land a hit to see your damage split.</p>')+
    (bars?'<p>Choose a move to filter the log.</p>':'')+'</section>'+
@@ -10271,6 +10406,107 @@ function openDamageLog(){
  }
  buttons.forEach((el,i)=>el.onclick=()=>filter(el.getAttribute('aria-pressed')==='true'?null:rows[i]));
  on('allHits',()=>filter(null));on('traceResume',resume);filter(null)
+}
+
+;
+// The TEST button on the test address: try other values, watch and save fights, read what testers answered.
+const testing=location.hostname.startsWith('test-')||['localhost','127.0.0.1'].includes(location.hostname);
+let myValues={},recorder=null,lastFight=null,replayRun=null;
+const ownerOf=t=>skillById[t.name.split('.')[0]]?.name||roster[t.hero].name;
+function rulesNote(){
+ const changes=Object.keys(changedValues()).map(name=>{const t=tunables.get(name);return ownerOf(t)+' · '+t.label+' '+t.read()+' instead of '+t.base});
+ return changes.length?'<p class="sub changedRules"><b>Changed rules</b>'+changes.join('<br>')+'</p>':''
+}
+function openTestTools(hero=preference,tab='Values'){
+ const tabs=['Values','Replays','Feedback'],section=name=>'<section id="tools'+name+'"'+(name===tab?'':' hidden')+'>';
+ modal('Test tools','<div class="switch">'+tabs.map(name=>'<button data-tab="'+name+'" aria-pressed="'+(name===tab)+'">'+name+'</button>').join('')+'</div>'+
+   section('Values')+'<p class="sub">Changed values also apply to a friend you host. These fights give no XP and count in no statistics.</p>'+
+   '<label class="setting">Values of<select id="tuneHero">'+roster.map((r,i)=>'<option value="'+i+'"'+(i===hero?' selected':'')+'>'+r.name+'</option>').join('')+'</select></label>'+
+   '<div id="tuneRows">'+[...tunables.values()].filter(t=>t.hero===hero).map((t,i,all)=>
+     (i&&ownerOf(all[i-1])===ownerOf(t)?'':'<h3>'+ownerOf(t)+'</h3>')+
+     '<label>'+t.label+'<output></output><input type="range" data-value="'+t.name+'" min="'+t.min+'" max="'+t.max+'" step="'+t.step+'" value="'+t.read()+'"></label>').join('')+'</div>'+
+   '<div id="tuneSummary"></div>'+action('tuneReset','Back to normal',true)+action('tuneCopy','Copy for the lab',true)+'</section>'+
+   section('Replays')+'<p class="sub">The last fight you hosted or played alone. A file holds the controls, no names.</p>'+action('watchLast','Watch the last fight',true)+action('saveLast','Save the last fight',true)+
+   '<label class="second filePick">Open a saved fight<input id="openFight" type="file" accept=".json,application/json"></label><p class="sub" id="replayNote" role="status"></p></section>'+
+   section('Feedback')+'<div id="votes" class="sub">Loading…</div></section>');
+ for(const b of panel.querySelectorAll('[data-tab]'))b.onclick=()=>{for(const other of tabs)$('tools'+other).hidden=other!==b.dataset.tab;panel.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))};
+ const rows=[...panel.querySelectorAll('#tuneRows input')];
+ const paint=()=>{
+   for(const input of rows){
+     const t=tunables.get(input.dataset.value),out=input.previousElementSibling;
+     out.textContent=t.read();out.classList.toggle('changed',t.read()!==t.base)
+   }
+   $('tuneSummary').innerHTML=rulesNote();
+   $('tuneReset').disabled=$('tuneCopy').disabled=!Object.keys(myValues).length
+ };
+ for(const input of rows)input.oninput=()=>{tune({...myValues,[input.dataset.value]:Number(input.value)});myValues=changedValues();paint()};
+ $('tuneHero').onchange=e=>openTestTools(Number(e.target.value));
+ on('tuneReset',()=>{myValues={};tune();openTestTools(hero)});
+ on('tuneCopy',()=>{
+   const line='node tools/lab.cjs --try '+Object.entries(myValues).map(v=>v.join('=')).join(',');
+   navigator.clipboard?.writeText(line).then(()=>{$('tuneCopy').textContent='Copied'},()=>{});
+   $('tuneSummary').innerHTML=rulesNote()+'<p class="sub"><code>'+line+'</code></p>'
+ });
+ $('watchLast').disabled=$('saveLast').disabled=!lastFight;
+ on('watchLast',()=>watchFight(lastFight));on('saveLast',()=>saveFight(lastFight));
+ $('openFight').onchange=e=>e.target.files[0]?.text().then(text=>watchFight(JSON.parse(text))).catch(()=>label($('replayNote'),'This file is not a Dusk Duel replay.'));
+ paint();showVotes()
+}
+function saveFight(file){
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(file)],{type:'application/json'}));
+ a.href=url;a.download='dusk-duel-'+file.heroes.map(h=>roster[h].name.toLowerCase().replaceAll(' ','')).join('-')+'.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1e4)
+}
+function watchFight(file,seat=file.seat===1?1:0){
+ if(!ensureWorld())return;
+ replayRun=openReplay(file);picks=[...file.heroes];solo=null;format='classic';route=[homeArena];start(seat)
+}
+function replayOver(){
+ const {file,exact}=replayRun,seat=me;
+ modal('End of the replay',(exact()?'':'<p class="sub">The end differs from the saved fight'+(file.version===gameVersion?', because this browser calculates slightly differently.':'. It was saved with '+file.version+'.')+'</p>')+
+   action('again','Watch again')+action('swap','Watch from the other side',true)+action('keep','Save this fight',true)+action('exit','Main menu',true),menu);
+ on('again',()=>watchFight(file,seat));on('swap',()=>watchFight(file,1-seat));on('keep',()=>saveFight(file));on('exit',menu)
+}
+// Training and replays share the pause menu: start over, change the speed, leave.
+function specialPause(run){
+ const speed=()=>'Speed · '+100*run.speed+'%';
+ $('repeat').textContent=replayRun?'Start again':'Reset training';
+ $('quit').textContent=replayRun?'Close replay':'Leave training';
+ $('quit').insertAdjacentHTML('beforebegin',action('runSpeed',speed(),true)+(replayRun?'':action('pauseLog','Damage log',true)+action('changeHero','Change fighter',true)));
+ on('runSpeed',()=>{run.speed=run.speed===.25?1:run.speed/2;$('runSpeed').textContent=speed()});
+ if(replayRun){on('repeat',()=>watchFight(run.file,me));return}
+ on('repeat',()=>startTraining(run.instant,run.habit));on('pauseLog',openDamageLog);
+ on('changeHero',()=>{menu();setup('classic',false,false,true)})
+}
+
+// One tap per answer after a match. The server keeps sums per version and matchup, nothing else.
+const votes={fair:'Fair',unfair:'Unfair',fun:'Fun',dull:'Not fun'};
+const strongMoves=hero=>({'strong-strike':'Strikes','strong-finisher':roster[hero].finisher,'strong-bow':'Bow','strong-dodge':'Dodging',
+ ...Object.fromEntries(roster[hero].skills.map((s,i)=>['strong-skill'+(i+1),s.name]))});
+function afterFight(){
+ const rival=picks[1-me],tap=list=>'<div>'+Object.entries(list).map(([k,text])=>'<button type="button" data-answer="'+k+'">'+text+'</button>').join('')+'</div>';
+ return '<div class="feedback"><strong>Help us test</strong><p>How was it?</p>'+tap({fair:votes.fair,unfair:votes.unfair})+tap({fun:votes.fun,dull:votes.dull})+
+   '<p>What felt too strong about '+roster[rival].name+'?</p>'+tap(strongMoves(rival))+'</div>'+
+   (link||!lastFight?'':action('watchThis','Watch the replay',true))
+}
+document.addEventListener('click',e=>{
+ if(e.target.id==='watchThis'){watchFight(lastFight);return}
+ const b=e.target.closest?.('.feedback button');
+ if(!b||b.disabled)return;
+ for(const other of b.parentElement.children)other.disabled=true;
+ b.classList.add('chosen');
+ askStats({op:'feedback',release:gameVersion,fighter:picks[me],rival:picks[1-me],answer:b.dataset.answer}).catch(()=>{})
+});
+async function showVotes(){
+ const data=await askStats({op:'votes'}).catch(()=>null),box=$('votes');
+ if(!box)return;
+ const rows=Object.entries(data?.votes||{}).flatMap(([release,pairs])=>Object.entries(pairs).map(([pair,n])=>{
+   const [hero,rival]=pair.split('-').map(Number),strong=strongMoves(rival);
+   const count=(good,bad)=>(n[good]||n[bad])?votes[good]+' '+(n[good]||0)+' of '+((n[good]||0)+(n[bad]||0)):'';
+   const worst=Object.keys(strong).filter(k=>n[k]).sort((a,b)=>n[b]-n[a]).map(k=>strong[k]+' '+n[k]).join(', ');
+   return '<p><b>'+roster[hero].name+' against '+roster[rival].name+'</b> '+release+'<br>'+[count('fair','unfair'),count('fun','dull'),worst&&'Too strong: '+worst].filter(Boolean).join(' · ')+'</p>'
+ }));
+ box.innerHTML=rows.join('')||(data?'No answers yet. Every finished match here asks for them.':'Feedback is unavailable right now.')
 }
 
 ;
@@ -10393,7 +10629,8 @@ function disconnect(){
  clearTimeout(timer);link?.close();link=null;paired=false;localPause=peerPause=localReady=peerReady=false;ping=pingAt=0;nextGame=0;
 }
 function menu(){
- trainingRun=null;
+ if(recorder&&mode==='match')lastFight=recorder.save(state);
+ trainingRun=replayRun=recorder=null;tune(myValues);
  teamDisconnect();teamMatch=null;picks=[preference,sparring];upgraded=false;duelBuilds=[null,null];
  showTeamBoard();refreshCareer();
  clearCoach();
@@ -10505,9 +10742,9 @@ function openInvitation(){
 }
 window.addEventListener('hashchange',openInvitation);
 // Nobody should mistake a test version for the live game.
-if(location.hostname.startsWith('test-')){
- const mark=document.createElement('div');
- mark.id='testMark';mark.textContent='TEST';home.append(mark);
+if(testing){
+ const mark=document.createElement('button');
+ mark.id='testMark';mark.textContent='TEST';home.append(mark);on('testMark',()=>openTestTools());
  document.title='TEST · '+document.title
 }
 // Load the account first, so XP goes to the right player. A slow answer must not hide the invitation.
@@ -10517,7 +10754,7 @@ else queueMicrotask(openInvitation);
 ;
 function confirmPick(n){
  const venue=link.host?homeArena:guestArena;
- return link.send({k:'ready',n,hero:picks[me],version:networkVersion,format,venue,upgraded,build:duelBuilds[me],level:careerLevel(picks[me])})
+ return link.send({k:'ready',n,hero:picks[me],version:networkVersion,format,venue,upgraded,build:duelBuilds[me],level:careerLevel(picks[me]),...(testing&&link.host&&{values:changedValues()})})
 }
 function sendPick(n=-1){
  duelBuilds[me]=cleanBuild(upgraded?careerBuild(picks[me]):null);
@@ -10532,6 +10769,8 @@ function agree(m){
  if(!link.host&&!paired&&m.n===-1)upgraded=m.upgraded===true;
  if(m.upgraded!==upgraded)return;
  rivalLevel=Number.isInteger(m.level)?clamp(m.level,0,30):0;
+ // The host decides every hit, so the host's values count. The live address knows only the normal ones.
+ if(!link.host)tune(testing?m.values:null);
  if(m.n===-1&&mode==='lobby'&&!peerReady){
    if(link.host){
      if(m.hero===picks[me]||m.format!==format||(format==='tour'&&m.venue===homeArena))return;
@@ -10559,7 +10798,7 @@ function readyScreen(rematch){
  const ready=action('ready',rematch?'Rematch':'Ready to fight');
  const status='<p id="rival" class="sub" role="status"></p>';
  const controls=result+(rematch?status+ready+rewards:'')+
-  '<div class="ruleFlag">'+(upgraded?'Full upgrades · Equipped gear and skills':'Balanced · Base stats')+'</div>'+
+  '<div class="ruleFlag">'+(upgraded?'Full upgrades · Equipped gear and skills':'Balanced · Base stats')+'</div>'+rulesNote()+
   (selecting?chooseMarkup(picks[1-me])+moveDetails():'')+
   '<div id="plan"></div><p id="pairNames"></p>'+(rematch?'':status+ready)+action('leave','Leave duel',true);
  modal(title,chooseHome?'<div class="atlas">'+arenaMarkup('Choose your home arena',homeArena)+'<div class="settings">'+controls+'</div></div>':controls,null);
@@ -10594,8 +10833,9 @@ function practice(){
 on('practice',()=>setup('classic'));
 
 let trainingRun=null;
-function startTraining(instant){
- trainingRun=trainingDuel([preference,sparring],careerBuild(preference),instant);
+function startTraining(instant,habit){
+ const speed=trainingRun?.speed||1;
+ trainingRun=trainingDuel([preference,sparring],careerBuild(preference),instant,habit);trainingRun.speed=speed;
  startSolo('classic')
 }
 function ensureWorld(){
@@ -10654,7 +10894,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!e.repeat){if(!shade.hidden)cancelModal?.();else if(playing())pause();return}
  if(!playing()||e.altKey||e.ctrlKey||e.metaKey)return;
  if(trainingRun&&e.code==='KeyH'&&!e.repeat){openDamageLog();return}
- if(trainingRun&&e.code==='KeyT'&&!e.repeat){startTraining(trainingRun.instant);return}
+ if(trainingRun&&e.code==='KeyT'&&!e.repeat){startTraining(trainingRun.instant,trainingRun.habit);return}
  if(teamMatch&&['KeyT','Tab'].includes(e.code)){e.preventDefault();if(!e.repeat)switchTarget();return}
  if(e.code==='KeyM'&&!e.repeat)toggleSound();
  if(mapKeys[e.code]){e.preventDefault();if(!e.repeat)button(mapKeys[e.code],true)}
@@ -10721,12 +10961,9 @@ function pauseMenu(){
  on('showHelp',()=>openTutorial('keys',true));
  on('toggle',()=>{toggleSound();$('toggle').textContent=muted?'Enable sound':'Mute sound'});
  on('rotateNow',landscape);
- if(trainingRun){
-   $('repeat').textContent='Reset training';
-   $('quit').insertAdjacentHTML('beforebegin',action('pauseLog','Damage log',true)+action('changeHero','Change fighter',true));
-   on('pauseLog',openDamageLog);on('changeHero',()=>{menu();setup('classic',false,false,true)})
- }
- if(!link&&!teamMatch)on('repeat',trainingRun?()=>startTraining(trainingRun.instant):solo?(format==='survival'?()=>startSolo(format):continueRun):practice);on('quit',menu)
+ if(replayRun||trainingRun)specialPause(replayRun||trainingRun);
+ else if(!link&&!teamMatch)on('repeat',solo?(format==='survival'?()=>startSolo(format):continueRun):practice);
+ on('quit',menu)
 }
 function pause(){if(!playing())return;clearControls();localPause=true;if(teamMatch)syncPause();link?.send({k:'pause',v:true});pauseMenu()}
 function resume(){lastIn=performance.now();localPause=false;if(teamMatch)syncPause();link?.send({k:'pause',v:false});pauseMenu()}
@@ -10824,9 +11061,13 @@ function start(i){
  heldPose=null;shown=undefined;
  cancelAnimationFrame(frameId);mode='match';me=i;localPause=peerPause=localReady=peerReady=false;
  hideVictory();
- clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;
+ clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;game.classList.toggle('watching',!!replayRun);
  resetLatency();openTally();
- $('arena').focus({preventScroll:true});sim=trainingRun||(coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])]));setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
+ $('arena').focus({preventScroll:true});
+ const builds=teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])];
+ if(solo||link||teamMatch||coach)trainingRun=replayRun=null;
+ recorder=testing&&!(coach||teamMatch||trainingRun||replayRun||link&&!link.host)?recordFight(picks,builds,me):null;
+ sim=replayRun||trainingRun||(coach?coach.run:solo?solo.begin(builds[0],recorder):createDuel(picks,builds,recorder));recorder?.begin(sim.g);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
  showTeamBoard();
@@ -10834,7 +11075,7 @@ function start(i){
  if(!trainingRun)faceOff();
  if(!teamMatch)for(const [id,k] of [['mine',me],['theirs',1-me]]){
    $(id).className='bar';$(id).style.setProperty('--tone',tones[picks[k]]);
-   $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'+dodgeMeter
+   $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(replayRun?'':me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'+dodgeMeter
  }
  if(trainingRun)trainingMeter();
  frameId=requestAnimationFrame(frame)
@@ -10845,8 +11086,11 @@ function start(i){
 function finish(){
  if(mode!=='match')return;reportDuel(true);mode='over';if(link)nextGame++;clearControls();hideVictory();
  stopScore();
- const won=state.winner===(teamMatch?me>>1:me);
- rewards=!coach&&state.winner!==-1?earnCareer(picks[me],won,state.players[me].uses)+countMatch(won):'';
+ if(replayRun){replayOver();return}
+ if(recorder)lastFight=recorder.save(state);
+ const won=state.winner===(teamMatch?me>>1:me),decided=!coach&&state.winner!==-1,changed=rulesNote();
+ rewards=!decided?'':changed||earnCareer(picks[me],won,state.players[me].uses)+countMatch(won);
+ if(testing&&decided&&!teamMatch)rewards+=afterFight();
  if(teamMatch){teamResult();return}
  if(solo){runResult();return}
  if(link)readyScreen(true);
@@ -10858,7 +11102,7 @@ function finish(){
 function frame(now){
  if(mode!=='match')return;
  if(recovering){frameId=requestAnimationFrame(frame);return}
- const dt=clamp((now-lastFrame)/1000,.001,.19)*(coach?.slow ? .35 : 1);lastFrame=now;
+ const dt=clamp((now-lastFrame)/1000,.001,.19)*(coach?.slow ? .35 : (replayRun||trainingRun)?.speed??1);lastFrame=now;
  if(link&&now-pingAt>1800){pingAt=now;link.send({k:'ping',v:now})}
  if((localPause||peerPause)&&(teamMatch||now-lastIn<20000)){frameId=requestAnimationFrame(frame);return}
  if(!link&&localPause){frameId=requestAnimationFrame(frame);return}
@@ -11003,7 +11247,7 @@ function hud(){
  }
  const distance=len(p.x-o.x,p.z-o.z),far=distance>BOW.near[styleOf(p)];
  label($('status'),
-   g.stage==='ready'?modeNames[format]+(solo?'':link&&link.direct?' · Direct':' · First to 2'):
+   g.stage==='ready'?(replayRun?'Replay':modeNames[format])+(solo?'':link&&link.direct?' · Direct':' · First to 2'):
    g.stage!=='fight'||!chain.hidden?'':
    defense?defense:
    p.action==='feint'?'Feint · Recovering':p.action==='recover'?'Finisher missed':
