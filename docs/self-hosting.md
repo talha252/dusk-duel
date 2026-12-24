@@ -47,7 +47,7 @@ Choose **Team Duel → Co-op** to face two computer rivals or **Four players** f
 
 ## Put the game behind a reverse proxy
 
-1. Serve only the built page at `/`. Review the [asset terms](../ASSETS.md) before distributing a build.
+1. Serve only the built page at `/`. Review the [asset terms](../ASSETS.md) before distributing a build. The page contains its own icon. Messengers load the [preview picture](invite.jpg) from this repository, so point `og:image` in [pack.py](../v08/pack.py) to a public address of your own when you change the artwork. iPhones before iOS 26 ignore the embedded icon and show a screenshot of the page.
 2. Install [rooms.py](../deploy/rooms.py), [teams.py](../deploy/teams.py), [reconnect.py](../deploy/reconnect.py), [directory.py](../deploy/directory.py) and [profiles.py](../deploy/profiles.py) together outside the web root. Keep the backend private.
 3. Forward **all methods** on the exact path `/duel` to one relay process. Preserve query strings, WebSocket upgrades, the browser's `Origin`, cookies and `Set-Cookie`. Overwrite `X-Duel-IP` with the actual client address for rate limiting.
 

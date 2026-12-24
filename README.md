@@ -33,7 +33,7 @@ To host, choose **Host duel**, **World Tour → Online**, or **Team Duel → Co-
 
 Select **Private match** before hosting. Choose **Create match link** for 1v1 or **Create team link** for 2v2. Send the same link privately to everyone playing. Friends can open the link or paste it into **Duel lobby → Private link**. Private matches stay out of the lobby, live stats and daily totals.
 
-Invitations expire after 15 minutes. You can switch to another app to send the link. Keep the game tab open, and your friend joins as soon as you are back. If the connection drops during a match, keep the tab open. The game pauses for up to [15 seconds to reconnect](docs/v0.8.md#stability-update). Choose **Rematch** together to reuse the room.
+Most messengers show the title picture with your link. Invitations expire after 15 minutes. You can switch to another app to send the link. Keep the game tab open, and your friend joins as soon as you are back. If the connection drops during a match, keep the tab open. The game pauses for up to [15 seconds to reconnect](docs/v0.8.md#stability-update). Choose **Rematch** together to reuse the room.
 
 ## Controls
 
