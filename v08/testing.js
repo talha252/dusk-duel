@@ -39,7 +39,7 @@ function openTestTools(hero=preference,tab='Values'){
  $('watchLast').disabled=$('saveLast').disabled=!lastFight;
  on('watchLast',()=>watchFight(lastFight));on('saveLast',()=>saveFight(lastFight));
  $('openFight').onchange=e=>e.target.files[0]?.text().then(text=>watchFight(JSON.parse(text))).catch(()=>label($('replayNote'),'This file is not a Dusk Duel replay.'));
- paint();showVotes()
+ paint();showFeedback()
 }
 function saveFight(file){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(file)],{type:'application/json'}));
@@ -86,7 +86,7 @@ document.addEventListener('click',e=>{
  b.classList.add('chosen');
  askStats({op:'feedback',release:gameVersion,fighter:picks[me],rival:picks[1-me],answer:b.dataset.answer}).catch(()=>{})
 });
-async function showVotes(){
+async function showFeedback(){
  const data=await askStats({op:'votes'}).catch(()=>null),box=$('votes');
  if(!box)return;
  const rows=Object.entries(data?.votes||{}).flatMap(([release,pairs])=>Object.entries(pairs).map(([pair,n])=>{
