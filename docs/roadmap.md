@@ -14,6 +14,8 @@ v0.9.0 separated dodging from stamina, weakened arrows and made sword strikes ch
 | --- | --- | --- |
 | [v0.9.1](next-releases.md#v091--fine-tuning) | Fighters adjusted to real matches | Needs enough [fighter statistics](v0.8.md#fighter-statistics) |
 
+[Development mode](development-mode.md) is the plan for a training room, larger simulations and better playtests.
+
 Removing stamina is [not planned](next-releases.md#not-planned). It would upset the balance between the fighters.
 
 ## Checks that need people and devices
