@@ -142,9 +142,9 @@ async function main(){
    const results=await run(both.flatMap(pair=>groups.map(group=>({kind:'exploit',rules:rules.length-1,group,pair,learn,matches,save:!!o.replay}))),'Searching');
    console.log('Dusk Duel '+version+' · a tactic against a strong player, and the answer to it · rounds won in percent and damage per round\n');
    both.forEach(([a,b],n)=>{
-     const found=groups.map(group=>results[n*groups.length+group]),answered=Math.min(...found.map(([,answer])=>percent(answer)))>=50;
-     console.log(roster[a].name+' against '+roster[b].name+(answered?'':'  ← no good answer found'));
-     for(const [tactic,answer] of found)console.log('  '+short(percent(tactic))+'% with '+moves(a,tactic)+'\n     answer '+short(percent(answer))+'% with '+moves(b,answer));
+     const found=groups.map(group=>results[n*groups.length+group]);
+     console.log(roster[a].name+' against '+roster[b].name);
+     for(const [tactic,answer] of found)console.log('  '+short(percent(tactic))+'% with '+moves(a,tactic)+'\n     answer '+short(percent(answer))+'% with '+moves(b,answer)+(percent(tactic)>=65&&percent(answer)<50?'  ← no good answer':''));
      if(!n&&o.replay)film(found[0][0].replay)
    })
  }else{
