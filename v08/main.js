@@ -665,7 +665,7 @@ function hud(){
  if(teamMatch&&p.hp<=0&&g.stage==='fight'){
    label($('status'),'Knocked out · Watching '+faceName(me^1));return
  }
- const distance=len(p.x-o.x,p.z-o.z);
+ const distance=len(p.x-o.x,p.z-o.z),far=distance>BOW.near[styleOf(p)];
  label($('status'),
    g.stage==='ready'?modeNames[format]+(solo?'':link&&link.direct?' · Direct':' · First to 2'):
    g.stage!=='fight'||!chain.hidden?'':
@@ -674,7 +674,7 @@ function hud(){
    p.counter>0?'Counter · Strike now':o.action==='recover'?'Opening · Strike':
    p.rooted?'Snared · Guard or strike':
    p.action==='skill'?roster[p.hero].skills[p.skill].name:
-   aim?(p.charge>=1?'Full draw · Release':'Drawing bow'):
+   aim?(p.charge<1?far?'Far · Less damage':'Drawing bow':far?'Full draw · Less damage':'Full draw · Release'):
    p.action==='guard'?'Guarding':p.sp<strikeCost[1]?'Recovering stamina':
    distance<=roster[p.hero].reach?'Melee range':Math.round(distance)+' m')
 }

@@ -359,7 +359,7 @@ async function feint(seat){
   if(seat)actor.key('keydown','KeyL');
   else actor.pointer('pointerdown','KeyL');
   await advance('feint reaches both clients',()=>same(seat,p=>
-    p.action==='feint'&&p.sp===86&&p.combo===0&&!p.queued),5);
+    p.action==='feint'&&p.sp===89&&p.combo===0&&!p.queued),5);
   assert.ok(same(seat,p=>Math.abs(p.duration-.20)<1e-8));
   if(seat){
     actor.key('keydown','KeyL',true);
@@ -380,11 +380,11 @@ async function feint(seat){
   const first=rows.indexOf(activation);
   assert.equal(rows.slice(first).findIndex(r=>r.after[seat].action!=='feint'),12,'exactly 200 ms at 60 Hz');
   assert.ok(rows.slice(first,first+12).every(r=>
-    r.after[seat].sp===86&&!r.after[seat].queued&&!r.after[seat].chainTime));
+    r.after[seat].sp===89&&!r.after[seat].queued&&!r.after[seat].chainTime));
   assert.ok(rows.slice(first,first+12).some(r=>
     r.input[seat].atk&&r.input[seat].dash&&r.input[seat].skill===0),'attempted interruptions reached the simulation');
   assert.equal(guest.packets.slice(packet).filter(m=>m.k==='ctrl'&&m.a.guardTap===true).length,seat);
-  assert.ok(same(seat,p=>p.action==='idle'&&p.sp===86&&!p.cd&&!p.chainTime&&p.cool.every(c=>c===0)));
+  assert.ok(same(seat,p=>p.action==='idle'&&p.sp===89&&!p.cd&&!p.chainTime&&p.cool.every(c=>c===0)));
   assert.ok(same(1-seat,p=>p.hp===hp),'cancelled hit dealt damage');
   assert.ok(clients.every(c=>events(c,'feint',seat)===before+1));
   console.log('PASS',actor.name,seat?'keyboard':'touch','feint, single guard pulse, spent stamina, exact 200 ms recovery, no damage');

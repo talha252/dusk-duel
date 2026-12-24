@@ -156,6 +156,8 @@ async function ready(first, second) {
   assert.ok(both((g,c) => c.el('victoryStage').hidden), 'The countdown must start without a victory scene');
   await advance('fight countdown', () => fighting(1));
 }
+// A full draw across the starting distance of 14 m does 13 instead of 25 for Kaien, and 20 instead of 33 for Yura.
+// Every hit pushes the rival back, so later arrows do a little less.
 async function arrow(shooter, damage) {
   const index = shooter.game.me;
   const target = 1 - index;
@@ -169,7 +171,12 @@ async function arrow(shooter, damage) {
   await advance('arrow in flight on both clients', () =>
     both(g => g.state.arrows.some(a => a.i === index)), 30);
   await advance('matching arrow damage', () =>
-    both(g => g.state.players[target].hp === Math.max(0, hp - damage)), 45);
+    both(g => damage ? g.state.players[target].hp === hp - damage :
+      g.state.players[target].hp < hp && same(target, p => p.hp)), 45);
+}
+const same = (seat, read) => new Set(clients.map(c => read(c.game.state.players[seat]))).size === 1;
+async function knockOut(shooter) {
+  while (shooter.game.state.players[1 - shooter.game.me].hp) await arrow(shooter);
 }
 
 async function main() {
@@ -209,8 +216,8 @@ async function main() {
   await ready(host, guest);
   assert.ok(both(g => g.state.players.every(p => p.build.power===0 && p.build.skills[0]===1)));
   assert.ok(clients.every(leaving), 'Back or refresh must ask first during a match');
-  await arrow(guest, 25);
-  await arrow(host, 31);
+  await arrow(guest, 13);
+  await arrow(host, 20);
   console.log('PASS ready barrier, countdown, bidirectional bow input, projectile and HP sync');
   guest.click('pauseGame');
   await waitFor('remote pause', () => guest.game.localPause && host.game.peerPause);
@@ -222,7 +229,7 @@ async function main() {
   await advance('clock restart', () => both(g => g.state.clock < clock), 15);
   console.log('PASS guest pause freezes host clock, both resume');
 
-  for (let i = 0; i < 3; i++) await arrow(host, 31);
+  await knockOut(host);
   assert.ok(both(g => g.state.score.join() === '0,1'));
   await advance('round two', () => {
     assert.ok(both((g,c) => c.el('victoryStage').hidden), 'No celebration for a single point');
@@ -230,7 +237,7 @@ async function main() {
   }, 220);
   assert.ok(both(g => g.state.players[0].hero === 0 && g.state.players[1].hero === 1 &&
     g.state.players.every(p => p.hp === g.roster[p.hero].life)));
-  for (let i = 0; i < 4; i++) await arrow(host, 31);
+  await knockOut(host);
   await advance('victory on both screens', () => both((g,c) => !c.el('victoryStage').hidden));
   for (const c of clients) {
     assert.equal(c.game.state.stage, 'result');
@@ -247,7 +254,7 @@ async function main() {
 
   await ready(guest, host);
   assert.ok(both(g => g.state.players.every(p => p.build.power===0 && p.build.skills[0]===1)));
-  await arrow(guest, 25);
+  await arrow(guest, 13);
   console.log('PASS lost rematch vote and start replayed, fresh score and guest input');
   const dropped = guest;
   const before = host.game.state, tick = before.t, frozenClock = before.clock;
@@ -261,7 +268,7 @@ async function main() {
   await waitFor('auto resume', () => both((g,c) => !c.el('reconnect') && c.sockets.size===1));
   assert.ok(!dropped.sockets.has(previous));
   assert.ok(both(g => g.state.players.map(p => p.hp).join()===hp && g.state.score.join()==='0,0'));
-  await arrow(host,31);
+  await arrow(host,20);
   console.log('PASS guest lost transport, 15 s pause, same state, replacement socket and post-reconnect damage');
   guest.click('pauseGame');
   await waitFor('peer pause',()=>host.game.peerPause);
