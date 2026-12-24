@@ -177,3 +177,4 @@
  .dojo #lessons button{flex-direction:column;justify-content:center;gap:2px;padding:4px}
  .dojo #lessons svg{width:15px;height:15px}
 }
+#testMark{position:absolute;z-index:2;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));padding:5px 13px;border-radius:4px;background:#f3cc8d;color:#0b1822;font:700 15px/1.4 DM,sans-serif;letter-spacing:.14em;pointer-events:none}

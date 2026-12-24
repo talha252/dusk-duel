@@ -4,6 +4,8 @@ from datetime import timedelta
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -314,6 +316,19 @@ class Matches(TeamRelay):
         self.board.totals.record("started")
         await self.board.totals.close(None)
         self.assertEqual(self.board.snapshot()["days"][0]["started"], 1)
+
+
+class Address(unittest.TestCase):
+    def test_a_second_copy_sets_its_own_address(self):
+        script = "import sys; sys.path.insert(0, sys.argv[1]); import rooms; print(rooms.ORIGIN)"
+        for value, expected in ((None, "https://duel.021c3e6c.nip.io"), ("", "https://duel.021c3e6c.nip.io"),
+                                ("https://test.example.org", "https://test.example.org")):
+            env = {k: v for k, v in os.environ.items() if k != "DUEL_ORIGIN"}
+            if value is not None:
+                env["DUEL_ORIGIN"] = value
+            found = subprocess.run([sys.executable, "-c", script, str(Path(serve.rooms.__file__).parent)], env=env,
+                                   capture_output=True, text=True, check=True, timeout=30).stdout.strip()
+            self.assertEqual(found, expected)
 
 
 if __name__ == "__main__":

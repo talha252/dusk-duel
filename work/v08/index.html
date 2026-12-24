@@ -998,6 +998,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  .dojo #lessons button{flex-direction:column;justify-content:center;gap:2px;padding:4px}
  .dojo #lessons svg{width:15px;height:15px}
 }
+#testMark{position:absolute;z-index:2;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));padding:5px 13px;border-radius:4px;background:#f3cc8d;color:#0b1822;font:700 15px/1.4 DM,sans-serif;letter-spacing:.14em;pointer-events:none}
 #reconnect{position:fixed;inset:0;z-index:2000;background:#050e19ba;display:grid;place-items:center;text-align:center;touch-action:manipulation}
 #reconnect>div{background:#10202df5;border:1px solid #dfc7989e;border-radius:8px;padding:22px;width:min(90%,360px);box-shadow:0 12px 60px #040b13a6}
 #reconnect h2{font-size:23px;margin:0;color:var(--cream)}
@@ -10179,6 +10180,12 @@ function openInvitation(){
  if(mode==='home'&&!link)joinMenu(k)
 }
 window.addEventListener('hashchange',openInvitation);
+// Nobody should mistake a test version for the live game.
+if(location.hostname.startsWith('test-')){
+ const mark=document.createElement('div');
+ mark.id='testMark';mark.textContent='TEST';home.append(mark);
+ document.title='TEST · '+document.title
+}
 // Load the account first, so XP goes to the right player. A slow answer must not hide the invitation.
 if(canSync()&&location.hash)Promise.race([profileReady,new Promise(done=>setTimeout(done,2500))]).then(openInvitation);
 else queueMicrotask(openInvitation);
