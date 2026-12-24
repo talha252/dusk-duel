@@ -20,7 +20,7 @@ roster.forEach((fighter,hero)=>{
    // The other player's browser refuses effects that last longer than usual.
    else if(['snare','promotion','afloat'].includes(skill.id))add(skill.id+'.seconds','Seconds',...value(skill,'amount'),.1,1);
    else if(skill.amount)add(skill.id+'.damage','Damage',...value(skill,'amount'));
-   add(skill.id+'.cooldown','Cooldown in seconds',...value(skill,'cd'),.5);
+   add(skill.id+'.cooldown','Cooldown',...value(skill,'cd'),.5);
    add(skill.id+'.stamina','Stamina',...value(skill,'cost'))
  }
 });

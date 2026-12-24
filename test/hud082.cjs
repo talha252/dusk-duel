@@ -165,15 +165,49 @@ async function run(){
  console.log('PASS Dodge cue and recovery across six seats, held guard, stamina, root, cooldown, queued roll, faded buttons, shooting distance, opening feedback and fighter cards')
 }
 function testMark(){
- const page=(host,script)=>{
+ const open=(host,script)=>{
    const {window:t}=new JSDOM(html,{url:'https://'+host+'/',pretendToBeVisual:true,runScripts:'outside-only',virtualConsole:log});
-   t.requestAnimationFrame=()=>0;t.eval(script);
-   const seen=[t.document.getElementById('testMark')?.textContent,t.document.title.startsWith('TEST')];
+   t.requestAnimationFrame=()=>0;t.Element.prototype.animate=()=>({});t.eval(script);return t
+ };
+ const page=(host,script)=>{
+   const t=open(host,script),seen=[t.document.getElementById('testMark')?.textContent,t.document.title.startsWith('TEST')];
    t.close();return seen
  };
  const script=[...w.document.scripts].at(-1).textContent;
  assert.deepEqual(page('test-duel.invalid',script),['TEST',true]);
  for(const host of ['duel.invalid','latest-duel.invalid','duel.test-site.invalid'])assert.deepEqual(page(host,script),[undefined,false]);
- console.log('PASS Only a test address shows TEST')
+ console.log('PASS Only a test address shows TEST');
+ // Values and replays work there. The live address keeps its rules, whatever another browser says.
+ const tools=script+`
+ world={draw(){},collision(){},place(){return true}};
+ window.t={openTestTools,startSolo,menu,frame,get run(){return sim},get last(){return lastFight},get replay(){return replayRun},get note(){return rulesNote()},
+   pick(a,b){selectFighter(a);sparring=b},drift:()=>skillById.drift.damage,
+   agree(values,host){picks=[1,0];me=host?0:1;link={host,send(m){this.sent=m}};confirmPick(0);const {sent}=link;
+     agree({version:networkVersion,hero:0,venue:0,format:'classic',upgraded,level:0,values});link=null;return sent.values},
+   end(){sim.g.score=[1,0];sim.g.players[1].hp=0;for(let n=0;n<600&&mode==='match';n++)frame(lastFrame+16)}};
+`;
+ const t=open('test-duel.invalid',tools),at=id=>t.document.getElementById(id),text=()=>at('panel').textContent;
+ at('testMark').click();at('tuneHero').value='4';at('tuneHero').onchange({target:at('tuneHero')});
+ const slider=t.document.querySelector('[data-value="drift.damage"]');
+ slider.value='16';slider.dispatchEvent(new t.Event('input'));
+ assert(text().includes('Drift · Damage 16 instead of 20'));assert.equal(t.t.drift(),16);assert(at('watchLast').disabled);
+ at('tuneCopy').click();assert(text().includes('node tools/lab.cjs --try drift.damage=16'));
+ // A fight with changed values gives no XP. It asks for feedback and can be watched again.
+ t.t.pick(4,1);t.t.startSolo('classic');t.t.end();
+ assert(text().includes('Changed rules')&&!/\bXP\b/.test(text()));assert.equal(t.document.querySelectorAll('.feedback button').length,11);
+ const same=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b)); // the page has its own kind of objects
+ same([t.t.last.heroes,t.t.last.values],[[4,1],{'drift.damage':16}]);
+ at('watchThis').click();assert(t.t.replay&&t.t.run===t.t.replay);
+ t.t.menu();assert(!t.t.replay);
+ // The host sends its values, and the guest takes them until it leaves.
+ same(t.t.agree(undefined,true),{'drift.damage':16});
+ assert.equal(t.t.agree({'drift.damage':25},false),undefined);assert.equal(t.t.drift(),25);t.t.menu();assert.equal(t.t.drift(),16);
+ at('testMark').click();at('tuneReset').click();assert.equal(t.t.note,'');t.close();
+ const live=open('duel.invalid',tools);
+ assert.equal(live.t.agree({'drift.damage':25},true),undefined);live.t.agree({'drift.damage':25},false);assert.equal(live.t.drift(),20);
+ live.t.pick(4,1);live.t.startSolo('classic');live.t.end();
+ assert(/\bXP\b/.test(live.document.getElementById('panel').textContent)&&!live.document.querySelector('.feedback'));live.close();
+ assert.deepEqual(errors,[]);
+ console.log('PASS Changed values, replays and feedback stay on the test address')
 }
 run().then(testMark).finally(()=>w.close());
