@@ -24,6 +24,7 @@ function client(choice = 'on') {
   const frames = new Map(), sent = [];
   let id = 0;
   if (choice) w.localStorage.setItem('dusk.statistics.v1', choice);
+  w.Math.random = random; // Bots and probes follow the same seed, so every run plays the same matches.
   w.requestAnimationFrame = fn => { frames.set(++id, fn); return id; };
   w.cancelAnimationFrame = key => frames.delete(key);
   w.performance.now = () => now;
@@ -99,12 +100,20 @@ function mash(c, touch) {
   c.down ??= new Map();
   for (const [code, left] of c.down) if (left <= 0) { c.key(code, false); c.down.delete(code); } else c.down.set(code, left - 1);
   if (random() > .13) return;
+  // Half of the time a stunned player tries the combo breaker.
+  if (c.state.stage === 'fight' && c.state.players[c.run('me')].hitStun && random() < .5) {
+    for (const code of ['KeyF', 'ShiftLeft']) { c.key(code, false); c.down.delete(code); }
+    c.key('KeyF', true, 'guard'); c.key('ShiftLeft', true, 'dodge'); c.note('breaker');
+    c.key('KeyF', false); c.key('ShiftLeft', false);
+    return;
+  }
   const [code, name] = keys[Math.floor(random() * keys.length)];
   if (touch && name) { c.tap({strike:0, guard:2, dodge:3, jump:4}[name], name); return; }
   if (c.down.has(code)) return;
   c.key(code, true, name);
   if (code === 'ShiftLeft' && c.down.has('KeyF') || code === 'KeyF' && c.down.has('ShiftLeft')) c.note('breaker');
-  c.down.set(code, code === 'KeyK' ? 15 + Math.floor(random() * 60) : code === 'KeyW' ? 40 : Math.floor(random() * 20));
+  // Hold the bow long enough for some full draws, and Guard long enough to block.
+  c.down.set(code, code === 'KeyK' ? 25 + Math.floor(random() * 65) : code === 'KeyW' || code === 'KeyF' ? 40 : Math.floor(random() * 20));
 }
 
 // Read every event the host's engine creates, at the tick it happens.
@@ -173,8 +182,9 @@ async function online() {
     reports.push(...match(four.slice(0, 2), {heroes:[n % 8, (n + 3) % 8], hostSeat:n >> 1 & 1, upgraded:n === 5}) || []);
   for (const humans of [[0, 1, 2, 3], [0, 1, 2, 3], [0, 1]])
     reports.push(...match(four.slice(0, humans.length), {heroes:[0, 1, 2, 3].map(i => (i + reports.length) % 8), humans}) || []);
-  for (const k of ['strike', 'guard', 'dodge', 'jump', 'breaker', 'skill1', 'skill2', 'skill3', 'quick', 'full', 'cuts', 'arrows', 'blocks', 'parries'])
+  for (const k of ['strike', 'guard', 'dodge', 'jump', 'breaker', 'skill1', 'skill2', 'skill3', 'quick', 'full', 'cuts', 'arrows', 'blocks', 'parries', 'escapes'])
     assert.ok(seen[k] > 0, 'The mashing never produced: ' + k);
+  if (process.env.SHOW) console.log(JSON.stringify(seen));
   console.log('PASS', reports.length, 'reports from hosts and guests match the pressed keys and the host’s combat log');
   await settled();
   // The relay added up the same numbers.
