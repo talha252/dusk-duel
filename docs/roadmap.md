@@ -2,7 +2,7 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.9.1**
+**Current release · v0.9.2**
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
@@ -12,9 +12,9 @@ v0.9.0 separated dodging from stamina, weakened arrows and made sword strikes ch
 
 | Version | What players get | Status |
 | --- | --- | --- |
-| [v0.9.1](next-releases.md#v091--fine-tuning) | Fighters adjusted to real matches | Needs enough [fighter statistics](v0.8.md#fighter-statistics) |
+| [v0.9.3](next-releases.md#v093--fine-tuning) | Fighters adjusted to real matches and the [balance lab](development-mode.md#balance-lab) | Needs enough [fighter statistics](v0.8.md#fighter-statistics) |
 
-[Development mode](development-mode.md) is the plan for a training room, larger simulations and better playtests.
+[Testing a change](development-mode.md) shows the tools for that: values to change while you play, replays, feedback and simulations.
 
 Removing stamina is [not planned](next-releases.md#not-planned). It would upset the balance between the fighters.
 
@@ -52,6 +52,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
+| v0.9.2 | A training dummy that guards, shoots, dodges or fights back, slow motion, and who acts first after a hit. For testers: values to change, replays, feedback and the balance lab | [Training dummy](v0.8.md#training-dummy), [Testing a change](development-mode.md) |
 | v0.9.1 | A training dummy with a damage log and a graph of the last 20 seconds | [Training dummy](v0.8.md#training-dummy) |
 | v0.9.0 | Three dodge charges with one restored every three seconds, weaker quick and distant arrows, skills that survive plain arrows, cheaper sword strikes and a distance hint while drawing | [Bow and sword](v0.8.md#bow-and-sword) |
 | v0.8.7 | A card for every fighter with six measured attributes and your own mastery, shown in an album and before each duel | [Fighter cards](v0.8.md#fighter-cards) |

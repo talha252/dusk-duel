@@ -6,7 +6,7 @@ Pick one of eight fighters and duel in five arenas. Play solo, challenge a frien
 
 [![Ferit, Merve, Talha, Ahmet Hakan and Enes in the arena](docs/guests.jpg)](docs/v0.8.md#fighters)
 
-**New in v0.9.1** · Try every move against a [training dummy](docs/v0.8.md#training-dummy) in **Practice → Training** and see which one does the most damage. Since v0.9.0 every round starts with [three dodges](docs/v0.8.md#defense-and-counters) that cost no stamina, and [quick and distant shots](docs/v0.8.md#bow-and-sword) do less damage.
+**New in v0.9.2** · The [training dummy](docs/v0.8.md#training-dummy) can guard, shoot, dodge or fight back. Slow the fight down and see who can act first after each hit. Since v0.9.0 every round starts with [three dodges](docs/v0.8.md#defense-and-counters) that cost no stamina, and [quick and distant shots](docs/v0.8.md#bow-and-sword) do less damage.
 
 ## Play
 

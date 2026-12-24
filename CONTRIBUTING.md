@@ -38,6 +38,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `node test/teamcombat08.cjs` | All skills in teams, loadouts, targeting, knockouts, bots and neutral duel parity against v0.7 |
 | `node test/cards087.cjs` | Card attributes against every move in the engine. Prints new rows after a balance change. |
 | `node test/training08.cjs` | Training dummy: damage per move, combos, burns, graph and log limits |
+| `node test/lab091.cjs` | Changed values and their limits, exact replays, what the dummy does, and the balance lab with a player that learns |
 | `node test/progress08.cjs` | Career screens, experience, rank thresholds, paths and gear |
 | `node test/saves083.cjs` | Account saves through lost requests, lost answers, closed tabs and conflicts |
 | `.venv/bin/python test/profile08.py` | Account and profile requests against disposable storage |
@@ -58,7 +59,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `node test/timing05.cjs` | Dodge buffer, stun, breaker timing, recovery and counters |
 | `node test/combat05.cjs` | Slot-order regression, feints, reactions and previews |
 | `node test/poses05.cjs --render` | Weapon reach, foot planting and review boards in `tmp/` after npm installation |
-| `node test/picks082.cjs` and `node test/hud082.cjs` | Team-to-solo selections, Dodge prompts, faded buttons, combat cues and fighter cards |
+| `node test/picks082.cjs` and `node test/hud082.cjs` | Team-to-solo selections, Dodge prompts, faded buttons, combat cues, fighter cards and the test tools |
 | `node test/delay084.cjs` | Delayed guests get the result they pressed for, across swords, arrows, traps and both seats |
 | `node test/latency082.cjs` | Equal results for equally fast hosts and guests in the packed game with simulated delay and jitter |
 | `.venv/bin/python test/reconnect082.py` | Private tickets, multiple missing seats, stalled lines, floods, timeout, replacement and leave |
@@ -86,7 +87,9 @@ Check the affected rows in a browser. For touch, camera or layout changes, inclu
 
 ## Balance changes
 
-Run all 28 one-on-one pairings in both seat orders. Compare the first seed with the [v0.7 reference](docs/v0.7.md#balance-results). The larger runs check other match sequences. For all 210 team pairings on both sides, run `node test/teamcombat08.cjs --lineups` and compare with the [team results](docs/v0.8.md#reproducing-the-combat-checks).
+Start with the [balance lab](docs/development-mode.md#balance-lab). `node tools/lab.cjs --base main` compares your branch with main in every matchup and for several kinds of players. `--players computer` gives a first answer in seconds.
+
+For a release, also run all 28 one-on-one pairings in both seat orders. Compare the first seed with the [v0.7 reference](docs/v0.7.md#balance-results). The larger runs check other match sequences. For all 210 team pairings on both sides, run `node test/teamcombat08.cjs --lineups` and compare with the [team results](docs/v0.8.md#reproducing-the-combat-checks).
 
 ```sh
 node test/balance05.cjs --guests --duels=1792 --seed=433667183

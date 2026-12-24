@@ -10,10 +10,12 @@ The host browser runs combat at 60 ticks per second. Guests send inputs and draw
 
 | Change | Start here |
 | --- | --- |
-| Damage, timing, movement, defense or bots | [engine.js](../v08/engine.js) · `createDuel(pair, builds, warning)` returns mutable state `g` and `tick(inputs)`. |
+| Damage, timing, movement, defense or bots | [engine.js](../v08/engine.js) · `createDuel(pair, builds, watch)` returns mutable state `g` and `tick(inputs)`. The optional `watch` hears every hit in `damage()` and the controls of every tick in `moves()`. |
 | Team setup, lobby and gameplay | [team.js](../v08/team.js), [team.css](../v08/team.css), [squad.js](../v08/squad.js) and [teams.py](../deploy/teams.py) |
 | Public rooms and live stats | [lobby.js](../v08/lobby.js), [lobby.css](../v08/lobby.css) and [directory.py](../deploy/directory.py) |
 | Fighter statistics | [usage.js](../v08/usage.js) and [usage.py](../deploy/usage.py) |
+| Changed values, replays and [test tools](development-mode.md) | [tuning.js](../v08/tuning.js), [testing.js](../v08/testing.js) and [usage.py](../deploy/usage.py) |
+| Balance lab | [lab.cjs](../tools/lab.cjs) and [players.cjs](../tools/players.cjs). The game never loads them. |
 | Latency compensation | [latency.js](../v08/latency.js), [engine.js](../v08/engine.js), [main.js](../v08/main.js) and [squad.js](../v08/squad.js) |
 | Experience, equipment, unlocks and skill paths | [progress.js](../v08/progress.js) and [progress.css](../v08/progress.css) |
 | Accounts, local storage and profile sync | [cloud.js](../v08/cloud.js) and [profiles.py](../deploy/profiles.py) |
@@ -158,6 +160,14 @@ Each browser reports its own player once, when a match is decided. [usage.js](..
 
 [usage.py](../deploy/usage.py) accepts only known fields within limits, up to 2 KB, and 240 requests per address and hour. Addresses stay in memory. It adds the numbers to one row per release, fighter, mode, kind of rival and upgrade rule, and keeps 12 releases. `{"op":"totals"}` returns all rows. Reports can be faked, so never use them for rankings or rewards.
 
+### Test tools
+
+`testing` is true on addresses that start with `test-` and on `localhost`. Everywhere else [testing.js](../v08/testing.js) stays silent.
+
+- **Values.** `tunables` in [tuning.js](../v08/tuning.js) lists every value that may change, with its limits. `tune()` writes the given ones into `roster` and puts all others back to normal. The host adds its changed values to `ready`, and a guest on a test address takes them. The live address ignores them. Skills keep their main number in `amount`, `damage`, `cd` or `cost`, so read it from there and never repeat it in the engine.
+- **Replays.** The same start and the same controls give the same fight. `recordFight()` is a `watch` that notes the controls whenever they change, for computer players too. `openReplay()` checks the file, sets its values and returns something that runs like a duel.
+- **Feedback.** `{"op":"feedback"}` adds one answer to a sum per release and matchup in `duel-feedback.json`. `{"op":"votes"}` returns the sums. The relay answers both with 404 unless its page has a test address.
+
 ### Latency compensation
 
 The host sends a numbered `probe` in a `world` snapshot about once a second. Guests echo it in `ctrl`. The host measures round-trip time on its own clock, keeps a median per guest over five seconds and reports the median of those medians. Stale or duplicate echoes give no new sample. Only the live stats use this number.
@@ -202,6 +212,7 @@ Before the match, only the host has a ticket. The invitation link holds its dige
 | Career or cloud | `node test/progress08.cjs` and `python3 test/profile08.py` cover progression and disposable account storage. |
 | Team sessions | `python3 test/teamnet08.py` and `python3 test/check05.py teamlobby08.cjs` exercise the relay and bundled client. |
 | Lobby and stats | `python3 test/directory084.py` checks privacy and counts. `python3 test/check05.py lobby084.cjs` covers the packed client. |
+| Changed values, replays, training dummy and balance lab | `node test/lab091.cjs`. `node test/hud082.cjs` checks the test tools in the page and that the live address ignores changed values. `python3 test/usage086.py` checks the feedback. |
 | Fighter statistics | `python3 test/usage086.py` checks the relay. `python3 test/check05.py usage086.cjs` compares every report with the pressed keys and the host's combat events. |
 | Modes or routes | `node test/modes06.cjs` for solo rules and routes. Rebuild and run `python3 test/check05.py tour06.cjs` for online World Tour. |
 | Tutorial | `node test/drills07.cjs` exercises lesson goals. Rebuild, then run `node test/tutorial07.cjs` for the interface and saved progress. |

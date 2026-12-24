@@ -6,9 +6,9 @@ What comes next, in which order, and how to build it. **Nothing on this page is 
 
 | Version | What players get | Waits for |
 | --- | --- | --- |
-| [v0.9.1](#v091--fine-tuning) | Fighters adjusted to real matches | Enough matches |
+| [v0.9.3](#v093--fine-tuning) | Fighters adjusted to real matches | Enough matches |
 
-## v0.9.1 · Fine-tuning
+## v0.9.3 · Fine-tuning
 
 v0.9.0 changed the [bow and sword](v0.8.md#bow-and-sword) and introduced [dodge charges](v0.8.md#defense-and-counters). First ask the players who wanted it: is getting close worth the risk now, and is the bow still fun?
 
@@ -18,10 +18,10 @@ Then compare the [fighter statistics](v0.8.md#fighter-statistics) before and aft
 2. Controls that nobody uses, or that rarely work.
 3. [Escaping combos](roadmap.md#improvement-backlog): how often a breaker succeeds.
 
-**Change one value at a time.** The bow rules are the `BOW` table in `v08/engine.js`, next to `strikeCost`. `node test/bowplan.cjs 400 300` and the [balance runs](../CONTRIBUTING.md#balance-changes) measure a trial. Keep it only if
+**Change one value at a time.** Try it in the [test tools](development-mode.md#test-tools) and in the [balance lab](development-mode.md#balance-lab). The bow rules are the `BOW` table in `v08/engine.js`, next to `strikeCost`. `node test/bowplan.cjs 400 300` measures them against the sword. Keep it only if
 
 - quick shots reach 30 wins in at most 20% of the runs
-- every fighter wins 45% to 55%, and no pairing is above 65% of the rounds
+- every fighter wins 45% to 55%, and no pairing is above 65% of the rounds, for most kinds of players in the lab
 - the sword beats quick shots in at least 75% of the rounds
 
 Then run `node test/cards087.cjs`, which prints new [card](v0.8.md#fighter-cards) values if they changed.

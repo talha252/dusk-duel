@@ -2,7 +2,7 @@
 
 [Current release](v0.8.md) · [Victory animations](victories.md) · [Testing](../CONTRIBUTING.md) · [Roadmap](roadmap.md)
 
-**Upgrading to v0.9.1?** From v0.8.6 or newer, only the built page changes. From older versions, deploy the page and all six relay modules together between matches. [usage.py](../deploy/usage.py) came with v0.8.6. Keep the profile database in place. Coming from v0.8.3 or older, check that the proxy forwards JSON requests to `/duel?matches=1` for the public lobby and live stats.
+**Upgrading to v0.9.2?** From v0.8.6 or newer, replace the built page and [usage.py](../deploy/usage.py), then restart the relay between matches. From older versions, deploy the page and all six relay modules together between matches. Keep the profile database in place. Coming from v0.8.3 or older, check that the proxy forwards JSON requests to `/duel?matches=1` for the public lobby and live stats.
 
 | Goal | What you need |
 | --- | --- |
@@ -85,7 +85,7 @@ Give the second copy its own hostname, service, socket and `STATE_DIRECTORY`, an
 - **Storage.** The service saves `profiles.sqlite3` under `STATE_DIRECTORY`, defaulting to `~/.local/share/dusk-duel`. With systemd, add `StateDirectory=dusk-duel` under `[Service]`. Keep storage outside the repository, release and web root. Restrict access to the service account.
 - **Backup.** Before an upgrade, use SQLite's backup facility or stop writes before copying the database. Keep the previous page and relay files available for rollback.
 - **Stats.** With `STATE_DIRECTORY` set, the relay writes only the dates and anonymous counts of public starts and finishes for seven UTC days to `duel-totals.json`. Otherwise totals reset on restart. Room details and live scores stay in memory. Private and solo games never enter these stats.
-- **Fighter statistics.** `duel-usage.json` in the same folder holds sums per release, fighter and kind of match, including solo and private ones. It never holds names, accounts, addresses, dates or single matches. Players can switch their reports off. Delete the file while the relay is stopped to start again from zero.
+- **Fighter statistics.** `duel-usage.json` in the same folder holds sums per release, fighter and kind of match, including solo and private ones. It never holds names, accounts, addresses, dates or single matches. Players can switch their reports off. Delete the file while the relay is stopped to start again from zero. If the page has an address that starts with `test-`, answers to [Help us test](development-mode.md#test-tools) go to `duel-feedback.json`, also as sums only.
 - **Relay changes.** A restart closes all rooms. Refresh all tabs and issue new invitations. If versions differ, check proxy and browser caches.
 
 Accounts have [name and passphrase limits](v0.8.md#saves-and-devices) and no reset flow. The service stores a salted scrypt verifier and hashes session tokens. Secure, HttpOnly, SameSite=Strict cookies apply to `/duel` for up to 30 days. Exclude credentials, cookies and request bodies from logs.

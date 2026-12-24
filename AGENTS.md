@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.9.1](docs/v0.8.md) · **Network protocol** 11 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.9.2](docs/v0.8.md) · **Network protocol** 11 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
@@ -10,14 +10,16 @@
 
 | Goal | Source | Focused verification |
 | --- | --- | --- |
-| Combat, bot decisions or tuning | `v08/engine.js` | `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs`. For bow and sword also `node test/bowplan.cjs` |
+| Combat, bot decisions or tuning | `v08/engine.js` | `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs`. For bow and sword also `node test/bowplan.cjs`. For balance `node tools/lab.cjs --base main` |
 | Team lobby, targeting or relay | `v08/team.js`, `v08/team.css`, `v08/squad.js`, `deploy/teams.py` | `python3 test/teamnet08.py` and a four-seat match |
 | Public lobby and live stats | `v08/lobby.js`, `v08/lobby.css`, `deploy/directory.py` | `python3 test/directory084.py` and `python3 test/check05.py lobby084.cjs` |
 | Fighter statistics | `v08/usage.js`, `deploy/usage.py` | `python3 test/usage086.py` and `python3 test/check05.py usage086.cjs` |
 | Latency compensation | `v08/latency.js`, `v08/engine.js`, `v08/main.js`, `v08/squad.js` | `node test/delay084.cjs`, `node test/latency082.cjs` |
 | Career, equipment or accounts | `v08/progress.js`, `v08/progress.css`, `v08/cloud.js`, `deploy/profiles.py` | `node test/progress08.cjs`, `node test/saves083.cjs`, then check saves in separate profiles |
 | Fighter cards and attributes | `v08/cards.js`, `v08/cards.css` | `node test/cards087.cjs` after every balance change, `node test/hud082.cjs` |
-| Training dummy and damage log | `v08/training.js`, `trainingDuel()` in `v08/modes.js` | `node test/training08.cjs` |
+| Training dummy and damage log | `v08/training.js`, `trainingDuel()` in `v08/modes.js` | `node test/training08.cjs`, `node test/lab091.cjs` |
+| Changed values, replays, feedback | `v08/tuning.js`, `v08/testing.js`, `deploy/usage.py` | `node test/lab091.cjs`, `node test/hud082.cjs`, `python3 test/usage086.py` |
+| Balance lab and its players | `tools/lab.cjs`, `tools/players.cjs` | `node test/lab091.cjs` |
 | Poses, movement or contact | `v07/fighters.js`, `v08/world.js` | `node test/poses05.cjs` and inspect the move viewer |
 | Victory animations | `v08/victory.js`, `v08/world.js`, `v07/fighters.js`, `v08/showcase.js` | `node test/victory083.cjs` and [visual checks](docs/victories.md) |
 | Lessons and reference | `v07/drills.js`, `v08/handbook.js`, `v07/tutorial.js`, `v07/tutorial.css`, `v08/main.js` | `node test/drills07.cjs`, then `node test/tutorial07.cjs` on the rebuilt page |
@@ -57,4 +59,4 @@
 
 ## Before handing off
 
-Run `python3 tools/check.py` after rebuilding and the full suite for multiplayer changes. Inspect visible changes in a browser. For touch or layout changes, include a phone check and distinguish emulation from physical testing. Report player impact, tests and gaps. Update the relevant guide and [roadmap](docs/roadmap.md) if the scope changed. Pushing to main triggers tests and then updates the live game, so merge only with the owner's approval.
+Run `python3 tools/check.py` after rebuilding and the full suite for multiplayer changes. Inspect visible changes in a browser. For touch or layout changes, include a phone check and distinguish emulation from physical testing. Report player impact, tests and gaps. Update the relevant guide and [roadmap](docs/roadmap.md) if the scope changed. Pushing to main makes the server test the new version and put it on the test address. The owner publishes it. Merge only with the owner's approval.
