@@ -1,6 +1,7 @@
 // One host advances the four bodies. Only the relay can assign an input seat.
 let teamMatch=null;
 function beginTeam(match){
+ if(match.humans.length>1)tune(); // Teams have no way to agree on changed values yet.
  teamMatch=match;solo=null;format='team';route=[match.venue];picks=match.picks;
  match.matchNo=(match.matchNo??-1)+1;
  match.rematchAvailable=true;

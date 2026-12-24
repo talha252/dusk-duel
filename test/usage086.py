@@ -131,5 +131,45 @@ class Statistics(TeamRelay):
         self.assertEqual(set(await self.totals()), {"v1.0.0", *(f"v0.9.{n}" for n in range(usage.RELEASES) if n != 4)})
 
 
+class Feedback(Statistics):
+    """What testers tap after a match. Only the test address accepts it."""
+    ADDRESS = "https://test-duel.example.org"
+    ANSWER = dict(op="feedback", release="v0.9.1", fighter=4, rival=7, answer="unfair")
+
+    async def ask(self, body, status=200, address=ADDRESS):
+        with patch.object(serve.rooms, "ORIGIN", address):
+            return await self.send(body, status, Origin=address)
+
+    async def test_answers(self):
+        self.assertEqual(await self.ask(dict(op="votes")), {"votes": {}})
+        for answer in ("unfair", "unfair", "strong-skill1", "fun"):
+            await self.ask(dict(self.ANSWER, answer=answer))
+        await self.ask(dict(self.ANSWER, fighter=0, answer="fair"))
+        expected = {"v0.9.1": {"4-7": {"unfair": 2, "strong-skill1": 1, "fun": 1}, "0-7": {"fair": 1}}}
+        self.assertEqual(await self.ask(dict(op="votes")), {"votes": expected})
+        for change in (dict(answer="great"), dict(answer=None), dict(answer=["fair"]), dict(fighter=7), dict(rival=8), dict(rival=True),
+                       dict(fighter="4"), dict(release="v0.9.1<b>"), dict(name="Talha")):
+            await self.ask(dict(self.ANSWER, **change), 400)
+        await self.ask({k: v for k, v in self.ANSWER.items() if k != "rival"}, 400)
+        self.assertEqual(await self.totals(), {}, "Answers never touch the fighter statistics")
+        # A restart keeps the sums and drops anything that does not belong there.
+        await self.played.close(None)
+        file = self.file.with_name("duel-feedback.json")
+        self.assertEqual(json.loads(file.read_text()), expected)
+        self.assertEqual(usage.Feedback().rows, expected)
+        file.write_text(json.dumps({**expected, "x": {}, "v0.9.2": {"4-4": {"fair": 1}, "1-2": {"fair": -1, "name": 3, "fun": 2}}}))
+        self.assertEqual(usage.Feedback().rows, {**expected, "v0.9.2": {"1-2": {"fun": 2}}})
+        for damaged in ("", "[]", "{", '{"v0.9.1":[]}', '{"v0.9.1":{"4-7":3}}', "[" * 100_000):
+            file.write_text(damaged)
+            self.assertEqual(usage.Feedback().rows, {})
+
+    async def test_other_addresses(self):
+        for address in ("https://duel.example.org", "https://latest-duel.example.org", "https://duel.test-example.org"):
+            for body in (self.ANSWER, dict(op="votes")):
+                await self.ask(body, 404, address)
+        self.assertEqual(self.played.feedback.rows, {})
+        self.assertFalse(self.file.with_name("duel-feedback.json").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

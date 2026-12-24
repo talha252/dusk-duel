@@ -78,6 +78,7 @@ def main():
     run("node", "test/delay084.cjs")
     run("node", "test/cards087.cjs")
     run("node", "test/training08.cjs")
+    run("node", "test/lab091.cjs")
     if args.full:
         for suite in ("picks082", "hud082", "latency082", "progress08"):
             run("node", f"test/{suite}.cjs")

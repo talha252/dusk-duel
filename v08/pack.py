@@ -1,20 +1,25 @@
 """Pack the offline v0.8 client with the v0.6 arenas and protocol 11."""
 from base64 import b64encode
 from pathlib import Path
+import re
 import sys
 base = Path(__file__).resolve().parent
 prev = base.parent / 'v07'
 arenas = base.parent / 'v06'
 src, out = map(Path, sys.argv[1:])
-version = 'v0.9.1'  # The title screen and every message take it from here.
+version = 'v0.9.2'  # The title screen and every message take it from here.
 s = src.read_text()
 modules = [
     base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
     *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura'.split()),
     prev / 'people.js', prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
     base / 'showcase.js', base / 'menu.js', arenas / 'soundscape.js',
-    base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress cards cloud usage lobby team latency squad training main'.split())
+    base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress cards cloud usage lobby team latency squad tuning training testing main'.split())
 ]
+# All modules share one scope, so a second function of the same name would silently replace the first.
+names = [name for p in modules for name in re.findall(r'^(?:async )?function (\w+)', p.read_text(), re.M)]
+twice = {name for name in names if names.count(name) > 1}
+assert not twice, f'Rename one of the functions that share a name: {twice}'
 a, b = s.index('// World units are metres.'), s.index('</script>\n<!-- LICENSES')
 s = s[:a] + f"const gameVersion='{version}';\n" + '\n;\n'.join(p.read_text() for p in modules) + '\n' + s[b:]
 

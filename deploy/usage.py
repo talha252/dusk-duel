@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import time
+from urllib.parse import urlsplit
 
 from aiohttp import web
 
@@ -24,6 +25,10 @@ FIELDS = ("matches", "wins", "seconds", "touch", *COUNTS)
 FIGHTERS = 8
 RELEASES = 12
 RELEASE = re.compile(r"v\d{1,3}\.\d{1,3}\.\d{1,3}")
+# One tap each after a match on the test address: "Was it fair?", "Was it fun?", "What felt too strong?"
+ANSWERS = ("fair", "unfair", "fun", "dull", *("strong-" + move for move in (
+    "strike", "finisher", "bow", "dodge", "skill1", "skill2", "skill3")))
+PAIR = re.compile(rf"([0-{FIGHTERS - 1}])-(?!\1)[0-{FIGHTERS - 1}]")
 KEY = re.compile(rf"[0-{FIGHTERS - 1}]-({'|'.join(MODES)})-(person|computer)-(balanced|upgraded)")
 
 
@@ -42,6 +47,42 @@ def valid(report):
             and isinstance(counts, dict) and all(k in COUNTS and number(n, 0, 5000) for k, n in counts.items()))
 
 
+def testing(origin):
+    host = urlsplit(origin).hostname or ""
+    return host.startswith("test-") or host in ("localhost", "127.0.0.1")
+
+
+class Feedback(Totals):
+    """Sums of the testers' answers, one row per release and matchup. The live address has none."""
+
+    def __init__(self):
+        root = os.environ.get("STATE_DIRECTORY")
+        self.path = Path(root) / "duel-feedback.json" if root else None
+        self.writer = None
+        self.dirty = False
+        self.rows = {}
+        try:
+            saved = json.loads(self.path.read_bytes()) if self.path else {}
+            self.rows = {release: {pair: {k: n for k, n in row.items() if k in ANSWERS and number(n, 0, 10**12)}
+                                   for pair, row in rows.items() if PAIR.fullmatch(pair)}
+                         for release, rows in saved.items() if RELEASE.fullmatch(release)}
+        except (OSError, ValueError, TypeError, AttributeError, RecursionError):
+            pass
+
+    def add(self, data):
+        if (set(data) != {"release", "fighter", "rival", "answer"} or data["answer"] not in ANSWERS
+                or not isinstance(data["release"], str) or not RELEASE.fullmatch(data["release"])
+                or not all(number(data[k], 0, FIGHTERS - 1) for k in ("fighter", "rival"))
+                or data["fighter"] == data["rival"]):
+            return False
+        if data["release"] not in self.rows and len(self.rows) >= RELEASES:
+            del self.rows[next(iter(self.rows))]
+        row = self.rows.setdefault(data["release"], {}).setdefault(f"{data['fighter']}-{data['rival']}", {})
+        row[data["answer"]] = row.get(data["answer"], 0) + 1
+        self.save()
+        return True
+
+
 class Usage(Totals):
     """Saves like the daily totals, in a file of its own."""
 
@@ -51,6 +92,7 @@ class Usage(Totals):
         self.writer = None
         self.dirty = False
         self.rows = {}
+        self.feedback = Feedback()
         self.since, self.visits = time.monotonic(), Counter()
         try:
             self.rows = {release: {key: self.row(saved) for key, saved in rows.items() if KEY.fullmatch(key)}
@@ -106,7 +148,7 @@ class Usage(Totals):
             data = json.loads(raw)
         except (ValueError, RecursionError):
             return None
-        if not isinstance(data, dict) or data.get("op") not in ("played", "totals"):
+        if not isinstance(data, dict) or data.get("op") not in ("played", "totals", "feedback", "votes"):
             return None
         if req.headers.get("Origin") != origin:
             return reply(403)
@@ -116,9 +158,18 @@ class Usage(Totals):
             return reply(415)
         if len(raw) > 2048:
             return reply(413)
-        if data.pop("op") == "totals":
+        op = data.pop("op")
+        if op == "totals":
             return reply(200, {"releases": self.rows})
+        if op in ("feedback", "votes"):
+            if not testing(origin):
+                return reply(404)
+            return reply(200, {"votes": self.feedback.rows}) if op == "votes" else reply(200 if self.feedback.add(data) else 400)
         if not valid(data):
             return reply(400)
         self.add(data)
         return reply(200)
+
+    async def close(self, app):
+        await super().close(app)
+        await self.feedback.close(app)

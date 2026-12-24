@@ -117,7 +117,8 @@ function disconnect(){
  clearTimeout(timer);link?.close();link=null;paired=false;localPause=peerPause=localReady=peerReady=false;ping=pingAt=0;nextGame=0;
 }
 function menu(){
- trainingRun=null;
+ if(recorder&&mode==='match')lastFight=recorder.save(state);
+ trainingRun=replayRun=recorder=null;tune(myValues);
  teamDisconnect();teamMatch=null;picks=[preference,sparring];upgraded=false;duelBuilds=[null,null];
  showTeamBoard();refreshCareer();
  clearCoach();
@@ -229,9 +230,9 @@ function openInvitation(){
 }
 window.addEventListener('hashchange',openInvitation);
 // Nobody should mistake a test version for the live game.
-if(location.hostname.startsWith('test-')){
- const mark=document.createElement('div');
- mark.id='testMark';mark.textContent='TEST';home.append(mark);
+if(testing){
+ const mark=document.createElement('button');
+ mark.id='testMark';mark.textContent='TEST';home.append(mark);on('testMark',()=>openTestTools());
  document.title='TEST · '+document.title
 }
 // Load the account first, so XP goes to the right player. A slow answer must not hide the invitation.
@@ -241,7 +242,7 @@ else queueMicrotask(openInvitation);
 ;
 function confirmPick(n){
  const venue=link.host?homeArena:guestArena;
- return link.send({k:'ready',n,hero:picks[me],version:networkVersion,format,venue,upgraded,build:duelBuilds[me],level:careerLevel(picks[me])})
+ return link.send({k:'ready',n,hero:picks[me],version:networkVersion,format,venue,upgraded,build:duelBuilds[me],level:careerLevel(picks[me]),...(testing&&link.host&&{values:changedValues()})})
 }
 function sendPick(n=-1){
  duelBuilds[me]=cleanBuild(upgraded?careerBuild(picks[me]):null);
@@ -256,6 +257,8 @@ function agree(m){
  if(!link.host&&!paired&&m.n===-1)upgraded=m.upgraded===true;
  if(m.upgraded!==upgraded)return;
  rivalLevel=Number.isInteger(m.level)?clamp(m.level,0,30):0;
+ // The host decides every hit, so the host's values count. The live address knows only the normal ones.
+ if(!link.host)tune(testing?m.values:null);
  if(m.n===-1&&mode==='lobby'&&!peerReady){
    if(link.host){
      if(m.hero===picks[me]||m.format!==format||(format==='tour'&&m.venue===homeArena))return;
@@ -283,7 +286,7 @@ function readyScreen(rematch){
  const ready=action('ready',rematch?'Rematch':'Ready to fight');
  const status='<p id="rival" class="sub" role="status"></p>';
  const controls=result+(rematch?status+ready+rewards:'')+
-  '<div class="ruleFlag">'+(upgraded?'Full upgrades · Equipped gear and skills':'Balanced · Base stats')+'</div>'+
+  '<div class="ruleFlag">'+(upgraded?'Full upgrades · Equipped gear and skills':'Balanced · Base stats')+'</div>'+rulesNote()+
   (selecting?chooseMarkup(picks[1-me])+moveDetails():'')+
   '<div id="plan"></div><p id="pairNames"></p>'+(rematch?'':status+ready)+action('leave','Leave duel',true);
  modal(title,chooseHome?'<div class="atlas">'+arenaMarkup('Choose your home arena',homeArena)+'<div class="settings">'+controls+'</div></div>':controls,null);
@@ -318,8 +321,9 @@ function practice(){
 on('practice',()=>setup('classic'));
 
 let trainingRun=null;
-function startTraining(instant){
- trainingRun=trainingDuel([preference,sparring],careerBuild(preference),instant);
+function startTraining(instant,habit){
+ const speed=trainingRun?.speed||1;
+ trainingRun=trainingDuel([preference,sparring],careerBuild(preference),instant,habit);trainingRun.speed=speed;
  startSolo('classic')
 }
 function ensureWorld(){
@@ -378,7 +382,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!e.repeat){if(!shade.hidden)cancelModal?.();else if(playing())pause();return}
  if(!playing()||e.altKey||e.ctrlKey||e.metaKey)return;
  if(trainingRun&&e.code==='KeyH'&&!e.repeat){openDamageLog();return}
- if(trainingRun&&e.code==='KeyT'&&!e.repeat){startTraining(trainingRun.instant);return}
+ if(trainingRun&&e.code==='KeyT'&&!e.repeat){startTraining(trainingRun.instant,trainingRun.habit);return}
  if(teamMatch&&['KeyT','Tab'].includes(e.code)){e.preventDefault();if(!e.repeat)switchTarget();return}
  if(e.code==='KeyM'&&!e.repeat)toggleSound();
  if(mapKeys[e.code]){e.preventDefault();if(!e.repeat)button(mapKeys[e.code],true)}
@@ -445,12 +449,9 @@ function pauseMenu(){
  on('showHelp',()=>openTutorial('keys',true));
  on('toggle',()=>{toggleSound();$('toggle').textContent=muted?'Enable sound':'Mute sound'});
  on('rotateNow',landscape);
- if(trainingRun){
-   $('repeat').textContent='Reset training';
-   $('quit').insertAdjacentHTML('beforebegin',action('pauseLog','Damage log',true)+action('changeHero','Change fighter',true));
-   on('pauseLog',openDamageLog);on('changeHero',()=>{menu();setup('classic',false,false,true)})
- }
- if(!link&&!teamMatch)on('repeat',trainingRun?()=>startTraining(trainingRun.instant):solo?(format==='survival'?()=>startSolo(format):continueRun):practice);on('quit',menu)
+ if(replayRun||trainingRun)specialPause(replayRun||trainingRun);
+ else if(!link&&!teamMatch)on('repeat',solo?(format==='survival'?()=>startSolo(format):continueRun):practice);
+ on('quit',menu)
 }
 function pause(){if(!playing())return;clearControls();localPause=true;if(teamMatch)syncPause();link?.send({k:'pause',v:true});pauseMenu()}
 function resume(){lastIn=performance.now();localPause=false;if(teamMatch)syncPause();link?.send({k:'pause',v:false});pauseMenu()}
@@ -548,9 +549,13 @@ function start(i){
  heldPose=null;shown=undefined;
  cancelAnimationFrame(frameId);mode='match';me=i;localPause=peerPause=localReady=peerReady=false;
  hideVictory();
- clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;
+ clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;game.classList.toggle('watching',!!replayRun);
  resetLatency();openTally();
- $('arena').focus({preventScroll:true});sim=trainingRun||(coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])]));setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
+ $('arena').focus({preventScroll:true});
+ const builds=teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])];
+ if(solo||link||teamMatch||coach)trainingRun=replayRun=null;
+ recorder=testing&&!(coach||teamMatch||trainingRun||replayRun||link&&!link.host)?recordFight(picks,builds,me):null;
+ sim=replayRun||trainingRun||(coach?coach.run:solo?solo.begin(builds[0],recorder):createDuel(picks,builds,recorder));recorder?.begin(sim.g);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
  showTeamBoard();
@@ -558,7 +563,7 @@ function start(i){
  if(!trainingRun)faceOff();
  if(!teamMatch)for(const [id,k] of [['mine',me],['theirs',1-me]]){
    $(id).className='bar';$(id).style.setProperty('--tone',tones[picks[k]]);
-   $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'+dodgeMeter
+   $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(replayRun?'':me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'+dodgeMeter
  }
  if(trainingRun)trainingMeter();
  frameId=requestAnimationFrame(frame)
@@ -569,8 +574,11 @@ function start(i){
 function finish(){
  if(mode!=='match')return;reportDuel(true);mode='over';if(link)nextGame++;clearControls();hideVictory();
  stopScore();
- const won=state.winner===(teamMatch?me>>1:me);
- rewards=!coach&&state.winner!==-1?earnCareer(picks[me],won,state.players[me].uses)+countMatch(won):'';
+ if(replayRun){replayOver();return}
+ if(recorder)lastFight=recorder.save(state);
+ const won=state.winner===(teamMatch?me>>1:me),decided=!coach&&state.winner!==-1,changed=rulesNote();
+ rewards=!decided?'':changed||earnCareer(picks[me],won,state.players[me].uses)+countMatch(won);
+ if(testing&&decided&&!teamMatch)rewards+=afterFight();
  if(teamMatch){teamResult();return}
  if(solo){runResult();return}
  if(link)readyScreen(true);
@@ -582,7 +590,7 @@ function finish(){
 function frame(now){
  if(mode!=='match')return;
  if(recovering){frameId=requestAnimationFrame(frame);return}
- const dt=clamp((now-lastFrame)/1000,.001,.19)*(coach?.slow ? .35 : 1);lastFrame=now;
+ const dt=clamp((now-lastFrame)/1000,.001,.19)*(coach?.slow ? .35 : (replayRun||trainingRun)?.speed??1);lastFrame=now;
  if(link&&now-pingAt>1800){pingAt=now;link.send({k:'ping',v:now})}
  if((localPause||peerPause)&&(teamMatch||now-lastIn<20000)){frameId=requestAnimationFrame(frame);return}
  if(!link&&localPause){frameId=requestAnimationFrame(frame);return}
@@ -727,7 +735,7 @@ function hud(){
  }
  const distance=len(p.x-o.x,p.z-o.z),far=distance>BOW.near[styleOf(p)];
  label($('status'),
-   g.stage==='ready'?modeNames[format]+(solo?'':link&&link.direct?' · Direct':' · First to 2'):
+   g.stage==='ready'?(replayRun?'Replay':modeNames[format])+(solo?'':link&&link.direct?' · Direct':' · First to 2'):
    g.stage!=='fight'||!chain.hidden?'':
    defense?defense:
    p.action==='feint'?'Feint · Recovering':p.action==='recover'?'Finisher missed':

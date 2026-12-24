@@ -29,8 +29,8 @@ function soloFormat(kind,start,hero,opponent){
  const rivals=roster.map((_,i)=>(opponent+i)%roster.length).filter(i=>i!==hero);
  run.rival=()=>rivals[run.wins%rivals.length];
  run.venue=()=>route[run.wins%route.length];
- run.begin=build=>{
-   const duel=createDuel([hero,run.rival()],[build]),g=duel.g;
+ run.begin=(build,watch)=>{
+   const duel=createDuel([hero,run.rival()],[build],watch),g=duel.g;
    g.players[0].hp=run.health;
    const tick=duel.tick;
    duel.tick=inputs=>{
@@ -59,15 +59,18 @@ function soloFormat(kind,start,hero,opponent){
  return run
 }
 
+// How the damage log and tools/lab.cjs call each source of damage.
+const moveNames=hero=>new Map([['swing','Strike'],['follow','Follow-up'],['bow','Bow'],
+ ...['solar','frost','phantom'].map(id=>[id,roster[hero].finisher]),...roster[hero].skills.map(s=>[s.id,s.name])]);
+
+// What the dummy does. All but the last two keep it in place.
+const dummyHabits={still:'Stands still',guard:'Guards',shoot:'Shoots',dodge:'Dodges',fight:'Fights back'};
 // Use the same hits and status effects as a duel. Anchor the target after
-// each step and restore its health before the next one.
-function trainingDuel(pair,build,instant){
- const {g,tick}=createDuel(pair,[build],record),[hero,dummy]=g.players;
- const run={g,instant,last:0,hits:0,combo:0,dps:0,total:0,sources:new Map(),log:[],samples:[]};
- const fighter=roster[hero.hero];
- const names=new Map(fighter.skills.map(s=>[s.id,s.name]));
- for(const id of ['solar','frost','phantom'])names.set(id,fighter.finisher);
- names.set('swing','Strike');names.set('follow','Follow-up');names.set('bow','Bow');
+// each step and restore health before the next one.
+function trainingDuel(pair,build,instant,habit='still'){
+ const {g,tick}=createDuel(pair,[build],{damage:record}),[hero,dummy]=g.players;
+ const run={g,instant,habit,speed:1,lead:null,last:0,hits:0,combo:0,dps:0,total:0,sources:new Map(),log:[],samples:[]};
+ const fighter=roster[hero.hero],names=moveNames(hero.hero);
  // The engine reports each landed hit, even when several arrive on the same tick.
  function record(target,id,amount,at,burn){
    if(target!==dummy.i||amount<=0)return;
@@ -76,20 +79,43 @@ function trainingDuel(pair,build,instant){
    if(!run.sources.has(id))run.sources.set(id,{id,name:names.get(id)||id,total:0,hits:0,index:run.sources.size});
    const source=run.sources.get(id);
    source.hits++;source.total+=amount;
-   run.log.push({at,source,amount,burn});
+   run.log.push({at,source,amount,burn});lastSource=source;
    if(run.log.length>200)run.log.shift()
  }
  // Compare cumulative damage with the same point one simulation second ago.
  const history=new Array(Math.round(1/STEP)).fill(0);
  let cursor=0;
  let lastAt=-Infinity;
+ let lastSource=null,contact=null,ticks=0,answered=0;
+ function dummyMove(){
+   const a=STILL(),attack=moveSpec(hero);
+   if(habit==='fight')return null;
+   if(habit==='guard')a.guard=true;
+   if(habit==='shoot')a.bow=dummy.action==='draw'?dummy.charge<1:!dummy.wait;
+   // One roll per attack, a fifth of a second after it starts.
+   if(!attack||hero.elapsed<answered)answered=0;
+   if(habit==='dodge'&&attack&&!answered&&hero.elapsed>=.2){a.dash=true;a.x=ticks%2?1:-1;answered=hero.elapsed}
+   return a
+ }
+ // Who can act first after a blow or a block? Positive: the player, by this many seconds.
+ function measureLead(){
+   if(g.fx.some(f=>f.at===g.t&&f.i===dummy.i&&['cut','hit','block','parry','break'].includes(f.type)))contact={source:lastSource};
+   if(!contact)return;
+   for(const [who,p] of [['hero',hero],['dummy',dummy]])if(contact[who]===undefined&&(p.action==='idle'||who==='dummy'&&p.action==='guard'&&!p.kx))contact[who]=ticks;
+   if(contact.hero===undefined||contact.dummy===undefined)return;
+   run.lead=(contact.dummy-contact.hero)*STEP;
+   if(contact.source)contact.source.lead=run.lead;
+   contact=null
+ }
  g.stage='fight';g.count=0;
  hero.z=2;dummy.z=0;
  run.tick=inputs=>{
-   tick([inputs[0],STILL()]);
+   tick([inputs[0],dummyMove()]);
+   ticks++;measureLead();
    g.clock=75;
-   dummy.hp=roster[dummy.hero].life;
-   dummy.x=dummy.z=dummy.kx=dummy.kz=0;
+   dummy.hp=roster[dummy.hero].life;hero.hp=fighter.life;
+   if(habit==='guard'||habit==='dodge'){dummy.sp=100;dummy.dodgeCharges=DODGE.max;dummy.dodgeRecharge=0;dummy.cd=dodgeCooldown(dummy)}
+   if(habit!=='dodge'&&habit!=='fight')dummy.x=dummy.z=dummy.kx=dummy.kz=0;
    if(instant){hero.cool.fill(0);hero.sp=100}
    run.dps=run.total-history[cursor];
    history[cursor]=run.total;
