@@ -49,12 +49,13 @@ async def check(scripts):
         isolated = ("teamlobby08.cjs", "lobby084.cjs")
         duels = [s for s in scripts if s not in isolated]
         for i in range(0, len(duels), 4):
+            # The fixture uses one loopback IP for all players. Give each
+            # batch its own fresh connection-rate window.
+            joins.clear()
             results.extend(await asyncio.gather(*(run(s) for s in duels[i:i+4])))
         for script in isolated:
             if script not in scripts:
                 continue
-            # The fixture uses one loopback IP for all players. Give the
-            # separate team suite its own fresh connection-rate window.
             joins.clear()
             results.append(await run(script))
         return int(any(results))

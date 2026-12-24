@@ -1,17 +1,32 @@
+const inviteLife=15*60000;
 // Control messages stay on one reliable channel. High-rate updates can switch to WebRTC.
 class DuelLink {
  constructor(host,seat,key,listed=false){
-   this.listed=listed;this.host=host;this.seat=seat;this.closed=false;this.started=false;
+   this.listed=listed;this.host=host;this.seat=seat;this.key=key;this.closed=false;this.started=false;
    this.seq=0;this.received=0;this.inbound=Promise.resolve();this.pending=[];this.lastrtc=-Infinity;
-   this.via=new MatchSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel');
-   this.wait=setTimeout(()=>this.fail('Could not reach the arena. Check your connection and try again.'),13000);
-   this.via.onopen=()=>{
-     const choice=host?{op:'host',seat,...(listed?{public:true,mode:format,venue:homeArena,upgraded}:{})}:
+   this.dial()
+ }
+ dial(){
+   clearTimeout(this.wait);
+   const {host,seat,key,listed,ticket}=this;
+   const via=this.via=new MatchSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel');
+   this.wait=setTimeout(()=>this.lost('Could not reach the arena. Check your connection and try again.'),13000);
+   via.onopen=()=>{
+     const choice=host?{op:'host',seat,ticket,...(listed?{public:true,mode:format,venue:homeArena,upgraded}:{})}:
        {op:'join',...(listed?{id:key}:{key})};
      this.relay({...choice,version:networkVersion})
    };
-   this.via.onmessage=e=>{if(this.closed)return;try{this.handle(JSON.parse(e.data))}catch{}};
-   this.via.onclose=()=>this.fail(this.started?'Your opponent left or the connection ended. Host another duel to play again.':'The invitation is no longer active. Create a fresh link and try again.');
+   via.onmessage=e=>{if(this.closed)return;try{this.handle(JSON.parse(e.data))}catch{}};
+   via.onclose=()=>this.lost(this.started?'Your opponent left or the connection ended. Host another duel to play again.':'The invitation is no longer active. Create a fresh link and try again.')
+ }
+ // Phones drop the line while the host sends the link from another app, and the friend may
+ // open it before the host is back. Until the match begins, both sides keep looking.
+ lost(reason){
+   if(this.closed)return;
+   if(['match','over'].includes(mode)||!(Date.now()<this.until)){this.fail(reason);return}
+   this.started=false;this.dropRTC();this.via.onclose=null;this.via.close(false);
+   this.searching?.();
+   clearTimeout(this.wait);this.wait=setTimeout(()=>this.dial(),this.host?1500:5000)
  }
  fail(s){if(!this.closed)this.failed?.(s)}
  relay(data){
@@ -22,13 +37,17 @@ class DuelLink {
     if(!m||typeof m!=='object')return;
     if(m.op==='error'){
       if(this.listed&&m.reason==='expired'){this.fail('This duel has filled up or closed. Choose another open match.');return}
+      if(m.reason==='expired'&&!this.host){this.until??=Date.now()+inviteLife;this.lost('This link has expired or someone already joined. Ask your friend to create a new link.');return}
       this.fail(m.reason==='version'?'Both players need Dusk Duel v0.8.4. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
     }
     if(m.op==='created'&&this.host&&!this.started&&/^[A-Za-z0-9_-]{32}$/.test(m.key)){
-      clearTimeout(this.wait);this.invited?.(location.origin+'/#join='+m.key);return
+      clearTimeout(this.wait);
+      if(typeof m.ticket==='string'){this.ticket=m.ticket;this.until??=Date.now()+inviteLife}
+      this.invited?.(location.origin+'/#join='+m.key);return
     }
     if(m.op==='paired'&&!this.started&&[0,1].includes(m.seat)){
-      clearTimeout(this.wait);this.started=true;this.seat=m.seat;this.opened?.();
+      // The public list shows a returning host again. Its guests pick from there.
+      clearTimeout(this.wait);this.started=true;this.seat=m.seat;if(!this.host&&!this.listed)this.until??=Date.now()+inviteLife;this.opened?.();
       if(!this.listed&&!this.closed)this.tryDirect().catch(()=>this.dropRTC());return
     }
     if(!this.started)return;

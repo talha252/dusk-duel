@@ -96,7 +96,7 @@ To test sync, equip an unlocked item on a test account. Wait for **Synced**, sig
 
 ## What the relay handles
 
-- Waiting rooms expire after 15 minutes. Matches last up to three hours. A duel admits one guest. A team room admits one or three guests until play starts. A guest leaving a team lobby clears readiness and reopens the seat.
+- Waiting rooms expire after 15 minutes. An invitation holds a digest of a private ticket that only the host receives. A host who lost the connection presents the ticket and reopens the same link, so sending it from another app does not break it. A public match returns to the lobby the same way. Matches last up to three hours. A duel admits one guest. A team room admits one or three guests until play starts. A guest leaving a team lobby clears readiness and reopens the seat.
 - A lost connection pauses play for up to **15 seconds**, shared by all missing players. Keep the original tabs open for automatic return. Refreshing loses the private seat ticket. Restarting the relay clears all rooms. **Leave duel** ends a connected match immediately. An unfinished match awards no XP. Keep WebSocket payloads out of logs.
 - The host browser simulates combat. Guests send inputs and receive snapshots. The relay checks message types, seats and limits. Combat results and career progress are self-reported, so this service is intended for casual play.
 - All public games and Team Duels use only the relay. In private one-on-one games, browsers try WebRTC for inputs and snapshots using Google's STUN service for address discovery. They fall back to the relay when the direct path is unavailable. Keep the WebSocket open for signaling, pause and final results.

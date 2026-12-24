@@ -1,5 +1,5 @@
 """Relay for unlisted invitations and explicitly public rooms."""
-import asyncio, json, secrets, socket, time
+import asyncio, json, socket, time
 from collections import Counter
 from aiohttp import web, WSMsgType
 if __package__:
@@ -19,8 +19,8 @@ BOARD = web.AppKey("matches", directory.Directory)
 
 
 class Room:
-    def __init__(self, seat, host):
-        self.key = secrets.token_urlsafe(24)
+    def __init__(self, seat, host, key):
+        self.key = key
         self.seat = seat
         self.host = host
         self.guest = None
@@ -94,7 +94,8 @@ async def duel(req):
         elif host and type(hello.get("seat")) is int and hello["seat"] in (0,1):
             if type(hello.get("public", False)) is not bool:
                 return await refuse(ws, "invalid")
-            room=Room(hello["seat"],ws)
+            ticket,key=reconnect.invitation(hello)
+            room=Room(hello["seat"],ws,key)
             room.version = hello.get("version")
             if hello.get("public"):
                 if type(room.version) is not int or room.version != reconnect.VERSION:
@@ -104,8 +105,11 @@ async def duel(req):
                         or type(hello.get("upgraded")) is not bool):
                     return await refuse(ws, "invalid")
                 board.register(room, hello["mode"], hello)
-            pending[room.key]=room
-            await ws.send_json({"op":"created","key":room.key})
+            old, pending[key] = pending.get(key), room
+            await ws.send_json({"op":"created","key":key,"ticket":ticket})
+            if old:
+                # The host is back before the server noticed the dead line.
+                await old.close()
         elif hello.get("op") == "join":
             candidate = board.lookup(hello, False, pending)
             if not candidate or candidate.done or candidate.host.closed or time.monotonic() >= candidate.expires:
@@ -143,14 +147,13 @@ async def duel(req):
                 break
             if room.recovery and ws not in room.recovery.peers:
                 break
+            # Drain at a steady pace. A line that stalled delivers several seconds at once.
             now=time.monotonic()
-            if now-window>1:
-                window=now
-                msgs=size=0
-            msgs+=1
-            size+=len(msg.data)
+            msgs=max(0,msgs-150*(now-window))+1
+            size=max(0,size-490000*(now-window))+len(msg.data)
+            window=now
             lost = False
-            if msgs>150 or size>490000:
+            if msgs>450 or size>1470000:
                 return await refuse(ws,"limit")
             data=json.loads(msg.data)
             if isinstance(data, dict) and data.get("k") == "stats":

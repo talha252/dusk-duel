@@ -120,6 +120,28 @@ class Matches(TeamRelay):
         self.assertEqual((await self.read())["live"], [])
         await host.close()
 
+    async def test_public_host_returns(self):
+        host = await self.open(HOST, DUEL)
+        ticket = (await host.receive_json(timeout=2))["ticket"]
+        stale, = (await self.read())["waiting"]
+        # The previous line still looks open when the host comes back.
+        again = await self.open(dict(HOST, ticket=ticket), DUEL)
+        self.assertEqual((await again.receive_json(timeout=2))["ticket"], ticket)
+        self.assertEqual((await host.receive(timeout=2)).type, WSMsgType.CLOSE)
+        listing, = (await self.read())["waiting"]
+        await self.reject(dict(op="join", version=11, id=stale["id"]), "expired", DUEL)
+        guest = await self.open(dict(op="join", version=11, id=listing["id"]), DUEL)
+        for ws in (guest, again):
+            self.assertEqual((await ws.receive_json(timeout=2))["op"], "paired")
+        # A rival who leaves before the match frees the place again.
+        await guest.close()
+        self.assertEqual((await again.receive(timeout=2)).type, WSMsgType.CLOSE)
+        self.assertEqual((await self.read())["waiting"], [])
+        await self.open(dict(HOST, ticket=ticket), DUEL)
+        await self.create(count=2, public=True)
+        await self.create(count=2, public=True, ticket=self.host_ticket)
+        self.assertCountEqual([room["mode"] for room in (await self.read())["waiting"]], ["classic", "team"])
+
     async def test_private_wrong_version_preserves_invite(self):
         host = await self.open(dict(op="host", seat=0, version=10), DUEL)
         key = (await host.receive_json(timeout=2))["key"]

@@ -48,11 +48,14 @@ class TeamRelay(AioHTTPTestCase):
                 self.assertRegex(ticket, "^[a-zA-Z0-9_-]{43}$")
                 self.assertNotIn(ticket, self.tickets)
                 self.tickets.append(ticket)
+            elif i == 0:
+                self.host_ticket = ticket
             else:
                 self.assertIsNone(ticket)
             key = entry.pop("key")
             if i == 0 and op == "lobby":
                 self.assertRegex(key, "^[a-zA-Z0-9_-]{32}$")
+                self.assertNotEqual(key, self.host_ticket)
                 self.join = dict(op="join", version=11, key=key)
             else:
                 self.assertIsNone(key)
@@ -94,6 +97,25 @@ class Teams(TeamRelay):
         await self.reject(self.join, "expired", path="/duel")
         await self.add(1)
         await self.reject(self.join, "full")
+
+    async def test_host_returns(self):
+        await self.create(count=2)
+        await self.add(1)
+        link, ticket, guest = self.join, self.host_ticket, self.players[1]
+        # A friend knows the link but not the ticket. Hosting with it opens another room.
+        await self.create(count=2, ticket=link["key"])
+        self.assertNotEqual(self.join, link)
+        # The previous line still looks open when the host comes back.
+        await self.create(count=2, ticket=ticket, picks=[5, 1, 2, 3])
+        self.assertEqual(self.join, link)
+        self.assertEqual((await guest.receive(timeout=3)).type, WSMsgType.CLOSE)
+        self.assertEqual((await self.add(1))["picks"], [5, 1, 2, 3])
+        # The next time the server notices first, and the guest is too early.
+        await self.players[0].close()
+        await self.reject(link, "expired")
+        await self.create(count=2, ticket=ticket)
+        self.assertEqual(self.join, link)
+        await self.add(1)
 
     async def test_teams_and_disconnect(self):
         await self.create()

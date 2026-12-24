@@ -1,7 +1,6 @@
 """Public and private Team Duel lobbies. Only the host simulates combat."""
 import asyncio
 import json
-import secrets
 import time
 
 from aiohttp import WSMsgType
@@ -44,7 +43,7 @@ def loadout(build):
 
 class TeamRoom:
     def __init__(self, hello, room_ttl, match_ttl):
-        self.key = secrets.token_urlsafe(24)
+        self.ticket, self.key = reconnect.invitation(hello)
         self.expires = time.monotonic() + room_ttl
         self.match_ttl = match_ttl
         self.picks = hello["picks"]
@@ -75,7 +74,8 @@ class TeamRoom:
         if self.started:
             snapshot["builds"] = self.builds
         await asyncio.wait_for(asyncio.gather(*(
-            peer.send_json(dict(snapshot, seat=i, ticket=self.recovery.keys[i] if self.started else None,
+            peer.send_json(dict(snapshot, seat=i,
+                                ticket=self.recovery.keys[i] if self.started else self.ticket if i == 0 else None,
                                 key=self.key if i == 0 and not self.started else None))
             for i, peer in enumerate(self.seats) if peer is not None and not peer.closed
         )), timeout=3)
@@ -108,7 +108,8 @@ class TeamRoom:
                 except (asyncio.TimeoutError, ConnectionError):
                     pass
             self.done = True
-            waiting.pop(self.key, None)
+            if waiting.get(self.key) is self:
+                del waiting[self.key]
         await asyncio.gather(*(s.close() for s in self.seats if s is not None and not s.closed),
                              return_exceptions=True)
 
@@ -194,6 +195,7 @@ async def play(ws, hello, refuse, room_ttl, match_ttl, board):
         return await refuse(ws, "version")
     host = hello.get("op") == "host"
     resume = hello.get("op") == "resume"
+    old = None
     if resume:
         room = await reconnect.resume(ws, hello, True)
         if room is None:
@@ -210,7 +212,7 @@ async def play(ws, hello, refuse, room_ttl, match_ttl, board):
         room = TeamRoom(hello, room_ttl, match_ttl)
         if hello.get("public"):
             board.register(room, "team", hello)
-        waiting[room.key] = room
+        old, waiting[room.key] = waiting.get(room.key), room
     elif hello.get("op") == "join":
         room = board.lookup(hello, True, waiting)
         if room is None:
@@ -222,6 +224,9 @@ async def play(ws, hello, refuse, room_ttl, match_ttl, board):
         error = None if resume else await room.enter(ws)
         if error:
             return await refuse(ws, error)
+        if old:
+            # The host is back before the server noticed the dead line. Guests join again.
+            await old.leave(old.seats[0], True)
         window = time.monotonic()
         packets = size = 0
         while not ws.closed and not room.done:
@@ -237,16 +242,15 @@ async def play(ws, hello, refuse, room_ttl, match_ttl, board):
                 continue
             if msg.type != WSMsgType.TEXT or room.done or ws not in room.seats:
                 break
+            # Drain at a steady pace. A line that stalled mid-match delivers several seconds at once.
+            pace, flow, burst = (100, 2_000_000 if host else 100_000, 3) if room.started else (20, 100_000, 1)
             now = time.monotonic()
-            if now - window >= 1:
-                packets = size = 0
-                window = now
-            lost = False
-            packets += 1
             length = len(msg.data.encode("utf-8"))
-            size += length
-            if (packets > (100 if room.started else 20)
-                    or size > (2_000_000 if room.started and host else 100_000)
+            packets = max(0, packets - pace * (now - window)) + 1
+            size = max(0, size - flow * (now - window)) + length
+            window = now
+            lost = False
+            if (packets > burst * pace or size > burst * flow
                     or (length > 2048 and not (room.started and host))):
                 return await refuse(ws, "limit")
             data = json.loads(msg.data, parse_constant=invalid_constant)

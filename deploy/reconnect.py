@@ -1,5 +1,8 @@
-"""Ephemeral, private seat reservations for matches already in progress."""
+"""Ephemeral, private seat reservations and invitations that outlive a dropped line."""
 import asyncio
+import base64
+import hashlib
+import re
 import secrets
 import time
 
@@ -8,6 +11,20 @@ GRACE = 15
 IDLE = 5
 # Keys are delivered only to their own socket, never in the shareable invitation.
 tickets = {}
+
+
+def invitation(hello):
+    """Return the host's private ticket and the key for the link they share.
+
+    Phones drop the line while the host sends the link from another app. The same
+    ticket opens the same link again. The key is only a digest, so a friend who
+    has the link cannot take the host's place.
+    """
+    ticket = hello.get("ticket")
+    if not isinstance(ticket, str) or not re.fullmatch("[A-Za-z0-9_-]{32}", ticket):
+        ticket = secrets.token_urlsafe(24)
+    digest = hashlib.sha256(ticket.encode()).digest()
+    return ticket, base64.urlsafe_b64encode(digest[:24]).decode()
 
 
 class Seats:

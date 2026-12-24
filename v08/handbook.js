@@ -161,7 +161,7 @@ const handbook = {
        body:'Choose Host duel or World Tour → Online. Pick a fighter and arena, then Host public match. Anyone can join from the lobby.'},
       {title:'3 · Start the match',
        body:'Everyone presses Ready to fight. First to two wins. In World Tour you visit both home arenas and, if needed, a neutral arena.'},
-      {title:'Private invitations',body:'Select Private match, then Create match link. Use Copy link and send it privately. Open the invitation and press Join match, or paste it in Duel lobby → Private link.'},
+      {title:'Private invitations',body:'Select Private match, then Create match link. Use Copy link and send it privately. You can switch apps to send it, but keep this tab open. Open the invitation and press Join match, or paste it in Duel lobby → Private link.'},
       {title:'Team Duel',body:'Choose Co-op or Four players. Host publicly or create a private team link. Guests can take an open seat or request a swap. Each player presses Ready.'},
       {title:'Live stats',body:'Open Duel lobby → Live stats to see public scores, arenas, and median round-trip delay. The server saves anonymous daily start and finish totals for seven days. Private and solo matches stay out.'},
       {title:'Upgrades',body:'Online play defaults to Balanced. Both sides use base stats and earn progression. Enable Full upgrades when creating a room to use earned ranks and equipped gear.'},

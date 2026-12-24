@@ -37,6 +37,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `node test/victory083.cjs` | [Victory animations](docs/victories.md) for all eight fighters |
 | `node test/teamcombat08.cjs` | All skills in teams, loadouts, targeting, knockouts, bots and neutral duel parity against v0.7 |
 | `node test/progress08.cjs` | Career screens, experience, rank thresholds, paths and gear |
+| `node test/saves083.cjs` | Account saves through lost requests, lost answers, closed tabs and conflicts |
 | `.venv/bin/python test/profile08.py` | Account and profile requests against disposable storage |
 | `.venv/bin/python test/teamnet08.py` | Team lobby rules, relay and seat ownership |
 | `.venv/bin/python test/check05.py teamlobby08.cjs` | Bundled team UI, online play and synchronization |
@@ -54,7 +55,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `node test/poses05.cjs --render` | Weapon reach, foot planting and review boards in `tmp/` after npm installation |
 | `node test/picks082.cjs` and `node test/hud082.cjs` | Team-to-solo selections, Dodge prompts and combat cues |
 | `node test/latency082.cjs` | 1v1 and 2v2 strike timing and defenses with simulated delay and jitter |
-| `.venv/bin/python test/reconnect082.py` | Private tickets, multiple missing seats, timeout, replacement and leave |
+| `.venv/bin/python test/reconnect082.py` | Private tickets, multiple missing seats, stalled lines, floods, timeout, replacement and leave |
 | `.venv/bin/python test/check05.py direct05.cjs` | WebRTC upgrade, relay fallback, rematch and disconnect |
 | `.venv/bin/python test/check05.py defense05.cjs` | Keyboard and touch defense, feints and mirrored outcomes |
 

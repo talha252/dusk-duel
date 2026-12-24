@@ -18,7 +18,7 @@ class Reconnect(TeamRelay):
         self.path = DUEL
         host = await self.open(dict(op="host", version=11, seat=1), DUEL)
         invite = await host.receive_json(timeout=2)
-        self.assertEqual(set(invite), {"op", "key"})
+        self.assertEqual(set(invite), {"op", "key", "ticket"})
         self.assertEqual(invite["op"], "created")
         self.join = dict(op="join", version=11, key=invite["key"])
         guest = await self.open(self.join, DUEL)
@@ -105,6 +105,34 @@ class Reconnect(TeamRelay):
         await self.traffic()
         await self.players[1].send_json(dict(k="bye"))
         await self.ended()
+
+    async def check_stall(self):
+        # A phone line can hold five seconds of play and deliver them at once.
+        host, guest = self.players[:2]
+        ctrl = dict(k="ctrl", a=dict(x=1, z=0, seen=12.25), matchNo=1)
+        world = dict(k="world", g=dict(fx="." * 3000), matchNo=1)
+        for sender, receiver, packet, count in ((guest, host, ctrl, 220), (host, guest, world, 160)):
+            for _ in range(count):
+                await sender.send_json(packet)
+            for _ in range(count):
+                msg = await receiver.receive_json(timeout=2)
+                self.assertEqual(msg.get("msg", msg), packet)
+        # A sender who never stops is still turned away.
+        for _ in range(1200):
+            if guest.closed:
+                break
+            await guest.send_json(ctrl)
+        while (msg := await guest.receive(timeout=2)).type == WSMsgType.TEXT and "error" not in msg.data:
+            pass
+        self.assertEqual(msg.json(), dict(op="error", reason="limit"))
+
+    async def test_duel_stalled_line_catches_up(self):
+        await self.duel()
+        await self.check_stall()
+
+    async def test_team_stalled_line_catches_up(self):
+        await self.team()
+        await self.check_stall()
 
     async def check_tickets(self, wrong_path, version_error):
         await self.drop(1)

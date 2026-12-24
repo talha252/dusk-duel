@@ -51,7 +51,7 @@
 @media(max-height:740px) and (min-width:761px){
  #panel.dojo{width:min(100%,975px);padding:17px 22px}
  #panel.dojo h2{font-size:25px;margin-bottom:9px}
- .dojo .roster button{padding:3px 0;flex-direction:row;justify-content:center;gap:9px}.dojo .roster button span{display:none}.dojo .roster{margin-bottom:9px}.dojo .roster img{width:48px;height:48px;aspect-ratio:1;border-radius:4px}
+ .dojo .roster button{padding:3px 0;flex-direction:row;justify-content:center;gap:6px;font-size:14px}.dojo .roster button span{display:none}.dojo .roster{margin-bottom:9px}.dojo .roster img{width:38px;height:38px;aspect-ratio:1;border-radius:4px}
  #intro{margin-bottom:6px}.move{padding:7px 11px}.move>span{font-size:13px;gap:3px}
  #stats{margin-top:9px}
  #panel .spar{padding-top:12px;margin-top:12px}

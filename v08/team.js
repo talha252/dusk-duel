@@ -5,7 +5,7 @@ function teamJoin(key){teamLobby.invitation(key)}
 function teamDisconnect(){teamLobby.close()}
 
 const teamLobby=(()=>{
- let connection=null;
+ let connection=null,until=0;
  const tabs=['teamSolo','teamCoop','teamPvP'],counts=[1,2,4];
  const keyOK=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{32}$/.test(value);
  const titles=['AI partner','Co-op','Four players'];
@@ -42,19 +42,27 @@ const teamLobby=(()=>{
    if(connection!==c)return;
    close();
    if(c.playing){teamDropped();return}
+   if(!reason&&Date.now()<until){search(c.hello);return}
    if(c.listed){menu();browseDuels(false,reason||'The team lobby closed. Try another match.');return}
    trouble(reason||'The host left or the connection ended. Create a new team link to try again.')
  }
- function connect(hello){
+ // Like a duel invitation: the host reopens the same lobby and guests wait for it.
+ function search(hello){
+   const host=hello.op==='host';
+   if(!$('searching'))modal('Team Duel','<p id="searching" role="status">'+(host?'Reopening your lobby…</p>':
+     'The host is not in the lobby right now. They may still be in the app they sent the link from.</p><p class="sub">Keep this open. You join as soon as they return. If nothing happens, ask for a new link.</p>'),menu);
+   connection={timer:setTimeout(()=>connect(hello,true),host?1500:8000)}
+ }
+ function connect(hello,again){
    close();mode='lobby';
-   modal('Team Duel','<p role="status">Connecting to the team lobby…</p>',menu);
-   const c=connection={listed:hello.public===true||!!hello.id};
+   if(!again){until=0;modal('Team Duel','<p role="status">Connecting to the team lobby…</p>',menu)}
+   const c=connection={hello,listed:hello.public===true||!!hello.id};
    if(!['https:','http:'].includes(location.protocol)){
      dropped(c,'Open the hosted game to invite friends. Team Duel with an AI partner also works offline.');return
    }
    try{c.ws=new MatchSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel?teams=1')}
    catch{dropped(c,'Could not open a team connection. Please try again.');return}
-   c.timer=setTimeout(()=>dropped(c,'Could not reach the team lobby. Check your connection and try again.'),13000);
+   c.timer=setTimeout(()=>dropped(c,again?'':'Could not reach the team lobby. Check your connection and try again.'),13000);
    c.ws.onclose=()=>dropped(c);
    c.ws.onopen=()=>{if(!send(c,{...hello,version:networkVersion}))dropped(c)};
    c.ws.onmessage=event=>{
@@ -62,8 +70,9 @@ const teamLobby=(()=>{
      let data;
      try{data=JSON.parse(event.data)}catch{return}
      if(data?.op==='error'){
+       if(data.reason==='expired'&&hello.op==='join'&&!c.listed)until||=Date.now()+inviteLife;
        dropped(c,({
-         expired:c.listed?'This team match has started or closed.':'The invitation expired or the match already started. Ask for a fresh link.',
+         expired:c.listed?'This team match has started or closed.':hello.op==='join'?'':'The invitation expired. Create a fresh link.',
          full:'This team lobby is full. Try another match.',
          version:'Everyone needs Dusk Duel v0.8.4. Refresh the game and try a fresh team link.',
          limit:'The session reached its limit. Start a new Team Duel to continue.'
@@ -82,6 +91,9 @@ const teamLobby=(()=>{
      }
      if(changedSeat)c.edit=data.seat;
      Object.assign(c,data);
+     // The public list shows a returning host again. Its guests pick from there.
+     if(c.ticket||hello.op==='join'&&!c.listed)until||=Date.now()+inviteLife;
+     if(hello.op==='host')Object.assign(hello,{ticket:c.ticket,picks:c.picks});
      if(c.op==='start'){launch(c);return}
      if(first)desk(c,true);else paint(c)
    }
