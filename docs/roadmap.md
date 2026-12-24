@@ -39,6 +39,45 @@ A simulated player backed away and only fired arrows, in 400 Survival runs per r
 3. Pick one reward for close combat and test it separately.
 4. Play it with friends, in Survival and in duels. Then update the lessons, the player guide and the tests.
 
+### Remove stamina?
+
+A player suggested dropping stamina, so that the faster player wins. **Not planned as it stands.** In 1,120 simulated rounds per row, refilling stamina every tick had this effect:
+
+| Rules | Average round | Time stunned | Win rate, weakest to strongest fighter |
+| --- | --- | --- | --- |
+| v0.8.4 | 16.2 s | 8% | 44–54% |
+| No stamina | 12.1 s | 12% | 27–70% |
+
+Dodge, arrows and the combo breaker also use stamina, so nearly everything would need new limits. The computer rivals were tuned with stamina, so the gap between people may differ. A faster game may not need its removal. Try quicker recovery first (25 points a second today), or cheaper sword strikes, which would reward close combat too.
+
+## Clearer buttons in landscape
+
+**Planned.** Players find the controls hard to make out on a phone held sideways. On an emulated 844 × 390 screen the buttons are 44 pixels wide, Strike is 51, and labels use 11-pixel text. Everything except Strike is the same dark color.
+
+1. Try 52 pixels for the buttons and 62 for Strike, with more space between them and 12-pixel labels.
+2. Give Guard, Dodge, Jump and Bow a brighter edge and a color of their own. Keep the icons, so that color is never the only cue.
+3. Make a press easy to see. Show when a button cannot be used.
+4. Keep the fighters, health bars and phone cutouts clear at 640 × 360 and 844 × 390. Then ask players on real phones.
+
+## Statistics from real matches
+
+**Planned.** Computer rivals suggest that the fighters are balanced. Matches between people have to confirm it. Collect these at the end of a match:
+
+| Question | What to count |
+| --- | --- |
+| Which controls do people use? | Strike, quick and full bow shots, Guard, Dodge, Jump, Breaker and each skill |
+| How well do they work? | Hits, parries, perfect dodges and damage from swords, arrows and skills |
+| Are the fighters balanced? | Matches and wins per fighter and per pairing |
+| Does it differ by situation? | Mode, touch or keyboard, and whether the rival was a person |
+
+- **Anonymous.** Store only daily totals. No names, accounts, addresses, room links or single matches. Do not show totals from fewer than 20 matches.
+- **People only.** Never count the computer's controls. Keep matches against computer rivals apart from matches between people.
+- **Private and solo matches.** They stay out of all statistics today. Including them needs a decision, a short notice in the game and a switch to turn it off.
+- **Reliable enough.** Browsers report the numbers, so check limits on the server and accept that they can be faked.
+- **Patience.** Compare fighters after about 100 matches each. Even then a 50% win rate can appear as anything from 40% to 60% by chance.
+
+Collect a baseline before the bow changes, so their effect becomes visible.
+
 ## Next investigation · Real-world play
 
 Guests see a swing late, and the host hears of their answer later still. The table shows how long after seeing Kaien start a swing a player can still guard it, at 120 ms of round-trip delay.
