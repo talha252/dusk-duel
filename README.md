@@ -6,7 +6,7 @@ Pick one of eight fighters and duel in five arenas. Play solo, challenge a frien
 
 [![Ferit, Merve, Talha, Ahmet Hakan and Enes in the arena](docs/guests.jpg)](docs/v0.8.md#fighters)
 
-**New in v0.8.4** · Find an opponent in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby) and follow public scores in [Live stats](https://duel.021c3e6c.nip.io/#live). [Latency compensation](docs/v0.8.md#network-timing-tests) gives remote players more time to react to opening strikes on slower connections.
+**New in v0.8.4** · Find an opponent in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby) and follow public scores in [Live stats](https://duel.021c3e6c.nip.io/#live). [Latency compensation](docs/v0.8.md#network-timing-tests) lets remote players defend by what they see on their own screen.
 
 ## Play
 
@@ -33,7 +33,7 @@ To host, choose **Host duel**, **World Tour → Online**, or **Team Duel → Co-
 
 Select **Private match** before hosting. Choose **Create match link** for 1v1 or **Create team link** for 2v2. Send the same link privately to everyone playing. Friends can open the link or paste it into **Duel lobby → Private link**. Private matches stay out of the lobby, live stats and daily totals.
 
-Invitations expire after 15 minutes. You can switch to another app to send the link. Keep the game tab open, and your friend joins as soon as you are back. If the connection drops during a match, keep the tab open. The game pauses for up to [15 seconds to reconnect](docs/v0.8.md#stability-update). Choose **Rematch** together to reuse the room.
+Most messengers show the title picture with your link. Invitations expire after 15 minutes. You can switch to another app to send the link. Keep the game tab open, and your friend joins as soon as you are back. If the connection drops during a match, keep the tab open. The game pauses for up to [15 seconds to reconnect](docs/v0.8.md#stability-update). Choose **Rematch** together to reuse the room.
 
 ## Controls
 

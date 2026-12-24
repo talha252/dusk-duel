@@ -1,4 +1,5 @@
 """Pack the offline v0.8.4 client with the v0.6 arenas and protocol 11."""
+from base64 import b64encode
 from pathlib import Path
 import sys
 base = Path(__file__).resolve().parent
@@ -25,6 +26,27 @@ replace('</style></head>', ''.join((prev / css).read_text() for css in
         ('extras.css', 'journey.css', 'tutorial.css')) + ''.join(
             (base / css).read_text() for css in ('team.css', 'progress.css', 'edition.css', 'reconnect.css', 'victory.css', 'lobby.css')) + '</style></head>')
 replace('\n-->\n</body>', '\n\n' + (prev/'MEDIAPIPE.txt').read_text() + '\n-->\n</body>')
+# Messengers read only the top of the page, so keep this above the embedded fonts. They need a public
+# address for the picture. Leave out og:url, or some would open that address without the invitation.
+pitch = 'Samurai duels for two to four players, right in the browser. Open the link and fight. No download, no account.'
+icon = 'data:image/png;base64,' + b64encode((base / 'icon.png').read_bytes()).decode()
+replace('<meta name="theme-color" content="#0b151e">', f'''<meta name="description" content="{pitch}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dusk Duel">
+<meta property="og:description" content="{pitch}">
+<meta property="og:image" content="https://raw.githubusercontent.com/talha252/dusk-duel/main/docs/invite.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A samurai in a straw hat faces an archer on a bridge at dusk">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b151e">
+<meta name="application-name" content="Dusk Duel">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dusk Duel">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" type="image/png" sizes="192x192" href="{icon}">
+<link rel="apple-touch-icon" href="{icon}">''')
 replace('Dusk Duel · A two-player samurai game', 'Dusk Duel · Team Duel')
 replace('>v0.2</small>', '>v0.8.4</small>')
 replace('</svg>Fighters</button>', '</svg>Fighters &amp; moves</button>')

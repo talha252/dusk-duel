@@ -81,7 +81,7 @@ function moveSpec(p){
 const FEINT={window:12*STEP,recovery:12*STEP};
 const canFeint=p=>p.action==='swing'&&p.combo===1&&!p.counterStrike&&p.elapsed+1e-9<FEINT.window;
 const DEFENSE={buffer:9*STEP,breakCost:50,breakSeconds:12,breakRadius:4,lateBreak:9*STEP,
-  perfect:6*STEP,refund:12,counter:25*STEP,whiff:30*STEP,pressure:1};
+  perfect:6*STEP,refund:12,counter:25*STEP,whiff:30*STEP,pressure:1,patience:12};
 const canBreak=p=>p.action==='stun'&&p.hitStun&&p.sp>=DEFENSE.breakCost&&p.breakCd<=0;
 // A knockout freezes, then eases from slow motion back to full speed within 0.7 s.
 function knockoutPace(g){
@@ -105,15 +105,16 @@ function skillCooldown(p,j){
  const discount=(rank>=3&&p.build.paths[j]===0?12:0)+(rank===5?10:0);
  return base*(100-discount)/100
 }
-function createDuel(pair=[0,1],builds=[],warning=null){
+function createDuel(pair=[0,1],builds=[]){
  const valid=n=>Number.isInteger(n)&&n>=0&&n<roster.length;
  const heroes=Array.isArray(pair)&&[2,4].includes(pair.length)&&[...pair].every(valid)&&
    new Set(pair).size===pair.length?[...pair]:[0,1];
  const size=heroes.length/2,team=size===2,teamOf=i=>Math.floor(i/size);
  const loadouts=heroes.map((_,i)=>cleanBuild(builds?.[i])),uses=heroes.map(()=>[0,0,0]);
- const strikes=[],releases=[],contacts=[],windup=[];
+ const strikes=[],releases=[],contacts=[];
  // Private input state stays on the authority. Only remaining time is drawn on the guest.
- let serial=0,evt=0,brains,pressed,guardDown,queues,past,opponents,orbit;
+ // lag counts how many ticks each player's screen is behind. held keeps the blows waiting for it.
+ let serial=0,evt=0,brains,pressed,guardDown,queues,past,opponents,orbit,lag,held,tapped,lifted;
  const g={stage:'ready',clock:75,round:1,t:0,count:3,score:[0,0],players:[],arrows:[],traps:[],fx:[],winner:-1};
  const stats=p=>roster[p.hero];
  const ability=p=>p.action==='skill'?stats(p).skills[p.skill].id:'';
@@ -122,6 +123,7 @@ function createDuel(pair=[0,1],builds=[],warning=null){
  function reset(){
    g.stage='ready'; g.count=2.75; g.clock=75; g.winner=-1; g.arrows=[]; g.traps=[]; g.fx=[];
    pressed=[];guardDown=[];queues=heroes.map(()=>({}));past=heroes.map(()=>[]);orbit=[];
+   lag=heroes.map(()=>0);held=[];tapped=[];lifted=[];
    brains=heroes.map((hero,i)=>({next:0,move:STILL(),until:0,side:i?1:-1}));
    g.players=heroes.map((hero,i)=>({i,hero,target:i^size,build:loadouts[i],uses:uses[i],
      x:team?(i%2?3:-3):0,y:0,z:teamOf(i)?-7:7,yaw:teamOf(i)?Math.PI:0,hp:roster[hero].life,sp:100,hit:0,
@@ -147,7 +149,6 @@ function createDuel(pair=[0,1],builds=[],warning=null){
    p.react=kind;p.reactTime=.24;p.reactSide=side
  }
  function set(p,action,duration=0){
-   windup[p.i]=0;
    p.combo=0;p.queued=false;p.chainTime=0;p.chain=0;
    p.attackYaw=null;p.hitStun=p.dodgeQueued=p.counterStrike=false;
    if(action!=='idle'&&action!=='guard')p.stunId=0;
@@ -260,9 +261,23 @@ function createDuel(pair=[0,1],builds=[],warning=null){
    p.hit=Math.max(p.hit,.5);p.hp=Math.max(+afloat,p.hp-n);fx('burn',p,n);
    if(!p.hp)set(p,'dead',.62)
  }
+ function pierce(b,p){
+   const o=g.players[b.i];g.arrows=g.arrows.filter(a=>a!==b);
+   if(p.inv>0){perfect(p);if(b.frost)whiff(o);if(b.fire)kindle(b);return}
+   if(b.frost&&o.action==='swing'&&o.combo===3)o.finishLanded=true;
+   if(ability(p)==='mirror'&&p.hp>0){
+     fx('reflect',p,0,b.x,b.z,b.y);
+     arrow(p,o,len(b.vx,b.vz),b.damage,0,b.frost,b.fire)
+   }else{
+     const hp=p.hp;damage(o,p,b.damage,false,4,false,Math.atan2(-b.vx,-b.vz),b);
+     if(b.frost&&hp>p.hp)fx('ice',p,0,p.x,p.z,p.y+1.2,{source:b.i});
+     if(b.fire)kindle(b)
+   }
+ }
  function missiles(h){
    const prev=g.arrows;g.arrows=[];
    for(const b of prev){
+     if(held.some(c=>c.from===b)){g.arrows.push(b);continue}
      const o=g.players[b.i];b.age+=h;
      b.x+=b.vx*h;b.z+=b.vz*h;b.y+=b.vy*h-4.9*h*h;b.vy-=9.8*h;
      let p=null;
@@ -271,18 +286,8 @@ function createDuel(pair=[0,1],builds=[],warning=null){
        if(onTime(q)&&len(q.dashX-b.x,q.dashZ-b.z)<.58)perfect(q);
        if(dist(q,b)<.58){p=q;break}
      }
-     if(p){
-       if(p.inv>0){perfect(p);if(b.frost)whiff(o);if(b.fire)kindle(b);continue}
-       if(b.frost&&o.action==='swing'&&o.combo===3)o.finishLanded=true;
-       if(ability(p)==='mirror'&&p.hp>0){
-         fx('reflect',p,0,b.x,b.z,b.y);
-         arrow(p,o,len(b.vx,b.vz),b.damage,0,b.frost,b.fire)
-       }else{
-         const hp=p.hp;damage(o,p,b.damage,false,4,false,Math.atan2(-b.vx,-b.vz),b);
-         if(b.frost&&hp>p.hp)fx('ice',p,0,p.x,p.z,p.y+1.2,{source:b.i});
-         if(b.fire)kindle(b)
-       }
-     }else if((!b.frost||b.age*len(b.vx,b.vz)<11)&&b.age<1.8&&b.y>0&&len(b.x,b.z)<19)g.arrows.push(b);
+     if(p){if(deliver(p,()=>pierce(b,p),b))g.arrows.push(b)}
+     else if((!b.frost||b.age*len(b.vx,b.vz)<11)&&b.age<1.8&&b.y>0&&len(b.x,b.z)<19)g.arrows.push(b);
      else if(b.frost)whiff(o);
      else if(b.fire)kindle(b)
    }
@@ -295,7 +300,9 @@ function createDuel(pair=[0,1],builds=[],warning=null){
        if(t.life>0)return true;
        fx('deadline',o,0,t.x,t.z,.12);
        for(const q of targets){
-         if(dist(q,t)<=1.7&&q.y<.9&&['hit','heavy'].includes(damage(o,q,16,false,3))&&q.hp)q.rooted=1
+         if(dist(q,t)<=1.7&&q.y<.9)deliver(q,()=>{
+           if(q.y<.9&&['hit','heavy'].includes(damage(o,q,16,false,3))&&q.hp)q.rooted=1
+         },t)
        }
        return false
      }
@@ -308,7 +315,7 @@ function createDuel(pair=[0,1],builds=[],warning=null){
          if(q.hp>0&&q.y<.8&&Math.abs(x*t.dx+z*t.dz)<.6&&Math.abs(x*t.dz-z*t.dx)<1.9){
            if(q.inv>0)perfect(q);
            else{
-             if(['hit','heavy'].includes(damage(o,q,20,false,0))){q.kx=17*t.dx;q.kz=17*t.dz}
+             deliver(q,()=>{if(q.y<.8&&['hit','heavy'].includes(damage(o,q,20,false,0))){q.kx=17*t.dx;q.kz=17*t.dz}},t);
              splash=true
            }
          }
@@ -320,7 +327,9 @@ function createDuel(pair=[0,1],builds=[],warning=null){
        // It grabs once. A guard or a dodge later on still digs the heels in.
        const q=g.players[t.target]??rival(o),d=dist(q,o);
        if(team&&(!q.hp||!o.hp))return false;
-       if(t.age<1.5*h)t.held=d<=8&&q.y<.8&&['hit','heavy'].includes(damage(o,q,12,false,0,false,o.yaw,null,'riptide'));
+       if(t.age<1.5*h&&d<=8&&q.y<.8)deliver(q,wait=>{
+         t.held=q.y<.8&&['hit','heavy'].includes(damage(o,q,12,false,0,false,o.yaw,null,'riptide'));t.life+=wait*h
+       },o);
        if(t.held&&d>2.1&&q.y<.8&&q.inv<=0&&q.action!=='guard'){
          const v=Math.min(17*h,d-2.1)/d;q.x+=(o.x-q.x)*v;q.z+=(o.z-q.z)*v
        }
@@ -443,6 +452,7 @@ function createDuel(pair=[0,1],builds=[],warning=null){
  }
  // Decide every strike against the same post-movement positions. Deliver all
  // reactions afterwards, so one player's stun cannot turn another queued cut.
+ const level=(p,q,id)=>Math.abs(q.y-p.y)<(id==='bass'?.45:1.32);
  function resolve({i,id,charge,spec,part,attackYaw,counter}){
    const p=g.players[i],o=rival(p),yaw=attackYaw??p.yaw;
    if(id==='solar'||id==='phantom'||id==='frost')
@@ -452,7 +462,7 @@ function createDuel(pair=[0,1],builds=[],warning=null){
      const sy=Math.sin(yaw),cy=Math.cos(yaw),minDot=Math.cos(cone*Math.PI/180);
      const inside=(q,x,z)=>{
        const dx=p.x-x,dz=p.z-z,r=len(dx,dz);
-       return r<=reach+1e-9&&Math.abs(q.y-p.y)<(id==='bass'?.45:1.32)&&
+       return r<=reach+1e-9&&level(p,q,id)&&
          (cone===180||dx*sy+dz*cy>=r*minDot-1e-9)
      };
      if(id!=='swing')fx(id==='bass'?'bass':'swing',p);
@@ -465,7 +475,6 @@ function createDuel(pair=[0,1],builds=[],warning=null){
        if(onTime(q)&&(hit||inside(q,q.dashX,q.dashZ)))perfect(q);
        if(!hit||q.inv>0)continue;
        connected=true;
-       if(id==='solar'||id==='phantom')p.finishLanded=true;
        contacts.push({p,o:q,n,push,breaker,landed:true,trace:{...trace}})
      }
      if(!connected)contacts.push({p,o,landed:false,trace});
@@ -500,7 +509,30 @@ function createDuel(pair=[0,1],builds=[],warning=null){
      case 'riptide':g.traps.push({x:p.x,z:p.z,i,life:.4,age:0,tide:true,held:false,...(team&&{target:o.i})});fx('riptide',p)
    }
  }
+ const open=o=>o.action==='idle'||o.action==='draw';
+ const over=()=>!g.clock||!opponents[0].some(p=>p.hp)||!opponents[size].some(p=>p.hp);
+ // A jump counts from the press too. Lift them once to where their own clock says they are.
+ function soar(p){
+   for(let n=lifted[p.i]?0:lag[p.i];n-->0&&(p.vy||p.y);){p.vy-=20*STEP;p.y=Math.max(0,p.y+p.vy*STEP);if(!p.y)p.vy=0}
+   lifted[p.i]=true
+ }
+ // Everyone else watches this fight a moment late. A blow they could still defend waits until
+ // it has landed on their screen, so what counts is when they pressed, not when that arrived.
+ function deliver(o,land,from){
+   if(!lag[o.i]||o.inv>0||!open(o)||over()){land(0);return false}
+   soar(o);
+   const d=dist(o,from)||1;
+   fx('touch',o,0,o.x+.22*(from.x-o.x)/d,o.z+.22*(from.z-o.z)/d,o.y+1.05);
+   return held.push({o,from,land,wait:0})
+ }
+ function settle({o,from,land,wait}){
+   perfect(o);land(wait);
+   // An archer never stopped. The time their rival stood still counts towards the stun.
+   if(o.action==='stun'&&!o.elapsed&&!g.players.includes(from))o.elapsed=wait*STEP
+ }
  function applyContact({p,o,n,push,breaker,landed,trace}){
+   landed&&=o.inv<=0&&level(p,o,trace.move);
+   if(landed&&(trace.move==='solar'||trace.move==='phantom'))p.finishLanded=true;
    trace.outcome=landed?damage(p,o,n,true,push,breaker,trace.attackYaw,null,trace.move):'miss';
    fx('trace',p,0,p.x,p.z,p.y+1.05,trace);
    if(!landed&&(trace.move==='solar'||(trace.move==='phantom'&&trace.part===1)))whiff(p)
@@ -512,12 +544,6 @@ function createDuel(pair=[0,1],builds=[],warning=null){
    const riposte=n===1&&p.counter>0;
    const table=moveTable[p.hero];
    set(p,'swing',(riposte?table.counter:table.chain[n]).duration);
-   // Lock this target's host-measured allowance at commitment. An input,
-   // a target switch or a later spike cannot move a pending contact.
-   if(warning&&!riposte&&n<=2){
-     const ticks=warning(p.target);
-     if(Number.isInteger(ticks))windup[p.i]=clamp(ticks,0,5)*STEP
-   }
    p.attackYaw=p.yaw;p.finishLanded=false;p.counterStrike=riposte;
    if(riposte){p.inv=0;fx('counter',p)}
    p.combo=n;fatigue(p,riposte?DEFENSE.refund:cost[n]);fx(n===3&&styleOf(p)===1?'draw':'swing',p)
@@ -533,15 +559,6 @@ function createDuel(pair=[0,1],builds=[],warning=null){
      else if(n<3){p.chain=n;p.chainTime=.34}
    }
  }
- function phaseAt(p,u){
-   const extra=windup[p.i];
-   if(!extra||u<=.25||u>=1)return u;
-   // Stretch the warning between combo acceptance and contact, then recover
-   // to the same end tick. Movement and the feint limit still use real time.
-   const hit=moveSpec(p).impact,delayed=hit+extra/p.duration;
-   if(u<delayed)return .25+(u-.25)*(hit-.25)/(delayed-.25);
-   return hit+(u-delayed)*(1-hit)/(1-delayed)
- }
  function player(p,a,h){
    const s=stats(p),stepDown=t=>t<=h+1e-9?0:t-h;
    for(const k of ['rest','cd','wait','inv','rooted','boost','afloat','breakCd','pressure','counter'])p[k]=stepDown(p[k]);
@@ -549,7 +566,7 @@ function createDuel(pair=[0,1],builds=[],warning=null){
    p.hit=Math.max(0,p.hit-4.5*h);
    p.reactTime=stepDown(p.reactTime);if(!p.reactTime)p.react='';
    let was=p.phase;
-   p.elapsed+=h;p.phase=p.duration?phaseAt(p,Math.min(1,(p.elapsed+1e-10)/p.duration)):0;
+   p.elapsed+=h;p.phase=p.duration?Math.min(1,(p.elapsed+1e-10)/p.duration):0;
    p.chainTime=stepDown(p.chainTime);if(!p.chainTime)p.chain=0;
    let tap=a.atk===true&&!pressed[p.i];pressed[p.i]=a.atk===true;
    // A guest can see hitstun after the host has recovered. Match that hit only,
@@ -613,19 +630,24 @@ function createDuel(pair=[0,1],builds=[],warning=null){
      }
    }
    if(p.action==='idle'){
-     if(!dodge&&a.jump===true&&p.y<=0&&p.sp>=12&&!p.rooted){p.stunId=0;p.vy=8.2;fatigue(p,12);fx('jump',p)}
+     if(!dodge&&a.jump===true&&p.y<=0&&p.sp>=12&&!p.rooted){
+       p.stunId=0;p.vy=8.2;fatigue(p,12);fx('jump',p);lifted[p.i]=false;
+       if(held.some(c=>c.o===p))soar(p)
+     }
      if(dodge&&p.sp>=22){
-       set(p,'dash',.26);p.dashLead=buffered?g.t-saved.at:0;p.inv=.215;p.cd=.85;fatigue(p,22);
+       set(p,'dash',.26);p.dashLead=(buffered?g.t-saved.at:0)+lag[p.i]*h;p.inv=.215;p.cd=.85;fatigue(p,22);
        const m=len(ax,az);p.dx=m>.1?ax/m:Math.sin(p.yaw);p.dz=m>.1?az/m:Math.cos(p.yaw);fx('dash',p)
-     }else if(a.guard===true&&p.sp>=7&&p.y===0&&p.vy===0)set(p,'guard');
+     }else if(a.guard===true&&p.sp>=7&&p.y===0&&p.vy===0){
+       // The press may be older than the news of it, but never older than this moment of freedom.
+       const free=p.elapsed;set(p,'guard');p.elapsed=Math.min(free,lag[p.i]*h)
+     }
      else if(tap&&p.sp>=(p.counter>0?DEFENSE.refund:cost[p.chain+1]))strike(p,p.chain+1);
      else if(a.bow===true&&p.wait===0&&p.sp>=17){set(p,'draw');fatigue(p,17);fx('draw',p)}
    }
    if(!p.rest&&p.action==='idle')p.sp=Math.min(100,p.sp+25*h);
    const speed=s.speed*(1+p.build.speed/100)*({idle:1,swing:.4,guard:.38,draw:.43,shoot:.4}[p.action]||0);
    const yaw=p.attackYaw??p.yaw;
-   const travel=windup[p.i]?p.elapsed/p.duration:p.phase;
-   const lunge=p.combo===3?(travel<.42?3:0):p.combo&&travel<.4?(p.combo===2?5:p.counterStrike?6:3.7):0;
+   const lunge=p.combo===3?(p.phase<.42?3:0):p.combo&&p.phase<.4?(p.combo===2?5:p.counterStrike?6:3.7):0;
    p.moveX=p.action==='dash'?p.dx*14:ax*speed-lunge*Math.sin(yaw);
    p.moveZ=p.action==='dash'?p.dz*14:az*speed-lunge*Math.cos(yaw);
    if(p.combo===3&&styleOf(p)===1){
@@ -754,7 +776,7 @@ function createDuel(pair=[0,1],builds=[],warning=null){
      for(const p of g.players){
        if(p.action==='dead')p.phase=Math.min(1,p.phase+v/.62);
        else if((p.action==='swing'||p.action==='skill')&&p.phase<1){
-         p.elapsed+=v;p.phase=phaseAt(p,Math.min(1,p.elapsed/p.duration))
+         p.elapsed+=v;p.phase=Math.min(1,p.elapsed/p.duration)
        }else set(p,'idle');
        p.x+=p.kx*v;p.z+=p.kz*v;p.kx*=1-9*v;p.kz*=1-9*v;arena(p);
        const arc=moveSpec(p)?.arc;
@@ -773,23 +795,31 @@ function createDuel(pair=[0,1],builds=[],warning=null){
    // Plan all turns on the previous state, then move, then apply every queued hit.
    const moves=pl.map(p=>p.hp?(inputs?.[p.i]??bot(p.i)):STILL());
    strikes.length=releases.length=contacts.length=0;
+   lag=moves.map(a=>clamp(Math.round((g.t-a.seen)/h)-1||0,0,DEFENSE.patience));
+   const answers=({i})=>['guard','dash','jump','breaker'].some(k=>moves[i][k]===true)||moves[i].skill>=0;
+   // Shown on their screen, and still no answer.
+   held=held.filter(c=>++c.wait<=lag[c.o.i]||settle(c));
    for(const p of pl){
-     const a=moves[p.i];
+     const a=moves[p.i],blow=held.find(c=>c.o===p);
      if(team&&a.aimAt!==undefined){
        const target=opponents[p.i].find(q=>q.i===a.aimAt&&q.hp>0);
        if(target&&p.target!==target.i){p.target=target.i;face(p,target)}
      }else if(a.swap===true)retarget(p,true);
-     player(p,a,h)
+     // Both fighters hold still around a waiting blow. A tap meanwhile still queues the next cut.
+     if(blow&&answers(p))lag[p.i]-=blow.wait;
+     else if(blow||moveSpec(p)&&held.some(c=>c.from===p)){tapped[p.i]||=a.atk===true;continue}
+     player(p,tapped[p.i]?{...a,atk:true}:a,h);tapped[p.i]=false
    }
+   held=held.filter(c=>open(c.o)||settle(c));
    for(const p of releases)release(p);
    physics();
    for(const s of strikes)resolve(s);
-   for(const c of contacts)applyContact(c);
+   for(const c of contacts)if(c.landed)deliver(c.o,()=>applyContact(c),c.p);else applyContact(c);
    missiles(h);snares(h);
    // Where everyone stood, for the last two seconds. It never leaves the host.
    for(const p of pl){past[p.i].push([p.x,p.z,p.hp]);if(past[p.i].length>120)past[p.i].shift()}
    if(team)for(const p of pl)retarget(p);
-   if(!g.clock||!opponents[0].some(p=>p.hp)||!opponents[size].some(p=>p.hp))end()
+   if(over()&&!held.length)end()
  }
  return {g,tick};
 }

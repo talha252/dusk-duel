@@ -396,8 +396,8 @@ async function guestCounter(){
   const before=events(host,'perfect',1), counters=events(host,'counter',1);
   const hp=player(host,1).hp, packet=guest.packets.length;
   tap(host,'KeyJ');
-  // The guest reacts to a snapshot and its input reaches the next host frame.
-  await advance('host attack wind-up',()=>player(guest,0).combo===1&&player(guest,0).elapsed*60>=8,10);
+  // Contact follows after 15 ticks. The press counts by what the guest sees, so wait for the last six.
+  await advance('host attack wind-up',()=>player(guest,0).combo===1&&player(guest,0).elapsed*60>=10,12);
   tap(guest,'ShiftLeft');
   await advance('guest perfect dodge',()=>same(1,p=>p.perfected&&p.counter>0),8);
   assert.ok(same(1,p=>p.sp===90&&p.hp===hp),'guest dodge cost and refund');

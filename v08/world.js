@@ -344,7 +344,7 @@ function makeWorld(canvas){
  const impacts=[],particles=[],pending=[];
  const finishTime={solar:.67,ice:.61,frost:.44,phantom:.37};
  const defenseTime={breaker:.47,perfect:.32,whiff:.3,feint:.216};
- const contactTime={hit:.178,cut:.181,block:.235,break:.32,parry:.29,reflect:.245};
+ const contactTime={touch:.2,hit:.178,cut:.181,block:.235,break:.32,parry:.29,reflect:.245};
  const burstTime={bass:.55,deadline:.5,crown:.75,undo:.42,splash:.5,afloat:.7,kindle:.5,burn:.42,douse:.6,warm:.75};
  const kinds=new Set(['trace','wave','riptide',...Object.keys(burstTime),'dash','snare','smoke','rush',...Object.keys(contactTime),...Object.keys(finishTime),...Object.keys(defenseTime)]);
  function collision(e){if(kinds.has(e.type))pending.push(e)}
@@ -560,7 +560,10 @@ function makeWorld(canvas){
      const q=sigil(gem,x,y,z,1,col,power*bright,angle,blend);
      q.scale.set(width*w,length,.044);
    };
-   if(type==='block'){
+   if(type==='touch'){
+     // The blade has connected. What comes of it is still on its way from the other player.
+     for(const a of [.33,1.9])glint(.4*bright,.045,0xfff6df,a*sign)
+   }else if(type==='block'){
      // A blue stop plate contracts towards the defender's blade.
      const radius=.21+.28*unit(t*6)*w;
      sigil(pane,x,y,z,radius,0x165179,w*.58,.13*sign,over);

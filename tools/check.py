@@ -51,6 +51,11 @@ def check_builds():
                 raise SystemExit(f"Original code notice missing in {packed.name}")
             if release in ("v07", "v08") and (ROOT / "v07" / "MEDIAPIPE.txt").read_bytes().strip() not in remarks:
                 raise SystemExit(f"MediaPipe notice missing in {release}")
+        # Messengers give up after the first few kilobytes. A canonical address would drop the invitation.
+        top = dest.read_bytes()[:4096].decode(errors="ignore")
+        picture = re.search(r'og:image" content="https://[^"]+/main/(docs/[^"]+)"', top)
+        if not picture or not (ROOT / picture[1]).is_file() or "og:url" in top or "canonical" in top:
+            raise SystemExit("Link previews need their tags at the top of the page, a picture in docs and no og:url")
     print("All five clients match their source and include the required notices", flush=True)
 
 
@@ -70,6 +75,7 @@ def main():
     run("node", "test/drills07.cjs")
     run("node", "test/teamcombat08.cjs")
     run("node", "test/saves083.cjs")
+    run("node", "test/delay084.cjs")
     if args.full:
         for suite in ("picks082", "hud082", "latency082", "progress08"):
             run("node", f"test/{suite}.cjs")

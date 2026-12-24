@@ -70,6 +70,7 @@ function sound(type){
  if(type==='loose'){play(480,100,.19,.16,0,'triangle');play(4500,1400,.28,.25,0,'noise')}
  if(type==='draw')play(180,490,.74,.07,0,'triangle');
  if(type==='cut'||type==='hit'||type==='break'){play(165,42,.31,.32);play(4200,420,.3,.46,0,'noise')}
+ if(type==='touch')play(3600,1400,.07,.2,0,'noise');
  if(type==='block'){play(280,126,.17,.16,0,'triangle');play(1030,335,.15,.14,0,'noise')}
  if(type==='parry')for(const h of [980,1460,2430,3740])play(h,h*.985,.51,.072);
  if(type==='heavy')play(119,32,.32,.23,0,'triangle');
@@ -333,11 +334,24 @@ function button(id,on){
  }
  else held[id]=false
 }
+// The host's time in the last picture this guest was shown. Nobody else needs it.
+let shown;
 function localInput(){
  const heldOr=(k)=>!!(held[k]||pulses[k]);
  const escape=!!pulses.breaker&&(state.players[me].action==='stun'||!!pulses.hitToken);
  const a={x:clamp(+heldOr('right')-heldOr('left')+stickX,-1,1),z:clamp(+heldOr('up')-heldOr('down')+stickZ,-1,1),
- swap:!!pulses.swap,aimAt:pulses.aimAt,skill:pulses.s0?0:pulses.s1?1:pulses.s2?2:-1,atk:!!pulses.atk,jump:!!pulses.jump,dash:!!pulses.dash&&!escape,breaker:!!pulses.breaker,hitToken:pulses.hitToken||0,bow:heldOr('bow'),guard:heldOr('guard'),guardTap:!!pulses.guard};pulses={};return a
+ swap:!!pulses.swap,aimAt:pulses.aimAt,skill:pulses.s0?0:pulses.s1?1:pulses.s2?2:-1,atk:!!pulses.atk,jump:!!pulses.jump,dash:!!pulses.dash&&!escape,breaker:!!pulses.breaker,hitToken:pulses.hitToken||0,bow:heldOr('bow'),guard:heldOr('guard'),guardTap:!!pulses.guard,seen:shown};pulses={};return a
+}
+// The host reads a guest's controls. Presses stay until the next tick, with the moment they were
+// made even when several packets arrive together.
+function readInput(input,a){
+ if(!(input.guardTap||input.dash||input.jump||input.skill>=0))input.seen=Number.isFinite(a.seen)?a.seen:undefined;
+ if([0,1,2].includes(a.skill))input.skill=a.skill;
+ for(const k of ['x','z'])input[k]=Number.isFinite(a[k])?clamp(a[k],-1,1):0;
+ for(const k of ['guardTap','atk','jump','dash','breaker','swap'])if(a[k]===true)input[k]=true;
+ if(Number.isInteger(a.aimAt)&&a.aimAt>=0&&a.aimAt<4)input.aimAt=a.aimAt;
+ if(a.breaker===true)input.hitToken=Number.isSafeInteger(a.hitToken)&&a.hitToken>0?a.hitToken:0;
+ for(const k of ['bow','guard'])input[k]=a[k]===true
 }
 document.addEventListener('keydown',e=>{
  if(recovering)return;
@@ -420,7 +434,7 @@ function takeSnapshot(g){
  stableDelta=previous?clamp(g.t-previous.t,.016,.1):.04;
  // Keep the weapon, recoil, HUD and sound on one contact frame, even when
  // interpolating two snapshots. Never defer defensive input to the next frame.
- blend=g.fx.some(f=>f.id>lastFX&&['trace','cut','hit','block','parry','reflect','perfect','breaker','undo','deadline','crown','splash','riptide','afloat','kindle','burn','douse','warm'].includes(f.type))?1:0;
+ blend=g.fx.some(f=>f.id>lastFX&&['trace','cut','hit','block','parry','reflect','perfect','breaker','undo','deadline','crown','splash','riptide','afloat','kindle','burn','douse','warm','touch'].includes(f.type))?1:0;
  buffer=g;state=g
 }
 function receive(m){
@@ -438,21 +452,14 @@ function receive(m){
  if(m.k==='ping')link.send({k:'pong',v:m.v});
  if(m.k==='pong'&&m.v===pingAt)ping=Math.round(now-m.v);
  if(m.k==='pause'&&typeof m.v==='boolean'&&peerPause!==m.v){peerPause=m.v;clearControls();pauseMenu()}
- if(m.k==='ctrl'&&link.host&&m.a&&typeof m.a==='object'){
-   const a=m.a;
-   if([0,1,2].includes(a.skill))remote.skill=a.skill;
-   for(const k of ['x','z'])remote[k]=Number.isFinite(a[k])?clamp(a[k],-1,1):0;
-   for(const k of ['guardTap','atk','jump','dash','breaker'])if(a[k]===true)remote[k]=true;
-   if(a.breaker===true)remote.hitToken=Number.isSafeInteger(a.hitToken)&&a.hitToken>0?a.hitToken:0;
-   for(const k of ['bow','guard'])remote[k]=a[k]===true;
- }
+ if(m.k==='ctrl'&&link.host&&m.a&&typeof m.a==='object')readInput(remote,m.a);
  if(m.k==='world'&&!link.host){takeSnapshot(m.g);if(state.stage==='over')finish()}
 }
 function interp(dt){
  if(!previous||!buffer)return state;
  blend=Math.min(1,blend+dt/stableDelta);
  let f=blend;
- return {...buffer,players:buffer.players.map((b,i)=>{
+ return {...buffer,t:previous.t+(buffer.t-previous.t)*f,players:buffer.players.map((b,i)=>{
    const a=previous.players[i],q={...b};
    for(let k of ['x','y','z'])q[k]=a[k]+(b[k]-a[k])*f;
    q.yaw=a.yaw+Math.atan2(Math.sin(b.yaw-a.yaw),Math.cos(b.yaw-a.yaw))*f;
@@ -480,13 +487,15 @@ function impactPose(g,after,now){
  if(heldPose&&now<heldPose.until)players=heldPose.players;
  return players?{...g,players}:g
 }
+// A blow waits for another player's screen. Show it at once, and report it at once.
+function touching(){return state.fx.some(f=>f.type==='touch'&&f.id>lastFX)}
 function start(i){
- heldPose=null;
+ heldPose=null;shown=undefined;
  cancelAnimationFrame(frameId);mode='match';me=i;localPause=peerPause=localReady=peerReady=false;
  hideVictory();
  clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;
  resetLatency();
- $('arena').focus({preventScroll:true});sim=coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])],latencyMeter?warningTicks:null);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
+ $('arena').focus({preventScroll:true});sim=coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])]);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
  showTeamBoard();
@@ -526,7 +535,7 @@ function frame(now){
      const a=localInput();if(!link.send({k:'ctrl',a})){if(a.guardTap)pulses.guard=true;if(a.skill!==-1)pulses['s'+a.skill]=true;for(let k of ['atk','dash','jump','breaker','hitToken'])if(a[k])pulses[k]=a[k]}
      lastOut=now
    }
-   state=interp(dt)
+   state=interp(dt);shown=state.t;if(touching())lastOut=0
  }else{
    acc+=dt;
    while(acc>=STEP){
@@ -538,7 +547,7 @@ function frame(now){
      if(link){ins[1-me]=remote;if(now-lastIn>1100)ins[1-me]=STILL()}
      sim.tick(ins);remote.skill=-1;remote.hitToken=0;remote.guardTap=remote.atk=remote.jump=remote.dash=remote.breaker=false;acc-=STEP
    }
-   if(link&&(now-lastOut>32||newSwing(state)&&now-lastOut>12||state.stage==='over')){
+   if(link&&(now-lastOut>32||touching()||newAttack(state)&&now-lastOut>12||state.stage==='over')){
      if(link.send(measuredWorld({k:'world',g:{...state,fx:state.fx.filter(f=>state.t-f.at<1)}})))lastOut=now;
      else if(state.stage==='over'){frameId=requestAnimationFrame(frame);return}
    }
