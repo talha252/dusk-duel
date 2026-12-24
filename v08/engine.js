@@ -105,13 +105,13 @@ function skillCooldown(p,j){
  const discount=(rank>=3&&p.build.paths[j]===0?12:0)+(rank===5?10:0);
  return base*(100-discount)/100
 }
-function createDuel(pair=[0,1],builds=[]){
+function createDuel(pair=[0,1],builds=[],warning=null){
  const valid=n=>Number.isInteger(n)&&n>=0&&n<roster.length;
  const heroes=Array.isArray(pair)&&[2,4].includes(pair.length)&&[...pair].every(valid)&&
    new Set(pair).size===pair.length?[...pair]:[0,1];
  const size=heroes.length/2,team=size===2,teamOf=i=>Math.floor(i/size);
  const loadouts=heroes.map((_,i)=>cleanBuild(builds?.[i])),uses=heroes.map(()=>[0,0,0]);
- const strikes=[],releases=[],contacts=[];
+ const strikes=[],releases=[],contacts=[],windup=[];
  // Private input state stays on the authority. Only remaining time is drawn on the guest.
  let serial=0,evt=0,brains,pressed,guardDown,queues,past,opponents,orbit;
  const g={stage:'ready',clock:75,round:1,t:0,count:3,score:[0,0],players:[],arrows:[],traps:[],fx:[],winner:-1};
@@ -147,6 +147,7 @@ function createDuel(pair=[0,1],builds=[]){
    p.react=kind;p.reactTime=.24;p.reactSide=side
  }
  function set(p,action,duration=0){
+   windup[p.i]=0;
    p.combo=0;p.queued=false;p.chainTime=0;p.chain=0;
    p.attackYaw=null;p.hitStun=p.dodgeQueued=p.counterStrike=false;
    if(action!=='idle'&&action!=='guard')p.stunId=0;
@@ -511,6 +512,12 @@ function createDuel(pair=[0,1],builds=[]){
    const riposte=n===1&&p.counter>0;
    const table=moveTable[p.hero];
    set(p,'swing',(riposte?table.counter:table.chain[n]).duration);
+   // Lock this target's host-measured allowance at commitment. An input,
+   // a target switch or a later spike cannot move a pending contact.
+   if(warning&&!riposte&&n<=2){
+     const ticks=warning(p.target);
+     if(Number.isInteger(ticks))windup[p.i]=clamp(ticks,0,5)*STEP
+   }
    p.attackYaw=p.yaw;p.finishLanded=false;p.counterStrike=riposte;
    if(riposte){p.inv=0;fx('counter',p)}
    p.combo=n;fatigue(p,riposte?DEFENSE.refund:cost[n]);fx(n===3&&styleOf(p)===1?'draw':'swing',p)
@@ -526,6 +533,15 @@ function createDuel(pair=[0,1],builds=[]){
      else if(n<3){p.chain=n;p.chainTime=.34}
    }
  }
+ function phaseAt(p,u){
+   const extra=windup[p.i];
+   if(!extra||u<=.25||u>=1)return u;
+   // Stretch the warning between combo acceptance and contact, then recover
+   // to the same end tick. Movement and the feint limit still use real time.
+   const hit=moveSpec(p).impact,delayed=hit+extra/p.duration;
+   if(u<delayed)return .25+(u-.25)*(hit-.25)/(delayed-.25);
+   return hit+(u-delayed)*(1-hit)/(1-delayed)
+ }
  function player(p,a,h){
    const s=stats(p),stepDown=t=>t<=h+1e-9?0:t-h;
    for(const k of ['rest','cd','wait','inv','rooted','boost','afloat','breakCd','pressure','counter'])p[k]=stepDown(p[k]);
@@ -533,7 +549,7 @@ function createDuel(pair=[0,1],builds=[]){
    p.hit=Math.max(0,p.hit-4.5*h);
    p.reactTime=stepDown(p.reactTime);if(!p.reactTime)p.react='';
    let was=p.phase;
-   p.elapsed+=h;p.phase=p.duration?Math.min(1,(p.elapsed+1e-10)/p.duration):0;
+   p.elapsed+=h;p.phase=p.duration?phaseAt(p,Math.min(1,(p.elapsed+1e-10)/p.duration)):0;
    p.chainTime=stepDown(p.chainTime);if(!p.chainTime)p.chain=0;
    let tap=a.atk===true&&!pressed[p.i];pressed[p.i]=a.atk===true;
    // A guest can see hitstun after the host has recovered. Match that hit only,
@@ -608,7 +624,8 @@ function createDuel(pair=[0,1],builds=[]){
    if(!p.rest&&p.action==='idle')p.sp=Math.min(100,p.sp+25*h);
    const speed=s.speed*(1+p.build.speed/100)*({idle:1,swing:.4,guard:.38,draw:.43,shoot:.4}[p.action]||0);
    const yaw=p.attackYaw??p.yaw;
-   const lunge=p.combo===3?(p.phase<.42?3:0):p.combo&&p.phase<.4?(p.combo===2?5:p.counterStrike?6:3.7):0;
+   const travel=windup[p.i]?p.elapsed/p.duration:p.phase;
+   const lunge=p.combo===3?(travel<.42?3:0):p.combo&&travel<.4?(p.combo===2?5:p.counterStrike?6:3.7):0;
    p.moveX=p.action==='dash'?p.dx*14:ax*speed-lunge*Math.sin(yaw);
    p.moveZ=p.action==='dash'?p.dz*14:az*speed-lunge*Math.cos(yaw);
    if(p.combo===3&&styleOf(p)===1){
@@ -737,7 +754,7 @@ function createDuel(pair=[0,1],builds=[]){
      for(const p of g.players){
        if(p.action==='dead')p.phase=Math.min(1,p.phase+v/.62);
        else if((p.action==='swing'||p.action==='skill')&&p.phase<1){
-         p.elapsed+=v;p.phase=Math.min(1,p.elapsed/p.duration)
+         p.elapsed+=v;p.phase=phaseAt(p,Math.min(1,p.elapsed/p.duration))
        }else set(p,'idle');
        p.x+=p.kx*v;p.z+=p.kz*v;p.kx*=1-9*v;p.kz*=1-9*v;arena(p);
        const arc=moveSpec(p)?.arc;

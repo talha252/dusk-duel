@@ -6,7 +6,7 @@ Pick one of eight fighters and duel in five arenas. Play solo, challenge a frien
 
 [![Ferit, Merve, Talha, Ahmet Hakan and Enes in the arena](docs/guests.jpg)](docs/v0.8.md#fighters)
 
-**New in v0.8.3** · Each fighter has a [signature victory animation](docs/victories.md). Both winners celebrate together in Team Duel. Preview any celebration in **Fighters & moves → Victory**.
+**New in v0.8.4** · Find an opponent in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby) and follow public scores in [Live stats](https://duel.021c3e6c.nip.io/#live). [Latency compensation](docs/v0.8.md#network-timing-tests) gives remote players more time to react to opening strikes on slower connections.
 
 ## Play
 
@@ -16,18 +16,22 @@ Pick one of eight fighters and duel in five arenas. Play solo, challenge a frien
 
 No account needed. Open the downloaded HTML in a browser to play solo offline. For cross-device saves, [create an account](docs/v0.8.md#saves-and-devices) online.
 
-| Mode | Solo | With friends |
+| Mode | Solo | Online |
 | --- | --- | --- |
 | Classic Duel | Practice against the computer | Duel in one arena |
 | [Team Duel](docs/v0.8.md#team-duel) | You and an AI partner against two AI rivals | Two friends against AI or four players in two teams |
 | World Tour | Defeat five rivals across five countries | Play at both home arenas, then a neutral arena if tied |
 | Survival | Survive on one life and regain up to 20 HP per win | Solo only |
 
+### Find a match
+
+Open **Duel lobby → Open matches** and tap **Join**. Check the arena, available seats and upgrade rules before joining. Pick a different fighter from the other players and press **Ready**.
+
+To host, choose **Host duel**, **World Tour → Online**, or **Team Duel → Co-op** or **Four players**. Pick an arena and select **Host public match**. Anyone can join through the lobby. Public matches appear in [Live stats](docs/v0.8.md#duel-lobby-and-live-stats).
+
 ### Invite friends
 
-**1v1** · Choose **Host duel** or **World Tour → With a friend**. Pick your fighter and arena, then select **Create match link**. Your friend opens the link, selects **Join match** and picks a different fighter. In World Tour, choose different home arenas too. Both players press **Ready to fight**.
-
-**2v2** · Choose **Team Duel → Co-op** or **Four players**, then **Create team link**. Send the same link privately to one or three friends. Guests select **Join lobby**. Everyone picks a different fighter and presses **Ready**.
+Select **Private match** before hosting. Choose **Create match link** for 1v1 or **Create team link** for 2v2. Send the same link privately to everyone playing. Friends can open the link or paste it into **Duel lobby → Private link**. Private matches stay out of the lobby, live stats and daily totals.
 
 Invitations expire after 15 minutes. If the connection drops, keep the tab open. The game pauses for up to [15 seconds to reconnect](docs/v0.8.md#stability-update). Choose **Rematch** together to reuse the room.
 

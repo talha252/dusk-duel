@@ -2,7 +2,7 @@
 
 [Current release](v0.8.md) · [Victory animations](victories.md) · [Testing](../CONTRIBUTING.md) · [Roadmap](roadmap.md)
 
-**Upgrading from v0.8.2?** v0.8.3 changes the browser client only. Both use protocol 10. Replace the built page, verify that the public page matches it and refresh between matches. Leave the relay and profile database in place.
+**Upgrading to v0.8.4?** Protocol 11 adds the public lobby and live stats. Deploy the built page and all five relay modules together between matches. Keep the profile database in place and check that the proxy forwards JSON requests to `/duel?matches=1`.
 
 | Goal | What you need |
 | --- | --- |
@@ -34,26 +34,31 @@ For a local network match, add `--address` followed by the host's private IPv4 a
 
 ## Start a two-player match
 
-1. Open `https://127.0.0.1:8443/` or the corresponding local address. Select **Host duel** or **World Tour → With a friend**.
-2. Choose an arena and fighter. Select **Create match link**, share it privately and keep the host tab open.
-3. Open that link on the second device. Choose **Join match** and a different fighter. In World Tour choose a different home arena too.
+1. Open `https://127.0.0.1:8443/` or the corresponding local address. Select **Host duel** or **World Tour → Online**.
+2. Choose an arena and fighter. Select **Host public match** and keep the tab open. On the second device, open **Duel lobby → Open matches** and select **Join**.
+3. Pick a different fighter on the second device. In World Tour choose a different home arena too.
 4. Both players press **Ready to fight**. Confirm they see the same arena and score.
+
+For an invitation, select **Private match → Create match link** in step 2. Share the link privately. The guest opens it and selects **Join match**.
 
 ## Start a Team Duel
 
-Choose **Team Duel → Co-op** to face two computer rivals or **Four players** for two human teams. Pick an arena and upgrade rules. Select **Create team link** and share it privately. Guests open the same link and select **Join lobby**. Play starts when everyone selects **Ready**.
+Choose **Team Duel → Co-op** to face two computer rivals or **Four players** for two human teams. Pick an arena and upgrade rules. Select **Host public match** for guests to join from **Duel lobby**. For a private game, select **Private match → Create team link**. Guests open the shared link and select **Join lobby**. Play starts when everyone selects **Ready**.
 
 ## Put the game behind a reverse proxy
 
 1. Serve only the built page at `/`. Review the [asset terms](../ASSETS.md) before distributing a build.
-2. Install [rooms.py](../deploy/rooms.py), [teams.py](../deploy/teams.py), [reconnect.py](../deploy/reconnect.py) and [profiles.py](../deploy/profiles.py) together outside the web root. Keep the backend private.
+2. Install [rooms.py](../deploy/rooms.py), [teams.py](../deploy/teams.py), [reconnect.py](../deploy/reconnect.py), [directory.py](../deploy/directory.py) and [profiles.py](../deploy/profiles.py) together outside the web root. Keep the backend private.
 3. Forward **all methods** on the exact path `/duel` to one relay process. Preserve query strings, WebSocket upgrades, the browser's `Origin`, cookies and `Set-Cookie`. Overwrite `X-Duel-IP` with the actual client address for rate limiting.
 
 | Request | Purpose |
 | --- | --- |
-| WebSocket `GET /duel` | One-on-one invitations, signaling and relay traffic |
+| WebSocket `GET /duel` | One-on-one rooms, private signaling and relay traffic |
 | WebSocket `GET /duel?teams=1` | Team lobby and all 2v2 traffic |
+| JSON `POST /duel?matches=1` | Public waiting rooms, live stats and anonymous daily totals |
 | JSON `POST /duel?profile=1` | Registration, sign-in, save, session check and sign-out |
+
+The visible lobby sends `{"op":"browse","version":11}` every five seconds with `Content-Type: application/json` and no cookies. Preserve `Cache-Control: no-store` on responses. The relay limits browsing to 120 requests per IP per minute, separately from joins and saves.
 
 For a proxy on the same machine, replace the example origin below with the exact browser origin, including any nonstandard port and no trailing slash.
 
@@ -63,7 +68,7 @@ For a proxy on the same machine, replace the example origin below with the exact
 
 `ORIGIN` is a Python module constant. An origin mismatch returns HTTP 403. Running `deploy/rooms.py` directly expects a systemd Unix socket on file descriptor 3.
 
-For Caddy directly facing the internet, the relay portion of the site block can use the following rule. Adapt the upstream to your private listener. A matcher restricted to WebSocket upgrades would exclude saves.
+For Caddy directly facing the internet, the relay portion of the site block can use the following rule. Adapt the upstream to your private listener. A matcher restricted to WebSocket upgrades would exclude saves and the lobby.
 
 ```caddyfile
 reverse_proxy /duel 127.0.0.1:8090 {
@@ -75,7 +80,8 @@ reverse_proxy /duel 127.0.0.1:8090 {
 
 - **Storage.** The service saves `profiles.sqlite3` under `STATE_DIRECTORY`, defaulting to `~/.local/share/dusk-duel`. With systemd, add `StateDirectory=dusk-duel` under `[Service]`. Keep storage outside the repository, release and web root. Restrict access to the service account.
 - **Backup.** Before an upgrade, use SQLite's backup facility or stop writes before copying the database. Keep the previous page and relay files available for rollback.
-- **Relay changes.** Deploy matching HTML and all four Python modules together. Restart only between matches. Refresh all tabs and issue new invitations. If versions differ, check proxy and browser caches.
+- **Stats.** With `STATE_DIRECTORY` set, the relay writes only the dates and anonymous counts of public starts and finishes for seven UTC days to `duel-totals.json`. Otherwise totals reset on restart. Room details and live scores stay in memory. Private and solo games never enter these stats.
+- **Relay changes.** A restart closes all rooms. Refresh all tabs and issue new invitations. If versions differ, check proxy and browser caches.
 
 Accounts have [name and passphrase limits](v0.8.md#saves-and-devices) and no reset flow. The service stores a salted scrypt verifier and hashes session tokens. Secure, HttpOnly, SameSite=Strict cookies apply to `/duel` for up to 30 days. Exclude credentials, cookies and request bodies from logs.
 
@@ -85,15 +91,16 @@ To test sync, equip an unlocked item on a test account. Wait for **Synced**, sig
 | --- | --- |
 | HTTP 403 | Check the configured browser origin, including scheme and port. |
 | HTTP 404 or HTML on a save request | Verify that the proxy also forwards JSON POST requests and keeps `?profile=1`. |
-| HTTP 409 | Another tab saved first. **Load server save** discards local edits. **Keep this tab** replaces the server copy. Saves never merge automatically. |
+| HTTP 409 on a save | Another tab saved first. **Load server save** discards local edits. **Keep this tab** replaces the server copy. Saves never merge automatically. |
+| HTTP 409 or 429 on the lobby | For 409, refresh and check the protocol version on both ends. For 429, wait a minute and reduce polling. |
 
 ## What the relay handles
 
-- Invitations expire after 15 minutes. Matches last up to three hours. A duel link admits one guest. A team link admits one or three guests until play starts. A guest leaving a team lobby clears readiness and reopens the seat.
+- Waiting rooms expire after 15 minutes. Matches last up to three hours. A duel admits one guest. A team room admits one or three guests until play starts. A guest leaving a team lobby clears readiness and reopens the seat.
 - A lost connection pauses play for up to **15 seconds**, shared by all missing players. Keep the original tabs open for automatic return. Refreshing loses the private seat ticket. Restarting the relay clears all rooms. **Leave duel** ends a connected match immediately. An unfinished match awards no XP. Keep WebSocket payloads out of logs.
 - The host browser simulates combat. Guests send inputs and receive snapshots. The relay checks message types, seats and limits. Combat results and career progress are self-reported, so this service is intended for casual play.
-- In one-on-one play, browsers try WebRTC for inputs and snapshots using Google's STUN service for address discovery. They fall back to the relay when the direct path is unavailable. Keep the WebSocket open for signaling, pause and final results. Team Duel uses the WebSocket for every message.
+- All public games and Team Duels use only the relay. In private one-on-one games, browsers try WebRTC for inputs and snapshots using Google's STUN service for address discovery. They fall back to the relay when the direct path is unavailable. Keep the WebSocket open for signaling, pause and final results.
 
 ## Test without certificates
 
-With the Python environment above and Node.js 24, run `npm ci --prefix test` and `.venv/bin/python tools/check.py --full`. These [tests](../CONTRIBUTING.md#pick-a-focused-test) run locally. Check the public page, profile sync and both match types separately.
+With the Python environment above and Node.js 24, run `npm ci --prefix test` and `.venv/bin/python tools/check.py --full`. These [tests](../CONTRIBUTING.md#pick-a-focused-test) run locally. For a quick directory check use `.venv/bin/python test/directory084.py`. After deployment, verify profile sync and join both public match types. Check **Duel lobby → Live stats** in a separate tab and confirm private games stay hidden.

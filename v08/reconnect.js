@@ -1,6 +1,6 @@
 // Each tab holds one private relay ticket in memory. Never put it in a link,
 // browser storage, a peer message or the shared world snapshot.
-const networkVersion=10;
+const networkVersion=11;
 let recovering=null;
 class MatchSocket {
  constructor(url){

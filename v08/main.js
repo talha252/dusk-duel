@@ -93,7 +93,7 @@ document.onfullscreenchange=()=>{
 };
 const action=(id,label,second=false)=>'<button id="'+id+'" class="'+(second?'second':'action')+'">'+label+'</button>';
 function modal(title,body,close=hideModal){
- stopTutorialView();stopPan();endDemo();
+ closeDirectory();stopTutorialView();stopPan();endDemo();
  if(shade.hidden)focusBack=document.activeElement;
  home.inert=game.inert=$('tools').inert=true;
  cancelModal=close;shade.hidden=false;
@@ -101,7 +101,7 @@ function modal(title,body,close=hideModal){
  if(close)on('closePanel',close);panel.scrollTop=0;$('paneltitle').focus({preventScroll:true});
 }
 function hideModal(){
- stopTutorialView();stopPan();endDemo();
+ closeDirectory();stopTutorialView();stopPan();endDemo();
  shade.hidden=true;home.inert=game.inert=$('tools').inert=false;cancelModal=null;panel.innerHTML='';
  if(mode==='match')$('arena').focus({preventScroll:true});else if(focusBack?.isConnected)focusBack.focus({preventScroll:true})
 }
@@ -146,16 +146,22 @@ function joinMenu(key=''){
    pair(false,token)
  })
 }
-on('host',hostMenu);on('joinbtn',()=>joinMenu());
+on('host',hostMenu);on('browse',()=>browseDuels());
 function working(btn,text){btn.disabled=true;btn.textContent=text}
-function pair(host,key){
+function pair(host,key,listed=false){
  solo=null;
  initSound();modal(host?'Host duel':'Join duel','<p role="status">Connecting to the arena…</p>',menu);
  let peer;
- try{peer=link=new DuelLink(host,preference===1?1:0,key)}
+ try{peer=link=new DuelLink(host,preference===1?1:0,key,listed)}
  catch{trouble('Connection unavailable. Open the game in a full browser and try again.');return}
  peer.invited=url=>{
    if(peer!==link)return;
+   if(listed){
+     modal('Waiting for a rival','<div class="postedGame"><span>Listed in Duel lobby</span><strong>'+modeNames[format]+'</strong>'+
+       '<div>'+venueName(homeArena)+' · '+(upgraded?'Full upgrades':'Balanced')+'</div></div>'+
+       '<p id="waiting" role="status">Anyone can join from Open matches. Keep this tab open for up to 15 minutes.</p>'+action('stopHosting','Cancel match',true),menu);
+     on('stopHosting',menu);return
+   }
    const share=typeof navigator.share==='function';
    modal('Invite your rival','<p>Send this link to your friend. Keep this tab open while they join.</p><label for="code">Private match link</label><textarea id="code" spellcheck="false" readonly></textarea>'+
      action('copyCode',icon('copy')+'Copy link')+(share?action('shareLink','Share link',true):'')+
@@ -176,12 +182,19 @@ function pair(host,key){
    timer=setTimeout(()=>{if(!paired&&peer===link)trouble('The games could not agree on a version. Both players should refresh and create a new invitation.')},15000);
    if(host){picks[me]=preference;sendPick()}
  };
- peer.failed=msg=>{if(peer===link)trouble(msg)};
+ peer.failed=msg=>{
+   if(peer!==link)return;
+   if(listed&&!peer.started){menu();browseDuels(false,msg)}else trouble(msg)
+ };
  peer.message=msg=>{if(peer===link)receive(msg)}
 }
 function openInvitation(){
  if(mode==='home'&&!link){
    const hash=location.hash;
+   if(hash==='#lobby'||hash==='#live'){
+     history.replaceState(null,'',location.pathname+location.search);
+     browseDuels(hash==='#live');return
+   }
    if(hash.startsWith('#team=')||['#team','#career','#account'].includes(hash)){
      history.replaceState(null,'',location.pathname+location.search);
      if(hash.startsWith('#team='))teamJoin(hash.slice(6));
@@ -218,7 +231,7 @@ function sendPick(n=-1){
  return true
 }
 function agree(m){
- if(m.version!==networkVersion){trouble('Both players need the newest Dusk Duel v0.8.3. Refresh both tabs and create a new invitation.');return}
+ if(m.version!==networkVersion){trouble('Both players need the newest Dusk Duel v0.8.4. Refresh both tabs and create a new invitation.');return}
  if(!Number.isInteger(m.hero)||!roster[m.hero]||!validVenue(m.venue)||!['classic','tour'].includes(m.format))return;
  if(!link.host&&!paired&&m.n===-1)upgraded=m.upgraded===true;
  if(m.upgraded!==upgraded)return;
@@ -358,6 +371,7 @@ stick.onpointerdown=e=>{stickID=e.pointerId;stick.setPointerCapture(stickID);sti
 stick.onpointermove=stickMove;
 stick.onlostpointercapture=()=>{stickX=stickZ=0;stickID=null;stick.firstChild.style.transform=''};
 function pauseMenu(){
+ reportDuel(true);
  if(!peerPause&&!localPause){hideModal();lastFrame=performance.now();lastIn=lastFrame;return}
  stopScore();
  if(coach){coachPause();return}
@@ -408,6 +422,7 @@ function receive(m){
  }
  if(mode!=='match')return;
  const now=performance.now();lastIn=now;
+ measureRoute(1-me,m);
  if(m.k==='ping')link.send({k:'pong',v:m.v});
  if(m.k==='pong'&&m.v===pingAt)ping=Math.round(now-m.v);
  if(m.k==='pause'&&typeof m.v==='boolean'&&peerPause!==m.v){peerPause=m.v;clearControls();pauseMenu()}
@@ -458,7 +473,8 @@ function start(i){
  cancelAnimationFrame(frameId);mode='match';me=i;localPause=peerPause=localReady=peerReady=false;
  hideVictory();
  clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;
- $('arena').focus({preventScroll:true});sim=coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])]);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
+ resetLatency();
+ $('arena').focus({preventScroll:true});sim=coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])],latencyMeter?warningTicks:null);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
  showTeamBoard();
@@ -467,11 +483,12 @@ function start(i){
    $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'
  }
  frameId=requestAnimationFrame(frame)
+ reportDuel(true);
  // A ready player may have switched tabs before the other player accepted.
  if((link||teamMatch?.send)&&document.hidden)pause()
 }
 function finish(){
- if(mode!=='match')return;mode='over';if(link)nextGame++;clearControls();hideVictory();
+ if(mode!=='match')return;reportDuel(true);mode='over';if(link)nextGame++;clearControls();hideVictory();
  stopScore();
  rewards=!coach&&state.winner!==-1?earnCareer(picks[me],state.winner===(teamMatch?me>>1:me),state.players[me].uses):'';
  if(teamMatch){teamResult();return}
@@ -509,8 +526,8 @@ function frame(now){
      if(link){ins[1-me]=remote;if(now-lastIn>1100)ins[1-me]=STILL()}
      sim.tick(ins);remote.skill=-1;remote.hitToken=0;remote.guardTap=remote.atk=remote.jump=remote.dash=remote.breaker=false;acc-=STEP
    }
-   if(link&&(now-lastOut>32||state.stage==='over')){
-     if(link.send({k:'world',g:{...state,fx:state.fx.filter(f=>state.t-f.at<1)}}))lastOut=now;
+   if(link&&(now-lastOut>32||newSwing(state)&&now-lastOut>12||state.stage==='over')){
+     if(link.send(measuredWorld({k:'world',g:{...state,fx:state.fx.filter(f=>state.t-f.at<1)}})))lastOut=now;
      else if(state.stage==='over'){frameId=requestAnimationFrame(frame);return}
    }
  }
@@ -562,6 +579,7 @@ function frame(now){
    world.draw(pose,me,dt,state.round!==lastRound,null,venue);hud()
  }
  lastRound=state.round;
+ reportDuel();
  scoreMusic(venue);
  if(coach&&updateCoach(now))return;
  if(state.stage==='over'){finish();return}

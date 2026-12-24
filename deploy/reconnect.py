@@ -3,7 +3,7 @@ import asyncio
 import secrets
 import time
 
-VERSION = 10
+VERSION = 11
 GRACE = 15
 IDLE = 5
 # Keys are delivered only to their own socket, never in the shareable invitation.

@@ -184,7 +184,7 @@ async function main() {
   host.click('host');
   host.click('pick0');
   assert.match(host.el('quick').textContent,/Mirror Edge/);
-  host.click('makeInvite');
+  host.click('duelPrivate');host.click('makeInvite');
   await waitFor('match invitation',()=>host.el('code')?.value);
   const url=new URL(host.el('code').value);
   assert.equal(url.origin,origin);
@@ -270,7 +270,7 @@ async function main() {
 async function meet(first,second) {
   for(const c of clients.splice(0))c.close();
   const a=client('host '+first,origin+'/');
-  a.click('host');a.click('pick'+first);a.click('makeInvite');
+  a.click('host');a.click('pick'+first);a.click('duelPrivate');a.click('makeInvite');
   await waitFor('invitation',()=>a.el('code')?.value);
   const b=client('guest '+second,new URL(a.el('code').value).href);
   await waitFor('invite',()=>b.el('acceptInvite'));b.click('acceptInvite');

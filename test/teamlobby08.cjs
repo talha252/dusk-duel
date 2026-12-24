@@ -99,7 +99,7 @@ async function party(count, full) {
   assert.equal(host.el('teamUpgrades').checked, false);
   if (host.el('teamUpgrades').checked !== full) host.click('teamUpgrades');
   host.change('teamVenue', '3');
-  host.click('teamGo');
+  host.click('teamPrivate');host.click('teamGo');
   await until('single team link', () => host.el('teamCode'));
   const url = host.el('teamCode').value;
   assert.match(new URL(url).hash, /^#team=[A-Za-z0-9_-]{32}$/);

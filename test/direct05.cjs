@@ -158,7 +158,7 @@ async function main() {
   const host = client('host', origin + '/');
   host.click('host');
   host.click('pick1');
-  host.click('makeInvite');
+  host.click('duelPrivate');host.click('makeInvite');
   await waitFor('invitation', () => host.el('code')?.value);
   const invitation = new URL(host.el('code').value);
   assert.equal(invitation.origin, origin);

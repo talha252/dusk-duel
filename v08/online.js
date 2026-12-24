@@ -1,11 +1,15 @@
 // Control messages stay on one reliable channel. High-rate updates can switch to WebRTC.
 class DuelLink {
- constructor(host,seat,key){
-   this.host=host;this.seat=seat;this.closed=false;this.started=false;
+ constructor(host,seat,key,listed=false){
+   this.listed=listed;this.host=host;this.seat=seat;this.closed=false;this.started=false;
    this.seq=0;this.received=0;this.inbound=Promise.resolve();this.pending=[];this.lastrtc=-Infinity;
-   this.via=new MatchSocket('wss://'+location.host+'/duel');
+   this.via=new MatchSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel');
    this.wait=setTimeout(()=>this.fail('Could not reach the arena. Check your connection and try again.'),13000);
-   this.via.onopen=()=>this.relay(host?{op:'host',seat,version:networkVersion}:{op:'join',key,version:networkVersion});
+   this.via.onopen=()=>{
+     const choice=host?{op:'host',seat,...(listed?{public:true,mode:format,venue:homeArena,upgraded}:{})}:
+       {op:'join',...(listed?{id:key}:{key})};
+     this.relay({...choice,version:networkVersion})
+   };
    this.via.onmessage=e=>{if(this.closed)return;try{this.handle(JSON.parse(e.data))}catch{}};
    this.via.onclose=()=>this.fail(this.started?'Your opponent left or the connection ended. Host another duel to play again.':'The invitation is no longer active. Create a fresh link and try again.');
  }
@@ -17,17 +21,19 @@ class DuelLink {
  handle(m){
     if(!m||typeof m!=='object')return;
     if(m.op==='error'){
-      this.fail(m.reason==='version'?'Both players need Dusk Duel v0.8.3. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
+      if(this.listed&&m.reason==='expired'){this.fail('This duel has filled up or closed. Choose another open match.');return}
+      this.fail(m.reason==='version'?'Both players need Dusk Duel v0.8.4. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
     }
     if(m.op==='created'&&this.host&&!this.started&&/^[A-Za-z0-9_-]{32}$/.test(m.key)){
       clearTimeout(this.wait);this.invited?.(location.origin+'/#join='+m.key);return
     }
     if(m.op==='paired'&&!this.started&&[0,1].includes(m.seat)){
       clearTimeout(this.wait);this.started=true;this.seat=m.seat;this.opened?.();
-      if(!this.closed)this.tryDirect().catch(()=>this.dropRTC());return
+      if(!this.listed&&!this.closed)this.tryDirect().catch(()=>this.dropRTC());return
     }
     if(!this.started)return;
     if(m.k==='sdp'||m.k==='ice'){
+      if(this.listed)return;
       this.inbound=this.inbound.then(()=>this.signal(m)).catch(()=>this.dropRTC());return
     }
     if(['world','ctrl'].includes(m.k)){this.playData(m);return}

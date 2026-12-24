@@ -11,8 +11,8 @@ const teamLobby=(()=>{
  const titles=['AI partner','Co-op','Four players'];
  const notes=[
    'Fight two AI rivals with an AI partner. Select any seat to change its fighter.',
-   'Invite a friend to Blue. Pick your fighters and defeat two AI rivals.',
-   'Invite three friends with one link. Guests can switch teams before everyone is ready.'
+   'Two players on Blue face two AI rivals.',
+   'Four players. Guests can switch teams before the match.'
  ];
  function close(){
    const c=connection;connection=null;
@@ -42,12 +42,13 @@ const teamLobby=(()=>{
    if(connection!==c)return;
    close();
    if(c.playing){teamDropped();return}
+   if(c.listed){menu();browseDuels(false,reason||'The team lobby closed. Try another match.');return}
    trouble(reason||'The host left or the connection ended. Create a new team link to try again.')
  }
  function connect(hello){
    close();mode='lobby';
    modal('Team Duel','<p role="status">Connecting to the team lobby…</p>',menu);
-   const c=connection={};
+   const c=connection={listed:hello.public===true||!!hello.id};
    if(!['https:','http:'].includes(location.protocol)){
      dropped(c,'Open the hosted game to invite friends. Team Duel with an AI partner also works offline.');return
    }
@@ -62,9 +63,9 @@ const teamLobby=(()=>{
      try{data=JSON.parse(event.data)}catch{return}
      if(data?.op==='error'){
        dropped(c,({
-         expired:'The invitation expired or the match already started. Ask for a fresh link.',
-         full:'This team lobby is full. Ask the host to make a new match.',
-         version:'Everyone needs Dusk Duel v0.8.3. Refresh the game and try a fresh team link.',
+         expired:c.listed?'This team match has started or closed.':'The invitation expired or the match already started. Ask for a fresh link.',
+         full:'This team lobby is full. Try another match.',
+         version:'Everyone needs Dusk Duel v0.8.4. Refresh the game and try a fresh team link.',
          limit:'The session reached its limit. Start a new Team Duel to continue.'
        })[data.reason]);return
      }
@@ -97,7 +98,7 @@ const teamLobby=(()=>{
    c.playing=true;selectFighter(c.picks[c.seat]);homeArena=c.venue;
    const builds=c.picks.map((hero,i)=>cleanBuild(c.upgraded&&c.humans.includes(i)?
        (c.ws?c.builds[i]:careerBuild(hero)):null));
-   beginTeam({picks:c.picks.slice(),seat:c.seat,host:c.seat===0,humans:c.humans.slice(),
+   beginTeam({listed:c.listed,picks:c.picks.slice(),seat:c.seat,host:c.seat===0,humans:c.humans.slice(),
      venue:c.venue,upgraded:c.upgraded,builds,send:c.ws?msg=>send(c,msg):null})
  }
  function submit(c,msg){
@@ -106,7 +107,7 @@ const teamLobby=(()=>{
  function desk(c,online){
    const options=online?'<div id="teamRoom" class="eyebrow"></div>':
      '<div class="switch" id="teamTabs">'+tabs.map((id,i)=>'<button id="'+id+'">'+titles[i]+'</button>').join('')+'</div>';
-   const invite=online&&c.seat===0?
+   const invite=online&&!c.listed&&c.seat===0?
      '<div id="teamInvite"><input id="teamCode" aria-label="Private team link" readonly>'+
      '<button id="teamCopy">'+icon('copy')+'Copy link</button></div>':'';
    const sides=['Blue','Red'].map((name,side)=>'<section class="teamSide"><div class="eyebrow">'+name+' team</div>'+
@@ -119,7 +120,7 @@ const teamLobby=(()=>{
    modal('Team Duel','<div id="teamDesk"><div>'+options+'<div class="teamSides">'+sides+'</div>'+
      '<p class="rules" id="teamNote" role="status"></p>'+venue+invite+'</div>'+
      '<div class="teamChoices"><div class="eyebrow" id="teamEditing"></div><div class="segment roster">'+rosterHTML+'</div>'+
-     upgrade+'<div id="teamRules"></div>'+(online?action('teamReady','Ready'):action('teamGo','Fight'))+'</div></div>',menu);
+     upgrade+(online?'':privacyChoice('team'))+'<div id="teamRules"></div>'+(online?action('teamReady','Ready'):action('teamGo','Fight'))+'</div></div>',menu);
    if(!online){
      tabs.forEach((id,i)=>on(id,()=>{
        if(c.ready.length===counts[i])return;
@@ -128,9 +129,10 @@ const teamLobby=(()=>{
      $('teamVenue').value=String(c.venue);
      $('teamVenue').onchange=e=>c.venue=Number(e.target.value);
      $('teamUpgrades').onchange=e=>{c.upgraded=e.target.checked;paint(c)};
+     bindPrivacy('team','teamGo','Create team link');
      on('teamGo',()=>{
        if(c.ready.length===1){launch(c);return}
-       connect({op:'host',venue:c.venue,count:c.ready.length,picks:c.picks,upgraded:c.upgraded})
+       connect({op:'host',public:!$('teamPrivate').checked,venue:c.venue,count:c.ready.length,picks:c.picks,upgraded:c.upgraded})
      })
    }else{
      if(invite){
@@ -166,7 +168,7 @@ const teamLobby=(()=>{
      $('teamRoom').textContent=titles[index]+' · '+c.ready.filter(Boolean).length+' / '+count+' ready';
      $('teamPlace').textContent=venueName(c.venue);
      $('teamNote').textContent=seat===0?
-       (c.humans.length<count?'Share the private link with '+(count===2?'your partner':'three friends')+'. Expires in 15 minutes.':'Everyone joined. The match starts when all players are ready.'):
+       (c.humans.length<count?c.listed?'Listed in Duel lobby · '+c.humans.length+' of '+count+' players. Waiting for others to join.':'Share the private link with '+(count===2?'your partner':'three friends')+'. Expires in 15 minutes.':'Everyone joined. The match starts when all players are ready.'):
        count===2?'You and the host fight on Blue against two AI rivals.':
        locked?'Waiting for everyone. Cancel ready to make changes.':
        swap>=0?'Select P'+(swap+1)+' to accept their swap request.':
@@ -176,7 +178,8 @@ const teamLobby=(()=>{
      $('teamReady').className=locked?'second':'action'
    }else{
      tabs.forEach((id,i)=>$(id).setAttribute('aria-pressed',String(i===index)));
-     $('teamNote').textContent=notes[index];$('teamGo').textContent=count===1?'Fight':'Create team link';
+     $('teamNote').textContent=notes[index];$('teamPrivacy').hidden=count===1;
+     $('teamGo').textContent=count===1?'Fight':$('teamPrivate').checked?'Create team link':'Host public match';
      $('teamUpgradeLine').hidden=count===1;$('teamUpgrades').checked=c.upgraded
    }
    $('teamRules').textContent=c.upgraded?'Full upgrades · Equipped gear and skill levels apply.':'Balanced · Gear and skill bonuses are off.';
@@ -201,5 +204,5 @@ const teamLobby=(()=>{
      button.querySelector('span').textContent=taken?'P'+(used+1)+' · Taken':h.title.replace('The ','')
    })
  }
- return {setup,invitation,close}
+ return {setup,invitation,close,joinPublic:id=>{if(ensureWorld())connect({op:'join',id})}}
 })();
