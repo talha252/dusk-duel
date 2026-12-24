@@ -83,6 +83,15 @@ const canFeint=p=>p.action==='swing'&&p.combo===1&&!p.counterStrike&&p.elapsed+1
 const DEFENSE={buffer:9*STEP,breakCost:50,breakSeconds:12,breakRadius:4,lateBreak:9*STEP,
   perfect:6*STEP,refund:12,counter:25*STEP,whiff:30*STEP,pressure:1,patience:12};
 const canBreak=p=>p.action==='stun'&&p.hitStun&&p.sp>=DEFENSE.breakCost&&p.breakCd<=0;
+const strikeCost=[0,14,11,19];
+// Strike, Bow, Guard, Dodge and Jump: true if stamina, a cooldown or a snare rules the move out.
+// Keep this in step with player(). A held Bow or Guard is already paid for.
+const unavailable=p=>[
+  p.sp<(p.counter>0?DEFENSE.refund:strikeCost[(p.combo||p.chain)%3+1]),
+  p.action!=='draw'&&(p.sp<17||p.wait>0),
+  p.action!=='guard'&&p.sp<7,
+  !canBreak(p)&&(p.sp<22||p.cd>0||p.rooted>0),
+  p.sp<12||p.rooted>0];
 // A knockout freezes, then eases from slow motion back to full speed within 0.7 s.
 function knockoutPace(g){
  if(g.stage!=='result'||!g.players.some(p=>!p.hp))return 1;
@@ -539,21 +548,20 @@ function createDuel(pair=[0,1],builds=[]){
  }
  // Tap after the first quarter of a swing to queue one follow-up. A single
  // continuous press never advances the chain, even across a recovery frame.
- const cost=[0,14,11,19];
  function strike(p,n){
    const riposte=n===1&&p.counter>0;
    const table=moveTable[p.hero];
    set(p,'swing',(riposte?table.counter:table.chain[n]).duration);
    p.attackYaw=p.yaw;p.finishLanded=false;p.counterStrike=riposte;
    if(riposte){p.inv=0;fx('counter',p)}
-   p.combo=n;fatigue(p,riposte?DEFENSE.refund:cost[n]);fx(n===3&&styleOf(p)===1?'draw':'swing',p)
+   p.combo=n;fatigue(p,riposte?DEFENSE.refund:strikeCost[n]);fx(n===3&&styleOf(p)===1?'draw':'swing',p)
  }
  function swing(p,was,tap){
    const n=p.combo,u=p.phase;
    queueImpact(p,was);
-   if(n<3&&tap&&u>=.25&&p.sp>=cost[n+1])p.queued=true;
+   if(n<3&&tap&&u>=.25&&p.sp>=strikeCost[n+1])p.queued=true;
    if(u>=1){
-     const next=p.queued&&p.sp>=cost[n+1];
+     const next=p.queued&&p.sp>=strikeCost[n+1];
      set(p,'idle');
      if(next)strike(p,n+1);
      else if(n<3){p.chain=n;p.chainTime=.34}
@@ -641,7 +649,7 @@ function createDuel(pair=[0,1],builds=[]){
        // The press may be older than the news of it, but never older than this moment of freedom.
        const free=p.elapsed;set(p,'guard');p.elapsed=Math.min(free,lag[p.i]*h)
      }
-     else if(tap&&p.sp>=(p.counter>0?DEFENSE.refund:cost[p.chain+1]))strike(p,p.chain+1);
+     else if(tap&&p.sp>=(p.counter>0?DEFENSE.refund:strikeCost[p.chain+1]))strike(p,p.chain+1);
      else if(a.bow===true&&p.wait===0&&p.sp>=17){set(p,'draw');fatigue(p,17);fx('draw',p)}
    }
    if(!p.rest&&p.action==='idle')p.sp=Math.min(100,p.sp+25*h);

@@ -124,7 +124,9 @@ function menu(){
  cancelAnimationFrame(frameId);disconnect();mode='home';clearControls();game.hidden=true;home.hidden=$('tools').hidden=false;$('notice').hidden=true;hideModal();busy=false
 }
 function trouble(msg){
- menu();modal('Duel ended','<p id="ending"></p>'+action('back','Main menu'));$('ending').textContent=msg;on('back',hideModal)
+ // Nothing has ended for a player who never got into a match.
+ const title=['match','over'].includes(mode)?'Duel ended':'Could not start';
+ menu();modal(title,'<p id="ending"></p>'+action('back','Main menu'));$('ending').textContent=msg;on('back',hideModal)
 }
 function hostMenu(){setup('classic',true)}
 on('tour',()=>setup('tour'));
@@ -242,7 +244,7 @@ function sendPick(n=-1){
  return true
 }
 function agree(m){
- if(m.version!==networkVersion){trouble('Both players need the newest Dusk Duel v0.8.4. Refresh both tabs and create a new invitation.');return}
+ if(m.version!==networkVersion){trouble('Both players need the newest Dusk Duel '+gameVersion+'. Refresh both tabs and create a new invitation.');return}
  if(!Number.isInteger(m.hero)||!roster[m.hero]||!validVenue(m.venue)||!['classic','tour'].includes(m.format))return;
  if(!link.host&&!paired&&m.n===-1)upgraded=m.upgraded===true;
  if(m.upgraded!==upgraded)return;
@@ -664,6 +666,6 @@ function hud(){
    p.rooted?'Snared · Guard or strike':
    p.action==='skill'?roster[p.hero].skills[p.skill].name:
    aim?(p.charge>=1?'Full draw · Release':'Drawing bow'):
-   p.action==='guard'?'Guarding':p.sp<14?'Recovering stamina':
+   p.action==='guard'?'Guarding':p.sp<strikeCost[1]?'Recovering stamina':
    distance<=roster[p.hero].reach?'Melee range':Math.round(distance)+' m')
 }

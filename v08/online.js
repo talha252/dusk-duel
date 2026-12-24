@@ -10,14 +10,16 @@ class DuelLink {
    clearTimeout(this.wait);
    const {host,seat,key,listed,ticket}=this;
    const via=this.via=new MatchSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel');
-   this.wait=setTimeout(()=>this.lost('Could not reach the arena. Check your connection and try again.'),13000);
+   const unreachable='Could not reach the arena. Check your connection and try again.';
+   this.wait=setTimeout(()=>this.lost(unreachable),13000);
    via.onopen=()=>{
      const choice=host?{op:'host',seat,ticket,...(listed?{public:true,mode:format,venue:homeArena,upgraded}:{})}:
        {op:'join',...(listed?{id:key}:{key})};
      this.relay({...choice,version:networkVersion})
    };
    via.onmessage=e=>{if(this.closed)return;try{this.handle(JSON.parse(e.data))}catch{}};
-   via.onclose=()=>this.lost(this.started?'Your opponent left or the connection ended. Host another duel to play again.':'The invitation is no longer active. Create a fresh link and try again.')
+   via.onclose=()=>this.lost(this.started?'Your opponent left or the connection ended. Host another duel to play again.':
+     this.until?'The invitation is no longer active. Create a fresh link and try again.':unreachable)
  }
  // Phones drop the line while the host sends the link from another app, and the friend may
  // open it before the host is back. Until the match begins, both sides keep looking.
@@ -38,7 +40,7 @@ class DuelLink {
     if(m.op==='error'){
       if(this.listed&&m.reason==='expired'){this.fail('This duel has filled up or closed. Choose another open match.');return}
       if(m.reason==='expired'&&!this.host){this.until??=Date.now()+inviteLife;this.lost('This link has expired or someone already joined. Ask your friend to create a new link.');return}
-      this.fail(m.reason==='version'?'Both players need Dusk Duel v0.8.4. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
+      this.fail(m.reason==='version'?'Both players need Dusk Duel '+gameVersion+'. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
     }
     if(m.op==='created'&&this.host&&!this.started&&/^[A-Za-z0-9_-]{32}$/.test(m.key)){
       clearTimeout(this.wait);

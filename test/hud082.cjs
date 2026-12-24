@@ -60,12 +60,46 @@ function check(heroes,seat){
  hud();assert.equal(p.action,'dash');assert(!highlighted());
  assert(!el('status').classList.contains('stunned'))
 }
+// A faded button must mean that the engine refuses the move, and a bright one that it starts.
+const moves=['atk','bow','guard','dash','jump'];
+const faded=()=>[...w.document.querySelectorAll('.touchkeys button')].map(b=>b.classList.contains('spent'));
+function fades(heroes,seat){
+ const {sim,hud}=w.testHud(heroes,seat),p=sim.g.players[seat];
+ const tick=input=>sim.tick(heroes.map((_,i)=>i===seat?input:{}));
+ const rested={hp:90,sp:100,y:0,vy:0,cd:0,wait:0,rooted:0,rest:0,counter:0,combo:0,chain:0,chainTime:0,queued:false,
+   action:'idle',phase:0,elapsed:0,duration:0,charge:0,inv:0,attackYaw:null,counterStrike:false,hitStun:false,stunId:0};
+ for(const change of [...[100,22,21,17,16,14,13,12,11,7,6,0].map(sp=>({sp})),{cd:.5},{wait:.5},{rooted:.5},
+   {sp:13,counter:.3},{sp:11,counter:.3},...[11,10].map(sp=>({sp,chain:1,chainTime:.3})),...[19,18].map(sp=>({sp,chain:2,chainTime:.3}))])
+   moves.forEach((move,i)=>{
+     tick({});Object.assign(p,rested,change);hud();const off=faded()[i];
+     tick({[move]:true});
+     const began=move==='jump'?p.vy>0:p.action==={atk:'swing',bow:'draw',guard:'guard',dash:'dash'}[move];
+     assert.equal(off,!began,'seat '+seat+' '+move+' '+JSON.stringify(change))
+   });
+ // The next strike has its own price. Keep the button honest while the current one lands.
+ for(const [sp,next] of [[25,true],[24,false]]){
+   tick({});Object.assign(p,rested,{sp});tick({atk:true});hud();
+   assert.equal(faded()[0],!next);
+   while(p.phase<.3)tick({});
+   tick({atk:true});assert.equal(p.queued,next)
+ }
+ // A held Guard or Bow is paid for, so it stays bright to the last drop of stamina.
+ for(const [move,action] of [['guard','guard'],['bow','draw']]){
+   tick({});Object.assign(p,rested);tick({[move]:true});p.sp=3;hud();
+   assert.equal(p.action,action);assert(!faded()[moves.indexOf(move)]);
+   tick({[move]:true});assert.equal(p.action,action)
+ }
+ // The breaker needs Guard + Dodge even when a roll is impossible.
+ Object.assign(p,rested,{action:'stun',duration:.5,hitStun:true,sp:60,cd:.5,rooted:.5});hud();
+ assert(el('touch').classList.contains('canEscape'));assert(!faded()[2]&&!faded()[3])
+}
 async function run(){
  // Allow the URL check from startup to finish before closing the DOM.
  await new Promise(resolve=>setImmediate(resolve));
  for(const size of [2,4])for(let seat=0;seat<size;seat++){
    const heroes=size===2?[1,0]:[1,2,0,3];
-   check(heroes.map((_,j)=>heroes[j^seat]),seat)
+   const lineup=heroes.map((_,j)=>heroes[j^seat]);
+   check(lineup,seat);fades(lineup,seat)
  }
  const {sim,paint}=w.testHud([0,1,2,3],0);
  sim.g.clock=74.6;paint();
@@ -75,6 +109,6 @@ async function run(){
  assert.equal(el('announcer').textContent,'');
  assert(el('tag3').classList.contains('reporting'));
  assert.deepEqual(errors,[]);
- console.log('PASS Dodge cue and recovery across six seats, held guard, stamina, root, cooldown, queued roll and opening feedback')
+ console.log('PASS Dodge cue and recovery across six seats, held guard, stamina, root, cooldown, queued roll, faded buttons and opening feedback')
 }
 run().finally(()=>w.close());

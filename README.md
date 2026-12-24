@@ -6,7 +6,7 @@ Pick one of eight fighters and duel in five arenas. Play solo, challenge a frien
 
 [![Ferit, Merve, Talha, Ahmet Hakan and Enes in the arena](docs/guests.jpg)](docs/v0.8.md#fighters)
 
-**New in v0.8.4** · Find an opponent in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby) and follow public scores in [Live stats](https://duel.021c3e6c.nip.io/#live). [Latency compensation](docs/v0.8.md#network-timing-tests) lets remote players defend by what they see on their own screen.
+**New in v0.8.5** · [Touch buttons](docs/v0.8.md#touch-controls) are bigger in landscape, have their own colors and fade while a move is unavailable. [Invitations](#invite-friends) survive a switch to another app. [Latency compensation](docs/v0.8.md#network-timing-tests) lets remote players defend by what they see on their own screen.
 
 ## Play
 

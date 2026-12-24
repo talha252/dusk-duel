@@ -2,7 +2,7 @@
 
 [Current release](v0.8.md) · [Victory animations](victories.md) · [Testing](../CONTRIBUTING.md) · [Roadmap](roadmap.md)
 
-**Upgrading to v0.8.4?** Protocol 11 adds the public lobby and live stats. Deploy the built page and all five relay modules together between matches. Keep the profile database in place and check that the proxy forwards JSON requests to `/duel?matches=1`.
+**Upgrading to v0.8.5?** Deploy the built page and all five relay modules together between matches. Keep the profile database in place. Coming from v0.8.3 or older, check that the proxy forwards JSON requests to `/duel?matches=1` for the public lobby and live stats.
 
 | Goal | What you need |
 | --- | --- |

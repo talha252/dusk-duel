@@ -62,8 +62,9 @@ const teamLobby=(()=>{
    }
    try{c.ws=new MatchSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel?teams=1')}
    catch{dropped(c,'Could not open a team connection. Please try again.');return}
-   c.timer=setTimeout(()=>dropped(c,again?'':'Could not reach the team lobby. Check your connection and try again.'),13000);
-   c.ws.onclose=()=>dropped(c);
+   const unreachable=again?'':'Could not reach the team lobby. Check your connection and try again.';
+   c.timer=setTimeout(()=>dropped(c,unreachable),13000);
+   c.ws.onclose=()=>dropped(c,c.picks?'':unreachable);
    c.ws.onopen=()=>{if(!send(c,{...hello,version:networkVersion}))dropped(c)};
    c.ws.onmessage=event=>{
      if(connection!==c)return;
@@ -74,7 +75,7 @@ const teamLobby=(()=>{
        dropped(c,({
          expired:c.listed?'This team match has started or closed.':hello.op==='join'?'':'The invitation expired. Create a fresh link.',
          full:'This team lobby is full. Try another match.',
-         version:'Everyone needs Dusk Duel v0.8.4. Refresh the game and try a fresh team link.',
+         version:'Everyone needs Dusk Duel '+gameVersion+'. Refresh the game and try a fresh team link.',
          limit:'The session reached its limit. Start a new Team Duel to continue.'
        })[data.reason]);return
      }

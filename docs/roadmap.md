@@ -2,19 +2,16 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.8.4**
+**Current release · v0.8.5**
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
-The live game already has updates that will carry the number v0.8.5: invitations survive a switch to another app, lost saves retry, short connection problems no longer end a match, and guests defend by what they see on their own screen.
-
 ## Next versions
 
-Players asked for clearer buttons, weaker arrows and more reasons to use a sword. [Next releases](next-releases.md) has the detailed plan with steps, values and tests.
+Players asked for weaker arrows and more reasons to use a sword. [Next releases](next-releases.md) has the detailed plan with steps, values and tests.
 
 | Version | What players get | Status |
 | --- | --- | --- |
-| [v0.8.5](next-releases.md#v085--clear-controls) | Bigger, colored buttons in landscape and clearer messages | Ready to build |
 | [v0.8.6](next-releases.md#v086--match-statistics) | Anonymous statistics on controls and fighter balance | Needs a decision on solo and private matches |
 | [v0.9.0](next-releases.md#v090--bow-and-close-combat) | Weaker quick and distant shots, skills that survive arrows, cheaper sword strikes | Needs the players' agreement |
 | [v0.9.1](next-releases.md#v091--fine-tuning) | Fighters adjusted to real matches | Needs statistics |
@@ -27,6 +24,7 @@ Removing stamina is [not planned](next-releases.md#not-planned). It would upset 
 2. **Check the limits.** Reproduce the 220 scenarios with `node test/latency082.cjs` after installing the [test dependencies](../CONTRIBUTING.md). Test asymmetric delay, packet loss and slow rendering.
 3. **Look at offense.** Guests still attack late, with less time to counter after a parry or a perfect dodge. Overall host advantage remains unknown. Measure it before changing the rules again.
 4. **Observe lobby use.** Try joining the last seat at the same time. Check whether players understand the public default and private invitations. Compare anonymous starts and finishes over several days. A gap alone cannot explain why players left.
+5. **Try the new buttons.** Ask players whether they find and hit each [touch button](v0.8.md#touch-controls) on their own phone, in both orientations and in a bright room. Emulated phones cannot answer that.
 
 ## Improvement backlog
 
@@ -54,6 +52,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
+| v0.8.5 | Bigger, colored touch buttons that fade when a move is unavailable, clearer connection messages, invitations that survive an app switch, saves that retry and fair defense for remote players | [Touch controls](v0.8.md#touch-controls) |
 | v0.8.4 | Public lobby, private invitations, live scores, daily totals and melee latency compensation | [Duel lobby](v0.8.md#duel-lobby-and-live-stats) |
 | v0.8.3 | Match victories, two-person celebrations, replay controls and updated guides | [Winning animations](victories.md) |
 | v0.8.2 | Consistent fighter selection, timed Dodge cues, compact phone display, reconnection and delay tests | [Connection rules](v0.8.md#stability-update) |
