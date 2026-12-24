@@ -1,6 +1,6 @@
 # Dusk Duel
 
-[**Play online**](https://duel.021c3e6c.nip.io/) · [Start the tutorial](https://duel.021c3e6c.nip.io/#tutorial) · [Download for offline play](https://github.com/talha252/dusk-duel/raw/refs/heads/main/work/v08/index.html) · [Player guide](docs/v0.8.md) · [Roadmap](docs/roadmap.md)
+[**Play online**](https://duel.021c3e6c.nip.io/) · [Start the tutorial](https://duel.021c3e6c.nip.io/#tutorial) · [Download for offline play](https://github.com/talha252/dusk-duel/blob/main/work/v08/index.html) · [Player guide](docs/v0.8.md) · [Roadmap](docs/roadmap.md)
 
 Pick one of eight fighters and duel in five arenas. Play solo, challenge a friend or team up for 2v2 in this third-person browser game.
 
@@ -14,7 +14,7 @@ Pick one of eight fighters and duel in five arenas. Play solo, challenge a frien
 2. Choose **Practice**, pick a fighter, rival and arena, then press **Fight**. Try Kaien for sword strikes or Yura for archery.
 3. Win two rounds. Knock out your rival or lead on health percentage after 75 seconds. Draws award no points.
 
-No account needed. Open the downloaded HTML in a browser to play solo offline. For cross-device saves, [create an account](docs/v0.8.md#saves-and-devices) online.
+No account needed. To play solo offline, open [the game file](https://github.com/talha252/dusk-duel/blob/main/work/v08/index.html) on GitHub, choose **Download raw file** and open it in a browser. For cross-device saves, [create an account](docs/v0.8.md#saves-and-devices) online.
 
 | Mode | Solo | With friends |
 | --- | --- | --- |
