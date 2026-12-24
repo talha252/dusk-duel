@@ -126,13 +126,7 @@ Compare the statistics of v0.8.6 and v0.9.0. Change one value at a time.
 1. **Build.** Work on a branch, rebuild the page and run `python3 tools/check.py --full`.
 2. **Document.** Update the version name, the README, the player guide and the [release history](roadmap.md#release-history).
 3. **Merge** and note the commit here. v0.8.5 is `41cb228`. The live page before it came from `e053bbc`.
-4. **Go live.** The live server can have changes of its own, so never copy files over them. Merge the difference between the commit that is live and the new one, after a [backup](self-hosting.md#keep-saves-across-releases):
+4. **Try it.** The live server checks `main` every few minutes. It tests the new version together with its own changes and puts it on a separate test address. Send a private link through a messenger, return to the game, play a duel and a rematch on two phones.
+5. **Go live.** The tested version waits until the owner publishes it. It is installed once nobody is playing, after a backup. Only changed relay files need a restart. If the checks afterwards fail, the previous version returns. Commits that leave the game unchanged, such as documentation, need no publishing.
 
-   ```sh
-   git show 41cb228:work/v08/index.html > base.html
-   git show main:work/v08/index.html > new.html
-   git merge-file live-copy.html base.html new.html
-   ```
-
-   Install the merged copy. Only changed relay files need a restart, which closes all rooms.
-5. **Try it on two phones.** Send a private link through a messenger, return to the game, play a duel and a rematch.
+Never copy files over the live ones, because the server has changes of its own. To run your own copy, see [self-hosting](self-hosting.md#keep-saves-across-releases).
