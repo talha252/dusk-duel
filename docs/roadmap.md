@@ -4,15 +4,24 @@
 
 **Current release · v0.8.4**
 
-Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play. Online melee timing now accounts for each defender’s measured delay.
+Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play. Remote players now defend by what they see on their own screen.
 
 ## Next investigation · Real-world play
 
-In v0.8.3, a guest who guarded 150 ms after seeing Kaien swing took damage at 120 ms round-trip delay. The host parried. In the [v0.8.4 simulation](v0.8.md#network-timing-tests), both parry at 150 ms and take damage at 300 ms. This covers one exchange. Overall host advantage remains unknown.
+Guests see a swing late, and the host hears of their answer later still. The table shows how long after seeing Kaien start a swing a player can still guard it, at 120 ms of round-trip delay.
 
-1. **Play on separate devices.** Swap hosts on two devices, then four. Compare Wi-Fi and mobile data. Record missed inputs and whether the outcome matched what players saw.
-2. **Check the limits.** Reproduce the 180 scenarios with `node test/latency082.cjs` after installing the [test dependencies](../CONTRIBUTING.md). Test asymmetric delay, packet loss and slow rendering before considering wider compensation.
-3. **Check other exchanges.** Measure perfect dodges, simultaneous attacks, recovery after a miss, arrows and finishers. Keep late blocks punishable.
+| Rules | Host | Guest | Price |
+| --- | --- | --- | --- |
+| v0.8.3 | 250 ms | 117 ms | |
+| Released v0.8.4, stretching the first two swings | 250 ms | 183 ms | Arrows, skills, finishers, dodges and delays below 75 ms stay as they were |
+| Delay the host's controls by 133 ms | 117 ms | 117 ms | Everyone reacts late |
+| [Let the blow wait for the guest](v0.8.md#network-timing-tests) | 250 ms | 250 ms | An unanswered hit lands about 150 ms later |
+
+The last rule is in place for swords, arrows and traps. Late blocks still fail. What remains needs people and devices.
+
+1. **Play on separate devices.** Swap hosts on two devices, then four. Compare Wi-Fi and mobile data. Record missed inputs and whether the outcome matched what players saw. Ask whether hits on a guest still feel crisp.
+2. **Check the limits.** Reproduce the 220 scenarios with `node test/latency082.cjs` after installing the [test dependencies](../CONTRIBUTING.md). Test asymmetric delay, packet loss and slow rendering.
+3. **Look at offense.** Guests still attack late, with less time to counter after a parry or a perfect dodge. Overall host advantage remains unknown. Measure it before changing the rules again.
 4. **Observe lobby use.** Try joining the last seat at the same time. Check whether players understand the public default and private invitations. Compare anonymous starts and finishes over several days. A gap alone cannot explain why players left.
 
 ## Improvement backlog

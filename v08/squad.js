@@ -68,13 +68,7 @@ function receiveTeam(from,m){
    return
  }
  if(t.host&&m.k==='ctrl'&&m.a&&playing()){
-   const a=m.a,input=t.inputs[from];t.updated[from]=now;
-   if([0,1,2].includes(a.skill))input.skill=a.skill;
-   for(const k of ['x','z'])input[k]=Number.isFinite(a[k])?clamp(a[k],-1,1):0;
-   for(const k of ['guardTap','atk','jump','dash','breaker','swap'])if(a[k]===true)input[k]=true;
-   if(Number.isInteger(a.aimAt)&&a.aimAt>=0&&a.aimAt<4)input.aimAt=a.aimAt;
-   if(a.breaker===true)input.hitToken=Number.isSafeInteger(a.hitToken)&&a.hitToken>0?a.hitToken:0;
-   for(const k of ['bow','guard'])input[k]=a[k]===true
+   t.updated[from]=now;readInput(t.inputs[from],m.a)
  }
 }
 function teamStep(now,dt){
@@ -86,7 +80,7 @@ function teamStep(now,dt){
      if(sendTeam(t,{k:'ctrl',a:localInput()}))lastOut=now;
      else pulses=queued
    }
-   state=interp(dt);return true
+   state=interp(dt);shown=state.t;if(touching())lastOut=0;return true
  }
  acc+=dt;
  while(acc>=STEP){
@@ -95,11 +89,11 @@ function teamStep(now,dt){
      if(seat===me){inputs[me]=localInput();continue}
      const a=t.inputs[seat];
      inputs[seat]=now-t.updated[seat]>1000?STILL():a;
-     t.inputs[seat]={...STILL(),x:a.x,z:a.z,guard:a.guard,bow:a.bow}
+     t.inputs[seat]={...STILL(),x:a.x,z:a.z,guard:a.guard,bow:a.bow,seen:a.seen}
    }
    sim.tick(inputs);acc-=STEP
  }
- if(t.send&&(now-lastOut>=40||newSwing(state)&&now-lastOut>12||state.stage==='over')){
+ if(t.send&&(now-lastOut>=40||touching()||newAttack(state)&&now-lastOut>12||state.stage==='over')){
    if(sendTeam(t,measuredWorld({k:'world',rematchAvailable:t.rematchAvailable,g:{...state,fx:state.fx.filter(f=>state.t-f.at<1)}})))lastOut=now;
    else if(now-lastOut>20000){teamDropped();return false}
    else if(state.stage==='over')return false

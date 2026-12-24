@@ -91,7 +91,7 @@ Use `stageKit` for seeded randomness and geometry. Call `batch()` to flush verti
 ## Follow a hit through the engine
 
 1. `main.js` converts held controls and one-shot presses into inputs. Each slot receives one input per simulation tick. An omitted or null input invokes the bot. Use `STILL()` for an inactive opponent in tests.
-2. `player()` advances each fighter. `queueImpact()` captures the attack direction when a move crosses a contact phase. `physics()` resolves collisions before `resolve()` evaluates queued attacks. Keep melee reactions in `applyContact()` after all melee tests. Otherwise a stun can change the other fighter's pending strike. [The slot-order regression](v0.5.md#1-resolve-simultaneous-attacks-fairly) shows why.
+2. `player()` advances each fighter. `queueImpact()` captures the attack direction when a move crosses a contact phase. `physics()` resolves collisions before `resolve()` evaluates queued attacks. Keep melee reactions in `applyContact()` after all melee tests. Otherwise a stun can change the other fighter's pending strike. [The slot-order regression](v0.5.md#1-resolve-simultaneous-attacks-fairly) shows why. Send every blow that can be defended through `deliver()`. It lands at once on a local fighter and may [wait for a remote one](#latency-compensation).
 3. `main.js` uses `impactPose()` to display the contact even if a render frame skipped the hit tick. A heavy hit can hold the displayed pose while inputs and simulation continue. `world.js` positions the model using `attackYaw ?? yaw`. The local forward axis is −Z. `fighters.js` aligns the active edge to the move's reach and animates recoil from `react`, `reactTime` and `reactSide`.
 
 After a knockout the `result` stage plays out the deciding move, knockback and fall at `knockoutPace()`. Recoil Shot and Frostfall use the same `arc` and `leap()` as in combat so landing stays synchronized with the move. The result timer runs at normal speed. No strike is resolved there.
@@ -147,9 +147,11 @@ Only the host reports `k: "stats"` over the existing socket on stage changes and
 
 ### Latency compensation
 
-The host sends a numbered `probe` in a `world` snapshot about once a second. Guests echo it in `ctrl`. The host measures round-trip time on its own clock, keeps a median per guest over five seconds and reports the median of those medians. Stale or duplicate echoes give no new sample.
+The host sends a numbered `probe` in a `world` snapshot about once a second. Guests echo it in `ctrl`. The host measures round-trip time on its own clock, keeps a median per guest over five seconds and reports the median of those medians. Stale or duplicate echoes give no new sample. Only the live stats use this number.
 
-When an ordinary first or second strike starts, the host checks the target's measured delay. Above 75 ms the engine can delay contact by up to five ticks, giving the remote defender more warning. The allowance stays fixed through the swing. Total move duration, damage, movement and feint timing stay unchanged. Counters, finishers, skills and local play use standard timing.
+Each guest `ctrl` message carries `seen`, the host time of the last frame that guest was shown. `readInput()` checks it in both modes. The engine turns it into `lag`, the number of ticks that seat is behind, capped by `DEFENSE.patience`. Local players and bots have no lag, so solo play and lessons are unaffected. A client that does not send `seen` plays by the old rules.
+
+`deliver()` keeps a blow in `held` if its target has lag and is free to defend. The target and a sword attacker stand still meanwhile, and `touch` marks the contact on every screen. `settle()` lands the blow when the target starts a defense or when `seen` passes the contact. Guard, Dodge and Jump start `lag` ticks ahead, so parries, perfect dodges and heights are judged from the press. A round cannot end while a blow waits. Send the frame with a new `touch` at once, and let the guest report it at once, to keep the pause short.
 
 ### One-on-one rooms
 
@@ -187,9 +189,9 @@ Before the match, only the host has a ticket. The invitation link holds its dige
 | Career or cloud | `node test/progress08.cjs` and `python3 test/profile08.py` cover progression and disposable account storage. |
 | Team sessions | `python3 test/teamnet08.py` and `python3 test/check05.py teamlobby08.cjs` exercise the relay and bundled client. |
 | Lobby and stats | `python3 test/directory084.py` checks privacy and counts. `python3 test/check05.py lobby084.cjs` covers the packed client. |
-| Latency | `node test/latency082.cjs` simulates 1v1 and 2v2 delay, jitter and defense timing. |
 | Modes or routes | `node test/modes06.cjs` for solo rules and routes. Rebuild and run `python3 test/check05.py tour06.cjs` for online World Tour. |
 | Tutorial | `node test/drills07.cjs` exercises lesson goals. Rebuild, then run `node test/tutorial07.cjs` for the interface and saved progress. |
+| Defense with delay | `node test/delay084.cjs` compares each delayed defense with the same press at the host. `node test/latency082.cjs` repeats this with the packed client. |
 | Combat or timing | `node test/combat05.cjs` exercises both slots. Add detailed cases to `engine05.cjs`, `timing05.cjs` or `combos05.cjs` under `test/`. Preserve `v04/engine.js` as the comparison baseline. |
 | Match victories | `node test/victory083.cjs` checks final results, winning sides, joint motion and preview rewind. |
 | Animation | `node test/poses05.cjs --render` samples 15, 30 and 60 fps and writes review boards under `tmp/`. Check contact at maximum reach and a miss 1 cm beyond it. It also covers jumps, falls, composed poses and scarf length. |

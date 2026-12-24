@@ -6,7 +6,7 @@ Pick one of eight fighters and duel in five arenas. Play solo, challenge a frien
 
 [![Ferit, Merve, Talha, Ahmet Hakan and Enes in the arena](docs/guests.jpg)](docs/v0.8.md#fighters)
 
-**New in v0.8.4** · Find an opponent in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby) and follow public scores in [Live stats](https://duel.021c3e6c.nip.io/#live). [Latency compensation](docs/v0.8.md#network-timing-tests) gives remote players more time to react to opening strikes on slower connections.
+**New in v0.8.4** · Find an opponent in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby) and follow public scores in [Live stats](https://duel.021c3e6c.nip.io/#live). [Latency compensation](docs/v0.8.md#network-timing-tests) lets remote players defend by what they see on their own screen.
 
 ## Play
 

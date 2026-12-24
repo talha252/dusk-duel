@@ -1,5 +1,5 @@
-// Measure the channel that carries snapshots and controls. The guest echoes
-// a probe number. Only the host reads a clock or sets a budget.
+// Measure the channel that carries snapshots and controls for the live stats.
+// The guest echoes a probe number. Only the host reads a clock.
 let latencyMeter=null, probeSerial=0;
 function midpoint(values){
  if(!values.length)return null;
@@ -26,14 +26,7 @@ function makeLatencyMeter(seats){
      history.push({token,rtt:ms,at:now});
      if(history.length>5)history.shift()
    },
-   median(now){return midpoint(seats.map(i=>read(i,now)).filter(ms=>ms!==null))},
-   ticks(i,now){
-     // Ordinary low-latency play needs no delay. At most five extra 60 Hz
-     // ticks can be granted, even if someone deliberately withholds echoes.
-     const ms=read(i,now);
-     // Round up. A packet between simulation ticks waits for the next tick.
-     return ms===null?0:clamp(Math.ceil((ms-75)/(STEP*1000)),0,5)
-   }
+   median(now){return midpoint(seats.map(i=>read(i,now)).filter(ms=>ms!==null))}
  }
 }
 function resetLatency(){
@@ -41,7 +34,6 @@ function resetLatency(){
  latencyMeter=seats.length?makeLatencyMeter(seats):null
 }
 function duelLatency(){return latencyMeter?.median(performance.now())??null}
-function warningTicks(seat){return latencyMeter?.ticks(seat,performance.now())??0}
 function measuredWorld(packet){
  const probe=latencyMeter?.probe(performance.now());
  if(probe!==undefined)packet.probe=probe;
@@ -56,8 +48,8 @@ function measureRoute(from,m){
    else if(link&&!link.host)link.send(reply)
  }
 }
-// Send a swing immediately. Waiting for a scheduled world packet could cost
-// the defender up to three more frames before seeing the start of a swing.
-function newSwing(g){
- return g.stage==='fight'&&g.players.some(p=>p.action==='swing'&&!p.elapsed)
+// Send a new attack immediately. Waiting for a scheduled world packet could cost
+// the defender up to three more frames before seeing a swing, a skill or an arrow.
+function newAttack(g){
+ return g.stage==='fight'&&g.players.some(p=>['swing','skill','shoot'].includes(p.action)&&!p.elapsed)
 }
