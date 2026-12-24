@@ -19,7 +19,7 @@ for(const hero of roster.keys()){
    tick(attacks.includes(n));
    if(n===19||n===50)assert.ok(p.queued);
    if(n===36)assert.equal(p.combo,2);
-   if(n===65){assert.equal(p.combo,3);assert.equal(p.sp,56)}
+   if(n===65){assert.equal(p.combo,3);assert.equal(p.sp,65)}
    if(n===91&&style===1){assert.ok(g.arrows[0].frost);assert.ok(p.y>1.4)}
    assert.equal(p.action==='swing',!!p.combo);
   }
@@ -44,7 +44,7 @@ for(const gap of [7,24]){
 }
 console.log('PASS holding, early taps, post-recovery tap and timeout');
 {
- const {p,tick}=duel(2);p.sp=22;
+ const {p,tick}=duel(2);p.sp=19;
  for(let n=0;n<42;n++)tick(attacks.includes(n));
  assert.equal(p.combo,0);assert.equal(p.queued,false)
 }

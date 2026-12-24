@@ -2,6 +2,7 @@
 // Run with node test/combat05.cjs. All scenarios use ordinary inputs.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
+const oldRules=require('./oldrules.cjs');
 const {createDuel,roster,moveSpec,sequence}=Function(read('v08/engine.js')+'\n;'+read('v08/showcase.js')+';return {createDuel,roster,moveSpec,sequence}')();
 const old=Function(read('v04/engine.js')+';return createDuel')();
 function setup(seat,a=0,b=2,d=2.2,make=createDuel){
@@ -29,7 +30,8 @@ console.log('PASS reproduced Mountain Cleave slot defect on v0.4 and verified v0
 function seededEngine(version){
  const math=Object.create(Math);let seed=433667183;
  math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
- const engine=Function('Math',read(version+'/engine.js')+';return {createDuel,roster}')(math);
+ const source=read(version+'/engine.js');
+ const engine=Function('Math',(version==='v08'?oldRules(source):source)+';return {createDuel,roster}')(math);
  if(version==='v05')engine.roster[0].life=roster[0].life;
  return engine.createDuel
 }
@@ -46,8 +48,8 @@ for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j){
      assert.deepEqual(build,{power:0,guard:0,speed:0,skills:[1,1,1],paths:[0,0,0]});
      return p
    });
-   const fx=b.g.fx.map(({source,charge,...f})=>f);
-   assert.deepEqual({...b.g,players,fx},a.g);
+   const fx=b.g.fx.map(({source,charge,...f})=>f),arrows=b.g.arrows.map(({near,...f})=>f);
+   assert.deepEqual({...b.g,players,fx,arrows},a.g);
  }
  assert.equal(a.g.stage,'over')
 }
@@ -61,10 +63,10 @@ for(const seat of [0,1])for(const hero of roster.keys()){
    const legal=n<12;
    assert.equal(p.action,legal?'feint':'swing');
    if(legal){
-     assert.equal(p.sp,86);
+     assert.equal(p.sp,89);
      for(let i=1;i<12;i++){
        step({atk:i%2===0,guard:i%2===1,dash:true,skill:2,jump:true,bow:true});
-       assert.equal(p.action,'feint');assert.equal(p.sp,86)
+       assert.equal(p.action,'feint');assert.equal(p.sp,89)
      }
      step({guard:true});
      assert.equal(p.action,'guard');assert.equal(q.hp,hp);

@@ -1236,7 +1236,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 </div>
 <footer>
 <nav><button id="how"><svg><use href="#book"/></svg>Tutorial</button><i></i><button id="select"><svg><use href="#mask"/></svg>Fighters &amp; moves</button><i></i><button id="cards"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m12 6 13-3 4 20-13 3zM12 6 3 10l7 18 7-2.5M20 9l2 3-1 3-3-2z"/></svg>Cards</button></nav>
-<small><svg><use href="#flower"/></svg>v0.8.7</small>
+<small><svg><use href="#flower"/></svg>v0.9.0</small>
 </footer>
 </main>
 <div id="tools">
@@ -1275,7 +1275,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script>
 <script>
 'use strict';
-const gameVersion='v0.8.7';
+const gameVersion='v0.9.0';
 // Distances in metres. Only the host advances the 60 Hz simulation.
 // impact is a fraction of the animation. range is the starting distance in the demo.
 const roster=[
@@ -1284,7 +1284,7 @@ const roster=[
    {id:"flash",name:"Flash Cut",desc:"Dash forward and draw your sword in one swift cut.",cd:5,cost:24,duration:.7,impact:.56,range:6},
    {id:"cleave",name:"Mountain Cleave",desc:"Break through a guard with a heavy overhead strike.",cd:8,cost:32,duration:1.1,impact:.62,range:2.7}
  ]},
- {name:"Yura",style:1,finisher:"Frostfall",title:"The Huntress",life:100,speed:6.1,power:18,arrow:31,draw:.78,reach:2.9,skills:[
+ {name:"Yura",style:1,finisher:"Frostfall",title:"The Huntress",life:100,speed:6.1,power:18,arrow:33,draw:.78,reach:2.9,skills:[
    {id:"fan",name:"Fan Volley",desc:"Loose three arrows in a spread to catch a sidestep.",cd:5,cost:23,duration:.8,impact:.46,range:7.5},
    {id:"recoil",name:"Recoil Shot",desc:"Leap backward and shoot from the top of the jump.",cd:6,cost:25,duration:.96,impact:.45,range:4.5,
     arc:{begin:.13,end:.78,top:1.43}},
@@ -1297,8 +1297,8 @@ const roster=[
  ]}
 ];
 // style picks the weapon, moves, finisher and bot: 0 heavy, 1 ranged, 2 fast.
-// Guests inherit their style's movement and weapons, with independent health and skills.
-for(const [style,name,title,finisher,life,skills] of [
+// Guests inherit their style's movement and weapons, with independent health and skills. The last entry overrides more.
+for(const [style,name,title,finisher,life,skills,own] of [
  [1,"Merve","The Queen","Checkmate",100,[
    {id:"quarters",name:"Quarterly Targets",desc:"Fire four arrows in a row. Each one takes aim again.",cd:7,cost:28,duration:1.05,impact:.3,range:7},
    {id:"promotion",name:"Promotion",desc:"Put on the crown. Recover stamina and hit 20% harder for four seconds.",cd:16,cost:10,duration:.7,impact:.5,range:4.5},
@@ -1320,13 +1320,13 @@ for(const [style,name,title,finisher,life,skills] of [
    {id:"camp",name:"Campfire",desc:"Light a fire and win back up to 20 health beside it. A rival can stamp it out.",cd:16,cost:18,duration:.8,impact:.6,range:6.4},
    {id:"zip",name:"Zip Line",desc:"Hook a rival up to 8 metres away and swing in feet first.",cd:8,cost:27,duration:.9,impact:.68,range:6.4,
     arc:{begin:.28,end:.76,top:1.05}}
- ]],
+ ],{arrow:31}],
  [2,"Ahmet Hakan","The Seafarer","Perfect Storm",104,[
    {id:"wave",name:"Rogue Wave",desc:"Send a wave rolling across the deck to throw a rival back. Jump it or dodge aside.",cd:7,cost:26,duration:.8,impact:.45,range:6.4},
    {id:"afloat",name:"Unsinkable",desc:"Take half damage, keep your footing and stay above zero health for three seconds.",cd:16,cost:22,duration:.5,impact:.2,range:2.6},
    {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your blades. Guard, jump or dodge to escape.",cd:9,cost:24,duration:.7,impact:.45,range:6.4}
  ]]
-])roster.push({...roster[style],name,title,finisher,life,skills});
+])roster.push({...roster[style],name,title,finisher,life,skills,...own});
 // Skills that travel. A snared fighter cannot start them.
 const mobility=['flash','veil','recoil','drift','ahead','zip'];
 const styleOf=p=>roster[p.hero].style;
@@ -1361,7 +1361,11 @@ const canFeint=p=>p.action==='swing'&&p.combo===1&&!p.counterStrike&&p.elapsed+1
 const DEFENSE={buffer:9*STEP,breakCost:50,breakSeconds:12,breakRadius:4,lateBreak:9*STEP,
   perfect:6*STEP,refund:12,counter:25*STEP,whiff:30*STEP,pressure:1,patience:12};
 const canBreak=p=>p.action==='stun'&&p.hitStun&&p.sp>=DEFENSE.breakCost&&p.breakCd<=0;
-const strikeCost=[0,14,11,19];
+const strikeCost=[0,11,9,15];
+// Arrows from the bow. A quick shot does 15% of a full draw. The damage holds for some metres (heavy, ranged and
+// fast style) and falls to half within the next seven. Stun is in ticks for hits in quick succession.
+// They never interrupt a skill. Arrows from skills have none of these limits.
+const BOW={quick:.15,near:[4,8,4],fade:7,stun:[0,5,3,2,2]};
 // Strike, Bow, Guard, Dodge and Jump: true if stamina, a cooldown or a snare rules the move out.
 // Keep this in step with player(). A held Bow or Guard is already paid for.
 const unavailable=p=>[
@@ -1516,13 +1520,13 @@ function createDuel(pair=[0,1],builds=[]){
    // Extra hits during an existing stun never restart its timer.
    p.flurry=p.pressure>0?Math.min(4,p.flurry+1):1;p.pressure=DEFENSE.pressure;
    // Riptide holds on for the whole drag.
-   const stunFrames=move==='riptide'?24:(sword?[0,15,10,7,5]:[0,9,6,4,3])[p.flurry];
+   const stunFrames=move==='riptide'?24:(sword?[0,15,10,7,5]:point?.near?BOW.stun:[0,9,6,4,3])[p.flurry];
    // Unsinkable halves the blow and keeps its owner standing. A broken guard still staggers.
    const afloat=p.afloat>0;
    if(afloat){n=Math.ceil(n/2);push*=.3}
    p.hit=1;p.hp=Math.max(+afloat,p.hp-n);p.kx=dx*push;p.kz=dz*push;
    if(!p.hp)set(p,'dead',.62);
-   else if(!afloat&&p.action!=='stun'){set(p,'stun',stunFrames*STEP);p.hitStun=true}
+   else if(!afloat&&p.action!=='stun'&&!(point?.near&&p.action==='skill')){set(p,'stun',stunFrames*STEP);p.hitStun=true}
    if(p.hitStun&&!p.stunId){
      p.stunId=evt+1;
      queues[p.i].until=g.t+p.duration-p.elapsed+DEFENSE.lateBreak
@@ -1530,11 +1534,11 @@ function createDuel(pair=[0,1],builds=[]){
    const outcome=heavy?'heavy':'hit';
    react(p,outcome,side);contact(sword?'cut':'hit',n);return outcome
  }
- function arrow(p,o,v,damage,spread=0,frost=false,fire=false){
+ function arrow(p,o,v,damage,spread=0,frost=false,fire=false,near=0){
    const dx=o.x-p.x,dz=o.z-p.z,d=dist(p,o)||.1;
    const a=(p.attackYaw==null?Math.atan2(dx,dz):p.attackYaw+Math.PI)+spread,ux=Math.sin(a),uz=Math.cos(a),fly=Math.max(.02,(d-.38)/v),y=p.y+1.44;
    g.arrows.push({id:++serial,i:p.i,x:p.x+.38*ux,z:p.z+.38*uz,y,vx:v*ux,vz:v*uz,
-     vy:(o.y+1.1-y)/fly+4.9*fly,age:0,damage,frost,...(fire&&{fire})})
+     vy:(o.y+1.1-y)/fly+4.9*fly,age:0,damage,frost,...(fire&&{fire}),...(near&&{near})})
  }
  // A burning arrow sets the ground alight where it ends, hit or miss.
  function kindle(b){
@@ -1556,7 +1560,8 @@ function createDuel(pair=[0,1],builds=[]){
      fx('reflect',p,0,b.x,b.z,b.y);
      arrow(p,o,len(b.vx,b.vz),b.damage,0,b.frost,b.fire)
    }else{
-     const hp=p.hp;damage(o,p,b.damage,false,4,false,Math.atan2(-b.vx,-b.vz),b);
+     const hp=p.hp,far=b.near?Math.max(0,b.age*len(b.vx,b.vz)-b.near):0;
+     damage(o,p,Math.round(b.damage*Math.max(.5,1-.5*far/BOW.fade)),false,4,false,Math.atan2(-b.vx,-b.vz),b);
      if(b.frost&&hp>p.hp)fx('ice',p,0,p.x,p.z,p.y+1.2,{source:b.i});
      if(b.fire)kindle(b)
    }
@@ -1769,7 +1774,7 @@ function createDuel(pair=[0,1],builds=[]){
    }
    switch(id){
      case 'frost':fx('loose',p);arrow(p,o,36,25,0,true);break;
-     case 'bow':arrow(p,o,21+18*charge,Math.round(stats(p).arrow*(.4+.6*charge)));fx('loose',p,0,p.x,p.z,p.y+1.2,{charge});break;
+     case 'bow':arrow(p,o,21+18*charge,Math.round(stats(p).arrow*(BOW.quick+(1-BOW.quick)*charge)),0,false,false,BOW.near[styleOf(p)]);fx('loose',p,0,p.x,p.z,p.y+1.2,{charge});break;
      case 'fan':
        for(const a of [-.21,0,.21])arrow(p,o,33,a===0?20:11,a);
        fx('loose',p);break;
@@ -8235,7 +8240,7 @@ const handbook = {
     {action:'Finisher',key:'J ×3',touch:'Strike ×3',
      help:'Tap again each time the next diamond lights up.'},
     {action:'Bow',key:'K / Right click',touch:'Bow',
-     help:'Hold to draw, release to fire. A full draw gives the fastest, strongest shot.'},
+     help:'Hold to draw, release to fire. A full draw is the fastest and strongest. Quick shots do little damage.'},
     {action:'Guard & parry',key:'F / L / Middle click',touch:'Guard',
      help:'Hold to block. Start just before impact to parry.'},
     {action:'Feint',key:'J → (F / L)',touch:'Strike → Guard',
@@ -8265,10 +8270,12 @@ const handbook = {
        body:'You have 100 stamina. Ease off attacks and Guard to regain 25 per second after a short pause. You can keep moving.'},
       {title:'Choose a range',
        body:'The camera and bow follow your rival. Drawing costs 17 stamina. Sidestep after an arrow leaves the bow or a sword swing starts.'},
+      {title:'Make arrows count',
+       body:'A quick shot does 15% of a full draw. Full draws keep their damage up to 4 m, or 8 m for Yura, Merve and Ferit, and lose half of it over the next 7 m. Plain arrows never interrupt a skill.'},
       {title:'Time the third strike',
-       body:'Tap Strike on each “Strike again” cue. The three hits cost 14, 11 and 19 stamina. A missed finisher leaves a half-second opening.'},
+       body:'Tap Strike on each “Strike again” cue. The three hits cost 11, 9 and 15 stamina. A missed finisher leaves a half-second opening.'},
       {title:'Draw out a parry',
-       body:'Tap Guard during the first 200 ms of an opening Strike. Holding Guard beforehand won’t feint. You spend 14 stamina and need 200 ms to recover. Only a normal opener can feint.'},
+       body:'Tap Guard during the first 200 ms of an opening Strike. Holding Guard beforehand won’t feint. You spend 11 stamina and need 200 ms to recover. Only a normal opener can feint.'},
       {title:'Block or parry',
        body:'Holding Guard costs 4 stamina per second. Blocking a blade costs 24 and an arrow costs 16. Start Guard within 190 ms before impact to parry and stun a sword attacker.'},
       {title:'Perfect dodge',
@@ -8340,8 +8347,8 @@ const drillList=(()=>{
    'Walk forward until you are within 3 m. You always face your rival.');
  basic('strike',0,2,2.3,'J','Strike','First strike',
    'Tap Strike once at close range. Your blade follows the direction you face at the start.');
- basic('bow',1,0,9,'K','Bow','Full draw',
-   'Hold Bow until fully drawn, then release. A longer draw adds speed and damage.');
+ basic('bow',1,0,7,'K','Bow','Full draw',
+   'Hold Bow until fully drawn, then release. Quick shots do much less damage.');
  basic('combo',0,2,2.3,'J ×2','Strike ×2','Two-hit combo',
    'Tap Strike, release, then tap again as the first hit lands. Holding it gives only one swing.');
  basic('guard',0,2,2.3,'F','Guard','Hold your guard',
@@ -9068,9 +9075,9 @@ const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,op
 // After a balance change test/cards087.cjs fails and prints the new rows.
 const measured=[
  [124,23.81,5.88,115,1.2,0.94],
- [31,107.74,6.46,100,0,2.08],
+ [31,110.31,6.46,100,0,2.08],
  [116,23.91,7.27,95,0.45,1.24],
- [58.2,92.74,6.1,100,0,1.74],
+ [58.2,95.31,6.1,100,0,1.74],
  [99,23.91,7.38,118,0.3,0.92],
  [100,23.81,6.45,107,0.93,1.15],
  [51,100.74,6.57,120,0,0.78],
@@ -10728,7 +10735,7 @@ function hud(){
  if(teamMatch&&p.hp<=0&&g.stage==='fight'){
    label($('status'),'Knocked out · Watching '+faceName(me^1));return
  }
- const distance=len(p.x-o.x,p.z-o.z);
+ const distance=len(p.x-o.x,p.z-o.z),far=distance>BOW.near[styleOf(p)];
  label($('status'),
    g.stage==='ready'?modeNames[format]+(solo?'':link&&link.direct?' · Direct':' · First to 2'):
    g.stage!=='fight'||!chain.hidden?'':
@@ -10737,7 +10744,7 @@ function hud(){
    p.counter>0?'Counter · Strike now':o.action==='recover'?'Opening · Strike':
    p.rooted?'Snared · Guard or strike':
    p.action==='skill'?roster[p.hero].skills[p.skill].name:
-   aim?(p.charge>=1?'Full draw · Release':'Drawing bow'):
+   aim?(p.charge<1?far?'Far · Less damage':'Drawing bow':far?'Full draw · Less damage':'Full draw · Release'):
    p.action==='guard'?'Guarding':p.sp<strikeCost[1]?'Recovering stamina':
    distance<=roster[p.hero].reach?'Melee range':Math.round(distance)+' m')
 }

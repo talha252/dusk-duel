@@ -6,7 +6,7 @@ const roster=[
    {id:"flash",name:"Flash Cut",desc:"Dash forward and draw your sword in one swift cut.",cd:5,cost:24,duration:.7,impact:.56,range:6},
    {id:"cleave",name:"Mountain Cleave",desc:"Break through a guard with a heavy overhead strike.",cd:8,cost:32,duration:1.1,impact:.62,range:2.7}
  ]},
- {name:"Yura",style:1,finisher:"Frostfall",title:"The Huntress",life:100,speed:6.1,power:18,arrow:31,draw:.78,reach:2.9,skills:[
+ {name:"Yura",style:1,finisher:"Frostfall",title:"The Huntress",life:100,speed:6.1,power:18,arrow:33,draw:.78,reach:2.9,skills:[
    {id:"fan",name:"Fan Volley",desc:"Loose three arrows in a spread to catch a sidestep.",cd:5,cost:23,duration:.8,impact:.46,range:7.5},
    {id:"recoil",name:"Recoil Shot",desc:"Leap backward and shoot from the top of the jump.",cd:6,cost:25,duration:.96,impact:.45,range:4.5,
     arc:{begin:.13,end:.78,top:1.43}},
@@ -19,8 +19,8 @@ const roster=[
  ]}
 ];
 // style picks the weapon, moves, finisher and bot: 0 heavy, 1 ranged, 2 fast.
-// Guests inherit their style's movement and weapons, with independent health and skills.
-for(const [style,name,title,finisher,life,skills] of [
+// Guests inherit their style's movement and weapons, with independent health and skills. The last entry overrides more.
+for(const [style,name,title,finisher,life,skills,own] of [
  [1,"Merve","The Queen","Checkmate",100,[
    {id:"quarters",name:"Quarterly Targets",desc:"Fire four arrows in a row. Each one takes aim again.",cd:7,cost:28,duration:1.05,impact:.3,range:7},
    {id:"promotion",name:"Promotion",desc:"Put on the crown. Recover stamina and hit 20% harder for four seconds.",cd:16,cost:10,duration:.7,impact:.5,range:4.5},
@@ -42,13 +42,13 @@ for(const [style,name,title,finisher,life,skills] of [
    {id:"camp",name:"Campfire",desc:"Light a fire and win back up to 20 health beside it. A rival can stamp it out.",cd:16,cost:18,duration:.8,impact:.6,range:6.4},
    {id:"zip",name:"Zip Line",desc:"Hook a rival up to 8 metres away and swing in feet first.",cd:8,cost:27,duration:.9,impact:.68,range:6.4,
     arc:{begin:.28,end:.76,top:1.05}}
- ]],
+ ],{arrow:31}],
  [2,"Ahmet Hakan","The Seafarer","Perfect Storm",104,[
    {id:"wave",name:"Rogue Wave",desc:"Send a wave rolling across the deck to throw a rival back. Jump it or dodge aside.",cd:7,cost:26,duration:.8,impact:.45,range:6.4},
    {id:"afloat",name:"Unsinkable",desc:"Take half damage, keep your footing and stay above zero health for three seconds.",cd:16,cost:22,duration:.5,impact:.2,range:2.6},
    {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your blades. Guard, jump or dodge to escape.",cd:9,cost:24,duration:.7,impact:.45,range:6.4}
  ]]
-])roster.push({...roster[style],name,title,finisher,life,skills});
+])roster.push({...roster[style],name,title,finisher,life,skills,...own});
 // Skills that travel. A snared fighter cannot start them.
 const mobility=['flash','veil','recoil','drift','ahead','zip'];
 const styleOf=p=>roster[p.hero].style;
@@ -83,7 +83,11 @@ const canFeint=p=>p.action==='swing'&&p.combo===1&&!p.counterStrike&&p.elapsed+1
 const DEFENSE={buffer:9*STEP,breakCost:50,breakSeconds:12,breakRadius:4,lateBreak:9*STEP,
   perfect:6*STEP,refund:12,counter:25*STEP,whiff:30*STEP,pressure:1,patience:12};
 const canBreak=p=>p.action==='stun'&&p.hitStun&&p.sp>=DEFENSE.breakCost&&p.breakCd<=0;
-const strikeCost=[0,14,11,19];
+const strikeCost=[0,11,9,15];
+// Arrows from the bow. A quick shot does 15% of a full draw. The damage holds for some metres (heavy, ranged and
+// fast style) and falls to half within the next seven. Stun is in ticks for hits in quick succession.
+// They never interrupt a skill. Arrows from skills have none of these limits.
+const BOW={quick:.15,near:[4,8,4],fade:7,stun:[0,5,3,2,2]};
 // Strike, Bow, Guard, Dodge and Jump: true if stamina, a cooldown or a snare rules the move out.
 // Keep this in step with player(). A held Bow or Guard is already paid for.
 const unavailable=p=>[
@@ -238,13 +242,13 @@ function createDuel(pair=[0,1],builds=[]){
    // Extra hits during an existing stun never restart its timer.
    p.flurry=p.pressure>0?Math.min(4,p.flurry+1):1;p.pressure=DEFENSE.pressure;
    // Riptide holds on for the whole drag.
-   const stunFrames=move==='riptide'?24:(sword?[0,15,10,7,5]:[0,9,6,4,3])[p.flurry];
+   const stunFrames=move==='riptide'?24:(sword?[0,15,10,7,5]:point?.near?BOW.stun:[0,9,6,4,3])[p.flurry];
    // Unsinkable halves the blow and keeps its owner standing. A broken guard still staggers.
    const afloat=p.afloat>0;
    if(afloat){n=Math.ceil(n/2);push*=.3}
    p.hit=1;p.hp=Math.max(+afloat,p.hp-n);p.kx=dx*push;p.kz=dz*push;
    if(!p.hp)set(p,'dead',.62);
-   else if(!afloat&&p.action!=='stun'){set(p,'stun',stunFrames*STEP);p.hitStun=true}
+   else if(!afloat&&p.action!=='stun'&&!(point?.near&&p.action==='skill')){set(p,'stun',stunFrames*STEP);p.hitStun=true}
    if(p.hitStun&&!p.stunId){
      p.stunId=evt+1;
      queues[p.i].until=g.t+p.duration-p.elapsed+DEFENSE.lateBreak
@@ -252,11 +256,11 @@ function createDuel(pair=[0,1],builds=[]){
    const outcome=heavy?'heavy':'hit';
    react(p,outcome,side);contact(sword?'cut':'hit',n);return outcome
  }
- function arrow(p,o,v,damage,spread=0,frost=false,fire=false){
+ function arrow(p,o,v,damage,spread=0,frost=false,fire=false,near=0){
    const dx=o.x-p.x,dz=o.z-p.z,d=dist(p,o)||.1;
    const a=(p.attackYaw==null?Math.atan2(dx,dz):p.attackYaw+Math.PI)+spread,ux=Math.sin(a),uz=Math.cos(a),fly=Math.max(.02,(d-.38)/v),y=p.y+1.44;
    g.arrows.push({id:++serial,i:p.i,x:p.x+.38*ux,z:p.z+.38*uz,y,vx:v*ux,vz:v*uz,
-     vy:(o.y+1.1-y)/fly+4.9*fly,age:0,damage,frost,...(fire&&{fire})})
+     vy:(o.y+1.1-y)/fly+4.9*fly,age:0,damage,frost,...(fire&&{fire}),...(near&&{near})})
  }
  // A burning arrow sets the ground alight where it ends, hit or miss.
  function kindle(b){
@@ -278,7 +282,8 @@ function createDuel(pair=[0,1],builds=[]){
      fx('reflect',p,0,b.x,b.z,b.y);
      arrow(p,o,len(b.vx,b.vz),b.damage,0,b.frost,b.fire)
    }else{
-     const hp=p.hp;damage(o,p,b.damage,false,4,false,Math.atan2(-b.vx,-b.vz),b);
+     const hp=p.hp,far=b.near?Math.max(0,b.age*len(b.vx,b.vz)-b.near):0;
+     damage(o,p,Math.round(b.damage*Math.max(.5,1-.5*far/BOW.fade)),false,4,false,Math.atan2(-b.vx,-b.vz),b);
      if(b.frost&&hp>p.hp)fx('ice',p,0,p.x,p.z,p.y+1.2,{source:b.i});
      if(b.fire)kindle(b)
    }
@@ -491,7 +496,7 @@ function createDuel(pair=[0,1],builds=[]){
    }
    switch(id){
      case 'frost':fx('loose',p);arrow(p,o,36,25,0,true);break;
-     case 'bow':arrow(p,o,21+18*charge,Math.round(stats(p).arrow*(.4+.6*charge)));fx('loose',p,0,p.x,p.z,p.y+1.2,{charge});break;
+     case 'bow':arrow(p,o,21+18*charge,Math.round(stats(p).arrow*(BOW.quick+(1-BOW.quick)*charge)),0,false,false,BOW.near[styleOf(p)]);fx('loose',p,0,p.x,p.z,p.y+1.2,{charge});break;
      case 'fan':
        for(const a of [-.21,0,.21])arrow(p,o,33,a===0?20:11,a);
        fx('loose',p);break;

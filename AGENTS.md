@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.8.7](docs/v0.8.md) · **Network protocol** 11 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.9.0](docs/v0.8.md) · **Network protocol** 11 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
@@ -10,7 +10,7 @@
 
 | Goal | Source | Focused verification |
 | --- | --- | --- |
-| Combat, bot decisions or tuning | `v08/engine.js` | `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs` |
+| Combat, bot decisions or tuning | `v08/engine.js` | `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs`. For bow and sword also `node test/bowplan.cjs` |
 | Team lobby, targeting or relay | `v08/team.js`, `v08/team.css`, `v08/squad.js`, `deploy/teams.py` | `python3 test/teamnet08.py` and a four-seat match |
 | Public lobby and live stats | `v08/lobby.js`, `v08/lobby.css`, `deploy/directory.py` | `python3 test/directory084.py` and `python3 test/check05.py lobby084.cjs` |
 | Fighter statistics | `v08/usage.js`, `deploy/usage.py` | `python3 test/usage086.py` and `python3 test/check05.py usage086.cjs` |
@@ -42,7 +42,7 @@
 
 ## Preserve game behavior
 
-- **Combat.** The host simulates 60 ticks per second. Resolve simultaneous contacts before applying reactions. Test both slot orders. Missing input invokes a bot. Use `STILL()` for an inactive opponent. Pass new blows through `deliver()` so [remote players](docs/architecture.md#latency-compensation) can defend by what they see.
+- **Combat.** The host simulates 60 ticks per second. Resolve simultaneous contacts before applying reactions. Test both slot orders. Missing input invokes a bot. Use `STILL()` for an inactive opponent. Limits for plain arrows live in `BOW`. Arrows from skills ignore them. Pass new blows through `deliver()` so [remote players](docs/architecture.md#latency-compensation) can defend by what they see.
 - **Visuals.** Use shared moves and events. Choose celebrations by fighter ID, independent of seat or weapon style. Keep animation from changing combat, saves or network messages.
 - **Controls.** Only a fresh Guard press during the first ordinary strike can feint. Guard + Dodge during hitstun breaks a combo. Touch buttons fade when `unavailable()` rules a move out, so keep it in step with `player()`. Check keyboard, touch and guest inputs.
 - **Arenas.** Keep mode rules outside the shared engine. All arenas share bounds and combat rules. Use `stageKit` for scenery randomness. Match sky, scene and music to the `venues` order in `v08/modes.js`.

@@ -51,9 +51,9 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `node test/modes06.cjs` | Solo progression, health carry-over, arena routes and animated geometry |
 | `.venv/bin/python test/check05.py tour06.cjs` | Two-client World Tour, arena agreement, draws and rematches |
 | `.venv/bin/python test/check05.py --all` | Duel and team suites against loopback relays |
-| `node test/engine05.cjs` | Skills, damage, both seats, knockout, timeout and bots |
+| `node test/engine05.cjs` | Skills, damage, arrows by distance, both seats, knockout, timeout and bots |
 | `node test/combos05.cjs` | Chaining, stamina and all eight finishers |
-| `node test/bowplan.cjs` | Report for the [v0.9.0 plan](docs/next-releases.md#what-the-simulation-says): arrows in Survival, sword against bow and fighter balance. Takes a few minutes and is not part of the suite. |
+| `node test/bowplan.cjs` | Report on [bow against sword](docs/v0.8.md#bow-against-sword) under the rules of v0.8 and today: arrows in Survival, sword against quick shots and fighter balance. Takes seconds, or three minutes with `400 300`. Not part of the suite. |
 | `node test/timing05.cjs` | Dodge buffer, stun, breaker timing, recovery and counters |
 | `node test/combat05.cjs` | Slot-order regression, feints, reactions and previews |
 | `node test/poses05.cjs --render` | Weapon reach, foot planting and review boards in `tmp/` after npm installation |
