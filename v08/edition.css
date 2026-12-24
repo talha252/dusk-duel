@@ -238,6 +238,7 @@
 }
 @media(max-width:650px){
  .traceColumns{grid-template-columns:1fr;gap:2px}
+ .damageMeter{font-size:clamp(8px,2.6vw,10px)}.damageMeter strong{font-size:clamp(13px,4.2vw,18px)}
+ #traceButton{text-transform:capitalize}.wordy{display:none}
  #traceReport{font-size:12px}
- #traceButton{right:0;top:calc(100% + 42px);width:100%}
 }

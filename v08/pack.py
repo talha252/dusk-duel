@@ -6,7 +6,7 @@ base = Path(__file__).resolve().parent
 prev = base.parent / 'v07'
 arenas = base.parent / 'v06'
 src, out = map(Path, sys.argv[1:])
-version = 'v0.9.0'  # The title screen and every message take it from here.
+version = 'v0.9.1'  # The title screen and every message take it from here.
 s = src.read_text()
 modules = [
     base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',

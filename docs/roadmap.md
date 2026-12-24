@@ -2,9 +2,7 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.9.0**
-
-Local addition · [Training dummy](v0.8.md#training-dummy) for testing moves and measuring damage in Practice.
+**Current release · v0.9.1**
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
@@ -52,6 +50,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
+| v0.9.1 | A training dummy with a damage log and a graph of the last 20 seconds | [Training dummy](v0.8.md#training-dummy) |
 | v0.9.0 | Three dodge charges with one restored every three seconds, weaker quick and distant arrows, skills that survive plain arrows, cheaper sword strikes and a distance hint while drawing | [Bow and sword](v0.8.md#bow-and-sword) |
 | v0.8.7 | A card for every fighter with six measured attributes and your own mastery, shown in an album and before each duel | [Fighter cards](v0.8.md#fighter-cards) |
 | v0.8.6 | Anonymous fighter statistics from finished matches, with a notice and a switch | [Fighter statistics](v0.8.md#fighter-statistics) |

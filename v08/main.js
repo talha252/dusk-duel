@@ -440,13 +440,16 @@ function pauseMenu(){
  stopScore();
  if(coach){coachPause();return}
  modal(localPause?'Paused':teamMatch?'Player paused':'Rival paused','<p>'+modeNames[format]+' · '+venueName(currentVenue())+'</p>'+
- (localPause?action('resume','Resume'):'<p class="sub">Waiting for everyone to resume.</p>')+action('showHelp','How to play',true)+action('toggle',muted?'Enable sound':'Mute sound',true)+action('rotateNow','Landscape mode',true)+(link||teamMatch?'':action('repeat',trainingRun?'Reset training':solo?(format==='survival'?'Restart run':'Retry this stop'):'Restart practice',true))+(trainingRun?action('pauseLog','Damage log',true)+action('changeHero','Change fighter',true):'')+action('quit','Leave duel',true),localPause?resume:null);
+ (localPause?action('resume','Resume'):'<p class="sub">Waiting for everyone to resume.</p>')+action('showHelp','How to play',true)+action('toggle',muted?'Enable sound':'Mute sound',true)+action('rotateNow','Landscape mode',true)+(link||teamMatch?'':action('repeat',solo?(format==='survival'?'Restart run':'Retry this stop'):'Restart practice',true))+action('quit','Leave duel',true),localPause?resume:null);
  if(localPause)on('resume',resume);
  on('showHelp',()=>openTutorial('keys',true));
  on('toggle',()=>{toggleSound();$('toggle').textContent=muted?'Enable sound':'Mute sound'});
  on('rotateNow',landscape);
- if(trainingRun)on('pauseLog',openDamageLog);
- if(trainingRun)on('changeHero',()=>{menu();setup('classic',false,false,true)});
+ if(trainingRun){
+   $('repeat').textContent='Reset training';
+   $('quit').insertAdjacentHTML('beforebegin',action('pauseLog','Damage log',true)+action('changeHero','Change fighter',true));
+   on('pauseLog',openDamageLog);on('changeHero',()=>{menu();setup('classic',false,false,true)})
+ }
  if(!link&&!teamMatch)on('repeat',trainingRun?()=>startTraining(trainingRun.instant):solo?(format==='survival'?()=>startSolo(format):continueRun):practice);on('quit',menu)
 }
 function pause(){if(!playing())return;clearControls();localPause=true;if(teamMatch)syncPause();link?.send({k:'pause',v:true});pauseMenu()}

@@ -8,7 +8,7 @@ function trainingMeter(){
  $('theirs').innerHTML='<div class="damageMeter">'+
    trainingStats.map(k=>'<div>'+k+'<strong id="damage'+k+'">0</strong></div>').join('')+
    '<button id="resetDummy" type="button">Reset <kbd>T</kbd></button>'+
-   '<button id="traceButton" type="button">Damage log <kbd>H</kbd><span id="traceStrip"></span><span id="traceLive"></span></button></div>';
+   '<button id="traceButton" type="button"><span class="wordy">Damage </span>log <kbd>H</kbd><span id="traceStrip"></span><span id="traceLive"></span></button></div>';
  on('resetDummy',()=>startTraining(trainingRun.instant));
  on('traceButton',openDamageLog)
 }
