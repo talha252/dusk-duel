@@ -90,6 +90,7 @@ Compare the [fighter statistics](v0.8.md#fighter-statistics) of v0.8.6 and v0.9.
 
 1. **Build.** Work on a branch, rebuild the page and run `python3 tools/check.py --full`.
 2. **Document.** Update the version name, the README, the player guide and the [release history](roadmap.md#release-history).
-3. **Merge** only when the version may go live. The live game follows `main` once its tests pass and nobody is playing. Never change live files by hand.
-4. **Check** the version name on the live title screen.
-5. **Try it on two phones.** Send a private link through a messenger, return to the game, play a duel and a rematch.
+3. **Merge.** This does not change the live game yet. The live server tests the new version together with its own changes and puts it on a separate test address.
+4. **Try it on two phones** at the test address. Send a private link through a messenger, return to the game, play a duel and a rematch.
+5. **Go live.** The tested version waits until the owner publishes it. It is installed once nobody is playing, after a backup. If the checks afterwards fail, the previous version returns. Commits that leave the game unchanged, such as documentation, need no publishing. Never change live files by hand.
+6. **Check** the version name on the live title screen.
