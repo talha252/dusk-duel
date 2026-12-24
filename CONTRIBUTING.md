@@ -50,6 +50,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `.venv/bin/python test/check05.py --all` | Duel and team suites against loopback relays |
 | `node test/engine05.cjs` | Skills, damage, both seats, knockout, timeout and bots |
 | `node test/combos05.cjs` | Chaining, stamina and all eight finishers |
+| `node test/bowplan.cjs` | Report for the [bow balance plan](docs/roadmap.md#next-balance-pass--bow-and-close-combat): how far arrows alone get in Survival. Takes a few minutes and is not part of the suite. |
 | `node test/timing05.cjs` | Dodge buffer, stun, breaker timing, recovery and counters |
 | `node test/combat05.cjs` | Slot-order regression, feints, reactions and previews |
 | `node test/poses05.cjs --render` | Weapon reach, foot planting and review boards in `tmp/` after npm installation |

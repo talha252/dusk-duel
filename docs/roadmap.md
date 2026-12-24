@@ -6,6 +6,39 @@
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play. Remote players now defend by what they see on their own screen.
 
+## Next balance pass · Bow and close combat
+
+**Planned. The game has not changed yet.** Players report that the bow wins too easily and that stepping into sword range is not worth the risk. In Survival, arrows alone can carry a run.
+
+The bow in v0.8.4 supports this. An arrow does the same damage at any distance and stuns for 150 ms. It interrupted 21 of the 24 skills in a check. A quick tap still does 40% of the full damage.
+
+| Requested change | First version to try | Done when |
+| --- | --- | --- |
+| Less damage from afar | Full damage up to 4 m, falling to half at 11 m | A distant hit clearly hurts less and players can tell why |
+| Shorter arrow stun | 83 ms instead of 150 ms, with shorter follow-ups | A hit is still visible, but does not hold a rival in place |
+| Skills survive plain arrows | The arrow does damage and the skill continues. Decide separately for skill arrows and Frostfall. | Every fighter can close the distance with a skill |
+| Reward close combat | Open. Candidates are stamina back for sword hits and more from a counter. | Swords and bows both have a reason to be used |
+| Weaker quick shots, added after testing | A tap does 15% of the full damage instead of 40% | Drawing the bow fully is worth the wait |
+
+A simulated player backed away and only fired arrows, in 400 Survival runs per row that stopped at 30 wins. Run it with `node test/bowplan.cjs 400`.
+
+| Rules | Full draws, median wins | Quick shots, median wins | Quick shots, runs that reached 30 |
+| --- | --- | --- | --- |
+| v0.8.4 | 5 | 30 | 85% |
+| Less damage from afar | 4 | 30 | 73% |
+| Shorter arrow stun | 4 | 30 | 72% |
+| Arrows do not interrupt skills | 4 | 30 | 63% |
+| Weaker quick shots | 5 | 22 | 41% |
+| The three requested bow changes | 3 | 16 | 31% |
+| All four | 3 | 6 | 3% |
+
+**Quick shots are the main problem.** The requested changes help, but they need the fifth one. These runs use computer rivals, so people have to confirm the result.
+
+1. Agree on the changes with the players who gave the feedback.
+2. Build the four bow changes together. Check Yura and Merve first, since they depend most on arrows. Repeat the [matchup tests](v0.7.md#balance-results).
+3. Pick one reward for close combat and test it separately.
+4. Play it with friends, in Survival and in duels. Then update the lessons, the player guide and the tests.
+
 ## Next investigation · Real-world play
 
 Guests see a swing late, and the host hears of their answer later still. The table shows how long after seeing Kaien start a swing a player can still guard it, at 120 ms of round-trip delay.
