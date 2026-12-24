@@ -209,7 +209,7 @@ function createDuel(pair=[0,1],builds=[]){
    const heavy=breaker||n>=25, offset=dx*Math.cos(attackYaw)-dz*Math.sin(attackYaw);
    const side=Math.abs(offset)<.01?(o.combo===2?-1:1):Math.sign(offset);
    const contact=(type,amount=0)=>fx(type,p,amount,point?.x??p.x-dx*.22,point?.z??p.z-dz*.22,
-      point?.y??p.y+1.05,{attackYaw,heavy:heavy&&amount>0});
+      point?.y??p.y+1.05,{attackYaw,heavy:heavy&&amount>0,...(point&&{source:o.i})});
    const defense=ability(p);
    if(defense==='calm'&&p.phase<.88){
      // Read the attack, turn it aside and have the next word.
@@ -491,7 +491,7 @@ function createDuel(pair=[0,1],builds=[]){
    }
    switch(id){
      case 'frost':fx('loose',p);arrow(p,o,36,25,0,true);break;
-     case 'bow':arrow(p,o,21+18*charge,Math.round(stats(p).arrow*(.4+.6*charge)));fx('loose',p);break;
+     case 'bow':arrow(p,o,21+18*charge,Math.round(stats(p).arrow*(.4+.6*charge)));fx('loose',p,0,p.x,p.z,p.y+1.2,{charge});break;
      case 'fan':
        for(const a of [-.21,0,.21])arrow(p,o,33,a===0?20:11,a);
        fx('loose',p);break;

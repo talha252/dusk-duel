@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.8.5](docs/v0.8.md) · **Network protocol** 11 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.8.6](docs/v0.8.md) · **Network protocol** 11 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
@@ -13,6 +13,7 @@
 | Combat, bot decisions or tuning | `v08/engine.js` | `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs` |
 | Team lobby, targeting or relay | `v08/team.js`, `v08/team.css`, `v08/squad.js`, `deploy/teams.py` | `python3 test/teamnet08.py` and a four-seat match |
 | Public lobby and live stats | `v08/lobby.js`, `v08/lobby.css`, `deploy/directory.py` | `python3 test/directory084.py` and `python3 test/check05.py lobby084.cjs` |
+| Fighter statistics | `v08/usage.js`, `deploy/usage.py` | `python3 test/usage086.py` and `python3 test/check05.py usage086.cjs` |
 | Latency compensation | `v08/latency.js`, `v08/engine.js`, `v08/main.js`, `v08/squad.js` | `node test/delay084.cjs`, `node test/latency082.cjs` |
 | Career, equipment or accounts | `v08/progress.js`, `v08/progress.css`, `v08/cloud.js`, `deploy/profiles.py` | `node test/progress08.cjs`, `node test/saves083.cjs`, then check saves in separate profiles |
 | Poses, movement or contact | `v07/fighters.js`, `v08/world.js` | `node test/poses05.cjs` and inspect the move viewer |
@@ -49,9 +50,9 @@
 - **Progress.** Use base stats in Balanced, lessons and previews. Validate upgraded builds. Award XP once per decided result. Preserve guest saves and check cloud revisions.
 - **[Tutorial](docs/architecture.md#tutorial).** Keep drills local at 60 Hz and preserve saved IDs. Update `coaching`, contacts and `drillExample()` in `v07/drills.js` for new skills. Paused matches expose only the reference.
 - **[Network](CONTRIBUTING.md#pick-a-focused-test).** Update both ends, validation and tests together. Bump protocol for incompatible messages. Test rematches on WebRTC, relay and Team Duel. Preserve the shared 15-second window and keep private seat tickets in memory.
-- **[Public matches](docs/architecture.md#public-rooms-and-live-stats).** Use the relay and a separate public ID. Keep private rooms out of listings and all stats. Persist only anonymous daily counts.
+- **[Public matches](docs/architecture.md#public-rooms-and-live-stats).** Use the relay and a separate public ID. Keep private rooms out of listings, live scores and daily counts. Persist only anonymous daily counts and [fighter statistics](docs/architecture.md#fighter-statistics). Never add names, dates or single matches to them, and respect the player's switch.
 - **Distribution.** Preserve offline solo play, notices and [reserved assets](ASSETS.md). Keep credentials, cookies, account data and SQLite files out of logs, matches and source control. Exclude private links and machine paths from fixtures and reports.
 
 ## Before handing off
 
-Run `python3 tools/check.py` after rebuilding and the full suite for multiplayer changes. Inspect visible changes in a browser. For touch or layout changes, include a phone check and distinguish emulation from physical testing. Report player impact, tests and gaps. Update the relevant guide and [roadmap](docs/roadmap.md) if the scope changed. Pushing to main triggers tests. [Live deployment](docs/self-hosting.md) is separate.
+Run `python3 tools/check.py` after rebuilding and the full suite for multiplayer changes. Inspect visible changes in a browser. For touch or layout changes, include a phone check and distinguish emulation from physical testing. Report player impact, tests and gaps. Update the relevant guide and [roadmap](docs/roadmap.md) if the scope changed. Pushing to main triggers tests and then updates the live game, so merge only with the owner's approval.
