@@ -242,16 +242,15 @@ async def play(ws, hello, refuse, room_ttl, match_ttl, board):
                 continue
             if msg.type != WSMsgType.TEXT or room.done or ws not in room.seats:
                 break
+            # Drain at a steady pace. A line that stalled mid-match delivers several seconds at once.
+            pace, flow, burst = (100, 2_000_000 if host else 100_000, 3) if room.started else (20, 100_000, 1)
             now = time.monotonic()
-            if now - window >= 1:
-                packets = size = 0
-                window = now
-            lost = False
-            packets += 1
             length = len(msg.data.encode("utf-8"))
-            size += length
-            if (packets > (100 if room.started else 20)
-                    or size > (2_000_000 if room.started and host else 100_000)
+            packets = max(0, packets - pace * (now - window)) + 1
+            size = max(0, size - flow * (now - window)) + length
+            window = now
+            lost = False
+            if (packets > burst * pace or size > burst * flow
                     or (length > 2048 and not (room.started and host))):
                 return await refuse(ws, "limit")
             data = json.loads(msg.data, parse_constant=invalid_constant)

@@ -55,7 +55,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `node test/poses05.cjs --render` | Weapon reach, foot planting and review boards in `tmp/` after npm installation |
 | `node test/picks082.cjs` and `node test/hud082.cjs` | Team-to-solo selections, Dodge prompts and combat cues |
 | `node test/latency082.cjs` | 1v1 and 2v2 strike timing and defenses with simulated delay and jitter |
-| `.venv/bin/python test/reconnect082.py` | Private tickets, multiple missing seats, timeout, replacement and leave |
+| `.venv/bin/python test/reconnect082.py` | Private tickets, multiple missing seats, stalled lines, floods, timeout, replacement and leave |
 | `.venv/bin/python test/check05.py direct05.cjs` | WebRTC upgrade, relay fallback, rematch and disconnect |
 | `.venv/bin/python test/check05.py defense05.cjs` | Keyboard and touch defense, feints and mirrored outcomes |
 

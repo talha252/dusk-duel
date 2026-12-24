@@ -147,14 +147,13 @@ async def duel(req):
                 break
             if room.recovery and ws not in room.recovery.peers:
                 break
+            # Drain at a steady pace. A line that stalled delivers several seconds at once.
             now=time.monotonic()
-            if now-window>1:
-                window=now
-                msgs=size=0
-            msgs+=1
-            size+=len(msg.data)
+            msgs=max(0,msgs-150*(now-window))+1
+            size=max(0,size-490000*(now-window))+len(msg.data)
+            window=now
             lost = False
-            if msgs>150 or size>490000:
+            if msgs>450 or size>1470000:
                 return await refuse(ws,"limit")
             data=json.loads(msg.data)
             if isinstance(data, dict) and data.get("k") == "stats":
