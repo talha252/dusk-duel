@@ -9,7 +9,7 @@ const help=`Rate every matchup of Dusk Duel with computer players.
 
   node tools/lab.cjs                          today's rules
   node tools/lab.cjs --try drift.damage=16    today's rules against a change. Commas separate several values
-  node tools/lab.cjs --base main              the files as they are now against another commit
+  node tools/lab.cjs --base main              the files as they are now against another commit, from v0.9.2 on
   node tools/lab.cjs --only talha,ahmet       only these fighters. Two of them also get their damage per move
   node tools/lab.cjs --exploit talha,ahmet    search for a tactic that beats a strong player, then for an answer to it
 
@@ -38,13 +38,13 @@ if(!isMainThread){
  const state=(rules,group,turn,hero)=>new Float32Array(workerData[rules].memory,4*cells*(hero+roster.length*(turn+turns[rules]*group)),cells);
  const states=(rules,group,hero,to=turns[rules])=>Array.from({length:Math.min(to,turns[rules])},(_,turn)=>state(rules,group,turn,hero));
  const strong=({rules,group},hero)=>games[rules].player(pick(states(rules,group,hero).slice(-latest)),styles.strong);
- // Plays matches between two seats and adds up rounds, seconds and the damage of every move.
+ // Plays matches between two seats and adds up rounds and the damage of every move.
  function rate({rules,matches,save},pair,seats){
-   const {fight,recordFight}=games[rules],sum={won:[0,0],seconds:0,damage:[{},{}]};
+   const {fight,recordFight}=games[rules],sum={won:[0,0],damage:[{},{}]};
    for(let n=0;n<matches;n++){
      const film=save&&!sum.replay&&recordFight(pair,[]);
      const g=fight(pair,seats(),{moves:film?.moves,damage(target,move,amount){const d=sum.damage[1-target];d[move]=(d[move]||0)+amount}});
-     g.score.forEach((score,i)=>{sum.won[i]+=score});sum.seconds+=g.t;
+     g.score.forEach((score,i)=>{sum.won[i]+=score});
      if(film&&g.score[0]===2)sum.replay=film.save(g)
    }
    return sum
@@ -102,6 +102,7 @@ async function main(){
  const chosen=(o.exploit&&o.exploit!=='all'?o.exploit:o.only)?.split(',').map(find);
  const all=roster.flatMap((_,a)=>roster.slice(a+1).map((_,k)=>[a,a+1+k]));
  const pairs=chosen?all.filter(pair=>chosen.length>1?pair.every(i=>chosen.includes(i)):pair.includes(chosen[0])):all;
+ if(!pairs.length||o.replay&&pairs.length>1)throw Error('Choose two different fighters');
  for(const [k,r] of rules.entries())r.memory=new SharedArrayBuffer(4*cells*roster.length*turns[k]*groups.length);
  const workers=Array.from({length:availableParallelism()},()=>new Worker(__filename,{workerData:rules}));
  // Hands out the jobs in order and returns the results in the same order.
@@ -135,7 +136,7 @@ async function main(){
  const moves=(hero,{won,damage:[d]})=>Object.entries(d).sort((x,y)=>y[1]-x[1]).slice(0,4).filter(([,n])=>n>=won[0]+won[1])
    .map(([move,n])=>(moveNames(hero).get(move)||move)+' '+short(n/(won[0]+won[1]))).join(', ');
  const table=rows=>rows.map(row=>row.map((cell,n)=>n?String(cell).padStart(11):String(cell).padEnd(24)).join('')).join('\n');
- const film=replay=>{if(!replay)return;fs.writeFileSync(o.replay,JSON.stringify(replay));console.log('\nSaved a fight in '+o.replay)};
+ const film=replay=>{if(!replay)return console.log('\nNo fight to save, because '+roster[pairs[0][0]].name+' never won');fs.writeFileSync(o.replay,JSON.stringify(replay));console.log('\nSaved a fight in '+o.replay)};
  if(o.exploit){
    const both=pairs.flatMap(([a,b])=>[[a,b],[b,a]]);
    const results=await run(both.flatMap(pair=>groups.map(group=>({kind:'exploit',rules:rules.length-1,group,pair,learn,matches,save:!!o.replay}))),'Searching');
@@ -144,7 +145,7 @@ async function main(){
      const found=groups.map(group=>results[n*groups.length+group]),answered=Math.min(...found.map(([,answer])=>percent(answer)))>=50;
      console.log(roster[a].name+' against '+roster[b].name+(answered?'':'  ← no good answer found'));
      for(const [tactic,answer] of found)console.log('  '+short(percent(tactic))+'% with '+moves(a,tactic)+'\n     answer '+short(percent(answer))+'% with '+moves(b,answer));
-     if(!n)film(o.replay&&found[0][0].replay)
+     if(!n&&o.replay)film(found[0][0].replay)
    })
  }else{
    const jobs=rules.flatMap((_,k)=>kinds.flatMap(style=>pairs.flatMap(pair=>groups.map(group=>({kind:'rate',rules:k,style,pair,group,matches:Math.ceil(matches/2),save:!!o.replay})))));
@@ -169,8 +170,10 @@ async function main(){
        const {won,damage}=results[(k*kinds.length+s)*groups.length];
        console.log((i?'':(k?'after, ':'')+kind).padEnd(18)+roster[hero].name.padEnd(13)+moves(hero,{won,damage:[damage[i]]}))
      })));
-     film(o.replay&&results.at(-1).replay)
+     if(o.replay)film(results.at(-1).replay)
    }
+   const luck=98/Math.sqrt(groups.length*mean(results.map(({won:[a,b]})=>a+b)));
+   console.log('\nLuck alone can move a matchup by '+short(luck)+' points'+(pairs.length>1?' and a fighter by '+short(luck/Math.sqrt(2*pairs.length/roster.filter((_,i)=>pairs.some(pair=>pair.includes(i))).length)):'')+'. More matches help.')
  }
  workers.forEach(worker=>worker.terminate())
 }
