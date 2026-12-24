@@ -117,6 +117,7 @@ function disconnect(){
  clearTimeout(timer);link?.close();link=null;paired=false;localPause=peerPause=localReady=peerReady=false;ping=pingAt=0;nextGame=0;
 }
 function menu(){
+ trainingRun=null;
  teamDisconnect();teamMatch=null;picks=[preference,sparring];upgraded=false;duelBuilds=[null,null];
  showTeamBoard();refreshCareer();
  clearCoach();
@@ -315,6 +316,12 @@ function practice(){
  if(ensureWorld())startSolo('classic')
 }
 on('practice',()=>setup('classic'));
+
+let trainingRun=null;
+function startTraining(instant){
+ trainingRun=trainingDuel([preference,sparring],careerBuild(preference),instant);
+ startSolo('classic')
+}
 function ensureWorld(){
  initSound();if(world)return true;
  try{world=makeWorld($('arena'));faces=world.portraits?.()||[];return true}
@@ -370,6 +377,8 @@ document.addEventListener('keydown',e=>{
  }
  if(e.key==='Escape'&&!e.repeat){if(!shade.hidden)cancelModal?.();else if(playing())pause();return}
  if(!playing()||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(trainingRun&&e.code==='KeyH'&&!e.repeat){openDamageLog();return}
+ if(trainingRun&&e.code==='KeyT'&&!e.repeat){startTraining(trainingRun.instant);return}
  if(teamMatch&&['KeyT','Tab'].includes(e.code)){e.preventDefault();if(!e.repeat)switchTarget();return}
  if(e.code==='KeyM'&&!e.repeat)toggleSound();
  if(mapKeys[e.code]){e.preventDefault();if(!e.repeat)button(mapKeys[e.code],true)}
@@ -436,7 +445,12 @@ function pauseMenu(){
  on('showHelp',()=>openTutorial('keys',true));
  on('toggle',()=>{toggleSound();$('toggle').textContent=muted?'Enable sound':'Mute sound'});
  on('rotateNow',landscape);
- if(!link&&!teamMatch)on('repeat',solo?(format==='survival'?()=>startSolo(format):continueRun):practice);on('quit',menu)
+ if(trainingRun){
+   $('repeat').textContent='Reset training';
+   $('quit').insertAdjacentHTML('beforebegin',action('pauseLog','Damage log',true)+action('changeHero','Change fighter',true));
+   on('pauseLog',openDamageLog);on('changeHero',()=>{menu();setup('classic',false,false,true)})
+ }
+ if(!link&&!teamMatch)on('repeat',trainingRun?()=>startTraining(trainingRun.instant):solo?(format==='survival'?()=>startSolo(format):continueRun):practice);on('quit',menu)
 }
 function pause(){if(!playing())return;clearControls();localPause=true;if(teamMatch)syncPause();link?.send({k:'pause',v:true});pauseMenu()}
 function resume(){lastIn=performance.now();localPause=false;if(teamMatch)syncPause();link?.send({k:'pause',v:false});pauseMenu()}
@@ -536,14 +550,17 @@ function start(i){
  hideVictory();
  clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;
  resetLatency();openTally();
- $('arena').focus({preventScroll:true});sim=coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])]);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
+ $('arena').focus({preventScroll:true});sim=trainingRun||(coach?coach.run:solo?solo.begin(careerBuild(picks[0])):createDuel(picks,teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])]));setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
- showTeamBoard();faceOff();
+ showTeamBoard();
+ $('locationName').hidden=!!trainingRun;
+ if(!trainingRun)faceOff();
  if(!teamMatch)for(const [id,k] of [['mine',me],['theirs',1-me]]){
    $(id).className='bar';$(id).style.setProperty('--tone',tones[picks[k]]);
    $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'+dodgeMeter
  }
+ if(trainingRun)trainingMeter();
  frameId=requestAnimationFrame(frame)
  reportDuel(true);
  // A ready player may have switched tabs before the other player accepted.
@@ -651,23 +668,28 @@ function frame(now){
 function label(el,v){if(el.textContent!==String(v))el.textContent=v}
 function hud(){
  const g=state,p=g.players[me],o=g.players[p.target??1-me];
- const round=solo?(format==='tour'?'Stop '+(solo.wins+1)+'/5':'Wave '+(solo.wins+1)):'Round '+g.round;
+ const round=trainingRun?'Dummy':solo?(format==='tour'?'Stop '+(solo.wins+1)+'/5':'Wave '+(solo.wins+1)):'Round '+g.round;
  label($('locationName'),venues[currentVenue()].country+' · '+venues[currentVenue()].name);
- $('board').classList.toggle('single',!!solo);
+ $('board').classList.toggle('single',!!solo||!!trainingRun);
  if(teamMatch)teamHUD(g,p);
  else for(const [q,id] of [[p,'mine'],[o,'theirs']]){
+   if(trainingRun&&id==='theirs'){
+     updateDamageSplit();
+     for(const key of trainingStats)label($('damage'+key),trainingRun[key.toLowerCase()]);
+     continue
+   }
    const bar=$(id),s=roster[q.hero];bar.querySelector('.life b').style.transform='scaleX('+(q.hp/s.life)+')';bar.querySelector('.stamina b').style.transform='scaleX('+(q.sp/100)+')';
    paintDodge(bar.querySelector('.dodgeMeter'),q);
    label(bar.querySelector('span'),q.hp);bar.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('won',i<g.score[q.i]))
  }
  $('faceoff').hidden=g.stage!=='ready'||g.round>1||g.count<.3;
- $('hurt').style.opacity=p.hit*.72;label($('clock'),Math.ceil(g.clock));label($('rnum'),round);
+ $('hurt').style.opacity=p.hit*.72;label($('clock'),trainingRun?'∞':Math.ceil(g.clock));label($('rnum'),round);
  let msg='';
  if(g.stage==='ready')msg='<small>'+round+' · '+venues[currentVenue()].country+'</small>'+Math.ceil(g.count);
  // The first skill can land while the opening announcement is visible.
  // Give that feedback priority and keep names off their own popups.
  const feedback=$('feedback').children;
- if(g.stage==='fight'&&g.clock>74.4&&!feedback.length)msg='Fight';
+ if(!trainingRun&&g.stage==='fight'&&g.clock>74.4&&!feedback.length)msg='Fight';
  if(teamMatch){
    let reporting=0;
    for(const el of feedback)reporting|=1<<el.dataset.seat;

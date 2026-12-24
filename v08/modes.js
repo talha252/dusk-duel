@@ -58,3 +58,45 @@ function soloFormat(kind,start,hero,opponent){
  };
  return run
 }
+
+// Use the same hits and status effects as a duel. Anchor the target after
+// each step and restore its health before the next one.
+function trainingDuel(pair,build,instant){
+ const {g,tick}=createDuel(pair,[build],record),[hero,dummy]=g.players;
+ const run={g,instant,last:0,hits:0,combo:0,dps:0,total:0,sources:new Map(),log:[],samples:[]};
+ const fighter=roster[hero.hero];
+ const names=new Map(fighter.skills.map(s=>[s.id,s.name]));
+ for(const id of ['solar','frost','phantom'])names.set(id,fighter.finisher);
+ names.set('swing','Strike');names.set('follow','Follow-up');names.set('bow','Bow');
+ // The engine reports each landed hit, even when several arrive on the same tick.
+ function record(target,id,amount,at,burn){
+   if(target!==dummy.i||amount<=0)return;
+   if(at-lastAt>2)run.hits=run.combo=0;
+   lastAt=at;run.last=amount;run.hits++;run.combo+=amount;run.total+=amount;
+   if(!run.sources.has(id))run.sources.set(id,{id,name:names.get(id)||id,total:0,hits:0,index:run.sources.size});
+   const source=run.sources.get(id);
+   source.hits++;source.total+=amount;
+   run.log.push({at,source,amount,burn});
+   if(run.log.length>200)run.log.shift()
+ }
+ // Compare cumulative damage with the same point one simulation second ago.
+ const history=new Array(Math.round(1/STEP)).fill(0);
+ let cursor=0;
+ let lastAt=-Infinity;
+ g.stage='fight';g.count=0;
+ hero.z=2;dummy.z=0;
+ run.tick=inputs=>{
+   tick([inputs[0],STILL()]);
+   g.clock=75;
+   dummy.hp=roster[dummy.hero].life;
+   dummy.x=dummy.z=dummy.kx=dummy.kz=0;
+   if(instant){hero.cool.fill(0);hero.sp=100}
+   run.dps=run.total-history[cursor];
+   history[cursor]=run.total;
+   cursor=(cursor+1)%history.length;
+   // Retain every tick so brief peaks survive even if rendering drops frames.
+   run.samples.push(run.dps);
+   if(run.samples.length>20*history.length)run.samples.shift()
+ };
+ return run
+}
