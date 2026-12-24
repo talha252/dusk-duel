@@ -18,7 +18,7 @@ class Reconnect(TeamRelay):
         self.path = DUEL
         host = await self.open(dict(op="host", version=10, seat=1), DUEL)
         invite = await host.receive_json(timeout=2)
-        self.assertEqual(set(invite), {"op", "key"})
+        self.assertEqual(set(invite), {"op", "key", "ticket"})
         self.assertEqual(invite["op"], "created")
         self.join = dict(op="join", version=10, key=invite["key"])
         guest = await self.open(self.join, DUEL)

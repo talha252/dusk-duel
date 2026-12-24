@@ -158,7 +158,7 @@ const handbook = {
       {title:'1 · Host a private duel',
        body:'Open the online game. Choose Host duel for Classic Duel, or World Tour → With a friend. Pick a fighter and arena, then Create match link.'},
       {title:'2 · Send the invitation',
-       body:'Use Copy link and send it privately to one friend. Keep this tab open. Only one guest can join and the link expires in 15 minutes.'},
+       body:'Use Copy link and send it privately to one friend. You can switch apps to send it, but keep this tab open. Only one guest can join and the link expires in 15 minutes.'},
       {title:'3 · Join as the guest',
        body:'Open the invitation, or paste the full link in Join duel. Press Join match. Pick a different fighter and, in World Tour, a different home arena.'},
       {title:'4 · Start the match',

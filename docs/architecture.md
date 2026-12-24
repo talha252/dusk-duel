@@ -153,6 +153,8 @@ At match start, the relay gives each connected browser a unique ticket separate 
 
 A connection loss freezes the host simulation and clears held controls. The first lost seat starts a single 15-second deadline. Further losses share that deadline. The original tab retries automatically using its ticket over the same endpoint. The relay checks the role and replaces stale sockets. Once every seat returns, the host resends state and pause flags. The relay clears reservations on timeout, explicit exit or match-session expiry. No reconnect is possible across a page reload or service restart.
 
+Before the match, only the host has a ticket. The invitation link holds its digest, so `invitation()` in `reconnect.py` can reopen the same link without storing anything. `DuelLink.lost()` and `search()` in `team.js` redial until the match begins. A guest who finds nobody behind the link keeps asking for up to 15 minutes.
+
 ## Choose a regression test
 
 | Change | Checks from the repository root |

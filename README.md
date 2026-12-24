@@ -29,7 +29,7 @@ No account needed. Open the downloaded HTML in a browser to play solo offline. F
 
 **2v2** · Choose **Team Duel → Co-op** or **Four players**, then **Create team link**. Send the same link privately to one or three friends. Guests select **Join lobby**. Everyone picks a different fighter and presses **Ready**.
 
-Invitations expire after 15 minutes. If the connection drops, keep the tab open. The game pauses for up to [15 seconds to reconnect](docs/v0.8.md#stability-update). Choose **Rematch** together to reuse the room.
+Invitations expire after 15 minutes. You can switch to another app to send the link. Keep the game tab open, and your friend joins as soon as you are back. If the connection drops during a match, keep the tab open. The game pauses for up to [15 seconds to reconnect](docs/v0.8.md#stability-update). Choose **Rematch** together to reuse the room.
 
 ## Controls
 

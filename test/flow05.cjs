@@ -48,14 +48,16 @@ function client(name, url) {
       assert.equal(target.protocol, 'wss:');
       assert.equal(target.host, w.location.host);
       assert.equal(target.pathname, '/duel');
-      super(endpoint + target.search, protocols || [], {origin});
+      // Port 1 refuses the connection, like a phone without a signal.
+      super(c.away ? 'ws://127.0.0.1:1' : endpoint + target.search, protocols || [], {origin});
+      this.on('error', () => {});
       sockets.add(this);
       this.once('close', () => sockets.delete(this));
     }
   };
   const el = id => w.document.getElementById(id);
   const c = {
-    name, el, sockets,
+    name, el, sockets, window: w,
     get game() { return w.__testGame(); },
     click(id) {
       const b = el(id);
@@ -180,18 +182,33 @@ async function main() {
   const invitation = new URL(host.el('code').value);
   assert.equal(invitation.origin, origin);
   assert.ok(invitation.hash.length > 1, 'Expected a secret in the URL fragment');
+  // A phone drops the line while the host sends the link from another app. The friend is faster.
+  host.away = true;
+  [...host.sockets][0].terminate();
+  await waitFor('lost line', () => host.el('waiting').textContent === 'Reconnecting…');
   const guest = client('guest', invitation.href);
   await waitFor('explicit acceptance', () => guest.el('acceptInvite'));
   assert.notEqual(host.game.mode, 'lobby');
   guest.click('acceptInvite');
-  await waitFor('paired lobby', () => both((g,c) => g.mode === 'lobby' && c.el('ready')));
+  await waitFor('early guest', () => guest.el('searching'));
+  host.away = false;
+  await waitFor('same link', () => host.el('waiting')?.textContent.startsWith('Waiting for a friend'), 9000);
+  assert.equal(host.el('code').value, invitation.href);
+  await waitFor('paired lobby', () => both((g,c) => g.mode === 'lobby' && c.el('ready')), 9000);
+  // The guest drops out while choosing a fighter. Nobody needs a new link.
+  [...guest.sockets][0].terminate();
+  await waitFor('link again', () => host.el('code')?.value === invitation.href, 9000);
+  await waitFor('second meeting', () => both((g,c) => g.mode === 'lobby' && c.el('ready')), 9000);
   assert.equal(host.game.me, 1);
   assert.equal(guest.game.me, 0);
   assert.ok(both((g,c) => c.sockets.size === 1));
-  console.log('PASS invite link, guest confirmation, lobby, opposite fighter seats');
+  console.log('PASS invite link survives a lost line on both sides, guest confirmation, lobby, opposite fighter seats');
+  const leaving = c => !c.window.dispatchEvent(new c.window.Event('beforeunload', {cancelable: true}));
+  assert.ok(!leaving(host));
 
   await ready(host, guest);
   assert.ok(both(g => g.state.players.every(p => p.build.power===0 && p.build.skills[0]===1)));
+  assert.ok(clients.every(leaving), 'Back or refresh must ask first during a match');
   await arrow(guest, 25);
   await arrow(host, 31);
   console.log('PASS ready barrier, countdown, bidirectional bow input, projectile and HP sync');

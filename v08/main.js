@@ -154,12 +154,14 @@ function pair(host,key){
  let peer;
  try{peer=link=new DuelLink(host,preference===1?1:0,key)}
  catch{trouble('Connection unavailable. Open the game in a full browser and try again.');return}
+ const waiting='Waiting for a friend · Expires in 15 minutes';
  peer.invited=url=>{
    if(peer!==link)return;
+   if($('code')?.value===url){label($('waiting'),waiting);return}
    const share=typeof navigator.share==='function';
    modal('Invite your rival','<p>Send this link to your friend. Keep this tab open while they join.</p><label for="code">Private match link</label><textarea id="code" spellcheck="false" readonly></textarea>'+
      action('copyCode',icon('copy')+'Copy link')+(share?action('shareLink','Share link',true):'')+
-     '<p class="sub" id="waiting" role="status">Waiting for a friend · Expires in 15 minutes</p>',menu);
+     '<p class="sub" id="waiting" role="status">'+waiting+'</p>',menu);
    const box=$('code');box.value=url;box.onfocus=()=>box.select();
    on('copyCode',async()=>{
      try{await navigator.clipboard.writeText(url);toast('Match link copied')}
@@ -167,13 +169,20 @@ function pair(host,key){
    });
    if(share)on('shareLink',async()=>{try{await navigator.share({title:'Dusk Duel',text:'Join my duel',url})}catch(e){if(e.name!=='AbortError')toast('Use Copy link to share this match.')}})
  };
+ peer.searching=()=>{
+   if(peer!==link)return;
+   mode='home';clearTimeout(timer);
+   if($('waiting'))label($('waiting'),'Reconnecting…');
+   else if(host)modal('Invite your rival','<p id="waiting" role="status">Your friend left or lost the connection. Reopening your link…</p>',menu);
+   else if(!$('searching'))modal('Waiting for your friend','<p id="searching" role="status">Nobody is waiting behind this link right now. Your friend may still be in the app they sent it from.</p><p class="sub">Keep this open. You join as soon as they return. If nothing happens, ask for a new link.</p>',menu)
+ };
  peer.opened=()=>{
    if(peer!==link)return;
    me=host?peer.seat:1-peer.seat;
    if(!ensureWorld())return;
-   mode='lobby';lastIn=performance.now();paired=false;
+   mode='lobby';lastIn=performance.now();paired=localReady=peerReady=false;
    modal('Choosing fighters','<p role="status">Waiting for the other player…</p>',menu);
-   timer=setTimeout(()=>{if(!paired&&peer===link)trouble('The games could not agree on a version. Both players should refresh and create a new invitation.')},15000);
+   timer=setTimeout(()=>{if(!paired&&peer===link)peer.lost('The games could not agree on a version. Both players should refresh and create a new invitation.')},15000);
    if(host){picks[me]=preference;sendPick()}
  };
  peer.failed=msg=>{if(peer===link)trouble(msg)};
@@ -202,7 +211,8 @@ function openInvitation(){
  if(mode==='home'&&!link)joinMenu(k)
 }
 window.addEventListener('hashchange',openInvitation);
-if(canSync()&&location.hash)profileReady.then(()=>{if(shade.hidden)openInvitation()});
+// Load the account first, so XP goes to the right player. A slow answer must not hide the invitation.
+if(canSync()&&location.hash)Promise.race([profileReady,new Promise(done=>setTimeout(done,2500))]).then(openInvitation);
 else queueMicrotask(openInvitation);
 
 ;
@@ -330,6 +340,8 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>{if(mapKeys[e.code])button(mapKeys[e.code],false)});
 window.addEventListener('blur',clearControls);
+// Back, refresh or a swipe from the screen edge would end the match for everyone.
+window.addEventListener('beforeunload',event=>{if(mode==='match'&&!coach){event.preventDefault();event.returnValue=true}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearControls();if(playing())pause()}});
 game.oncontextmenu=e=>e.preventDefault();
 const mouse=['atk','guard','bow'];

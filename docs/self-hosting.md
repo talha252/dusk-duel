@@ -2,7 +2,7 @@
 
 [Current release](v0.8.md) · [Victory animations](victories.md) · [Testing](../CONTRIBUTING.md) · [Roadmap](roadmap.md)
 
-**Upgrading from v0.8.2?** v0.8.3 changes the browser client only. Both use protocol 10. Replace the built page, verify that the public page matches it and refresh between matches. Leave the relay and profile database in place.
+**Upgrading from v0.8.2?** v0.8.3 changes the browser client only. Both use protocol 10. Replace the built page, verify that the public page matches it and refresh between matches. Leave the relay and profile database in place. Builds after v0.8.3 also update `rooms.py`, `teams.py` and `reconnect.py` so that invitations survive a visit to another app. Old and new versions still play together.
 
 | Goal | What you need |
 | --- | --- |
@@ -89,7 +89,7 @@ To test sync, equip an unlocked item on a test account. Wait for **Synced**, sig
 
 ## What the relay handles
 
-- Invitations expire after 15 minutes. Matches last up to three hours. A duel link admits one guest. A team link admits one or three guests until play starts. A guest leaving a team lobby clears readiness and reopens the seat.
+- Invitations expire after 15 minutes. The link holds a digest of a private ticket that only the host receives. A host who lost the connection presents the ticket and reopens the same link, so sending it from another app does not break it. Matches last up to three hours. A duel link admits one guest. A team link admits one or three guests until play starts. A guest leaving a team lobby clears readiness and reopens the seat.
 - A lost connection pauses play for up to **15 seconds**, shared by all missing players. Keep the original tabs open for automatic return. Refreshing loses the private seat ticket. Restarting the relay clears all rooms. **Leave duel** ends a connected match immediately. An unfinished match awards no XP. Keep WebSocket payloads out of logs.
 - The host browser simulates combat. Guests send inputs and receive snapshots. The relay checks message types, seats and limits. Combat results and career progress are self-reported, so this service is intended for casual play.
 - In one-on-one play, browsers try WebRTC for inputs and snapshots using Google's STUN service for address discovery. They fall back to the relay when the direct path is unavailable. Keep the WebSocket open for signaling, pause and final results. Team Duel uses the WebSocket for every message.

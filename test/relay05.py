@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import unittest
 
-from aiohttp import WSServerHandshakeError
+from aiohttp import WSMsgType, WSServerHandshakeError
 from aiohttp.test_utils import AioHTTPTestCase
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -38,6 +38,34 @@ class LocalPlay(AioHTTPTestCase):
         await guest.send_json({"k": "ready", "version": 5})
         self.assertEqual((await host.receive_json(timeout=3))["version"], 5)
         for player in (extra, guest, host):
+            await player.close()
+
+    async def test_host_returns(self):
+        async def send(packet):
+            ws = await self.client.ws_connect("/duel", origin=ORIGIN)
+            await ws.send_json(packet)
+            return ws, await ws.receive_json(timeout=3)
+        first, invite = await send({"op": "host", "seat": 1})
+        link, ticket = invite["key"], invite["ticket"]
+        # A friend knows the link but not the ticket. Hosting with it opens another room.
+        friend, other = await send({"op": "host", "seat": 0, "ticket": link})
+        self.assertNotEqual(other["key"], link)
+        # The previous line still looks open when the host comes back.
+        host, invite = await send({"op": "host", "seat": 1, "ticket": ticket})
+        self.assertEqual((invite["key"], invite["ticket"]), (link, ticket))
+        self.assertEqual((await first.receive(timeout=3)).type, WSMsgType.CLOSE)
+        guest, reply = await send({"op": "join", "key": link})
+        self.assertEqual(reply, {"op": "paired", "seat": 1})
+        self.assertEqual(await host.receive_json(timeout=3), reply)
+        # The guest's phone drops the line before the match. The same link works again.
+        await guest.close()
+        self.assertEqual((await host.receive(timeout=3)).type, WSMsgType.CLOSE)
+        early, reply = await send({"op": "join", "key": link})
+        self.assertEqual(reply["reason"], "expired")
+        host, invite = await send({"op": "host", "seat": 1, "ticket": ticket})
+        guest, reply = await send({"op": "join", "key": link})
+        self.assertEqual(reply["op"], "paired")
+        for player in (friend, early, guest, host):
             await player.close()
 
 

@@ -1,5 +1,5 @@
 """Invitation service. No room list, request logs or persistent match state."""
-import asyncio, json, secrets, socket, time, re
+import asyncio, json, socket, time, re
 from collections import Counter
 from aiohttp import web, WSMsgType
 if __package__:
@@ -16,8 +16,8 @@ ORIGIN = "https://duel.021c3e6c.nip.io"
 ROOM_TTL = 15*60
 MATCH_TTL = 3*3600
 class Room:
-    def __init__(self, seat, host):
-        self.key = secrets.token_urlsafe(24)
+    def __init__(self, seat, host, key):
+        self.key = key
         self.seat = seat
         self.host = host
         self.guest = None
@@ -87,10 +87,15 @@ async def duel(req):
                 return await refuse(ws, "expired")
             host = room.recovery.peers[0] is ws
         elif host and type(hello.get("seat")) is int and hello["seat"] in (0,1):
-            room=Room(hello["seat"],ws)
+            ticket,key=reconnect.invitation(hello)
+            old=pending.get(key)
+            room=Room(hello["seat"],ws,key)
             room.version = hello.get("version")
-            pending[room.key]=room
-            await ws.send_json({"op":"created","key":room.key})
+            pending[key]=room
+            await ws.send_json({"op":"created","key":key,"ticket":ticket})
+            if old:
+                # The host is back before the server noticed the dead line.
+                await old.close()
         elif hello.get("op") == "join" and isinstance(hello.get("key"),str) and re.fullmatch('[A-Za-z0-9_-]{32}',hello["key"]):
             # Removing before awaiting makes a join exclusive even for simultaneous requests.
             room=pending.pop(hello["key"],None)

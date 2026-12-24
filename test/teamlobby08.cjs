@@ -33,7 +33,9 @@ function client(url = origin) {
       const target = new URL(address);
       assert.equal(target.origin, origin.replace(/^https:/, 'wss:'));
       assert.equal(target.pathname + target.search, '/duel?teams=1');
-      super('ws://127.0.0.1:' + port + '/duel?teams=1', {origin});
+      // Port 1 refuses the connection, like a phone without a signal.
+      super('ws://127.0.0.1:' + (c.away ? 1 : port) + '/duel?teams=1', {origin});
+      this.on('error', () => {});
       sockets.add(this);
       this.once('close', () => sockets.delete(this));
     }
@@ -90,6 +92,27 @@ async function teardown() {
   await delay(0);
   clients.splice(0).forEach(c => c.close());
   await delay(40);
+}
+
+async function lobbyReturns() {
+  const host = client();
+  host.click('team');host.click('teamCoop');host.click('teamHero7');host.click('teamGo');
+  await until('team link', () => host.el('teamCode'));
+  const url = host.el('teamCode').value;
+  host.away = true;
+  [...host.sockets][0].terminate();
+  await until('lost lobby', () => host.el('paneltitle') && !host.el('teamCode'));
+  const guest = client(url);
+  await until('invitation', () => guest.el('teamAccept'));
+  guest.click('teamAccept');
+  await until('early guest', () => guest.el('searching'));
+  host.away = false;
+  await until('same link', () => host.el('teamCode')?.value === url);
+  assert.ok(host.el('teamSeat0').textContent.includes('Ahmet Hakan'), 'The host keeps their fighter');
+  for (let n = 0; n < 4 && !guest.el('teamSeat1'); n++) await delay(2500);
+  assert.ok(guest.el('teamSeat1')?.textContent.includes('You'));
+  await teardown();
+  console.log('PASS a host who visits another app keeps the same team link');
 }
 
 async function party(count, full) {
@@ -258,6 +281,7 @@ async function reconnect(seat){
 }
 
 async function main() {
+  await lobbyReturns();
   const solo = client();
   solo.click('team');
   solo.click('teamSeat1');
