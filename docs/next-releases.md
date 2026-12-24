@@ -125,12 +125,12 @@ Compare the statistics of v0.8.6 and v0.9.0. Change one value at a time.
 
 1. **Build.** Work on a branch, rebuild the page and run `python3 tools/check.py --full`.
 2. **Document.** Update the version name, the README, the player guide and the [release history](roadmap.md#release-history).
-3. **Tag.** Merge, then tag the commit, for example `v0.8.6`. Tags start with v0.8.5. The live page before it came from commit `e053bbc`.
-4. **Go live.** The live server can have changes of its own, so never copy files over them. Merge the difference between the live tag and the new one, after a [backup](self-hosting.md#keep-saves-across-releases):
+3. **Merge** and note the commit here. v0.8.5 is `41cb228`. The live page before it came from `e053bbc`.
+4. **Go live.** The live server can have changes of its own, so never copy files over them. Merge the difference between the commit that is live and the new one, after a [backup](self-hosting.md#keep-saves-across-releases):
 
    ```sh
-   git show v0.8.5:work/v08/index.html > base.html
-   git show v0.8.6:work/v08/index.html > new.html
+   git show 41cb228:work/v08/index.html > base.html
+   git show main:work/v08/index.html > new.html
    git merge-file live-copy.html base.html new.html
    ```
 
