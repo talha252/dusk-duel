@@ -78,7 +78,19 @@
  #feedback .defenseFX,#feedback .effectFX{font-size:13px;padding:4px 7px}
  .unitBar,.unitName,#breaker,#specials button{background-color:#08141eeb}
  .unitBar strong{font-variant-numeric:tabular-nums}
- .touchkeys button{background-color:#0a151fe3}
+ /* Strike, Bow, Guard, Dodge and Jump each have a color. Mint stays reserved for "press now".
+    That cue lasts 150 ms, so nothing here may fade in. */
+ .touchkeys button{--edge:#ffd9c2;border:2px solid var(--edge);background:#0a151fe8;font-size:clamp(11px,calc(var(--u)*.23),14px);transition:none}
+ .touchkeys button svg{color:var(--edge)}
+ .touchkeys button:nth-child(1){background:#cf3a1aee}.touchkeys button:nth-child(1) svg{color:#fff}
+ .touchkeys button:nth-child(2){--edge:#a5dc8f}
+ .touchkeys button:nth-child(3){--edge:#8fc1f2}
+ .touchkeys button:nth-child(4){--edge:#d0b0f5}
+ .touchkeys button:nth-child(5){--edge:#f5d27a}
+ .touchkeys button.active{background:var(--edge);color:#10202b;transform:scale(.92);box-shadow:0 0 0 4px #ffffff3d;text-shadow:none}
+ .touchkeys button.active svg{color:inherit}
+ .touchkeys button.spent{opacity:.45}
+ #touch.canRoll .touchkeys button:nth-child(4),#touch.canEscape .touchkeys button:is(:nth-child(3),:nth-child(4)){--edge:#073c32}
 }
 @media(orientation:landscape) and (max-height:540px){
  .mainBlock{left:max(env(safe-area-inset-left),5vw);width:min(34vw,62vh);bottom:12%}
@@ -122,9 +134,11 @@
 @media(orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-width:840px){
  #stick{left:max(5vw,env(safe-area-inset-left));bottom:max(8%,env(safe-area-inset-bottom));width:clamp(92px,24vh,152px)}
  .touchkeys,#specials{right:max(3vw,env(safe-area-inset-right))}
- .touchkeys{bottom:max(5%,env(safe-area-inset-bottom));--u:clamp(44px,11vh,76px)}
- #specials{bottom:calc(max(5%,env(safe-area-inset-bottom)) + clamp(44px,11vh,76px)*2.78);transform:none;left:auto}
- #specials button{min-width:clamp(44px,11vh,76px);min-height:clamp(44px,11vh,76px)}
+ /* dvh leaves out the browser's own bars, so the buttons stay clear of the health bars. */
+ .touchkeys{bottom:max(5%,env(safe-area-inset-bottom));--u:clamp(44px,14dvh,76px);width:calc(var(--u)*3.8);height:calc(var(--u)*2.66)}
+ #specials{bottom:calc(max(5%,env(safe-area-inset-bottom)) + clamp(44px,14dvh,76px)*2.84);transform:none;left:auto;gap:9px}
+ #specials button{min-width:clamp(44px,13dvh,76px);min-height:clamp(44px,13dvh,76px)}
+ #specials svg{width:clamp(28px,8.3dvh,46px);height:clamp(28px,8.3dvh,46px)}
  #power{bottom:12%}
 }
 

@@ -133,8 +133,8 @@ const handbook = {
        body:'Rapid hits stun you for less time. Release Guard and tap Dodge when Dodge now appears in the last 150 ms of stun. Dodge queued confirms your roll. You still need 22 stamina and a ready Dodge.'},
       {title:'Break free immediately',
        body:'When a hit stuns you, press Guard + Dodge together to break free and push nearby rivals back. Costs 50 stamina. Recharges in 12 seconds.'},
-      {title:'Read the skill icons',
-       body:'A timer counts down to the next use. Low means you need stamina. Held means a snare blocks that move. You can still guard or strike while snared.'},
+      {title:'Read the buttons',
+       body:'A timer counts down to a skill’s next use. Low means you need stamina. Held means a snare blocks that move. Touch buttons fade for the same reasons and turn mint when you should press them now. You can still guard or strike while snared.'},
       {title:'Study a move',
        body:'Open Fighters & moves and pick a move. Drag to rotate the view. Slow the replay or slide through it to see when the blow lands.'}
     ]},

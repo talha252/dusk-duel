@@ -42,7 +42,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `.venv/bin/python test/teamnet08.py` | Team lobby rules, relay and seat ownership |
 | `.venv/bin/python test/check05.py teamlobby08.cjs` | Bundled team UI, online play and synchronization |
 | `.venv/bin/python test/directory084.py` | Public and private rooms, simultaneous joins, reconnects, rematches and seven-day totals |
-| `.venv/bin/python test/check05.py lobby084.cjs` | Public lobby and live stats with the bundled client and a local relay |
+| `.venv/bin/python test/check05.py lobby084.cjs` | Public lobby, live stats and hosting without a connection, with the bundled client and a local relay |
 | `node test/drills07.cjs` | Lesson objectives and demonstration inputs in the core suite |
 | `node test/tutorial07.cjs` | Packed tutorial, quick reference, progress, pause and solo modes after rebuilding and installing test dependencies |
 | `node test/modes06.cjs` | Solo progression, health carry-over, arena routes and animated geometry |
@@ -54,7 +54,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `node test/timing05.cjs` | Dodge buffer, stun, breaker timing, recovery and counters |
 | `node test/combat05.cjs` | Slot-order regression, feints, reactions and previews |
 | `node test/poses05.cjs --render` | Weapon reach, foot planting and review boards in `tmp/` after npm installation |
-| `node test/picks082.cjs` and `node test/hud082.cjs` | Team-to-solo selections, Dodge prompts and combat cues |
+| `node test/picks082.cjs` and `node test/hud082.cjs` | Team-to-solo selections, Dodge prompts, faded buttons and combat cues |
 | `node test/delay084.cjs` | Delayed guests get the result they pressed for, across swords, arrows, traps and both seats |
 | `node test/latency082.cjs` | Equal results for equally fast hosts and guests in the packed game with simulated delay and jitter |
 | `.venv/bin/python test/reconnect082.py` | Private tickets, multiple missing seats, stalled lines, floods, timeout, replacement and leave |

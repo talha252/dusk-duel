@@ -226,6 +226,8 @@ function setupSpecials(hero){
  }
 }
 function renderSpecials(p){
+ const off=unavailable(p);
+ document.querySelectorAll('.touchkeys button').forEach((b,j)=>b.classList.toggle('spent',off[j]));
  roster[p.hero].skills.forEach((m,j)=>{
    const b=$('cast'+j),c=p.cool[j];
    const v=c>0?(c<=1?c.toFixed(1):Math.ceil(c)+'s'):p.sp<skillCost(p,j)?'Low':p.rooted&&mobility.includes(m.id)?'Held':'';

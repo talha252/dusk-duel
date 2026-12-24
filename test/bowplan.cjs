@@ -15,7 +15,7 @@ const ideas={
   range:[['damage(o,p,b.damage,false,4','damage(o,p,b.full?Math.round(b.damage*clamp(1-.5*(b.age*len(b.vx,b.vz)-b.full)/7,.5,1)):b.damage,false,4']],
   stun:[['[0,9,6,4,3]',"point?.full?[0,5,3,2,2]:[0,9,6,4,3]"]],
   skill:[["else if(!afloat&&p.action!=='stun'){","else if(!afloat&&p.action!=='stun'&&!(point?.full&&p.action==='skill')){"]],
-  strikes:[['const cost=[0,14,11,19]','const cost=[0,11,9,15]']],
+  strikes:[['strikeCost=[0,14,11,19]','strikeCost=[0,11,9,15]']],
   yura:[['power:18,arrow:31,draw:.78,reach:2.9,skills:[\n   {id:"fan"','power:18,arrow:33,draw:.78,reach:2.9,skills:[\n   {id:"fan"']],
   recovery:[['p.sp+25*h','p.sp+32*h']],
   reward:[['p.hit=1;p.hp=Math.max(+afloat,p.hp-n);','p.hit=1;p.hp=Math.max(+afloat,p.hp-n);if(sword)o.sp=Math.min(100,o.sp+5);']],

@@ -899,7 +899,19 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #feedback .defenseFX,#feedback .effectFX{font-size:13px;padding:4px 7px}
  .unitBar,.unitName,#breaker,#specials button{background-color:#08141eeb}
  .unitBar strong{font-variant-numeric:tabular-nums}
- .touchkeys button{background-color:#0a151fe3}
+ /* Strike, Bow, Guard, Dodge and Jump each have a color. Mint stays reserved for "press now".
+    That cue lasts 150 ms, so nothing here may fade in. */
+ .touchkeys button{--edge:#ffd9c2;border:2px solid var(--edge);background:#0a151fe8;font-size:clamp(11px,calc(var(--u)*.23),14px);transition:none}
+ .touchkeys button svg{color:var(--edge)}
+ .touchkeys button:nth-child(1){background:#cf3a1aee}.touchkeys button:nth-child(1) svg{color:#fff}
+ .touchkeys button:nth-child(2){--edge:#a5dc8f}
+ .touchkeys button:nth-child(3){--edge:#8fc1f2}
+ .touchkeys button:nth-child(4){--edge:#d0b0f5}
+ .touchkeys button:nth-child(5){--edge:#f5d27a}
+ .touchkeys button.active{background:var(--edge);color:#10202b;transform:scale(.92);box-shadow:0 0 0 4px #ffffff3d;text-shadow:none}
+ .touchkeys button.active svg{color:inherit}
+ .touchkeys button.spent{opacity:.45}
+ #touch.canRoll .touchkeys button:nth-child(4),#touch.canEscape .touchkeys button:is(:nth-child(3),:nth-child(4)){--edge:#073c32}
 }
 @media(orientation:landscape) and (max-height:540px){
  .mainBlock{left:max(env(safe-area-inset-left),5vw);width:min(34vw,62vh);bottom:12%}
@@ -943,9 +955,11 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 @media(orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-width:840px){
  #stick{left:max(5vw,env(safe-area-inset-left));bottom:max(8%,env(safe-area-inset-bottom));width:clamp(92px,24vh,152px)}
  .touchkeys,#specials{right:max(3vw,env(safe-area-inset-right))}
- .touchkeys{bottom:max(5%,env(safe-area-inset-bottom));--u:clamp(44px,11vh,76px)}
- #specials{bottom:calc(max(5%,env(safe-area-inset-bottom)) + clamp(44px,11vh,76px)*2.78);transform:none;left:auto}
- #specials button{min-width:clamp(44px,11vh,76px);min-height:clamp(44px,11vh,76px)}
+ /* dvh leaves out the browser's own bars, so the buttons stay clear of the health bars. */
+ .touchkeys{bottom:max(5%,env(safe-area-inset-bottom));--u:clamp(44px,14dvh,76px);width:calc(var(--u)*3.8);height:calc(var(--u)*2.66)}
+ #specials{bottom:calc(max(5%,env(safe-area-inset-bottom)) + clamp(44px,14dvh,76px)*2.84);transform:none;left:auto;gap:9px}
+ #specials button{min-width:clamp(44px,13dvh,76px);min-height:clamp(44px,13dvh,76px)}
+ #specials svg{width:clamp(28px,8.3dvh,46px);height:clamp(28px,8.3dvh,46px)}
  #power{bottom:12%}
 }
 
@@ -1149,7 +1163,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 </div>
 <footer>
 <nav><button id="how"><svg><use href="#book"/></svg>Tutorial</button><i></i><button id="select"><svg><use href="#mask"/></svg>Fighters &amp; moves</button></nav>
-<small><svg><use href="#flower"/></svg>v0.8.4</small>
+<small><svg><use href="#flower"/></svg>v0.8.5</small>
 </footer>
 </main>
 <div id="tools">
@@ -1188,6 +1202,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script>
 <script>
 'use strict';
+const gameVersion='v0.8.5';
 // Distances in metres. Only the host advances the 60 Hz simulation.
 // impact is a fraction of the animation. range is the starting distance in the demo.
 const roster=[
@@ -1273,6 +1288,15 @@ const canFeint=p=>p.action==='swing'&&p.combo===1&&!p.counterStrike&&p.elapsed+1
 const DEFENSE={buffer:9*STEP,breakCost:50,breakSeconds:12,breakRadius:4,lateBreak:9*STEP,
   perfect:6*STEP,refund:12,counter:25*STEP,whiff:30*STEP,pressure:1,patience:12};
 const canBreak=p=>p.action==='stun'&&p.hitStun&&p.sp>=DEFENSE.breakCost&&p.breakCd<=0;
+const strikeCost=[0,14,11,19];
+// Strike, Bow, Guard, Dodge and Jump: true if stamina, a cooldown or a snare rules the move out.
+// Keep this in step with player(). A held Bow or Guard is already paid for.
+const unavailable=p=>[
+  p.sp<(p.counter>0?DEFENSE.refund:strikeCost[(p.combo||p.chain)%3+1]),
+  p.action!=='draw'&&(p.sp<17||p.wait>0),
+  p.action!=='guard'&&p.sp<7,
+  !canBreak(p)&&(p.sp<22||p.cd>0||p.rooted>0),
+  p.sp<12||p.rooted>0];
 // A knockout freezes, then eases from slow motion back to full speed within 0.7 s.
 function knockoutPace(g){
  if(g.stage!=='result'||!g.players.some(p=>!p.hp))return 1;
@@ -1729,21 +1753,20 @@ function createDuel(pair=[0,1],builds=[]){
  }
  // Tap after the first quarter of a swing to queue one follow-up. A single
  // continuous press never advances the chain, even across a recovery frame.
- const cost=[0,14,11,19];
  function strike(p,n){
    const riposte=n===1&&p.counter>0;
    const table=moveTable[p.hero];
    set(p,'swing',(riposte?table.counter:table.chain[n]).duration);
    p.attackYaw=p.yaw;p.finishLanded=false;p.counterStrike=riposte;
    if(riposte){p.inv=0;fx('counter',p)}
-   p.combo=n;fatigue(p,riposte?DEFENSE.refund:cost[n]);fx(n===3&&styleOf(p)===1?'draw':'swing',p)
+   p.combo=n;fatigue(p,riposte?DEFENSE.refund:strikeCost[n]);fx(n===3&&styleOf(p)===1?'draw':'swing',p)
  }
  function swing(p,was,tap){
    const n=p.combo,u=p.phase;
    queueImpact(p,was);
-   if(n<3&&tap&&u>=.25&&p.sp>=cost[n+1])p.queued=true;
+   if(n<3&&tap&&u>=.25&&p.sp>=strikeCost[n+1])p.queued=true;
    if(u>=1){
-     const next=p.queued&&p.sp>=cost[n+1];
+     const next=p.queued&&p.sp>=strikeCost[n+1];
      set(p,'idle');
      if(next)strike(p,n+1);
      else if(n<3){p.chain=n;p.chainTime=.34}
@@ -1831,7 +1854,7 @@ function createDuel(pair=[0,1],builds=[]){
        // The press may be older than the news of it, but never older than this moment of freedom.
        const free=p.elapsed;set(p,'guard');p.elapsed=Math.min(free,lag[p.i]*h)
      }
-     else if(tap&&p.sp>=(p.counter>0?DEFENSE.refund:cost[p.chain+1]))strike(p,p.chain+1);
+     else if(tap&&p.sp>=(p.counter>0?DEFENSE.refund:strikeCost[p.chain+1]))strike(p,p.chain+1);
      else if(a.bow===true&&p.wait===0&&p.sp>=17){set(p,'draw');fatigue(p,17);fx('draw',p)}
    }
    if(!p.rest&&p.action==='idle')p.sp=Math.min(100,p.sp+25*h);
@@ -2185,14 +2208,16 @@ class DuelLink {
    clearTimeout(this.wait);
    const {host,seat,key,listed,ticket}=this;
    const via=this.via=new MatchSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel');
-   this.wait=setTimeout(()=>this.lost('Could not reach the arena. Check your connection and try again.'),13000);
+   const unreachable='Could not reach the arena. Check your connection and try again.';
+   this.wait=setTimeout(()=>this.lost(unreachable),13000);
    via.onopen=()=>{
      const choice=host?{op:'host',seat,ticket,...(listed?{public:true,mode:format,venue:homeArena,upgraded}:{})}:
        {op:'join',...(listed?{id:key}:{key})};
      this.relay({...choice,version:networkVersion})
    };
    via.onmessage=e=>{if(this.closed)return;try{this.handle(JSON.parse(e.data))}catch{}};
-   via.onclose=()=>this.lost(this.started?'Your opponent left or the connection ended. Host another duel to play again.':'The invitation is no longer active. Create a fresh link and try again.')
+   via.onclose=()=>this.lost(this.started?'Your opponent left or the connection ended. Host another duel to play again.':
+     this.until?'The invitation is no longer active. Create a fresh link and try again.':unreachable)
  }
  // Phones drop the line while the host sends the link from another app, and the friend may
  // open it before the host is back. Until the match begins, both sides keep looking.
@@ -2213,7 +2238,7 @@ class DuelLink {
     if(m.op==='error'){
       if(this.listed&&m.reason==='expired'){this.fail('This duel has filled up or closed. Choose another open match.');return}
       if(m.reason==='expired'&&!this.host){this.until??=Date.now()+inviteLife;this.lost('This link has expired or someone already joined. Ask your friend to create a new link.');return}
-      this.fail(m.reason==='version'?'Both players need Dusk Duel v0.8.4. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
+      this.fail(m.reason==='version'?'Both players need Dusk Duel '+gameVersion+'. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
     }
     if(m.op==='created'&&this.host&&!this.started&&/^[A-Za-z0-9_-]{32}$/.test(m.key)){
       clearTimeout(this.wait);
@@ -7822,6 +7847,8 @@ function setupSpecials(hero){
  }
 }
 function renderSpecials(p){
+ const off=unavailable(p);
+ document.querySelectorAll('.touchkeys button').forEach((b,j)=>b.classList.toggle('spent',off[j]));
  roster[p.hero].skills.forEach((m,j)=>{
    const b=$('cast'+j),c=p.cool[j];
    const v=c>0?(c<=1?c.toFixed(1):Math.ceil(c)+'s'):p.sp<skillCost(p,j)?'Low':p.rooted&&mobility.includes(m.id)?'Held':'';
@@ -8173,8 +8200,8 @@ const handbook = {
        body:'Rapid hits stun you for less time. Release Guard and tap Dodge when Dodge now appears in the last 150 ms of stun. Dodge queued confirms your roll. You still need 22 stamina and a ready Dodge.'},
       {title:'Break free immediately',
        body:'When a hit stuns you, press Guard + Dodge together to break free and push nearby rivals back. Costs 50 stamina. Recharges in 12 seconds.'},
-      {title:'Read the skill icons',
-       body:'A timer counts down to the next use. Low means you need stamina. Held means a snare blocks that move. You can still guard or strike while snared.'},
+      {title:'Read the buttons',
+       body:'A timer counts down to a skill’s next use. Low means you need stamina. Held means a snare blocks that move. Touch buttons fade for the same reasons and turn mint when you should press them now. You can still guard or strike while snared.'},
       {title:'Study a move',
        body:'Open Fighters & moves and pick a move. Drag to rotate the view. Slow the replay or slide through it to see when the blow lands.'}
     ]},
@@ -9349,8 +9376,9 @@ const teamLobby=(()=>{
    }
    try{c.ws=new MatchSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel?teams=1')}
    catch{dropped(c,'Could not open a team connection. Please try again.');return}
-   c.timer=setTimeout(()=>dropped(c,again?'':'Could not reach the team lobby. Check your connection and try again.'),13000);
-   c.ws.onclose=()=>dropped(c);
+   const unreachable=again?'':'Could not reach the team lobby. Check your connection and try again.';
+   c.timer=setTimeout(()=>dropped(c,unreachable),13000);
+   c.ws.onclose=()=>dropped(c,c.picks?'':unreachable);
    c.ws.onopen=()=>{if(!send(c,{...hello,version:networkVersion}))dropped(c)};
    c.ws.onmessage=event=>{
      if(connection!==c)return;
@@ -9361,7 +9389,7 @@ const teamLobby=(()=>{
        dropped(c,({
          expired:c.listed?'This team match has started or closed.':hello.op==='join'?'':'The invitation expired. Create a fresh link.',
          full:'This team lobby is full. Try another match.',
-         version:'Everyone needs Dusk Duel v0.8.4. Refresh the game and try a fresh team link.',
+         version:'Everyone needs Dusk Duel '+gameVersion+'. Refresh the game and try a fresh team link.',
          limit:'The session reached its limit. Start a new Team Duel to continue.'
        })[data.reason]);return
      }
@@ -9718,7 +9746,7 @@ function teamResult(){
    if(t.rematchAvailable)showVotes(t);
    else{
      $('teamRematch').disabled=true;
-     label($('rematchCount'),'Everyone needs v0.8.4 for rematches. Refresh before starting a new room.')
+     label($('rematchCount'),'Everyone needs '+gameVersion+' for rematches. Refresh before starting a new room.')
    }
  }
 }
@@ -9910,7 +9938,9 @@ function menu(){
  cancelAnimationFrame(frameId);disconnect();mode='home';clearControls();game.hidden=true;home.hidden=$('tools').hidden=false;$('notice').hidden=true;hideModal();busy=false
 }
 function trouble(msg){
- menu();modal('Duel ended','<p id="ending"></p>'+action('back','Main menu'));$('ending').textContent=msg;on('back',hideModal)
+ // Nothing has ended for a player who never got into a match.
+ const title=['match','over'].includes(mode)?'Duel ended':'Could not start';
+ menu();modal(title,'<p id="ending"></p>'+action('back','Main menu'));$('ending').textContent=msg;on('back',hideModal)
 }
 function hostMenu(){setup('classic',true)}
 on('tour',()=>setup('tour'));
@@ -10028,7 +10058,7 @@ function sendPick(n=-1){
  return true
 }
 function agree(m){
- if(m.version!==networkVersion){trouble('Both players need the newest Dusk Duel v0.8.4. Refresh both tabs and create a new invitation.');return}
+ if(m.version!==networkVersion){trouble('Both players need the newest Dusk Duel '+gameVersion+'. Refresh both tabs and create a new invitation.');return}
  if(!Number.isInteger(m.hero)||!roster[m.hero]||!validVenue(m.venue)||!['classic','tour'].includes(m.format))return;
  if(!link.host&&!paired&&m.n===-1)upgraded=m.upgraded===true;
  if(m.upgraded!==upgraded)return;
@@ -10450,7 +10480,7 @@ function hud(){
    p.rooted?'Snared · Guard or strike':
    p.action==='skill'?roster[p.hero].skills[p.skill].name:
    aim?(p.charge>=1?'Full draw · Release':'Drawing bow'):
-   p.action==='guard'?'Guarding':p.sp<14?'Recovering stamina':
+   p.action==='guard'?'Guarding':p.sp<strikeCost[1]?'Recovering stamina':
    distance<=roster[p.hero].reach?'Melee range':Math.round(distance)+' m')
 }
 

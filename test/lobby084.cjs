@@ -17,7 +17,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const total = (report, metric) => report.days.reduce((n, d) => n + d[metric], 0);
 let now = 1000;
 
-function client(url = origin) {
+function client(url = origin, relay = loopback) {
   const log = new VirtualConsole();
   log.on('jsdomError', e => errors.push(e.detail || e));
   log.on('error', e => errors.push(e));
@@ -33,7 +33,8 @@ function client(url = origin) {
       const target = new URL(address);
       assert.equal(target.origin, origin.replace(/^https:/, 'wss:'));
       assert.equal(target.pathname, '/duel');
-      super('ws://' + loopback + '/duel' + target.search, {origin});
+      super('ws://' + relay + '/duel' + target.search, {origin});
+      if (relay !== loopback) this.on('error', () => {});
       sockets.add(this);
       this.once('close', () => sockets.delete(this));
       this.on('message', raw => {
@@ -263,6 +264,24 @@ async function privateMatches() {
   console.log('PASS private Classic and co-op stay outside the browser, live telemetry and daily totals');
 }
 
+// Nobody was invited yet, so a host without a connection must not read that the invitation ended.
+async function offline() {
+  for (const [mode, go, box] of [['host', 'makeInvite', 'duelPrivate'], ['team', 'teamGo', 'teamPrivate']]) {
+    for (const hidden of [false, true]) {
+      const c = client(origin, '127.0.0.1:1');
+      c.click(mode);
+      if (mode === 'team') c.click('teamCoop');
+      if (hidden) c.click(box);
+      c.click(go);
+      const notice = hidden ? 'ending' : 'lobbyNotice';
+      await until('connection notice', () => c.el(notice)?.textContent);
+      assert.match(c.el(notice).textContent, /^Could not reach the (arena|team lobby)\. Check your connection/);
+      assert.ok(!c.el('panel').textContent.includes('Duel ended'));
+    }
+  }
+  console.log('PASS hosting without a connection says so, in public and private');
+}
+
 async function teardown() {
   clients.splice(0).forEach(c => c.close());
   await delay(45);
@@ -276,6 +295,8 @@ async function main() {
     await teardown();
   }
   await privateMatches();
+  await teardown();
+  await offline();
   await teardown();
   assert.deepEqual(errors, []);
 }

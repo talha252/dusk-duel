@@ -1,4 +1,4 @@
-"""Pack the offline v0.8.4 client with the v0.6 arenas and protocol 11."""
+"""Pack the offline v0.8 client with the v0.6 arenas and protocol 11."""
 from base64 import b64encode
 from pathlib import Path
 import sys
@@ -6,6 +6,7 @@ base = Path(__file__).resolve().parent
 prev = base.parent / 'v07'
 arenas = base.parent / 'v06'
 src, out = map(Path, sys.argv[1:])
+version = 'v0.8.5'  # The title screen and every message take it from here.
 s = src.read_text()
 modules = [
     base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
@@ -15,7 +16,7 @@ modules = [
     base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress cloud lobby team latency squad main'.split())
 ]
 a, b = s.index('// World units are metres.'), s.index('</script>\n<!-- LICENSES')
-s = s[:a] + '\n;\n'.join(p.read_text() for p in modules) + '\n' + s[b:]
+s = s[:a] + f"const gameVersion='{version}';\n" + '\n;\n'.join(p.read_text() for p in modules) + '\n' + s[b:]
 
 def replace(old, new):
     global s
@@ -48,7 +49,7 @@ replace('<meta name="theme-color" content="#0b151e">', f'''<meta name="descripti
 <link rel="icon" type="image/png" sizes="192x192" href="{icon}">
 <link rel="apple-touch-icon" href="{icon}">''')
 replace('Dusk Duel · A two-player samurai game', 'Dusk Duel · Team Duel')
-replace('>v0.2</small>', '>v0.8.4</small>')
+replace('>v0.2</small>', f'>{version}</small>')
 replace('</svg>Fighters</button>', '</svg>Fighters &amp; moves</button>')
 replace('</svg>How to play</button>', '</svg>Tutorial</button>')
 replace('<div id="touch">','<div id="breaker" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4 4 7v9l2 5 6 6-1-8 5-4-4-2 5-9M21 5l7 2v9l-3 6-9 7 3-10-3-2 6-5-3-2z"/></svg><span>Breaker</span><b></b></div><div id="burst"></div><div id="chain" hidden><i></i><i></i><i></i><b></b></div><div id="specials" aria-label="Special abilities"></div><div id="touch">')

@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.8.4](docs/v0.8.md) · **Network protocol** 11 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.8.5](docs/v0.8.md) · **Network protocol** 11 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
@@ -27,7 +27,7 @@
 ## Source and generated files
 
 - Start with [v08/pack.py](v08/pack.py). It combines JavaScript modules in one shared scope. Keep global names unique. Faces, hair, hands and clothes live in `v07/people.js`. The triangle layout has an embedded notice in `v07/MEDIAPIPE.txt`.
-- Run `python3 v08/pack.py deploy/template.html work/v08/index.html`. For another client, replace both occurrences of `v08` with its directory name. Commit the generated HTML with its source. Never patch the built page by hand.
+- Run `python3 v08/pack.py deploy/template.html work/v08/index.html`. For another client, replace both occurrences of `v08` with its directory name. Commit the generated HTML with its source. Never patch the built page by hand. The version name lives in `v08/pack.py` only.
 - Keep older releases as playable regression baselines. Preserve the v0.5 combat engine for parity checks. Use `tmp/` for experiments and record test seeds with results.
 
 | Changed source | Rebuild |
@@ -42,7 +42,7 @@
 
 - **Combat.** The host simulates 60 ticks per second. Resolve simultaneous contacts before applying reactions. Test both slot orders. Missing input invokes a bot. Use `STILL()` for an inactive opponent. Pass new blows through `deliver()` so [remote players](docs/architecture.md#latency-compensation) can defend by what they see.
 - **Visuals.** Use shared moves and events. Choose celebrations by fighter ID, independent of seat or weapon style. Keep animation from changing combat, saves or network messages.
-- **Controls.** Only a fresh Guard press during the first ordinary strike can feint. Guard + Dodge during hitstun breaks a combo. Check keyboard, touch and guest inputs.
+- **Controls.** Only a fresh Guard press during the first ordinary strike can feint. Guard + Dodge during hitstun breaks a combo. Touch buttons fade when `unavailable()` rules a move out, so keep it in step with `player()`. Check keyboard, touch and guest inputs.
 - **Arenas.** Keep mode rules outside the shared engine. All arenas share bounds and combat rules. Use `stageKit` for scenery randomness. Match sky, scene and music to the `venues` order in `v08/modes.js`.
 - **Routes.** Both clients must agree on mode, homes and route through rematches. Solo starts at the chosen rival and skips the player in roster order. Tour ends after five wins. Survival cycles through seven rivals.
 - **Teams.** Use four distinct fighters. Blue occupies seats 0–1 and Red 2–3. Target living enemies only. Protect allies from damage and control effects. Score by team after elimination or timeout.
