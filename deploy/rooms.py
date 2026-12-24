@@ -3,14 +3,14 @@ import asyncio, json, socket, time
 from collections import Counter
 from aiohttp import web, WSMsgType
 if __package__:
-    from . import teams, profiles, reconnect, directory
+    from . import teams, profiles, reconnect, directory, usage
 else:
     # The isolated systemd process (-I) omits the script directory.
     if __name__ == "__main__":
         import sys
         from pathlib import Path
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import teams, profiles, reconnect, directory
+    import teams, profiles, reconnect, directory, usage
 
 ORIGIN = "https://duel.021c3e6c.nip.io"
 ROOM_TTL = 15*60
@@ -210,11 +210,13 @@ def application():
     app=web.Application(client_max_size=32768)
     board = app[BOARD] = directory.Directory(reconnect.VERSION)
     app.on_cleanup.append(board.totals.close)
+    played = usage.Usage()
+    app.on_cleanup.append(played.close)
     profile = profiles.handler(lambda: ORIGIN)
 
     async def post(req):
         if req.query.get("matches") == "1":
-            return await board.browse(req, ORIGIN)
+            return await played.handle(req, ORIGIN) or await board.browse(req, ORIGIN)
         return await profile(req)
 
     app.router.add_get('/duel',duel,allow_head=False)

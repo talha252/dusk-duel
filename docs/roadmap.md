@@ -2,7 +2,7 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.8.5**
+**Current release · v0.8.6**
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
@@ -12,9 +12,8 @@ Players asked for weaker arrows and more reasons to use a sword. [Next releases]
 
 | Version | What players get | Status |
 | --- | --- | --- |
-| [v0.8.6](next-releases.md#v086--match-statistics) | Anonymous statistics on controls and fighter balance | Needs a decision on solo and private matches |
 | [v0.9.0](next-releases.md#v090--bow-and-close-combat) | Weaker quick and distant shots, skills that survive arrows, cheaper sword strikes | Needs the players' agreement |
-| [v0.9.1](next-releases.md#v091--fine-tuning) | Fighters adjusted to real matches | Needs statistics |
+| [v0.9.1](next-releases.md#v091--fine-tuning) | Fighters adjusted to real matches | Needs enough [fighter statistics](v0.8.md#fighter-statistics) |
 
 Removing stamina is [not planned](next-releases.md#not-planned). It would upset the balance between the fighters.
 
@@ -33,7 +32,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 | Area | Why it matters | What to test next |
 | --- | --- | --- |
 | Escaping combos | Repeated strikes can feel inescapable. | Compare missed and successful escapes. Distinguish a late tap from low stamina, a snare or a cooldown. Verify the cue on a phone. |
-| Fighter balance | Bots flagged some uneven [pairings](v0.7.md#balance-results). | Read the [match statistics](next-releases.md#v086--match-statistics) first. Swap players and hosts for Kaien vs Ren, Talha vs Kaien, Ren vs Enes, and Ahmet Hakan vs Ren or Talha. Record wins, time in stun and readable counters. |
+| Fighter balance | Bots flagged some uneven [pairings](v0.7.md#balance-results). | Read the [fighter statistics](v0.8.md#fighter-statistics) first. Swap players and hosts for Kaien vs Ren, Talha vs Kaien, Ren vs Enes, and Ahmet Hakan vs Ren or Talha. Record wins, time in stun and readable counters. |
 | Team Duel | A balanced [bot score](v0.8.md#reproducing-the-combat-checks) can hide problems when two players focus on one target. | Check target switching, escaped chains, spectator clarity and attack overlap with four people. |
 | Motion and mobile play | Small screens and slow rendering can obscure cues. | Compare physical phones in both orientations, WebGL and software rendering, reduced motion, camera stability and the shortest victory poses. |
 | Connection recovery | Rejoining needs the original tab within 15 seconds. | Test a switch between Wi-Fi and mobile data on real phones. Host on an iPhone and on an Android phone, send the link from another app and return. Verify that the preview picture appears and that the friend joins without a new link. Repeat from the home screen icon. |
@@ -52,6 +51,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
+| v0.8.6 | Anonymous fighter statistics from finished matches, with a notice and a switch | [Fighter statistics](v0.8.md#fighter-statistics) |
 | v0.8.5 | Bigger, colored touch buttons that fade when a move is unavailable, clearer connection messages, invitations that survive an app switch, saves that retry and fair defense for remote players | [Touch controls](v0.8.md#touch-controls) |
 | v0.8.4 | Public lobby, private invitations, live scores, daily totals and melee latency compensation | [Duel lobby](v0.8.md#duel-lobby-and-live-stats) |
 | v0.8.3 | Match victories, two-person celebrations, replay controls and updated guides | [Winning animations](victories.md) |

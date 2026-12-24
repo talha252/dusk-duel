@@ -46,7 +46,7 @@ for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j){
      assert.deepEqual(build,{power:0,guard:0,speed:0,skills:[1,1,1],paths:[0,0,0]});
      return p
    });
-   const fx=b.g.fx.map(({source,...f})=>f);
+   const fx=b.g.fx.map(({source,charge,...f})=>f);
    assert.deepEqual({...b.g,players,fx},a.g);
  }
  assert.equal(a.g.stage,'over')

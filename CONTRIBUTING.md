@@ -43,6 +43,8 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `.venv/bin/python test/check05.py teamlobby08.cjs` | Bundled team UI, online play and synchronization |
 | `.venv/bin/python test/directory084.py` | Public and private rooms, simultaneous joins, reconnects, rematches and seven-day totals |
 | `.venv/bin/python test/check05.py lobby084.cjs` | Public lobby, live stats and hosting without a connection, with the bundled client and a local relay |
+| `.venv/bin/python test/usage086.py` | Fighter statistics on the relay: validation, sums, limits, restarts and what is never stored |
+| `.venv/bin/python test/check05.py usage086.cjs` | Reports from hosts, guests and solo players against the pressed keys and the combat log, the notice, the switch and Live stats |
 | `node test/drills07.cjs` | Lesson objectives and demonstration inputs in the core suite |
 | `node test/tutorial07.cjs` | Packed tutorial, quick reference, progress, pause and solo modes after rebuilding and installing test dependencies |
 | `node test/modes06.cjs` | Solo progression, health carry-over, arena routes and animated geometry |

@@ -10,7 +10,8 @@ function closeDirectory(){
 }
 function privacyChoice(prefix){
  return '<div id="'+prefix+'Privacy" class="roomPrivacy"><label><input id="'+prefix+'Private" type="checkbox"> Private match</label>'+
-   '<span id="'+prefix+'Visibility"></span></div>'
+   '<span id="'+prefix+'Visibility"></span>'+
+   (statsChoice==='off'?'':'<span class="statsHint">It still counts in the fighter statistics, without names.</span>')+'</div>'
 }
 function bindPrivacy(prefix,button,privateLabel){
  const box=$(prefix+'Private');
@@ -30,7 +31,7 @@ function browseDuels(live=false,notice=''){
    '<svg viewBox="0 0 32 32"><path d="M27 14A11 11 0 1 0 25 22M27 5v9h-9"/></svg></button></div>'+
    '<div id="lobbyNotice" role="alert" hidden></div><div id="openDuels"></div>'+
    '<div id="lobbyStats" hidden><div id="liveDuels"></div><div id="matchHistory"></div>'+
-   '<div class="lobbyFootnote">Public matches only. Scores and median round-trip delay come from the host. Daily totals contain no player details.</div></div>'+
+   '<div class="lobbyFootnote">Public matches only. Scores and median round-trip delay come from the host. Daily totals contain no player details.</div><div id="fighterTotals"></div></div>'+
    '<div id="lobbyStatus" role="status">Looking for matches…</div>'+
    '<div class="lobbyActions">'+action('postDuel','Host 1v1')+action('postTeam','Host 2v2',true)+
    '<button id="joinbtn">'+icon('join')+'Private link</button></div></div>',menu);
@@ -38,7 +39,8 @@ function browseDuels(live=false,notice=''){
  if(notice){$('lobbyNotice').hidden=false;label($('lobbyNotice'),notice)}
  function tab(stats){
    for(const [id,b] of [['openTab',!stats],['liveTab',stats]])$(id).setAttribute('aria-pressed',String(b));
-   $('openDuels').hidden=stats;$('lobbyStats').hidden=!stats
+   $('openDuels').hidden=stats;$('lobbyStats').hidden=!stats;
+   if(stats)fighterStats(visit)
  }
  tab(live);
  on('openTab',()=>tab(false));on('liveTab',()=>tab(true));
@@ -134,7 +136,7 @@ function browseDuels(live=false,notice=''){
      if(visit===directoryVisit)$('browseRefresh').disabled=false
    }
  }
- on('browseRefresh',refresh);visit.visible=refresh;
+ on('browseRefresh',()=>{refresh();if(!$('lobbyStats').hidden)fighterStats(visit,true)});visit.visible=refresh;
  document.addEventListener('visibilitychange',refresh);
  visit.timer=setInterval(refresh,5000);refresh()
 }
