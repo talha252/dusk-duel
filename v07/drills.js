@@ -16,7 +16,8 @@ const drillList=(()=>{
  basic('guard',0,2,2.3,'F','Guard','Hold your guard',
    'Hold Guard before Ren swings. Block the cut, then let go to recover stamina.',45);
  basic('dodge',0,3,4,'Shift','Dodge','Escape Deadline',
-   'When Merve marks the floor, dodge out of the circle. With no direction held, you dodge backward.',111);
+   typeof DODGE==='undefined'?'When Merve marks the floor, dodge out of the circle. With no direction held, you dodge backward.':
+   'Dodge out of the circle. Stand still to roll back. Each dodge costs one of three charges. One returns every 3 seconds.',111);
  basic('jump',0,4,3.2,'Space','Jump','Jump the shockwave',
    'Watch Talha rise. Jump just after he does so you are in the air when Bass Drop lands.',96);
  basic('parry',0,4,4,'F','Guard','Parry Drift',

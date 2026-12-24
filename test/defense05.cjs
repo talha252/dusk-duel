@@ -296,7 +296,7 @@ async function rejectSecondAndDodge(seat){
   assert.ok(cd>1);
   await incoming(seat);
   // Hit the chord inside the normal dodge buffer window. Failure to consume
-  // the Dodge press would spend another 22 stamina when the stun expires.
+  // the Dodge press would spend a dodge charge when the stun expires.
   await advance('inside dodge buffer',()=>player(host,seat).phase>=.4,6);
   const rejectAt=host.game.ticks.length;
   const release=await chord(defender,'key',false,false);
@@ -339,7 +339,7 @@ async function perfect(){
   await advance('last 5 ticks before melee damage',()=>player(host,1).combo===1&&player(host,1).elapsed*60>=9.9,12);
   tap(host,'ShiftLeft');
   await advance('perfect dodge counter window',()=>same(0,p=>p.perfected&&p.counter>0),8);
-  assert.ok(same(0,p=>p.sp===90&&p.hp===hp),'22 SP dodge minus 12 refund');
+  assert.ok(same(0,p=>p.sp===100&&p.dodgeCharges<3&&p.hp===hp),'free dodge at full stamina');
   tap(host,'KeyJ');
   await advance('early counter',()=>same(0,p=>p.counterStrike&&p.action==='swing'&&p.duration===.38),6);
   assert.ok(clients.every(c=>events(c,'perfect',0)===before+1));
@@ -401,7 +401,7 @@ async function guestCounter(){
   await advance('host attack wind-up',()=>player(guest,0).combo===1&&player(guest,0).elapsed*60>=10,12);
   tap(guest,'ShiftLeft');
   await advance('guest perfect dodge',()=>same(1,p=>p.perfected&&p.counter>0),8);
-  assert.ok(same(1,p=>p.sp===90&&p.hp===hp),'guest dodge cost and refund');
+  assert.ok(same(1,p=>p.sp===100&&p.dodgeCharges<3&&p.hp===hp),'guest spent only a dodge charge');
   tap(guest,'KeyJ');
   await advance('guest riposte mirrored',()=>same(1,p=>p.counterStrike&&p.action==='swing'&&p.duration===.38),8);
   await frame();

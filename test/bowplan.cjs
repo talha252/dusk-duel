@@ -57,7 +57,7 @@ function pairings({createDuel,roster},times,inputs){
 }
 console.log('| Rules | Quick shots, median wins | Runs to '+CAP+' | Full draws, median wins | Sword beats quick shots | Fighters win | Most uneven pairing | Round |');
 console.log('| --- | --- | --- | --- | --- | --- | --- | --- |');
-for(const [label,rules] of [['v0.8 rules',oldRules],['Now',engine=>engine]]){
+for(const [label,rules] of [['v0.8 rules',oldRules],['v0.8 + charges',oldRules.oldWeapons],['v0.9 weapons only',oldRules.staminaDodge],['v0.9 + charges',engine=>engine]]){
   const game=load(rules),{STILL}=game;
   const quick=survival(game,.3),full=survival(game,1),bots=pairings(game,rounds,()=>[null,null]);
   const duel=pairings(game,20,(g,m)=>{const [p,o]=g.players;return [rush(STILL(),g,p,o,m[0]),shoot(STILL(),o,p,m[1],.3)]});

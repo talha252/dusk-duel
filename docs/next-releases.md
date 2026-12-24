@@ -10,11 +10,11 @@ What comes next, in which order, and how to build it. **Nothing on this page is 
 
 ## v0.9.1 · Fine-tuning
 
-v0.9.0 changed the [bow and sword](v0.8.md#bow-and-sword). First ask the players who wanted it: is getting close worth the risk now, and is the bow still fun?
+v0.9.0 changed the [bow and sword](v0.8.md#bow-and-sword) and introduced [dodge charges](v0.8.md#defense-and-counters). First ask the players who wanted it: is getting close worth the risk now, and is the bow still fun?
 
 Then compare the [fighter statistics](v0.8.md#fighter-statistics) before and after v0.9.0. The combat of v0.8.6 and v0.8.7 is the same. With 100 matches, a fighter who wins half of them can show anything from 40% to 60% by chance. A single pairing needs as many matches for itself, so compare fighters first.
 
-1. Fighters outside 45% to 55% after 100 matches against people. In simulations Yura has the lowest win rate and Ren the highest. Talha beats Ahmet Hakan in two of three matches.
+1. Fighters outside 45% to 55% after 100 matches against people. Check whether ranged fighters can repeatedly disengage with the new dodge charges.
 2. Controls that nobody uses, or that rarely work.
 3. [Escaping combos](roadmap.md#improvement-backlog): how often a breaker succeeds.
 

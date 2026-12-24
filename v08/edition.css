@@ -178,3 +178,26 @@
  .dojo #lessons svg{width:15px;height:15px}
 }
 #testMark{position:absolute;z-index:2;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));padding:5px 13px;border-radius:4px;background:#f3cc8d;color:#0b1822;font:700 15px/1.4 DM,sans-serif;letter-spacing:.14em;pointer-events:none}
+
+/* The next empty segment fills, even when a different move is in progress. */
+.dodgeMeter{display:flex;gap:4px;height:5px;margin-top:3px;pointer-events:none}
+.dodgeMeter[hidden]{display:none}
+.dodgeMeter u{flex:1;border-radius:2px;background:#081725de;box-shadow:0 0 0 1px #99def55c}
+.dodgeMeter u.stocked{background:#68eaff;box-shadow:0 0 4px #32b6d877}
+.dodgeMeter u.filling{background:linear-gradient(to right,#479eb5 var(--refill),#081725de var(--refill))}
+.bar .dodgeMeter{transform:skew(-12deg)}
+#theirs .dodgeMeter{transform:scaleX(-1) skew(-12deg)}
+#teamBoard .unitBar{padding-bottom:15px}
+.unitBar span{bottom:8px}.unitBar em{bottom:5px}
+.unitBar .dodgeMeter{position:absolute;inset:auto 1px 0;height:3px}
+#dodgeButton .dodgeMeter{position:absolute;width:55%;bottom:9%;height:3px;gap:2px}
+#game:not(.practicing) #breaker,#game:not(.practicing) #locationName{margin-top:5px}
+#game.squads #breaker{margin-top:10px}
+#dodgeButton.empty{opacity:.8}
+#dodgeButton.empty svg{visibility:hidden}
+#dodgeButton.empty::after{content:attr(data-time);position:absolute;top:17%;font-size:1.1em;font-variant-numeric:tabular-nums}
+#dodgeButton:has(.dodgeMeter:not([hidden]) .filling)::before{content:"";position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(#68eaff var(--refill),transparent 0);mask:radial-gradient(closest-side,transparent calc(100% - 3px),black calc(100% - 2px));pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .dodgeMeter u.stocked{animation:dodgeReadyFlash .25s ease-out}
+ @keyframes dodgeReadyFlash{from{background:white;box-shadow:0 0 8px #80edff}}
+}

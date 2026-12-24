@@ -247,7 +247,7 @@ function renderBreaker(p){
  // A held Guard converts a Dodge press to a breaker, even on cooldown.
  const stunned=state.stage==='fight'&&p.action==='stun';
  const remaining=p.duration-p.elapsed;
- const ready=stunned&&p.sp>=22&&!p.cd&&!p.rooted;
+ const ready=stunned&&dodgeReady(p);
  const queued=ready&&p.dodgeQueued;
  const release=ready&&!active&&!queued&&held.guard;
  const dodge=ready&&!active&&!queued&&!release&&remaining<=DEFENSE.buffer+1e-9;

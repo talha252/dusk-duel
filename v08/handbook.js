@@ -59,7 +59,7 @@ const handbook = {
         'Teleport behind a rival within 7.5 m and cut. From farther away you only travel 5 m.',
         'Cut from three angles in quick succession. Hold left or right to pick the starting side.'
       ],
-      finish: 'A heavy blow from above breaks Guard. Wait for your rival to spend their dodge before committing.'
+      finish: 'A heavy blow from above breaks Guard. Wait for your rival to spend their last dodge before committing.'
     },
     { // Ferit
       plan: 'Set fire to the ground behind your rival, then kick them back into it with Zip Line. Heal at Campfire while they keep away.',
@@ -97,7 +97,7 @@ const handbook = {
     {action:'Feint',key:'J → (F / L)',touch:'Strike → Guard',
      help:'Tap Guard as the first swing starts. Release any previous Guard first.'},
     {action:'Dodge',key:'Shift',touch:'Dodge',
-     help:'Pick a direction or stand still to dodge backward. Costs 22 stamina and recharges in 0.85 seconds.'},
+     help:'Pick a direction or stand still to dodge backward. Spend one of three charges, even at zero stamina. Recover one every 3 seconds.'},
     {action:'Counter',key:'Shift → J',touch:'Dodge → Strike',
      help:'Dodge just before a hit. Tap Strike when Counter appears.'},
     {action:'Combo breaker',key:'Shift + (F / L)',touch:'Guard + Dodge',
@@ -129,10 +129,12 @@ const handbook = {
        body:'Tap Guard during the first 200 ms of an opening Strike. Holding Guard beforehand won’t feint. You spend 11 stamina and need 200 ms to recover. Only a normal opener can feint.'},
       {title:'Block or parry',
        body:'Holding Guard costs 4 stamina per second. Blocking a blade costs 24 and an arrow costs 16. Start Guard within 190 ms before impact to parry and stun a sword attacker.'},
+      {title:'Dodge charges',
+       body:'Watch the three cyan segments below stamina. Wait 0.45 seconds between dodges. Using another charge keeps the current refill going. Guard + Dodge during hitstun uses only the breaker.'},
       {title:'Perfect dodge',
        body:'Dodge less than 100 ms before impact to regain 12 stamina. Press Strike while Counter is lit to spend those 12 on a fast reply.'},
       {title:'Escape a combo',
-       body:'Rapid hits stun you for less time. Release Guard and tap Dodge when Dodge now appears in the last 150 ms of stun. Dodge queued confirms your roll. You still need 22 stamina and a ready Dodge.'},
+       body:'Rapid hits stun you for less time. Release Guard and tap Dodge when Dodge now appears in the last 150 ms of stun. Dodge queued confirms your roll. You need one charge, a ready Dodge and no snare.'},
       {title:'Break free immediately',
        body:'When a hit stuns you, press Guard + Dodge together to break free and push nearby rivals back. Costs 50 stamina. Recharges in 12 seconds.'},
       {title:'Read the buttons',

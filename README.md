@@ -6,7 +6,7 @@ Pick one of eight fighters and duel in five arenas. Play solo, challenge a frien
 
 [![Ferit, Merve, Talha, Ahmet Hakan and Enes in the arena](docs/guests.jpg)](docs/v0.8.md#fighters)
 
-**New in v0.9.0** · Arrows no longer win alone. [Quick and distant shots](docs/v0.8.md#bow-and-sword) do less damage, a plain arrow never interrupts a skill, and sword strikes cost less stamina. Every fighter also has a [card](docs/v0.8.md#fighter-cards) with six measured attributes, and both cards meet before a duel.
+**New in v0.9.0** · Dodge even at zero stamina. Each round starts with three charges and you recover one every three seconds. [Quick and distant shots](docs/v0.8.md#bow-and-sword) do less damage, a plain arrow never interrupts a skill, and sword strikes cost less stamina. Every fighter also has a [card](docs/v0.8.md#fighter-cards) with six measured attributes, and both cards meet before a duel.
 
 ## Play
 

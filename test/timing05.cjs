@@ -14,6 +14,29 @@ function duel(seat,hero=2,metres=2.3){
  return {g,a,b,step,seen}
 }
 const chain=i=>({atk:[0,19,50].includes(i)});
+check('Three free dodges, 27-tick spacing, sequential refills and a fresh round',seat=>{
+ const {g,a,b,step,seen}=duel(seat,0,10);
+ b.sp=0;b.rest=1;
+ for(let t=0;t<=560;t++){
+   step({},{dash:[0,26,27,53,54,81,179].includes(t)});
+   assert.equal(b.dodgeCharges,t<27?2:t<54?1:Math.min(3,Math.floor(t/180)));
+   assert.equal(b.dodgeRecharge,t<540?180-t%180:0);
+   if(t<60){near(b.sp,0);near(b.rest,1-(t+1)*STEP)}
+   assert.equal(a.dodgeCharges,3)
+ }
+ assert.equal(seen('dash').length,3);
+ step({},{dash:true});assert.equal(b.dodgeCharges,2);
+ g.stage='result';g.count=STEP;step();
+ assert.equal(g.stage,'ready');
+ for(const p of g.players)assert.deepEqual([p.dodgeCharges,p.dodgeRecharge,p.dodgeLockout,p.cd],[3,0,0,0])
+});
+check('Refill before inputs, lockout across a refill, and recharge in Guard',seat=>{
+ const {b,step}=duel(seat,0,10);
+ for(let t=0;t<=180;t++)step({},{dash:[0,27,175,180].includes(t)});
+ assert.deepEqual([b.dodgeCharges,b.dodgeLockout,b.dodgeRecharge],[1,22,180]);
+ for(let t=181;t<=360;t++)step({},{guard:t>202&&t<360,dash:t===202||t===360});
+ assert.equal(b.action,'dash');assert.equal(b.dodgeCharges,0);assert.equal(b.dodgeRecharge,180)
+});
 check('9-tick dodge buffer boundary, with buffered direction retained',seat=>{
  for(let offset of [5,6,8,14,15,16]){
   const {a,b,seen,step}=duel(seat);
@@ -24,11 +47,11 @@ check('9-tick dodge buffer boundary, with buffered direction retained',seat=>{
   if(offset===6)assert.equal(seen('perfect').length,0,'An early buffer does not earn a perfect dodge')
  }
 });
-check('Recovery rechecks stamina, root and cooldown, and consumes a failed buffer',seat=>{
- for(const prop of ['sp','rooted','cd']){
+check('Recovery rechecks charges, root and cooldown, and consumes a failed buffer',seat=>{
+ for(const prop of ['dodgeCharges','rooted','dodgeLockout']){
   const {b,step,seen}=duel(seat,0);
   for(let t=0;t<55;t++){
-   if(t===27){assert(b.dodgeQueued);b[prop]=prop==='sp'?10:.1}
+   if(t===27){assert(b.dodgeQueued);b[prop]=prop==='dodgeCharges'?0:prop==='rooted'?.1:6}
    step({atk:t===0},{dash:t===22});
   }
   assert.equal(seen('dash').length,0);assert(!b.dodgeQueued)
@@ -46,7 +69,9 @@ check('Unopposed multi-hit sequence has 15, 10, 7, 5 ticks of hitstun. A pause r
 });
 check('Breaker interrupts a nearby multi-hit, costs 50, cools down for 720 ticks',seat=>{
  const {a,b,step,seen}=duel(seat);
+ b.dodgeCharges=0;b.dodgeRecharge=100;
  for(let t=0;t<=19;t++)step({skill:t===0?2:-1},{breaker:true});
+ assert.equal(b.dodgeCharges,0);assert.equal(b.dodgeRecharge,80);
  assert.equal(seen('breaker').length,1);assert.equal(a.action,'stun');assert.equal(b.action,'idle');
  near(b.sp,50);near(b.breakCd,12);assert.equal(b.hp,roster[0].life-11);
  for(let i=0;i<719;i++)step({},{breaker:true});
@@ -96,11 +121,12 @@ check('A successful or guarded finisher never charges a miss penalty',seat=>{
 check('Perfect dodge has six precise ticks, one refund, and a faster punish',seat=>{
  for(let t0 of [9,10,13,15]){
   const {a,b,step,seen}=duel(seat,0,1.9);
+  b.sp=0;b.rest=1;
   for(let i=0;i<=15;i++)step({atk:i===0},{dash:i===t0});
   const timed=t0>=10;
-  assert.equal(seen('perfect').length,Number(timed));near(b.sp,timed?90:78);
+  assert.equal(seen('perfect').length,Number(timed));near(b.sp,timed?12:0);
   if(timed){
-    assert(b.counter>0);step({},{atk:true});assert.equal(b.action,'swing');near(b.duration,.38);
+    assert(b.counter>0);step({},{atk:true});assert.equal(b.action,'swing');near(b.duration,.38);near(b.sp,0);
     assert.equal(seen('counter').length,1);assert(!b.counter);near(b.inv,0)
   }
  }
@@ -108,15 +134,16 @@ check('Perfect dodge has six precise ticks, one refund, and a faster punish',sea
 check('No reward for an unthreatened dodge or a skill evade',seat=>{
  const {step,seen,b}=duel(seat,0,11);
  for(let t=0;t<18;t++)step({atk:t===0},{dash:t===12});
- assert.equal(seen('perfect').length,0);assert.equal(b.sp,78);
+ assert.equal(seen('perfect').length,0);assert.equal(b.sp,100);
  const d=createDuel(seat?[2,0]:[0,2]);d.g.stage='fight';d.g.players[0].z=1;d.g.players[1].z=-1;
  for(let n=0;n<20;n++){const a={atk:n===0},b={skill:n===13?1:-1};d.tick(seat?[b,a]:[a,b])}
  assert(!d.g.fx.some(f=>f.type==='perfect'))
 });
 check('Volley through a single dodge awards just one refund',seat=>{
  const {b,step,seen}=duel(seat,1,1.6);
+ b.sp=45;b.rest=1;
  for(let t=0;t<=33;t++)step({skill:t===0?0:-1},{dash:t===23});
- assert.equal(seen('perfect').length,1);near(b.sp,90)
+ assert.equal(seen('perfect').length,1);near(b.sp,57)
 });
 function afterRecovery(seat){
  const match=duel(seat,0),{step,b}=match;
