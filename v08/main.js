@@ -92,9 +92,15 @@ function sound(type){
    for(let f of [196,294,391,491])play(f,f*.994,1.65,.065,.03)
  }
 }
+// Two finishers bring their own voice. The struck fighter reports the arrow's burst. cast lists the fighter in each seat.
+function eventSound(f,cast){
+ const by=roster[cast[f.type==='ice'?(f.source??1-f.i):f.i]].finisher;
+ sound({'Perfect Storm':{phantom:'storm'},'Signal Flare':{frost:'whistle',ice:'firework'}}[by]?.[f.type]||f.type);
+ if(f.heavy)sound('heavy')
+}
 document.addEventListener('pointerdown',e=>{initSound();if(e.target.closest('button')&&!e.target.closest('#touch'))sound('tap')},true);
 // A quiet theme while no fight is on. Browsers allow sound after the first tap, so the tap starts it.
-document.addEventListener('pointerdown',()=>setInterval(()=>{if(['home','lobby'].includes(mode)&&!document.hidden)scoreMusic(menuTheme)},60),{once:true});
+document.addEventListener('pointerdown',()=>setInterval(()=>{if(['home','lobby'].includes(mode)&&!film&&!document.hidden)scoreMusic(menuTheme)},60),{once:true});
 function toggleSound(){
  if(!muted)stopScore();
  muted=!muted;const title=muted?'Enable sound':'Mute sound';
@@ -109,7 +115,7 @@ document.onfullscreenchange=()=>{
 };
 const action=(id,label,second=false)=>'<button id="'+id+'" class="'+(second?'second':'action')+'">'+label+'</button>';
 function modal(title,body,close=hideModal){
- closeDirectory();stopTutorialView();stopPan();endDemo();
+ closeDirectory();stopTutorialView();stopPan();endDemo();endFilm();
  if(shade.hidden)focusBack=document.activeElement;
  home.inert=game.inert=$('tools').inert=true;
  cancelModal=close;shade.hidden=false;
@@ -117,7 +123,7 @@ function modal(title,body,close=hideModal){
  if(close)on('closePanel',close);panel.scrollTop=0;$('paneltitle').focus({preventScroll:true});
 }
 function hideModal(){
- closeDirectory();stopTutorialView();stopPan();endDemo();
+ closeDirectory();stopTutorialView();stopPan();endDemo();endFilm();
  shade.hidden=true;home.inert=game.inert=$('tools').inert=false;cancelModal=null;panel.innerHTML='';
  if(mode==='match')$('arena').focus({preventScroll:true});else if(focusBack?.isConnected)focusBack.focus({preventScroll:true})
 }
@@ -674,8 +680,7 @@ function frame(now){
  const pose=impactPose(state,lastFX,now);
  for(const f of state.fx)if(f.id>lastFX){
    lastFX=f.id;world.collision(f);countEvent(f);
-   // Two finishers bring their own voice. The struck fighter reports the arrow's burst.
-   sound({'Perfect Storm':{phantom:'storm'},'Signal Flare':{frost:'whistle',ice:'firework'}}[roster[picks[f.type==='ice'?(f.source??1-f.i):f.i]].finisher]?.[f.type]||f.type);if(f.heavy)sound('heavy');
+   eventSound(f,picks);
    if(['solar','phantom','frost'].includes(f.type)){
       const burst=$('burst'),src=roster[picks[f.i]];
       if(f.type!=='phantom'||state.players[f.i].phase<.56){

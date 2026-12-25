@@ -1305,6 +1305,52 @@ nav button:hover,nav button:focus-visible{color:#ffd9a0;transform:translateY(-2p
 @supports not (width:1cqw){#cards,#faceoff{display:none}}
 @keyframes faceLeft{from{transform:translateX(-60vw) rotate(-9deg)}}
 @keyframes faceRight{from{transform:translateX(60vw) rotate(9deg)}}
+/* The introduction of a fighter fills the window. intro.js moves the custom properties, so a paused film stands still. */
+#panel.film{position:absolute;inset:0;width:100%;max-height:none;padding:0;border:0;border-radius:0;background:#04080d;display:flex;flex-direction:column;overflow:hidden;animation:none}
+#panel.film h2{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+#panel.film>.close{z-index:4;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));background:#04080d99;border-radius:4px}
+#reel{position:relative;flex:1;min-height:0;overflow:hidden;isolation:isolate}
+#reel canvas{position:absolute;inset:0}
+/* Bars above and below, as in a cinema. */
+#reel::before,#reel::after{content:'';position:absolute;z-index:1;left:0;right:0;height:7.5%;background:#04080d;pointer-events:none}
+#reel::before{top:0}
+/* The lower one fades upwards, so the words stay readable on a bright arena. */
+#reel::after{bottom:0;height:52%;background:linear-gradient(to top,#04080d 14.4%,#04080dc4 14.6%,#04080d8c 45%,transparent)}
+#filmFlash,#filmBlack{position:absolute;inset:0;pointer-events:none}
+#filmFlash{background:var(--tone);opacity:var(--flash,0);mix-blend-mode:screen}
+#filmBlack{z-index:3;background:#04080d;opacity:var(--black,0)}
+#filmText{
+ position:absolute;z-index:2;pointer-events:none;color:#fff5dc;text-shadow:0 2px 8px #04080d,0 0 2px #04080d;
+ left:max(5%,env(safe-area-inset-left));right:max(5%,env(safe-area-inset-right));bottom:12%;
+ opacity:calc(var(--in,1)*var(--out,1));transform:translateX(calc((1 - var(--in,1))*-28px + var(--slide,0)*10px))
+}
+#filmText small{display:block;color:color-mix(in srgb,var(--tone) 72%,#fff);font:700 clamp(12px,min(2.8vw,2.6vh),20px)/1.2 DM,sans-serif;letter-spacing:.2em;text-transform:uppercase}
+#filmText strong{display:block;font:700 clamp(28px,min(7vw,8vh),68px)/1.08 Dusk,serif;letter-spacing:.02em}
+#panel #filmText p{margin:.35em 0 0;max-width:34em;color:#fff5dc;font:500 clamp(15px,min(3.6vw,3vh),23px)/1.35 DM,sans-serif}
+#filmText svg{width:clamp(30px,6.5vh,56px);height:clamp(30px,6.5vh,56px);color:var(--tone);margin-bottom:6px;filter:drop-shadow(0 1px 4px #04080d)}
+#panel #filmText.film-place p,#panel #filmText.film-line p{font:700 clamp(21px,min(5.2vw,5.2vh),42px)/1.22 Dusk,serif}
+#filmText.film-name{bottom:16%}
+#filmText.film-name strong{font-size:min(54vw/var(--letters),20vh,168px);max-width:44%;line-height:.95;color:var(--tone)}
+#filmText.film-name small,#filmText.film-end small{color:#fff5dc}
+#filmText.film-name::before{content:'';display:block;width:calc(var(--in,1)*min(30vw,300px));height:4px;margin-bottom:14px;background:var(--tone)}
+#filmText.film-finisher{text-align:center}
+#filmText.film-finisher p{margin-inline:auto!important}
+#filmText.film-finisher strong{font-size:clamp(38px,min(10vw,13vh),112px);color:var(--tone);letter-spacing:calc(.02em + var(--slide,0)*.05em)}
+#filmText.film-end strong{color:var(--tone)}
+#filmEnd{position:absolute;z-index:3;right:max(5%,env(safe-area-inset-right));bottom:calc(43px + 12%);width:min(270px,42%)}
+#filmEnd[hidden]{display:none}
+#panel.film .player{flex:none;border-radius:0;background:#04080d;padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left));height:calc(43px + env(safe-area-inset-bottom))}
+@media(orientation:portrait){
+ #filmText{bottom:13%}
+ #filmText.film-name strong{font-size:min(108vw/var(--letters),18vh);max-width:none}
+ #filmText.film-end{bottom:auto;top:13%}
+ #filmEnd{left:5%;right:5%;width:auto;bottom:calc(43px + 9%)}
+}
+@media(max-height:430px){#panel.film #filmEnd button{margin-top:7px;padding:8px 12px;min-height:44px}}
+/* The way in, above the move viewer. */
+#watchFilm{position:absolute;z-index:1;top:9px;right:9px;display:flex;align-items:center;gap:7px;min-height:44px;padding:6px 14px;border-radius:4px;background:var(--tone);color:#0b1822;font:700 15px/1.2 DM,sans-serif;cursor:pointer}
+#watchFilm svg{width:15px;height:15px}
+#watchFilm:hover{filter:brightness(1.12)}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1349,7 +1395,7 @@ nav button:hover,nav button:focus-visible{color:#ffd9a0;transform:translateY(-2p
 </div>
 <footer>
 <nav><button id="career"><svg><use href="#flower"/></svg><span>Career <small id="careerSummary"></small></span></button><i></i><button id="how"><svg><use href="#book"/></svg>Tutorial</button><i></i><button id="select"><svg><use href="#mask"/></svg>Fighters &amp; moves</button><i></i><button id="cards"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m12 6 13-3 4 20-13 3zM12 6 3 10l7 18 7-2.5M20 9l2 3-1 3-3-2z"/></svg>Cards</button></nav>
-<small><svg><use href="#flower"/></svg>v0.10.4</small>
+<small><svg><use href="#flower"/></svg>v0.10.5</small>
 </footer>
 </main>
 <div id="tools">
@@ -1388,7 +1434,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script>
 <script>
 'use strict';
-const gameVersion='v0.10.4',madeFighters=[];
+const gameVersion='v0.10.5',madeFighters=[];
 // v08/roster.js
 // The fighters and their skills, one block each. Values only: no rules, nothing a data file could not hold.
 // A fighter's place in this list is its number in saves, statistics and network messages. Add new ones at the end.
@@ -1398,6 +1444,8 @@ const gameVersion='v0.10.4',madeFighters=[];
 // tone colors the menus. tint, light and flair color the fighter's effects. portrait is the height and distance of the camera.
 // mood is the face a fighter falls back to and cheer the one for a victory, both from FEELINGS in people.js.
 // victory.unarmed puts the weapons away for the celebration, victory.crown brings the crown. guide is the handbook's text.
+// film is the introduction: the arena by its number in modes.js, the rival, two faces for the close-up and the lines that open
+// it, bring the fighter on and close it.
 // A skill: impact is a fraction of the animation, range the starting distance in the demo. amount is the main number of a
 // skill without a blade: damage, healing or seconds. hits are all contacts as fractions, if there are several.
 // A blade has reach, cone in degrees to each side, damage, push (8 if left out) and breaker. mobile skills travel, and a snare stops them.
@@ -1406,6 +1454,7 @@ const roster=[
   finisher:"Solar Rift",finisherIcon:"solar",finisherText:"Split a guard with a flaming overhead slash.",
   counter:"Dawn Cut",tone:"#ff9864",tint:0xff893d,light:0xffe5a1,flair:0x000000,portrait:[0.065,2.08],mood:"stern",cheer:"grin",
   victory:{name:"Sunset Oath",desc:"Kaien sweeps his blade aside and bows beneath the sun."},
+  film:{venue:4,rival:1,faces:["stern","rage"],lines:["They told him to put the sword down.","He bowed. Then he drew it.","The sun sets. He does not."]},
   guide:{plan:"Reflect a shot, then close the gap with Flash Cut. Save Mountain Cleave for a rival who keeps blocking.",
    defend:"Hold your shot until Mirror Edge fades. Dodge sideways when Kaien raises his sword overhead.",
    finish:"A flaming overhead cut breaks through Guard. Stay close until the blade falls.",
@@ -1422,6 +1471,7 @@ const roster=[
   finisher:"Frostfall",finisherIcon:"frost",finisherText:"Leap back and fire an enchanted ice arrow.",
   counter:"Crescent Turn",tone:"#79e3fc",tint:0x5bebff,light:0xd1fcff,flair:0x000000,portrait:[0.115,2.05],mood:"stern",cheer:"joy",
   victory:{name:"North Star",desc:"Yura raises a frost star above her open hand."},
+  film:{venue:1,rival:0,faces:["calm","aim"],lines:["Out here, the cold does the talking.","She only needs one arrow.","Keep running. She likes a moving target."]},
   guide:{plan:"Set Snare on your retreat path. Draw your bow while your rival runs into the trap.",
    defend:"Circle around the trap or jump over it. Sidestep once the arrow leaves the bow.",
    finish:"Leap back and fire an ice arrow. Use the new distance to draw your bow again.",
@@ -1438,6 +1488,7 @@ const roster=[
   finisher:"Phantom Cross",finisherIcon:"phantom",finisherText:"Cross both blades in a double shadow strike.",
   counter:"Shadow Fang",tone:"#d5a2ff",tint:0xbd80ff,light:0xf5deff,flair:0x000000,portrait:[0.15,2.15],mood:"smug",cheer:"gloat",
   victory:{name:"Violet Eclipse",desc:"Ren springs into a turning leap and lands with crossed blades."},
+  film:{venue:3,rival:7,faces:["smug","rage"],lines:["You heard nothing.","That was the warning.","Look behind you."]},
   guide:{plan:"Slip past a slow swing with Veil Step. Close in for Twin Fangs while the rival recovers.",
    defend:"Back away when Ren starts spinning. If you stay close, guard through all three cuts.",
    finish:"Cross your blades for two hits. A rival who drops Guard after the first can still take the second.",
@@ -1454,6 +1505,7 @@ const roster=[
   finisher:"Checkmate",finisherIcon:"checkmate",finisherText:"Leap back and end the game with one golden arrow.",
   counter:"Overruled",tone:"#ff9db8",tint:0xff7fa6,light:0xffe0ea,flair:0xffc24a,portrait:[0.13,2],mood:"proud",cheer:"joy",
   victory:{name:"Coronation",desc:"Merve lifts her crown and opens her arms to the crowd.",unarmed:true,crown:true},
+  film:{venue:0,rival:8,faces:["proud","joy"],lines:["Every kingdom needs a deadline.","She sets them.","Long live the Queen."]},
   guide:{plan:"Use Promotion, then mark the ground with Deadline. Fire Quarterly Targets as your rival moves.",
    defend:"Leave the marked circle immediately. Keep moving sideways until the fourth arrow passes.",
    finish:"Jump back and fire a golden arrow. Finish the combo before Promotion wears off.",
@@ -1470,6 +1522,7 @@ const roster=[
   finisher:"Full Send",finisherIcon:"send",finisherText:"Cross both blades and hold nothing back.",
   counter:"Hotfix",tone:"#ffdb5e",tint:0xffcf3a,light:0xfff3c4,flair:0xffd23d,portrait:[0.08,1.74],mood:"grin",cheer:"joy",
   victory:{name:"Encore",desc:"Talha conducts two beats and lifts his blades to the final chord."},
+  film:{venue:8,rival:2,faces:["grin","joy"],lines:["It worked on his machine.","Now it works on you.","Ship it."]},
   guide:{plan:"Use Drift against a held Guard. Save Rollback for a big hit while your old position is still safe.",
    defend:"Tap Guard less than 190 ms before Drift hits. Jump before Bass Drop lands. Watch where Talha stood two seconds ago.",
    finish:"Slash twice with crossed blades. Start the third swing close enough to land both cuts.",
@@ -1486,6 +1539,7 @@ const roster=[
   finisher:"Eureka",finisherIcon:"eureka",finisherText:"Split a guard with one bright idea from above.",
   counter:"Second Thought",tone:"#97e27d",tint:0x7fdc62,light:0xe2ffd4,flair:0xa4f26c,portrait:[0.116,1.99],mood:"smug",cheer:"gloat",
   victory:{name:"Last Move",desc:"Enes touches his temple, then places the winning move.",unarmed:true},
+  film:{venue:6,rival:4,faces:["smug","gloat"],lines:["He already knows how this ends.","He came anyway, to be polite.","Your move. He knows which one."]},
   guide:{plan:"Deflect a strike with Still Water and tap Strike to counter. Chase a retreat with Two Moves Ahead.",
    defend:"Feint to draw out Still Water, then wait for it to end. Dodge or parry as Enes reappears.",
    finish:"A heavy blow from above breaks Guard. Wait for your rival to spend their last dodge before committing.",
@@ -1502,6 +1556,7 @@ const roster=[
   finisher:"Signal Flare",finisherIcon:"flare",finisherText:"Leap back and fire a distress flare that bursts on the rival.",
   counter:"Switchback",tone:"#ff8f56",tint:0xff7a3c,light:0xffdcc4,flair:0xff8a45,portrait:[0.085,1.78],mood:"calm",cheer:"joy",
   victory:{name:"Beacon",desc:"Ferit gathers a spark and throws it skyward.",unarmed:true},
+  film:{venue:2,rival:3,faces:["calm","joy"],lines:["No map. No trail. No problem.","He did bring matches.","Follow the smoke."]},
   guide:{plan:"Set fire to the ground behind your rival, then kick them back into it with Zip Line. Heal at Campfire while they keep away.",
    defend:"Step out of the flames, because Guard does not stop them. Run at Campfire to stamp it out. Block or sidestep the kick.",
    finish:"Leap back and fire a distress flare. Use the distance to set up Firestarter again.",
@@ -1518,6 +1573,7 @@ const roster=[
   finisher:"Perfect Storm",finisherIcon:"storm",finisherText:"Two crossing cuts call down the lightning.",
   counter:"Sea Legs",tone:"#74b2ff",tint:0x4d9bff,light:0xd3e6ff,flair:0x6cb0ff,portrait:[0.112,1.97],mood:"stern",cheer:"joy",
   victory:{name:"High Tide",desc:"Ahmet Hakan pulls a wave to his feet and parts it with both blades."},
+  film:{venue:7,rival:6,faces:["stern","grin"],lines:["They told him to wait out the storm.","He brought it with him.","Mind the tide."]},
   guide:{plan:"Drag a rival in with Riptide and start your combo. Put up Unsinkable when they answer.",
    defend:"Jump over the wave or step aside. Guard as the current turns. Back away from Unsinkable until it wears off.",
    finish:"Cross both blades and call down lightning with each cut. Start close enough to land both.",
@@ -1534,6 +1590,7 @@ const roster=[
   finisher:"As Planned",finisherIcon:"planned",finisherText:"One slow overhead cut. He told you three moves ago.",
   counter:"Told You So",tone:"#b8c95a",tint:0xb5c94a,light:0xf2f8c8,flair:0xb5c94a,portrait:[0.1,1.9],mood:"angry",cheer:"gloat",
   victory:{name:"Slow Clap",desc:"Haluk yawns behind his hand, then claps three slow times for the loser.",unarmed:true},
+  film:{venue:5,rival:9,faces:["angry","rage"],lines:["He is not angry. This is his face.","All right. He is a little angry.","Everything went as planned."]},
   guide:{plan:"Let them come to you. Turn an attack aside with Called It, then hit harder while it lasts. Stick them to the floor with Secret Sauce and nap when they keep away.",
    defend:"Do not swing into Called It. Walk around him until it ends. A hit or a full arrow wakes him from Power Nap. Dodge the low sweep, because Guard does not stop it.",
    finish:"A slow blow from above that breaks Guard. Land it on a rival who is stuck in the sauce.",
@@ -1551,6 +1608,7 @@ const roster=[
   finisher:"Final Chord",finisherIcon:"chord",finisherText:"Two crossing cuts ring out like the last chord of the night.",
   counter:"Offbeat",tone:"#5fd8c0",tint:0x4fd6b8,light:0xd4fff4,flair:0x4fd6b8,portrait:[0.125,2.02],mood:"smug",cheer:"joy",
   victory:{name:"Curtain Call",desc:"Arda plays a last bar on an air guitar and takes a small bow.",unarmed:true},
+  film:{venue:8,rival:5,faces:["smug","joy"],lines:["One night only.","He plays it by ear. And by blade.","No refunds. One encore."]},
   guide:{plan:"Look harmless and stay close. Open with Crescendo, slip False Note past a guard, then play the better of the two again with Encore.",
    defend:"Step out of Crescendo before the third cut, which hits hardest. Start Guard late against False Note. After an Encore he has little stamina left.",
    finish:"Cross both blades for the last chord. Start close enough to land both cuts.",
@@ -1579,6 +1637,7 @@ function madeFighter(m){
  return {...base,name:m.name,title:m.title,life:m.life,mood:m.mood,tone:m.tone,tint,light:mixed(tint,0xffffff,.75),flair:tint,
   portrait:written[m.look.hair].portrait,made:m.look,skills,
   victory:{...base.victory,desc:base.victory.desc.replaceAll(base.name,m.name).replace(/\b(his|her)\b/g,'their')},
+  film:{...base.film,faces:[m.mood,'rage'],lines:['There is a new name on the list.','Nobody told '+m.name+' the rules.','Remember the name.']},
   guide:{plan:'Open with '+a+'. Use '+b+' when the rival changes the distance, and save '+c+' for the moment they run out of stamina.',
    defend:['Bait the heavy swing and step aside.','Keep moving sideways and close the gap between arrows.','Guard through the quick cuts and answer after the last one.'][base.style]+' Watch for '+c+'.',
    finish:base.finisherText,skills:owners.map((r,j)=>r.guide.skills[j])}}
@@ -6666,6 +6725,7 @@ function createFighter(hero,lite,celebrate) {
   // What the face says about the fight. Each fighter falls back to a mood and a cheer of their own from the roster.
   function feeling(p,act){
     const {mood='stern',cheer='joy'}=roster[hero],a=p.action,t=p.phase||0;
+    if(p.face)return p.face; // A close-up in an introduction asks for one.
     if(p.salute!=null)return roster[hero].like===8&&p.salute>.04&&p.salute<.4?'yawn':cheer;
     if(a==='dead')return t<.35&&!(p.hit<.2)?'pain':'out';
     if(a==='stun')return p.react==='heavy'||!p.hitStun&&t<.7?'shock':'pain';
@@ -8902,7 +8962,9 @@ function makeWorld(canvas){
  let curtain=false;
  function draw(state,me,dt,reset,exhibit,index=0){
     env.select(index);resize();
-    if(camera.fov===43){camera.fov=width<height?68:57;camera.updateProjectionMatrix()}
+    // Panoramas and introductions bring their own lens.
+    const lens=exhibit?.fov||(width<height?68:57);
+    if(camera.fov!==lens){camera.fov=lens;camera.updateProjectionMatrix()}
     clearFX();
     const players=state.players,team=players.length===4;
     const watching=team&&!players[me].hp&&players[me^1].hp>0?me^1:me;
@@ -8933,7 +8995,7 @@ function makeWorld(canvas){
       emit(event,min(age,.045),state.fx?.length?state.fx:pending);
     }
     pending.length=0;
-    if(celebrating){
+    if(celebrating&&!exhibit?.target){
       // Fixed full-length stage. Only the move viewer can turn the camera.
       const angle=exhibit?.turn||0;
       const distance=Math.max(3.91,(team?4.54:2.59)/camera.aspect)/(2*Math.tan(camera.fov*PI/360));
@@ -9053,7 +9115,9 @@ function makeWorld(canvas){
    plane.dispose();backdrop.material.dispose();key.dispose();
    width=height=0;return shots
  }
- return {draw,collision,place,portraits,soft,panorama};
+ // Where a fighter's head is in the last picture, for a close-up.
+ const headOf=hero=>models[hero].root.getObjectByName('Head').getWorldPosition(V());
+ return {draw,headOf,collision,place,portraits,soft,panorama};
 }
 ;
 
@@ -9198,7 +9262,7 @@ function endDemo(){
 }
 function fighters(){
  if(!ensureWorld())return;
- modal('Fighters & moves',chooseMarkup()+'<div class="training"><div><div id="stage"><div id="caption"></div><div id="rotate">Drag to rotate</div></div>'+
+ modal('Fighters & moves',chooseMarkup()+'<div class="training"><div><div id="stage"><div id="caption"></div><div id="rotate">Drag to rotate</div><button id="watchFilm"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m7 4 21 12L7 28Z" fill="currentColor"/></svg>Watch intro</button></div>'+
    '<div class="player"><button id="motion" aria-label="Pause preview">'+icon('pause')+'</button><input aria-label="Animation position" id="seek" type="range" min="0" value="0" step="1"><button id="speed" title="Playback speed">0.5×</button></div><div id="stats"></div>'+
    '<div id="lessons"><button id="view4"><b>Counter</b><kbd>Shift → J</kbd></button><button id="view5"><b>Feint</b><kbd>J → F</kbd></button>'+
    '<button id="view6"><b>Victory</b>'+mark('victory')+'</button></div><div id="hint" aria-live="polite"></div></div>'+
@@ -9248,6 +9312,8 @@ function fighters(){
  stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);grip=e.clientX};
  stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId)){d.turn-=(e.clientX-grip)*.011;grip=e.clientX}};
  on('tryHero',practice);on('useHero',hostMenu);
+ // The stage captures a press to rotate. The button needs its own.
+ on('watchFilm',()=>playFilm());$('watchFilm').onpointerdown=e=>e.stopPropagation();
  function render(now){
    if(d!==demo)return;
    d.animation=requestAnimationFrame(render);
@@ -9323,6 +9389,214 @@ function renderBreaker(p){
  if(!stunned)return '';
  status.style.setProperty('--recovery',clamp(p.elapsed/p.duration,0,1)*100+'%');
  return queued?'Dodge queued':active?'Guard + Dodge':release?'Release Guard':dodge?'Dodge now':'Stunned'
+}
+
+;
+// v08/intro.js
+// Introductions: a short film for every fighter, played by the game itself with its own fighters, fights and arenas.
+// Each fighter's home arena, rival, faces and lines are the film in roster.js. The skills come from sequence() in
+// showcase.js, so a changed skill changes its scene too. Presentation only: nothing here reaches a match.
+const filmEase=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+// How each fighter walks on: [from tick, to tick, controls]. Presses last one tick. The third strike belongs to the finisher.
+// A new fighter borrows the entrance of their style until they have one.
+const entrances=[
+ [[0,74,{z:.42}],[80,81,{atk:true}],[100,101,{atk:true}]],
+ [[0,64,{z:1,x:-.35}],[26,27,{jump:true}],[74,128,{bow:true}]],
+ [[0,96,{z:1}],[24,25,{jump:true}],[84,85,{dash:true}],[112,113,{atk:true}],[130,131,{atk:true}]],
+ [[0,70,{z:.36}],[78,136,{bow:true}]],
+ [[0,40,{z:1}],[40,60,{x:1,z:.4}],[42,43,{dash:true}],[70,90,{x:-1,z:.4}],[72,73,{dash:true}],[102,103,{atk:true}],[120,121,{atk:true}]],
+ [[0,84,{z:.4}],[90,112,{guard:true}],[118,119,{atk:true}]],
+ [[0,84,{z:1,x:.3}],[34,35,{jump:true}],[88,140,{bow:true}]],
+ [[0,70,{z:.6}],[76,77,{atk:true}],[95,96,{atk:true}]],
+ [[0,96,{z:.27}],[106,107,{atk:true}]],
+ [[0,40,{z:.7}],[40,64,{x:-1}],[42,43,{dash:true}],[70,96,{z:.9}],[74,75,{jump:true}],[112,113,{atk:true}],[130,131,{atk:true}]]
+];
+// Where the camera goes: angle from and to, height from and to, closeness from and to. At angle 0 it stands behind the
+// fighter and at PI in front. It always steps back far enough to show both fighters.
+const rigs={
+ side:[1.2,1.75,1.5,1.2,1.08,1],low:[2.02,2.4,.62,.45,1.06,.95],shoulder:[2.62,2.86,1.75,1.55,1.05,.97],
+ behind:[.42,.74,2.1,1.6,1.08,1],crane:[.7,1.75,3.7,2.3,1.2,1.05]
+};
+// Skills that are about the fighter alone. The rival may stay out of the picture.
+const alone=['camp','nap'];
+const rigFor={mirror:'behind',flash:'side',cleave:'low',fan:'shoulder',recoil:'side',snare:'behind',fangs:'side',veil:'shoulder',dance:'crane',
+ quarters:'shoulder',promotion:'low',deadline:'crane',drift:'crane',rollback:'side',bass:'low',calm:'side',ahead:'crane',ideas:'low',
+ ember:'behind',camp:'low',zip:'side',wave:'side',afloat:'low',riptide:'shoulder',called:'side',nap:'low',sauce:'behind',
+ crescendo:'low',note:'side',encore:'crane'};
+const standing=(hero,seconds,face)=>Array.from({length:Math.round(seconds*60)},(_,i)=>{
+ const p={i:0,hero,x:0,y:0,z:0,yaw:0,hp:roster[hero].life,action:'idle',phase:0,moveX:0,moveZ:0,vy:0,hit:0,reactTime:0,counter:0,boost:0,face:face(i/60/seconds)};
+ return {players:[p,{...p,i:1,hidden:true}],stage:'ready',count:9,winner:-1,score:[0,0],round:1,t:1+i/60,arrows:[],traps:[],fx:[]}
+});
+function walkOn(hero){
+ const d=createDuel([hero,hero?0:1]),g=d.g,[p,q]=g.players,script=entrances[roster[hero].like]??entrances[roster[hero].style],frames=[];
+ g.stage='fight';p.z=5;q.z=-8.5;
+ for(let i=0;i<script.at(-1)[1]+38;i++){
+   const a=STILL();
+   for(const [from,to,input] of script)if(i>=from&&i<to)Object.assign(a,input);
+   d.tick([a,STILL()]);
+   // The rival only gives a direction. Nobody sees them, or what hits them.
+   const frame=JSON.parse(JSON.stringify(g)),[me,other]=frame.players;
+   Object.assign(other,{hidden:true,x:me.x,z:me.z});frame.fx=frame.fx.filter(f=>f.i===0);
+   frames.push(frame)
+ }
+ return frames
+}
+// The frame of the hardest blow the rival takes, or else the moment the move takes effect.
+function climax(s,from){
+ let at=s.at+Math.round(s.move.duration*s.move.impact*60),most=0;
+ for(let i=from+1;i<s.frames.length;i++){
+   const loss=s.frames[i-1].players[1].hp-s.frames[i].players[1].hp;
+   if(loss>most+.01){most=loss;at=i}
+ }
+ return at
+}
+// A track lists the frame of the recording to show at each 1/60 s of the film. Close to the climax it moves slowly.
+function filmShot(kind,frames,{from=0,to=frames.length-1,rate=1,slow=-1,pace=.2,hold=0,solo=false,...rest}){
+ const track=[];
+ for(let k=from;k<to;){
+   track.push(k);
+   const near=slow<0?0:filmEase((k-slow+16)/9)*(1-filmEase((k-slow-7)/12));
+   k+=rate+(pace-rate)*near
+ }
+ for(let i=0;i<hold*60;i++)track.push(to);
+ // Follow the middle of the two, smoothed over a third of a second, so no dash, jump or throw jerks the camera.
+ const pairs=frames.map(({players:[p,q]})=>q.hidden||solo?[p.x,p.z,0,p.y*.8]:[(p.x+q.x)/2,(p.z+q.z)/2,Math.hypot(p.x-q.x,p.z-q.z),Math.max(p.y,q.y)*.5]);
+ const path=pairs.map((_,i)=>[0,1,2,3].map(k=>{
+   let sum=0;for(let j=-10;j<=10;j++)sum+=pairs[clamp(i+j,0,pairs.length-1)][k];return sum/21
+ }));
+ const [p,q]=frames[from].players;
+ return {kind,frames,track,path,axis:q.hidden?0:Math.atan2(p.x-q.x,p.z-q.z),cast:frames[0].players.map(o=>o.hero),flip:1,...rest}
+}
+function makeFilm(hero){
+ const r=roster[hero],f=r.film,rival=roster.findIndex(o=>!o.made&&o.like===f.rival),v=venues[f.venue];
+ const shots=[
+   filmShot('place',standing(hero,4.2,()=>f.faces[0]),{small:v.place+' · '+v.setting,text:f.lines[0]}),
+   filmShot('name',standing(hero,3.4,u=>f.faces[+(u>.52)]),{small:r.title,name:r.name}),
+   filmShot('line',walkOn(hero),{text:f.lines[1]})
+ ];
+ const scene=(slot,small,rig,more)=>{
+   const s=sequence(hero,slot,rival),k=s.move;
+   // Crescendo comes first in the demo of an Encore. The film shows only its repetition.
+   if(k.id==='encore')s.at+=60;
+   const from=k.id==='rollback'?6:s.at-12,peak=climax(s,from);
+   const to=Math.min(s.frames.length-1,Math.max(peak+42,s.at+Math.ceil(k.duration*60)+20,k.id==='camp'?s.at+150:0));
+   shots.push(filmShot('move',s.frames,{from,to,slow:peak,rate:.72,solo:alone.includes(k.id),small,name:k.name,text:k.desc,glyph:k.icon||k.id,rig:rigs[rig],flip:shots.length%2?1:-1,...more}))
+ };
+ r.skills.forEach((k,j)=>scene(j,'Skill',rigFor[k.id]));
+ scene(4,'Counter','side',{glyph:'phantom',text:'Dodge just before the blade lands, then strike back.'});
+ scene(3,'Finisher',r.style===1?'behind':'low',{glyph:'',kind:'finisher',pace:.16});
+ const win=sequence(hero,6,rival);
+ shots.push(filmShot('end',win.frames,{rate:.62,hold:.6,small:r.title,name:r.name,text:f.lines[2],glyph:'victory'}));
+ let at=0;
+ for(const s of shots){s.start=at;at+=s.track.length}
+ return {hero,venue:f.venue,shots,length:at}
+}
+// The recording between two of its frames, so slow motion stays smooth.
+function between(frames,k){
+ const a=frames[Math.floor(k)],b=frames[Math.ceil(k)],f=k%1;
+ if(!f)return a;
+ const mix=(q,p,keys)=>{const o={...q};for(const key of keys)if(Number.isFinite(p[key])&&Number.isFinite(q[key]))o[key]=p[key]+(q[key]-p[key])*f;return o};
+ const t=a.t+(b.t-a.t)*f;
+ return {...a,t,...(a.celebration!=null&&{celebration:a.celebration+(b.celebration-a.celebration)*f}),
+  players:a.players.map((p,i)=>{
+    const q=b.players[i];
+    // A teleport and a new move are cuts.
+    if(p.action!==q.action||p.skill!==q.skill||p.combo!==q.combo||q.phase<p.phase||Math.hypot(p.x-q.x,p.z-q.z)>.9)return p;
+    const o={...p,...mix({x:q.x,y:q.y,z:q.z,phase:q.phase,elapsed:q.elapsed,charge:q.charge,salute:q.salute},p,['x','y','z','phase','elapsed','charge','salute'])};
+    o.yaw=p.yaw+Math.atan2(Math.sin(q.yaw-p.yaw),Math.cos(q.yaw-p.yaw))*f;return o
+  }),
+  arrows:a.arrows.length===b.arrows.length?a.arrows.map((p,i)=>mix(b.arrows[i],p,['x','y','z'])):a.arrows,
+  traps:a.traps.length===b.traps.length?a.traps.map((p,i)=>mix(b.traps[i],p,['x','z','age','life'])):a.traps}
+}
+function filmCamera(film,shot,k,u,aspect){
+ const mix=(a,b)=>a+(b-a)*filmEase(u),i=Math.floor(k),n=Math.min(i+1,shot.path.length-1);
+ const [x,z,span,up]=shot.path[i].map((v,j)=>v+(shot.path[n][j]-v)*(k-i)),r=roster[film.hero];
+ const at=(angle,distance,rise,look,fov,X=x,Z=z)=>({angle,distance,height:look+rise+up,target:new THREE.Vector3(X,look+up,Z),fov});
+ // A tall screen needs more distance for the same width.
+ const wide=(width,height,fov)=>Math.max(width/Math.max(.55,aspect),height)/2/Math.tan(fov*Math.PI/360);
+ if(shot.kind==='place')return at(mix(.62,.2),mix(12.5,wide(3.2,3.5,42)),mix(4.6,.2),mix(1.9,1.55),42);
+ if(shot.kind==='name'){
+   // Look up under a hat, as the portraits do.
+   const head=shot.head||{x:0,y:1.5,z:0},d=wide(.78,.94,26)*mix(1.12,.92);
+   return at(Math.PI-mix(.62,.3),d,(r.like?-.03:-.2)*d,head.y+r.portrait[0]-.05,26,head.x+(aspect>1?.17:0),head.z)
+ }
+ if(shot.kind==='line')return at(Math.PI-mix(.95,.42),wide(2.3,2.75,38)*mix(1.25,.92),mix(-.35,.1),1.12,38);
+ if(shot.kind==='end')return at(mix(-.42,.16),wide(2.5,2.95,38)*mix(1.12,.98),mix(-.3,.12),1.2,38);
+ // Two distant fighters fit a tall screen one behind the other. Side by side they would push the camera out of the arena.
+ const [a0,a1,h0,h1,c0,c1]=aspect<.8&&shot.path[0][2]>4?rigs.shoulder:shot.rig,turn=mix(a0,a1),across=Math.abs(Math.sin(turn)),fov=44,look=shot.kind==='finisher'?.72:.86;
+ const distance=(wide(span*across+2.5,shot.kind==='finisher'?3.5:3.1,fov)+span*Math.abs(Math.cos(turn))/2+up)*mix(c0,c1);
+ return at(shot.axis+shot.flip*turn,distance,mix(h0,h1)-look,look,fov)
+}
+let film=null;
+function endFilm(){
+ if(!film)return;
+ cancelAnimationFrame(film.animation);film=null;stopScore();
+ game.prepend($('arena'));panel.classList.remove('film');panel.removeAttribute('style');
+ $('arena').setAttribute('aria-label','Third-person duel')
+}
+function playFilm(hero=preference){
+ if(!ensureWorld())return;
+ selectFighter(hero);hero=preference;
+ const r=roster[hero],next=(hero+1)%roster.length;
+ modal('Introduction · '+r.name,'<div id="reel"><div id="filmFlash"></div><div id="filmText" aria-live="polite"></div><div id="filmBlack"></div></div>'+
+   '<div id="filmEnd" hidden>'+action('filmPlay','Play as '+r.name)+action('filmAgain','Watch again',true)+action('filmNext','Next: '+roster[next].name,true)+'</div>'+
+   '<div class="player"><button id="filmMotion"></button><input id="filmSeek" aria-label="Film position" type="range" min="0" value="0" step="1"></div>',fighters);
+ panel.classList.add('film');panel.style.setProperty('--tone',tones[hero]);
+ const reel=$('reel'),text=$('filmText'),slider=$('filmSeek'),canvas=$('arena');
+ reel.prepend(canvas);canvas.setAttribute('aria-label','Introduction of '+r.name);
+ const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const d=film={...makeFilm(hero),animation:0,last:0,time:0,active:true,shot:null,seen:0,reset:true,clock:0};
+ slider.max=d.length-1;
+ function motion(active){
+   d.active=active;d.last=0;if(!active)stopScore();
+   $('filmMotion').innerHTML=active?icon('pause'):'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m9 5 17 11L9 27Z" fill="currentColor"/></svg>';
+   $('filmMotion').setAttribute('aria-label',active?'Pause film':'Play film')
+ }
+ const seek=t=>{d.time=t;d.reset=true;d.dirty=true};
+ function title(s){
+   text.className='film-'+s.kind;text.style.setProperty('--letters',Math.max(4,...(s.name||'').split(' ').map(w=>w.length)));
+   text.innerHTML=(s.glyph?mark(s.glyph):'')+(s.small?'<small>'+s.small+'</small>':'')+(s.name?'<strong>'+s.name+'</strong>':'')+(s.text?'<p>'+s.text+'</p>':'')
+ }
+ // Draws the film at d.time. Everything on screen follows from that number, so pausing and seeking need no extra state.
+ d.draw=()=>{
+   const time=Math.min(Math.floor(d.time),d.length-1),shot=d.shots.findLast(s=>s.start<=time),local=time-shot.start,size=shot.track.length;
+   const cut=shot!==d.shot;
+   if(cut){d.shot=shot;title(shot)}
+   const reset=cut||d.reset,k=shot.track[local],g=between(shot.frames,k);
+   // Skip what already happened before a cut or a jump, so its sound does not play late.
+   if(reset)d.seen=g.fx.reduce((n,f)=>g.t-f.at>.05?Math.max(n,f.id):n,0);
+   for(const f of g.fx)if(f.id>d.seen){d.seen=f.id;world.collision(f);if(d.active)eventSound(f,shot.cast)}
+   if(cut&&d.active&&['name','finisher'].includes(shot.kind))sound('round');
+   const dt=reset?0:Math.max(0,g.t-d.clock),u=still?.6:local/size;
+   const show=()=>world.draw(g,0,dt,reset,filmCamera(d,shot,k,u,reel.clientWidth/(reel.clientHeight||1)),d.venue);
+   show();
+   // Heads sit at different heights, and Ren kneels. Find this one once the fighter stands, then frame it.
+   if(shot.kind==='name'&&!shot.head&&world.headOf){shot.head=world.headOf(hero);show()}
+   d.clock=g.t;d.reset=d.dirty=false;
+   const last=shot===d.shots.at(-1),set=(name,v)=>panel.style.setProperty(name,v.toFixed(3));
+   set('--in',still?1:filmEase((local-(shot.kind==='place'?36:5))/26));
+   set('--out',last?1:filmEase((size-local)/12));
+   set('--slide',still?0:local/size);
+   set('--flash',still||shot.kind==='place'?0:.5*(1-filmEase(local/9)));
+   set('--black',shot.kind==='place'?1-filmEase(local/42):0);
+   slider.value=time;$('filmEnd').hidden=time<d.length-1
+ };
+ on('filmMotion',()=>{if(d.time>=d.length-1)seek(0);motion(!d.active)});
+ slider.oninput=()=>{motion(false);seek(Number(slider.value))};
+ on('filmPlay',practice);on('filmNext',()=>playFilm(next));on('filmAgain',()=>{seek(0);motion(true)});
+ motion(true);$('filmMotion').focus({preventScroll:true});
+ function render(now){
+   if(d!==film)return;
+   d.animation=requestAnimationFrame(render);
+   const size=reel.clientWidth+'x'+reel.clientHeight;
+   if(!reel.clientWidth||!d.active&&!d.dirty&&d.size===size)return;
+   if(d.active){
+     d.time+=d.last?clamp((now-d.last)/1000,0,.1)*60:0;d.last=now;scoreMusic(d.venue);
+     if(d.time>=d.length-1){d.time=d.length-1;motion(false)}
+   }
+   d.size=size;d.draw()
+ }
+ d.animation=requestAnimationFrame(render)
 }
 
 ;
@@ -11966,9 +12240,15 @@ function sound(type){
    for(let f of [196,294,391,491])play(f,f*.994,1.65,.065,.03)
  }
 }
+// Two finishers bring their own voice. The struck fighter reports the arrow's burst. cast lists the fighter in each seat.
+function eventSound(f,cast){
+ const by=roster[cast[f.type==='ice'?(f.source??1-f.i):f.i]].finisher;
+ sound({'Perfect Storm':{phantom:'storm'},'Signal Flare':{frost:'whistle',ice:'firework'}}[by]?.[f.type]||f.type);
+ if(f.heavy)sound('heavy')
+}
 document.addEventListener('pointerdown',e=>{initSound();if(e.target.closest('button')&&!e.target.closest('#touch'))sound('tap')},true);
 // A quiet theme while no fight is on. Browsers allow sound after the first tap, so the tap starts it.
-document.addEventListener('pointerdown',()=>setInterval(()=>{if(['home','lobby'].includes(mode)&&!document.hidden)scoreMusic(menuTheme)},60),{once:true});
+document.addEventListener('pointerdown',()=>setInterval(()=>{if(['home','lobby'].includes(mode)&&!film&&!document.hidden)scoreMusic(menuTheme)},60),{once:true});
 function toggleSound(){
  if(!muted)stopScore();
  muted=!muted;const title=muted?'Enable sound':'Mute sound';
@@ -11983,7 +12263,7 @@ document.onfullscreenchange=()=>{
 };
 const action=(id,label,second=false)=>'<button id="'+id+'" class="'+(second?'second':'action')+'">'+label+'</button>';
 function modal(title,body,close=hideModal){
- closeDirectory();stopTutorialView();stopPan();endDemo();
+ closeDirectory();stopTutorialView();stopPan();endDemo();endFilm();
  if(shade.hidden)focusBack=document.activeElement;
  home.inert=game.inert=$('tools').inert=true;
  cancelModal=close;shade.hidden=false;
@@ -11991,7 +12271,7 @@ function modal(title,body,close=hideModal){
  if(close)on('closePanel',close);panel.scrollTop=0;$('paneltitle').focus({preventScroll:true});
 }
 function hideModal(){
- closeDirectory();stopTutorialView();stopPan();endDemo();
+ closeDirectory();stopTutorialView();stopPan();endDemo();endFilm();
  shade.hidden=true;home.inert=game.inert=$('tools').inert=false;cancelModal=null;panel.innerHTML='';
  if(mode==='match')$('arena').focus({preventScroll:true});else if(focusBack?.isConnected)focusBack.focus({preventScroll:true})
 }
@@ -12548,8 +12828,7 @@ function frame(now){
  const pose=impactPose(state,lastFX,now);
  for(const f of state.fx)if(f.id>lastFX){
    lastFX=f.id;world.collision(f);countEvent(f);
-   // Two finishers bring their own voice. The struck fighter reports the arrow's burst.
-   sound({'Perfect Storm':{phantom:'storm'},'Signal Flare':{frost:'whistle',ice:'firework'}}[roster[picks[f.type==='ice'?(f.source??1-f.i):f.i]].finisher]?.[f.type]||f.type);if(f.heavy)sound('heavy');
+   eventSound(f,picks);
    if(['solar','phantom','frost'].includes(f.type)){
       const burst=$('burst'),src=roster[picks[f.i]];
       if(f.type!=='phantom'||state.players[f.i].phase<.56){

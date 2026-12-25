@@ -1,0 +1,46 @@
+/* The introduction of a fighter fills the window. intro.js moves the custom properties, so a paused film stands still. */
+#panel.film{position:absolute;inset:0;width:100%;max-height:none;padding:0;border:0;border-radius:0;background:#04080d;display:flex;flex-direction:column;overflow:hidden;animation:none}
+#panel.film h2{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+#panel.film>.close{z-index:4;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));background:#04080d99;border-radius:4px}
+#reel{position:relative;flex:1;min-height:0;overflow:hidden;isolation:isolate}
+#reel canvas{position:absolute;inset:0}
+/* Bars above and below, as in a cinema. */
+#reel::before,#reel::after{content:'';position:absolute;z-index:1;left:0;right:0;height:7.5%;background:#04080d;pointer-events:none}
+#reel::before{top:0}
+/* The lower one fades upwards, so the words stay readable on a bright arena. */
+#reel::after{bottom:0;height:52%;background:linear-gradient(to top,#04080d 14.4%,#04080dc4 14.6%,#04080d8c 45%,transparent)}
+#filmFlash,#filmBlack{position:absolute;inset:0;pointer-events:none}
+#filmFlash{background:var(--tone);opacity:var(--flash,0);mix-blend-mode:screen}
+#filmBlack{z-index:3;background:#04080d;opacity:var(--black,0)}
+#filmText{
+ position:absolute;z-index:2;pointer-events:none;color:#fff5dc;text-shadow:0 2px 8px #04080d,0 0 2px #04080d;
+ left:max(5%,env(safe-area-inset-left));right:max(5%,env(safe-area-inset-right));bottom:12%;
+ opacity:calc(var(--in,1)*var(--out,1));transform:translateX(calc((1 - var(--in,1))*-28px + var(--slide,0)*10px))
+}
+#filmText small{display:block;color:color-mix(in srgb,var(--tone) 72%,#fff);font:700 clamp(12px,min(2.8vw,2.6vh),20px)/1.2 DM,sans-serif;letter-spacing:.2em;text-transform:uppercase}
+#filmText strong{display:block;font:700 clamp(28px,min(7vw,8vh),68px)/1.08 Dusk,serif;letter-spacing:.02em}
+#panel #filmText p{margin:.35em 0 0;max-width:34em;color:#fff5dc;font:500 clamp(15px,min(3.6vw,3vh),23px)/1.35 DM,sans-serif}
+#filmText svg{width:clamp(30px,6.5vh,56px);height:clamp(30px,6.5vh,56px);color:var(--tone);margin-bottom:6px;filter:drop-shadow(0 1px 4px #04080d)}
+#panel #filmText.film-place p,#panel #filmText.film-line p{font:700 clamp(21px,min(5.2vw,5.2vh),42px)/1.22 Dusk,serif}
+#filmText.film-name{bottom:16%}
+#filmText.film-name strong{font-size:min(54vw/var(--letters),20vh,168px);max-width:44%;line-height:.95;color:var(--tone)}
+#filmText.film-name small,#filmText.film-end small{color:#fff5dc}
+#filmText.film-name::before{content:'';display:block;width:calc(var(--in,1)*min(30vw,300px));height:4px;margin-bottom:14px;background:var(--tone)}
+#filmText.film-finisher{text-align:center}
+#filmText.film-finisher p{margin-inline:auto!important}
+#filmText.film-finisher strong{font-size:clamp(38px,min(10vw,13vh),112px);color:var(--tone);letter-spacing:calc(.02em + var(--slide,0)*.05em)}
+#filmText.film-end strong{color:var(--tone)}
+#filmEnd{position:absolute;z-index:3;right:max(5%,env(safe-area-inset-right));bottom:calc(43px + 12%);width:min(270px,42%)}
+#filmEnd[hidden]{display:none}
+#panel.film .player{flex:none;border-radius:0;background:#04080d;padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left));height:calc(43px + env(safe-area-inset-bottom))}
+@media(orientation:portrait){
+ #filmText{bottom:13%}
+ #filmText.film-name strong{font-size:min(108vw/var(--letters),18vh);max-width:none}
+ #filmText.film-end{bottom:auto;top:13%}
+ #filmEnd{left:5%;right:5%;width:auto;bottom:calc(43px + 9%)}
+}
+@media(max-height:430px){#panel.film #filmEnd button{margin-top:7px;padding:8px 12px;min-height:44px}}
+/* The way in, above the move viewer. */
+#watchFilm{position:absolute;z-index:1;top:9px;right:9px;display:flex;align-items:center;gap:7px;min-height:44px;padding:6px 14px;border-radius:4px;background:var(--tone);color:#0b1822;font:700 15px/1.2 DM,sans-serif;cursor:pointer}
+#watchFilm svg{width:15px;height:15px}
+#watchFilm:hover{filter:brightness(1.12)}

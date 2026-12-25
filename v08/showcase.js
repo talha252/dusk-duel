@@ -137,7 +137,7 @@ function endDemo(){
 }
 function fighters(){
  if(!ensureWorld())return;
- modal('Fighters & moves',chooseMarkup()+'<div class="training"><div><div id="stage"><div id="caption"></div><div id="rotate">Drag to rotate</div></div>'+
+ modal('Fighters & moves',chooseMarkup()+'<div class="training"><div><div id="stage"><div id="caption"></div><div id="rotate">Drag to rotate</div><button id="watchFilm"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m7 4 21 12L7 28Z" fill="currentColor"/></svg>Watch intro</button></div>'+
    '<div class="player"><button id="motion" aria-label="Pause preview">'+icon('pause')+'</button><input aria-label="Animation position" id="seek" type="range" min="0" value="0" step="1"><button id="speed" title="Playback speed">0.5×</button></div><div id="stats"></div>'+
    '<div id="lessons"><button id="view4"><b>Counter</b><kbd>Shift → J</kbd></button><button id="view5"><b>Feint</b><kbd>J → F</kbd></button>'+
    '<button id="view6"><b>Victory</b>'+mark('victory')+'</button></div><div id="hint" aria-live="polite"></div></div>'+
@@ -187,6 +187,8 @@ function fighters(){
  stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);grip=e.clientX};
  stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId)){d.turn-=(e.clientX-grip)*.011;grip=e.clientX}};
  on('tryHero',practice);on('useHero',hostMenu);
+ // The stage captures a press to rotate. The button needs its own.
+ on('watchFilm',()=>playFilm());$('watchFilm').onpointerdown=e=>e.stopPropagation();
  function render(now){
    if(d!==demo)return;
    d.animation=requestAnimationFrame(render);

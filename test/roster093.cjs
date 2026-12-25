@@ -21,6 +21,7 @@ roster.forEach((r,hero)=>{
  lack(FEELINGS[r.mood]&&FEELINGS[r.cheer],'mood and cheer must be feelings (FEELINGS in v07/people.js)');
  lack(text(glyphs[r.finisherIcon]),'no icon "'+r.finisherIcon+'" for the finisher (glyphs in v08/showcase.js)');
  lack(text(r.victory?.name)&&text(r.victory?.desc)&&victoryMoves[hero]?.name===r.victory?.name,'no victory name and text');
+ lack(r.film?.lines?.length===3&&r.film.lines.every(text)&&r.film.faces?.length===2&&r.film.faces.every(f=>FEELINGS[f]),'no film with two faces and three lines for the introduction (v08/roster.js)');
  lack(text(r.guide?.plan)&&text(r.guide?.defend)&&text(r.guide?.finish)&&handbook.fighters[hero]===r.guide,'no plan, defend or finish text in guide');
  lack(Array.isArray(measured[hero])&&measured[hero].length===6,'no card row. node test/cards087.cjs prints it (v08/cards.js)');
  lack(finals[hero]?.hits?.length>0,'no finisher for this style');
