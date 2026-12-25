@@ -9,7 +9,9 @@ const victoryMoves=[
  {name:'Encore',desc:'Talha conducts two beats and lifts his blades to the final chord.'},
  {name:'Last Move',desc:'Enes touches his temple, then places the winning move.'},
  {name:'Beacon',desc:'Ferit gathers a spark and throws it skyward.'},
- {name:'High Tide',desc:'Ahmet Hakan pulls a wave to his feet and parts it with both blades.'}
+ {name:'High Tide',desc:'Ahmet Hakan pulls a wave to his feet and parts it with both blades.'},
+ {name:'Slow Clap',desc:'Haluk yawns behind his hand, then claps three slow times for the loser.'},
+ {name:'Curtain Call',desc:'Arda plays a last bar on an air guitar and takes a small bow.'}
 ];
 
 function victoryProgress(g,run,training){
@@ -27,7 +29,7 @@ function victoryFrame(g,progress){
    const hidden=(team?i>>1:i)!==g.winner,side=team?(i%2?1:-1):0;
    return {hero,i,hidden,x:side*1.09,y:0,z:0,yaw:Math.PI-side*.13,
      hp:1,action:'idle',phase:0,moveX:0,moveZ:0,vy:0,hit:0,reactTime:0,
-     counter:0,boost:hero===3&&t>.32?1:0,unarmed:[3,5,6].includes(hero),salute:t}
+     counter:0,boost:hero===3&&t>.32?1:0,unarmed:[3,5,6,8,9].includes(hero),salute:t}
  });
  return {players,stage:'result',winner:g.winner,score:g.score.slice(),celebration:t,
    t:2+t*victoryDuration,round:g.round,count:0,arrows:[],traps:[],fx:[]}
@@ -99,6 +101,24 @@ function victoryPose(hero,t,b,aim,V){
    hand(0,-.61,.25,.14,-1,0,0,toss);hand(1,.45,.6,-.27,.8,.5,0,rest);
    b.lift-=.211*load;b.pitch+=.19*toss-.153*rest-.27*load;
    b.snap+=.43*toss-.34*rest;b.twist+=.34*load-.31*toss;b.roll-=.184*(toss-rest)
+ }else if(hero===8){
+   // A yawn behind the hand, then three slow claps. He was never worried.
+   const yawn=beat(.04,.2,.32,.44),clap=ramp(.44,.54),shrug=ramp(.88,.98);
+   const meet=.5+.5*Math.cos(Math.PI*6*Math.max(0,Math.min(1,(t-.5)/.36)));
+   hand(1,.05,.74,-.3,-.3,.9,-.2,yawn);hand(0,-.3,.2,-.2,-1,0,0,yawn);
+   for(const i of [0,1]){
+     const s=2*i-1;
+     hand(i,s*(.035+.22*(1-meet)),.42,-.42,s*.2,.9,-.3,clap*(1-shrug));
+     hand(i,s*.52,.3,-.2,s,.35,0,shrug)
+   }
+   b.snap-=.3*yawn;b.pitch+=.1*yawn;b.roll+=.07*clap*(1-shrug);b.lift+=.02*shrug
+ }else if(hero===9){
+   // A last bar on an air guitar, then a hand on the heart and a small bow.
+   const play=beat(.04,.16,.5,.62),bow=ramp(.62,.82)-.3*ramp(.9,1),strum=Math.sin(Math.PI*8*t);
+   hand(0,-.42,.5,-.28,-1,.3,0,play);
+   hand(1,.14,.2+.07*strum,-.36,.2,-.9,-.3,play);
+   hand(1,.02,.42,-.3,-.6,.5,-.4,bow);hand(0,-.3,.12,-.1,-1,-.3,0,bow);
+   b.roll+=.08*play*strum;b.twist+=.2*play;b.pitch-=.42*bow;b.snap-=.2*bow;b.lift-=.04*bow
  }else{
    const gather=ramp(.06,.37),part=ramp(.39,.69),fall=ramp(.71,.96);
    b.stance+=.105*open;b.lift-=.201*gather-.176*part;b.pitch-=.36*gather-.41*part;

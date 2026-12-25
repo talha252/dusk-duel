@@ -72,4 +72,4 @@ for(let hero=0;hero<roster.length;hero++){
  unique.add(profile.join(','))
 }
 assert.equal(unique.size,roster.length);
-console.log('PASS eight victory clips, full and light rigs, 15/30/60 fps, both hands, feet, posture and timeline rewind');
+console.log('PASS ten victory clips, full and light rigs, 15/30/60 fps, both hands, feet, posture and timeline rewind');

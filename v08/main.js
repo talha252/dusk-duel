@@ -48,6 +48,11 @@ function sound(type){
  if(type==='kindle'){play(300,1500,.7,.32,0,'noise');for(const k of [.1,.19,.33,.41])play(3100,1900,.05,.2,k,'noise')}
  if(type==='burn')play(2700,800,.24,.16,0,'noise');
  if(type==='warm')play(523,528,.34,.05);
+ // Haluk snores, rings a bell when he was right and spills the sauce. Arda strums.
+ if(type==='nap')for(const k of [0,.95])play(120,72,.62,.1,k,'triangle');
+ if(type==='called'){play(1320,1320,.5,.07,0,'triangle');play(1980,1980,.35,.03,0)}
+ if(type==='stuck'){play(420,90,.3,.26,0,'noise');play(140,60,.25,.2)}
+ if(type==='encore')[330,415,494,659].forEach((f,k)=>play(f,f,.5,.06,k*.035,'triangle'));
  if(type==='douse')play(5400,600,.55,.22,0,'noise');
  if(type==='hook'){play(900,2500,.2,.09,.05,'triangle');play(3300,1500,.22,.13,.05,'noise')}
  if(type==='whistle'){play(620,2600,.62,.07);play(1500,4200,.5,.16,0,'noise')}
@@ -490,7 +495,7 @@ function takeSnapshot(g){
  stableDelta=previous?clamp(g.t-previous.t,.016,.1):.04;
  // Keep the weapon, recoil, HUD and sound on one contact frame, even when
  // interpolating two snapshots. Never defer defensive input to the next frame.
- blend=g.fx.some(f=>f.id>lastFX&&['trace','cut','hit','block','parry','reflect','perfect','breaker','undo','deadline','crown','splash','riptide','afloat','kindle','burn','douse','warm','touch'].includes(f.type))?1:0;
+ blend=g.fx.some(f=>f.id>lastFX&&['trace','cut','hit','block','parry','reflect','perfect','breaker','undo','deadline','crown','splash','riptide','afloat','kindle','burn','douse','warm','touch','called','stuck','encore'].includes(f.type))?1:0;
  buffer=g;state=g
 }
 function receive(m){
@@ -643,10 +648,10 @@ function frame(now){
      el.style.left=clamp(parseFloat(el.style.left)||innerWidth/2,Math.min(140,innerWidth/2),Math.max(innerWidth/2,innerWidth-140))+'px';
      el.animate([{opacity:1,marginTop:'0'},{opacity:1,marginTop:'-16px',offset:.59},{opacity:0,marginTop:'-40px'}],{duration:740,easing:'ease-out',fill:'forwards'}).onfinish=()=>el.remove()
    }
-   if(['cut','hit','burn','parry','block','break','reflect','snare','crown','deadline','afloat'].includes(f.type)||['undo','warm'].includes(f.type)&&f.amount){
+   if(['cut','hit','burn','parry','block','break','reflect','snare','crown','deadline','afloat','called','nap','stuck','encore'].includes(f.type)||['undo','warm'].includes(f.type)&&f.amount){
       const el=document.createElement('span');el.dataset.seat=f.i;
       if(!f.amount)el.className='effectFX';
-      el.textContent=['undo','warm'].includes(f.type)?'+'+f.amount:f.amount?'−'+f.amount:({afloat:'Unsinkable',crown:'Promoted',deadline:'Time’s up',break:'Guard break',block:'Block',parry:'Parry',reflect:'Reflected',snare:'Snared'})[f.type];
+      el.textContent=['undo','warm'].includes(f.type)?'+'+f.amount:f.amount?'−'+f.amount:({called:'Called it',nap:'Zzz',stuck:'Stuck',encore:'Encore',afloat:'Unsinkable',crown:'Promoted',deadline:'Time’s up',break:'Guard break',block:'Block',parry:'Parry',reflect:'Reflected',snare:'Snared'})[f.type];
       el.style.color=['undo','warm'].includes(f.type)?'#9effe5':f.amount?(f.i===me?'#ff9171':'#fff3db'):'#ffe5a4';
       // A guard break and its damage share one hit point. Stack the
       // two readouts instead of drawing both lines on top of each other.

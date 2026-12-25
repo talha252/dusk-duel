@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.10.0](docs/v0.8.md) · **Network protocol** 12 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.11.0](docs/v0.8.md) · **Network protocol** 13 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
@@ -41,10 +41,11 @@
 ## Preserve game behavior
 
 - **Combat.** The host simulates 60 ticks per second. Resolve simultaneous contacts before applying reactions. Test both slot orders. Missing input invokes a bot. Use `STILL()` for an inactive opponent. Limits for plain arrows live in `BOW`. Arrows from skills ignore them. Pass new blows through `deliver()` so [remote players](docs/architecture.md#latency-compensation) can defend by what they see.
+- **Fighters.** A new fighter touches many files. Follow [the list](docs/architecture.md#adding-a-fighter) and keep `FIGHTERS` in `deploy/usage.py` at the size of `roster`.
 - **Visuals.** Use shared moves and events. Choose celebrations by fighter ID, independent of seat or weapon style. Keep animation from changing combat, saves or network messages.
 - **Controls.** Only a fresh Guard press during the first ordinary strike can feint. Guard + Dodge during hitstun breaks a combo. Touch buttons fade when `unavailable()` rules a move out, so keep it in step with `player()`. Check keyboard, touch and guest inputs.
 - **Arenas.** Keep mode rules outside the shared engine. All arenas share bounds and combat rules. Use `stageKit` for scenery randomness. Match sky, scene and music to the `venues` order in `v08/modes.js`, and `VENUES` in `deploy/directory.py` to their number. Draw scenery with the vertex-coloured meshes of `stageKit`, since the CPU renderer skips shaders.
-- **Routes.** Both clients must agree on mode, homes and route through rematches. Solo starts at the chosen rival and skips the player in roster order. Tour ends after five wins. Survival cycles through seven rivals.
+- **Routes.** Both clients must agree on mode, homes and route through rematches. Solo starts at the chosen rival and skips the player in roster order. Tour ends after five wins. Survival cycles through nine rivals.
 - **Teams.** Use four distinct fighters. Blue occupies seats 0–1 and Red 2–3. Target living enemies only. Protect allies from damage and control effects. Score by team after elimination or timeout.
 - **Progress.** Use base stats in Balanced, lessons and previews. Validate upgraded builds. Award XP once per decided result. Preserve guest saves and check cloud revisions.
 - **[Tutorial](docs/architecture.md#tutorial).** Keep drills local at 60 Hz and preserve saved IDs. Update `coaching`, contacts and `drillExample()` in `v07/drills.js` for new skills. Paused matches expose only the reference.

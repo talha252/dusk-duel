@@ -17,9 +17,9 @@ PROFILE = "/duel?profile=1"
 NAME = "Duelist_8"
 
 
-def save():
+def save(count=10):
     fighters = [dict(xp=0, matches=0, wins=0, uses=[0, 0, 0], paths=[0, 0, 0], gear=[0, 0, 0])
-                for _ in range(8)]
+                for _ in range(count)]
     fighters[0].update(xp=370, matches=4, wins=2, uses=[8, 0, 3], paths=[1, 0, 0], gear=[1, 1, 0])
     return dict(career=dict(v=1, fighters=fighters), lessons=["move", "finisher-7"], best=3)
 
@@ -99,9 +99,17 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
             await self.post(self.first, "save", 400, name=NAME, revision=1, data=data)
         for key, value in [("best", -1), ("lessons", ["Invalid lesson"]), ("lessons", ["move"]*129),
                            ("career", dict(save()["career"], v=True)),
-                           ("career", dict(v=1, fighters=[])), ("extra", 1)]:
+                           ("career", dict(v=1, fighters=[])), ("career", save(9)["career"]),
+                           ("career", save(11)["career"]), ("extra", 1)]:
             await self.post(self.first, "save", 400, name=NAME, revision=1, data={**save(), key: value})
         self.assertEqual(await self.post(self.first, "state"), original)
+
+    async def test_a_save_with_eight_fighters_is_still_welcome(self):
+        # An account from before v0.11, and a tab that was never reloaded.
+        original = await self.post(self.first, "register", data=save(8), **self.user)
+        self.assertEqual(len(original["data"]["career"]["fighters"]), 8)
+        self.assertEqual(await self.post(self.first, "save", name=NAME, revision=1, data=save()), {"revision": 2})
+        self.assertEqual(len((await self.post(self.first, "state"))["data"]["career"]["fighters"]), 10)
 
     async def test_conflict_reload_and_logout(self):
         original = await self.post(self.first, "register", data=save(), **self.user)

@@ -43,10 +43,11 @@ async def check(scripts):
                 if proc.returncode is None:
                     proc.kill()
                     await proc.wait()
-        # One relay accepts at most eight sockets per IP. Run Team Duel
-        # on its own, as it opens four seats and replaces disconnected peers.
+        # One relay accepts at most eight sockets per IP and 24 joins a minute. Run Team Duel
+        # on its own, as it opens four seats and replaces disconnected peers. The skills
+        # start seven matches, one for each pair of guests.
         results = []
-        isolated = ("teamlobby08.cjs", "lobby084.cjs", "usage086.cjs")
+        isolated = ("skills05.cjs", "teamlobby08.cjs", "lobby084.cjs", "usage086.cjs")
         duels = [s for s in scripts if s not in isolated]
         for i in range(0, len(duels), 4):
             # The fixture uses one loopback IP for all players. Give each

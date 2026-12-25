@@ -4,7 +4,7 @@ function makeWorld(canvas){
  const {PI,sin,cos,max,min,abs}=Math, TAU=2*PI, up=V(0,1,0), tmp=V();
  const unit=x=>min(1,max(0,x)), eased=x=>{x=unit(x);return x*x*(3-2*x)}, envelope=(t,inTime=.14,outTime=.20)=>unit(t/inTime)*unit((1-t)/outTime);
  const short=(a,b)=>Math.atan2(sin(b-a),cos(b-a));
- const tint=[0xff893d,0x5bebff,0xbd80ff,0xff7fa6,0xffcf3a,0x7fdc62,0xff7a3c,0x4d9bff],light=[0xffe5a1,0xd1fcff,0xf5deff,0xffe0ea,0xfff3c4,0xe2ffd4,0xffdcc4,0xd3e6ff];
+ const tint=[0xff893d,0x5bebff,0xbd80ff,0xff7fa6,0xffcf3a,0x7fdc62,0xff7a3c,0x4d9bff,0xb5c94a,0x4fd6b8],light=[0xffe5a1,0xd1fcff,0xf5deff,0xffe0ea,0xfff3c4,0xe2ffd4,0xffdcc4,0xd3e6ff,0xf2f8c8,0xd4fff4];
  const owner=[0,1],seats=[],which=q=>q.hero??q.i;
  // A committed strike can miss when its target sidesteps. Keep the camera
  // locked to the opponent while the weapon and its trails follow the strike.
@@ -391,7 +391,7 @@ function makeWorld(canvas){
        move:e.move,counter:e.counter,part:e.part||0,outcome:e.outcome,age:elapsed,duration:e.outcome==='miss'?.142:.184});
      return;
    }
-   if(elapsed<.05){const water={wave:[14,2.6],splash:[26,3.7],afloat:[16,2.7],riptide:[10,1.9]}[type];if(water)spray(e.x,e.z,...water,yaw,random);if(type==='kindle')spray(e.x,e.z,14,2.3,yaw,random,0xffe9a8,0xff8a2e);if(type==='douse')dust(e.x,e.z,9,1.5,random)}
+   if(elapsed<.05){const water={wave:[14,2.6],splash:[26,3.7],afloat:[16,2.7],riptide:[10,1.9]}[type];if(water)spray(e.x,e.z,...water,yaw,random);if(type==='kindle')spray(e.x,e.z,14,2.3,yaw,random,0xffe9a8,0xff8a2e);if(type==='douse')dust(e.x,e.z,9,1.5,random);if(type==='stuck')spray(e.x,e.z,18,2.1,yaw,random,0xe0533a,0x7a1d12)}
    if(type==='wave'||type==='riptide')return;
    if(burstTime[type]){
      makeImpact({type,x:e.x,y:e.y,z:e.z,hero,age:elapsed,duration:burstTime[type]});
@@ -1012,6 +1012,19 @@ function makeWorld(canvas){
        shard(x-.46+r*sin(b),1.85+r*cos(b)+s*(.55-.3*s),-.18,
          .053*sin(b),.053*cos(b),.002,.021,i%2?0xff692c:0xffdd77,w,over)
      }
+   }else if(h===8){
+     // Each clap sends a lazy ring across the floor.
+     for(const clap of [.5,.62,.74,.86]){
+       const s=unit((t-clap)/.22);
+       ground(ring,glow,.9*(1-s)*unit(s*12),x,0,.25+s*.9)
+     }
+   }else if(h===9){
+     // The notes of the last bar drift up beside him.
+     const w=rise(.08,.2)*(1-rise(.6,.25));
+     for(let i=0;i<6;i++){
+       const s=(t*1.4+i/6)%1,note=fx(gem,i%2?glow:col,w*(1-s),x+.55+.16*sin(i*2.1+t*9),.7+1.1*s,-.3,1,over);
+       note.scale.set(.05,.065,.03);note.rotation.z=.4
+     }
    }else{
      const w=rise(.38,.34);
      for(const side of [-1,1])for(let i=0;i<12;i++){
@@ -1178,7 +1191,7 @@ function makeWorld(canvas){
      studio.add(f.root);f.hairs?.geometry.setDrawRange(0,Infinity);
      f.root.visible=true;f.root.position.set(0,0,0);f.root.rotation.y=0;
      f.pose({hero,action:'idle',x:0,y:0,z:0,yaw:0,phase:0,gaze:-.3},0,0,hero>2&&roster[hero].style!==2?1:0);f.root.updateMatrixWorld(true);
-     const at=f.root.getObjectByName('Head').getWorldPosition(V()).add(V(0,[.065,.115,.15,.13,.08,.116,.085,.112][hero],0)),r=[2.08,2.05,2.15,2,1.74,1.99,1.78,1.97][hero];
+     const at=f.root.getObjectByName('Head').getWorldPosition(V()).add(V(0,[.065,.115,.15,.13,.08,.116,.085,.112,.1,.125][hero],0)),r=[2.08,2.05,2.15,2,1.74,1.99,1.78,1.97,1.9,2.02][hero];
      if(!soft){key.target.position.copy(at);key.position.set(2,3,-6).add(at);const c=key.shadow.camera;c.left=c.bottom=-.75;c.right=c.top=.75;c.near=1;c.far=14;c.updateProjectionMatrix()}
      const far=card?1.42*r:r;if(card)at.y-=.2;
      camera.position.set(at.x+.46*far,at.y+(hero?.05:-.2)*(card?.5:1)*far,at.z-.89*far); // look up under Kaien's hat

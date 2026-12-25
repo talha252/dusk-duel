@@ -2,15 +2,15 @@
 
 [**Play online**](https://duel.021c3e6c.nip.io/) · [Start the tutorial](https://duel.021c3e6c.nip.io/#tutorial) · [Download for offline play](https://github.com/talha252/dusk-duel/blob/main/work/v08/index.html) · [Player guide](docs/v0.8.md) · [Roadmap](docs/roadmap.md)
 
-Pick one of eight fighters and duel in nine arenas. Play solo, challenge a friend or team up for 2v2 in this third-person browser game.
+Pick one of ten fighters and duel in nine arenas. Play solo, challenge a friend or team up for 2v2 in this third-person browser game.
 
 [![Ferit, Merve, Talha, Ahmet Hakan and Enes in the arena](docs/guests.jpg)](docs/v0.8.md#fighters)
 
-**New in v0.10.0** · Four more [arenas](docs/v0.8.md#arenas): Balloon Valley in Cappadocia, the Temple of the Sands in Egypt, Aurora Fjord in Norway and a Neon Rooftop in Korea. Reload older tabs before playing online. The [training dummy](docs/v0.8.md#training-dummy) can guard, shoot, dodge or fight back. Slow the fight down and see who can act first after each hit. Since v0.9.0 every round starts with [three dodges](docs/v0.8.md#defense-and-counters) that cost no stamina, and [quick and distant shots](docs/v0.8.md#bow-and-sword) do less damage.
+**New in v0.11.0** · Two more [fighters](docs/v0.8.md#fighters): Haluk, the Mastermind, who naps in the middle of a fight, and Arda, the Virtuoso, who looks harmless. Since v0.10.0 there are four more [arenas](docs/v0.8.md#arenas): Balloon Valley in Cappadocia, the Temple of the Sands in Egypt, Aurora Fjord in Norway and a Neon Rooftop in Korea. Reload older tabs before playing online. The [training dummy](docs/v0.8.md#training-dummy) can guard, shoot, dodge or fight back. Slow the fight down and see who can act first after each hit. Since v0.9.0 every round starts with [three dodges](docs/v0.8.md#defense-and-counters) that cost no stamina, and [quick and distant shots](docs/v0.8.md#bow-and-sword) do less damage.
 
 ## Play
 
-1. Open **Tutorial** to learn movement, strikes and defense. Each of the 44 lessons includes a demonstration.
+1. Open **Tutorial** to learn movement, strikes and defense. Each of the 52 lessons includes a demonstration.
 2. Choose **Practice**, pick a fighter, rival and arena, then press **Fight**. Try Kaien for sword strikes or Yura for archery.
 3. Win two rounds. Knock out your rival or lead on health percentage after 75 seconds. Draws award no points.
 

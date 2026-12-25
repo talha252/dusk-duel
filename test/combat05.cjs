@@ -114,11 +114,18 @@ for(const hero of roster.keys())for(const rival of roster.keys())if(hero!==rival
  const {frames,move}=sequence(hero,slot,rival);
  const events=frames.at(-1).fx.filter(e=>e.i===0);
  assert.deepEqual(frames[0].players.map(p=>p.hero),[hero,rival]);
- if(slot<3)assert(frames.some(g=>g.players[0].action==='skill'&&g.players[0].skill===slot));
+ if(slot<3&&move.id!=='encore')assert(frames.some(g=>g.players[0].action==='skill'&&g.players[0].skill===slot));
  if(slot===3)assert(events.some(f=>f.type===move.id));
  if(move.id==='rollback')assert(events.some(f=>f.type==='undo'&&f.amount>0));
  if(move.id==='deadline')assert(events.some(f=>f.type==='mark')&&events.some(f=>f.type==='deadline'));
  if(move.id==='calm')assert(events.some(f=>f.type==='parry')&&events.some(f=>f.type==='counter'));
+ const shown=type=>frames.some(g=>g.fx.some(f=>f.type===type)),cuts=id=>frames.flatMap(g=>g.fx.filter(f=>f.at===g.t&&f.move===id&&f.outcome!=='miss')).length;
+ if(move.id==='called')assert(shown('called')&&shown('parry')&&shown('counter')&&frames.some(g=>g.players[0].boost>0));
+ if(move.id==='nap')assert.equal(frames.at(-1).players[0].hp,roster[hero].life-24+roster[hero].skills[1].amount);
+ if(move.id==='sauce')assert(shown('break')&&shown('stuck')&&frames.some(g=>g.players[1].rooted>0));
+ if(move.id==='crescendo')assert.equal(cuts('crescendo'),3);
+ if(move.id==='note')assert(events.some(f=>f.move==='note'&&f.outcome==='hit'),'past the held guard');
+ if(move.id==='encore')assert(shown('encore')&&cuts('crescendo')>3,'the repeat lands too');
  if(move.id==='drift')assert(events.some(f=>f.move==='drift'&&f.outcome==='hit'));
  if(move.id==='ember')assert(events.some(f=>f.type==='kindle')&&frames.some(g=>g.fx.some(f=>f.type==='burn'&&f.i===1)));
  if(move.id==='camp')assert(events.some(f=>f.type==='warm'&&f.amount>0));
@@ -134,4 +141,4 @@ for(const hero of roster.keys())for(const rival of roster.keys())if(hero!==rival
    assert.ok(Number.isFinite(f.attackYaw)&&f.reach>0);
  }
 }
-console.log('PASS all 336 fighter, opponent and move preview combinations');
+console.log('PASS all 540 fighter, opponent and move preview combinations');

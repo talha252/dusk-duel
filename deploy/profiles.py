@@ -36,7 +36,8 @@ def valid_save(save):
     if not isinstance(career, dict) or set(career) != {"v", "fighters"} or type(career["v"]) is not int or career["v"] != 1:
         return False
     fighters = career["fighters"]
-    if not isinstance(fighters, list) or len(fighters) != 8:
+    # A save from before v0.11 has eight fighters. The game adds the newcomers when it loads one.
+    if not isinstance(fighters, list) or len(fighters) not in (8, 10):
         return False
     for f in fighters:
         if not isinstance(f, dict) or set(f) != {"xp", "wins", "matches", "uses", "gear", "paths"}:

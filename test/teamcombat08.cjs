@@ -28,7 +28,7 @@ function match(heroes=[0,1,2,3],builds=[]){
 assert.deepEqual(cleanBuild(),base);
 assert.deepEqual(cleanBuild({skills:[5,NaN,-10],paths:[2,1,'0'],power:9,guard:-3,speed:2.5,life:500}),
  {...base,power:8,skills:[5,1,1],paths:[1,1,0]});
-for(const invalid of [null,[],[1],[2,2],[0,1,2],[0,2,0,3],[8,1,2,3],[0,1,,2]]){ // eslint-disable-line no-sparse-arrays -- a hole in the list must be refused too
+for(const invalid of [null,[],[1],[2,2],[0,1,2],[0,2,0,3],[10,1,2,3],[0,1,,2]]){ // eslint-disable-line no-sparse-arrays -- a hole in the list must be refused too
  assert.deepEqual(createDuel(invalid).g.players.map(p=>p.hero),[0,1])
 }
 for(let rank=1;rank<=5;rank++)for(const route of [0,1]){
@@ -68,7 +68,7 @@ for(const seat of [0,3])for(const hero of roster.keys())for(let slot=0;slot<3;sl
  assert.equal(caster.uses[slot],1);
  assert.deepEqual(ally.uses,[0,0,0])
 }
-console.log('PASS all 24 skills from both sides, with no damage or roots on allies');
+console.log('PASS all 30 skills from both sides, with no damage or roots on allies');
 
 {
  const {p,step}=match();
@@ -190,8 +190,8 @@ for(const pair of [[0,1],[2,3],[4,5],[6,7]]){
 }
 console.log('PASS v0.7 neutral-build duel parity for all eight fighters over',frames,'ticks');
 let rounds=0;
-for(let i=0;i<8;i++){
- const lineup=[0,1,2,3].map(j=>(i+j)%8);
+for(let i=0;i<roster.length;i++){
+ const lineup=[0,1,2,3].map(j=>(i+j)%roster.length);
  const {g,tick}=engine('v08',9000+i).createDuel(lineup,i%2?[full,base,full,base]:[]);
  for(let t=0;t<24000&&g.stage!=='over';t++){
    tick();
@@ -203,7 +203,7 @@ for(let i=0;i<8;i++){
  }
  assert.equal(g.stage,'over');assert.equal(g.score[g.winner],2);rounds+=g.round
 }
-console.log('PASS 8 seeded 2v2 bot matches over',rounds,'rounds');
+console.log('PASS',roster.length,'seeded 2v2 bot matches over',rounds,'rounds');
 
 // Optional longer check. Each set of four has three ways to make two teams.
 // Play one neutral round in each direction, keeping teammates in lane order.

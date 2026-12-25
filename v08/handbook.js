@@ -80,6 +80,26 @@ const handbook = {
         'Pull a rival in from up to 8 m away for 12 damage. They land in sword range, still off balance.'
       ],
       finish: 'Cross both blades and call down lightning with each cut. Start close enough to land both.'
+    },
+    { // Haluk
+      plan: 'Let them come to you. Turn an attack aside with Called It, then hit harder while it lasts. Stick them to the floor with Secret Sauce and nap when they keep away.',
+      defend: 'Do not swing into Called It. Walk around him until it ends. A hit or a full arrow wakes him from Power Nap. Dodge the low sweep, because Guard does not stop it.',
+      skills: [
+        'Stand and wait for 0.7 seconds. Turn the next blade or arrow aside, stun a swordsman and hit 20% harder for three seconds.',
+        'Lie down for almost two seconds and regain 4 HP four times. Anything that staggers you ends the nap.',
+        'Step in and sweep for 24 damage. It breaks Guard and holds a rival who is hit in place for 1.2 seconds.'
+      ],
+      finish: 'A slow blow from above that breaks Guard. Land it on a rival who is stuck in the sauce.'
+    },
+    { // Arda
+      plan: 'Look harmless and stay close. Open with Crescendo, slip False Note past a guard, then play the better of the two again with Encore.',
+      defend: 'Step out of Crescendo before the third cut, which hits hardest. Start Guard late against False Note. After an Encore he has little stamina left.',
+      skills: [
+        'Three cuts for 7, 11 and 18 damage. Stay close enough for the last one.',
+        'A fake, then a cut for 24 damage from the other side. For a moment during the fake nothing can hit you. A held guard does not stop the cut, a timed parry does.',
+        'Play Crescendo or False Note again, whichever you used last, even while it recharges. Before either, it plays Crescendo.'
+      ],
+      finish: 'Cross both blades for the last chord. Start close enough to land both cuts.'
     }
   ],
   controls: [
@@ -152,7 +172,7 @@ const handbook = {
       {title:'World Tour',
        body:'Solo takes you through five of the nine arenas against five rivals. Win once per stop and start the next at full health. After a loss choose Retry this stop. A draw repeats the stop.'},
       {title:'Survival',
-       body:'Face all seven rivals in turn, again and again, in solo play. Keep your remaining health and regain up to 20 HP per win. One loss ends the run. Sign in to sync your best streak across devices.'},
+       body:'Face all nine rivals in turn, again and again, in solo play. Keep your remaining health and regain up to 20 HP per win. One loss ends the run. Sign in to sync your best streak across devices.'},
       {title:'Pick your first rival',
        body:'Solo World Tour and Survival follow roster order, skipping your fighter. As Kaien, start with Merve to face Talha, Enes, Ferit and Ahmet Hakan next.'},
       {title:'Choose the scenery',

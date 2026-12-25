@@ -52,15 +52,15 @@ class Statistics(TeamRelay):
         self.assertEqual({k: n for k, n in row.items() if n and k != "rivals"},
                          dict(matches=2, wins=1, seconds=101, touch=1, strike=21, cuts=7, quick=3, full=2, skill1=4, escapes=1))
         self.assertEqual(set(row), {*usage.FIELDS, "rivals"})
-        self.assertEqual(row["rivals"], [[0, 0]] * 3 + [[2, 1]] + [[0, 0]] * 4)
-        self.assertEqual(rows["0-team-person-balanced"]["rivals"], [[0, 0]] * 8)
+        self.assertEqual(row["rivals"], [[0, 0]] * 3 + [[2, 1]] + [[0, 0]] * 6)
+        self.assertEqual(rows["0-team-person-balanced"]["rivals"], [[0, 0]] * 10)
         self.assertEqual(rows["3-classic-person-balanced"]["rivals"][0], [1, 0])
 
     async def test_refused(self):
         await self.send(REPORT)
         before = await self.totals()
-        for change in (dict(release="0.8.6"), dict(release="v0.8.6<b>"), dict(release="v0.8.6\n"), dict(release=None), dict(fighter=8),
-                       dict(fighter=-1), dict(fighter=True), dict(fighter="0"), dict(rival=0), dict(rival=None), dict(rival=8),
+        for change in (dict(release="0.8.6"), dict(release="v0.8.6<b>"), dict(release="v0.8.6\n"), dict(release=None), dict(fighter=10),
+                       dict(fighter=-1), dict(fighter=True), dict(fighter="0"), dict(rival=0), dict(rival=None), dict(rival=10),
                        dict(mode="team"), dict(mode="ranked"), dict(mode=[]), dict(person=1), dict(upgraded=None), dict(won="yes"),
                        dict(seconds=0), dict(seconds=3601), dict(seconds=1.5), dict(touch=0), dict(counts=[]),
                        dict(counts=dict(strike=-1)), dict(counts=dict(strike=5001)), dict(counts=dict(strike=1.5)),
@@ -78,7 +78,7 @@ class Statistics(TeamRelay):
         self.assertEqual(await self.totals(), before, "Asking for totals never counts a match")
         # The lobby answers on the same address, and its polls do not use up anyone's reports.
         for _ in range(100):
-            self.assertIn("waiting", await self.send(dict(op="browse", version=12)))
+            self.assertIn("waiting", await self.send(dict(op="browse", version=13)))
         self.assertLess(sum(self.played.visits.values()), 100)
 
     async def test_limit(self):
@@ -115,6 +115,11 @@ class Statistics(TeamRelay):
         self.file.write_text(json.dumps(saved))
         again = usage.Usage()
         self.assertEqual(again.rows["v0.8.6"]["0-classic-person-balanced"]["escapes"], 0)
+        # Totals from before v0.11 know eight fighters. The newcomers start at zero.
+        saved["v0.8.6"]["0-classic-person-balanced"]["rivals"] = [[n, n] for n in range(8)]
+        self.file.write_text(json.dumps(saved))
+        again = usage.Usage()
+        self.assertEqual(again.rows["v0.8.6"]["0-classic-person-balanced"]["rivals"], [[n, n] for n in range(8)] + [[0, 0]] * 2)
         again.path = None
         again.add(REPORT)
         self.assertEqual(again.rows["v0.8.6"]["0-classic-person-balanced"]["matches"], 2)
@@ -147,7 +152,7 @@ class Feedback(Statistics):
         await self.ask(dict(self.ANSWER, fighter=0, answer="fair"))
         expected = {"v0.9.1": {"4-7": {"unfair": 2, "strong-skill1": 1, "fun": 1}, "0-7": {"fair": 1}}}
         self.assertEqual(await self.ask(dict(op="votes")), {"votes": expected})
-        for change in (dict(answer="great"), dict(answer=None), dict(answer=["fair"]), dict(fighter=7), dict(rival=8), dict(rival=True),
+        for change in (dict(answer="great"), dict(answer=None), dict(answer=["fair"]), dict(fighter=7), dict(rival=10), dict(rival=True),
                        dict(fighter="4"), dict(release="v0.9.1<b>"), dict(name="Talha")):
             await self.ask(dict(self.ANSWER, **change), 400)
         await self.ask({k: v for k, v in self.ANSWER.items() if k != "rival"}, 400)

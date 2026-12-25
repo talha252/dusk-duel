@@ -22,7 +22,7 @@ MODES = ("classic", "tour", "survival", "team")
 COUNTS = ("strike", "guard", "dodge", "jump", "breaker", "skill1", "skill2", "skill3", "quick", "full",
           "cuts", "arrows", "blocks", "parries", "perfect", "escapes")
 FIELDS = ("matches", "wins", "seconds", "touch", *COUNTS)
-FIGHTERS = 8
+FIGHTERS = 10  # Keep in step with roster in v08/engine.js.
 RELEASES = 12
 RELEASE = re.compile(r"v\d{1,3}\.\d{1,3}\.\d{1,3}")
 # One tap each after a match on the test address: "Was it fair?", "Was it fun?", "What felt too strong?"
@@ -111,7 +111,9 @@ class Usage(Sums):
         """A row from an older version gets a zero for every newer number."""
         saved = saved or {}
         row = {k: saved.get(k, 0) for k in FIELDS}
-        row["rivals"] = [[int(n) for n in pair] for pair in saved.get("rivals", [])] or [[0, 0] for _ in range(FIGHTERS)]
+        rivals = [[int(n) for n in pair] for pair in saved.get("rivals", [])]
+        # Totals from before v0.11 know eight fighters. Nobody has met the newcomers yet.
+        row["rivals"] = rivals + [[0, 0] for _ in range(FIGHTERS - len(rivals))] if len(rivals) in (0, 8) else rivals
         if not all(number(n, 0, 10**12) for n in row.values() if not isinstance(n, list)) or len(row["rivals"]) != FIGHTERS:
             raise ValueError("Damaged totals")
         return row

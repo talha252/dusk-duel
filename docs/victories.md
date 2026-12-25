@@ -4,7 +4,7 @@
 
 ![Kaien bows and Yura raises a frost star after Blue wins 2–1 at Bosphorus Fortress.](team-victory.png)
 
-## The eight celebrations
+## The ten celebrations
 
 | Fighter | Victory | What to watch for |
 | --- | --- | --- |
@@ -16,6 +16,8 @@
 | Enes | Last Move | Touches his temple and sets down a glowing game piece. |
 | Ferit | Beacon | Gathers fire in his hands and tosses a burst of sparks into the sky. |
 | Ahmet Hakan | High Tide | Draws in a wave and parts it with both blades. |
+| Haluk | Slow Clap | Yawns behind his hand, then claps three slow times for the loser. |
+| Arda | Curtain Call | Plays a last bar on an air guitar and takes a small bow. |
 
 ## When a match ends
 
