@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id), on=(id,fn)=>$(id).onclick=fn, icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const home=$('home'), game=$('game'), panel=$('panel'), shade=$('shade');
 let preference=0, me=0, link=null, world=null, mode='home', sim, state, muted=false,ac, noiseBuf, toastId, cancelModal, focusBack;
-let localPause=false, peerPause=false, localReady=false, peerReady=false, nextGame=0, lastFrame=0, acc=0, lastOut=0, lastIn=0, lastFX=0, lastRound=0, frameId, timer, ping=0, pingAt=0, busy=false;
+let localPause=false, peerPause=false, localReady=false, peerReady=false, nextGame=0, lastFrame=0, acc=0, lastOut=0, lastIn=0, lastFX=0, lastRound=0, frameId, timer, ping=0, pingAt=0;
 let upgraded=false,duelBuilds=[null,null],rewards='';
 let picks=[0,1], sparring=1, paired=false;
 const faceName=i=>roster[picks[i]].name;
@@ -123,7 +123,7 @@ function menu(){
  showTeamBoard();refreshCareer();
  clearCoach();
  stopScore();solo=null;format='classic';route=[homeArena];
- cancelAnimationFrame(frameId);disconnect();mode='home';clearControls();game.hidden=true;home.hidden=$('tools').hidden=false;$('notice').hidden=true;hideModal();busy=false
+ cancelAnimationFrame(frameId);disconnect();mode='home';clearControls();game.hidden=true;home.hidden=$('tools').hidden=false;$('notice').hidden=true;hideModal()
 }
 function trouble(msg){
  // Nothing has ended for a player who never got into a match.

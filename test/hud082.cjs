@@ -167,7 +167,12 @@ async function run(){
 function testMark(){
  const open=(host,script)=>{
    const {window:t}=new JSDOM(html,{url:'https://'+host+'/',pretendToBeVisual:true,runScripts:'outside-only',virtualConsole:log});
-   t.requestAnimationFrame=()=>0;t.Element.prototype.animate=()=>({});t.eval(script);return t
+   t.requestAnimationFrame=()=>0;t.Element.prototype.animate=()=>({});
+   // A browser stops when the game sets a name it never declared. jsdom adds it to the window instead, so look there.
+   const known=new Set([...Object.keys(t),'t']),close=t.close.bind(t);
+   t.eval(script);
+   t.close=()=>{const extra=Object.keys(t).filter(name=>!known.has(name));close();assert.deepEqual(extra,[],'undeclared names')};
+   return t
  };
  const page=(host,script)=>{
    const t=open(host,script),seen=[t.document.getElementById('testMark')?.textContent,t.document.title.startsWith('TEST')];
@@ -192,9 +197,9 @@ function testMark(){
  slider.value='16';slider.dispatchEvent(new t.Event('input'));
  assert(text().includes('Drift · Damage 16 instead of 20'));assert.equal(t.t.drift(),16);assert(at('watchLast').disabled);
  at('tuneCopy').click();assert(text().includes('node tools/lab.cjs --try drift.damage=16'));
- // A fight with changed values gives no XP. It asks for feedback and can be watched again.
+ // A fight with changed values gives no XP and asks for no feedback. It can be watched again.
  t.t.pick(4,1);t.t.startSolo('classic');t.t.end();
- assert(text().includes('Changed rules')&&!/\bXP\b/.test(text()));assert.equal(t.document.querySelectorAll('.feedback button').length,11);
+ assert(text().includes('Changed rules')&&!/\bXP\b/.test(text()));assert(!t.document.querySelector('.feedback'));
  const same=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b)); // the page has its own kind of objects
  same([t.t.last.heroes,t.t.last.values],[[4,1],{'drift.damage':16}]);
  at('watchThis').click();assert(t.t.replay&&t.t.run===t.t.replay);
@@ -202,7 +207,13 @@ function testMark(){
  // The host sends its values, and the guest takes them until it leaves.
  same(t.t.agree(undefined,true),{'drift.damage':16});
  assert.equal(t.t.agree({'drift.damage':25},false),undefined);assert.equal(t.t.drift(),25);t.t.menu();assert.equal(t.t.drift(),16);
- at('testMark').click();at('tuneReset').click();assert.equal(t.t.note,'');t.close();
+ at('testMark').click();at('tuneReset').click();assert.equal(t.t.note,'');
+ t.t.startSolo('classic');t.t.end();
+ assert.equal(t.document.querySelectorAll('.feedback button').length,11);assert(at('watchThis'));t.t.menu();
+ // Watching in the middle of a World Tour would end it. The test tools still have the fight.
+ t.t.startSolo('tour');t.t.end();
+ assert(t.document.querySelector('.feedback')&&!at('watchThis'));t.t.menu();
+ at('testMark').click();assert(!at('watchLast').disabled);t.close();
  const live=open('duel.invalid',tools);
  assert.equal(live.t.agree({'drift.damage':25},true),undefined);live.t.agree({'drift.damage':25},false);assert.equal(live.t.drift(),20);
  live.t.pick(4,1);live.t.startSolo('classic');live.t.end();

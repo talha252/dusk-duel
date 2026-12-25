@@ -56,7 +56,8 @@ function recordFight(heroes,builds,seat=0){
 // Runs a saved fight under its own values. tick() ignores controls, so it fits wherever a duel does.
 function openReplay(file){
  const pair=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite);
- if(file?.game!=='Dusk Duel'||!/^v[\d.]{1,12}$/.test(file.version)||![file.heroes,file.health,file.score,file.end].every(pair)||
+ const fighters=a=>pair(a)&&a[0]!==a[1]&&a.every(n=>Object.hasOwn(roster,n));
+ if(file?.game!=='Dusk Duel'||!/^v[\d.]{1,12}$/.test(file.version)||!fighters(file.heroes)||![file.health,file.score,file.end].every(pair)||
    !Number.isInteger(file.ticks)||!Array.isArray(file.rows)||!file.rows.every(r=>Array.isArray(r)&&r.length===8&&r.every(Number.isFinite)&&(r[1]===0||r[1]===1)))
    throw Error('This is not a Dusk Duel replay.');
  tune(file.values);

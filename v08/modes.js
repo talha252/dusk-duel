@@ -36,7 +36,7 @@ function soloFormat(kind,start,hero,opponent){
    duel.tick=inputs=>{
      // Let the KO animation finish before handing the result to the mode.
      if(g.stage==='result'&&g.count<=STEP){g.stage='over';return}
-     const [p,q]=g.players,life=q.hp;
+     const q=g.players[1],life=q.hp;
      let rival=null;
      if(g.stage==='fight'){
          // Early rivals pause before re-engaging. By the fifth stop the standard
@@ -79,14 +79,15 @@ function trainingDuel(pair,build,instant,habit='still'){
    if(!run.sources.has(id))run.sources.set(id,{id,name:names.get(id)||id,total:0,hits:0,index:run.sources.size});
    const source=run.sources.get(id);
    source.hits++;source.total+=amount;
-   run.log.push({at,source,amount,burn});lastSource=source;
+   run.log.push({at,source,amount,burn});
+   if(!burn)landed=source;
    if(run.log.length>200)run.log.shift()
  }
  // Compare cumulative damage with the same point one simulation second ago.
  const history=new Array(Math.round(1/STEP)).fill(0);
  let cursor=0;
  let lastAt=-Infinity;
- let lastSource=null,contact=null,ticks=0,answered=0;
+ let landed=null,contact=null,ticks=0,answered=0; // landed is the move that did damage in this step
  function dummyMove(){
    const a=STILL(),attack=moveSpec(hero);
    if(habit==='fight')return null;
@@ -99,7 +100,8 @@ function trainingDuel(pair,build,instant,habit='still'){
  }
  // Who can act first after a blow or a block? Positive: the player, by this many seconds.
  function measureLead(){
-   if(g.fx.some(f=>f.at===g.t&&f.i===dummy.i&&['cut','hit','block','parry','break'].includes(f.type)))contact={source:lastSource};
+   if(g.fx.some(f=>f.at===g.t&&f.i===dummy.i&&['cut','hit','block','parry','break'].includes(f.type)))contact={source:landed};
+   landed=null;
    if(!contact)return;
    for(const [who,p] of [['hero',hero],['dummy',dummy]])if(contact[who]===undefined&&(p.action==='idle'||who==='dummy'&&p.action==='guard'&&!p.kx))contact[who]=ticks;
    if(contact.hero===undefined||contact.dummy===undefined)return;

@@ -6,9 +6,9 @@ What comes next, in which order, and how to build it. **Nothing on this page is 
 
 | Version | What players get | Waits for |
 | --- | --- | --- |
-| [v0.9.3](#v093--fine-tuning) | Fighters adjusted to real matches | Enough matches |
+| [v0.9.4](#v094--fine-tuning) | Fighters adjusted to real matches | Enough matches |
 
-## v0.9.3 · Fine-tuning
+## v0.9.4 · Fine-tuning
 
 v0.9.0 changed the [bow and sword](v0.8.md#bow-and-sword) and introduced [dodge charges](v0.8.md#defense-and-counters). First ask the players who wanted it: is getting close worth the risk now, and is the bow still fun?
 
