@@ -167,7 +167,12 @@ async function run(){
 function testMark(){
  const open=(host,script)=>{
    const {window:t}=new JSDOM(html,{url:'https://'+host+'/',pretendToBeVisual:true,runScripts:'outside-only',virtualConsole:log});
-   t.requestAnimationFrame=()=>0;t.Element.prototype.animate=()=>({});t.eval(script);return t
+   t.requestAnimationFrame=()=>0;t.Element.prototype.animate=()=>({});
+   // A browser stops when the game sets a name it never declared. jsdom adds it to the window instead, so look there.
+   const known=new Set([...Object.keys(t),'t']),close=t.close.bind(t);
+   t.eval(script);
+   t.close=()=>{const extra=Object.keys(t).filter(name=>!known.has(name));close();assert.deepEqual(extra,[],'undeclared names')};
+   return t
  };
  const page=(host,script)=>{
    const t=open(host,script),seen=[t.document.getElementById('testMark')?.textContent,t.document.title.startsWith('TEST')];
