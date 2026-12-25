@@ -12,6 +12,7 @@ v0.9.0 separated dodging from stamina, weakened arrows and made sword strikes ch
 
 | Version | What players get | Status |
 | --- | --- | --- |
+| [v0.11.0](next-releases.md#v0110--first-impressions) | Hits and blocks that explain themselves, a one-minute first lesson, one **Play** button, a livelier title screen with music, a feedback link | Planned from a first-time player's notes. Build it first |
 | [v0.9.4](next-releases.md#v094--fine-tuning) | Fighters adjusted to real matches and the [balance lab](development-mode.md#balance-lab) | Needs enough [fighter statistics](v0.8.md#fighter-statistics) |
 
 [Testing a change](development-mode.md) shows the tools for that: values to change while you play, replays, feedback and simulations.
@@ -40,6 +41,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 | Connection recovery | Rejoining needs the original tab within 15 seconds. | Test a switch between Wi-Fi and mobile data on real phones. Host on an iPhone and on an Android phone, send the link from another app and return. Verify that the preview picture appears and that the friend joins without a new link. Repeat from the home screen icon. |
 | Progression and saves | Guest progress belongs to one browser. Accounts have no passphrase reset or automatic conflict merge. | Check whether new players understand rank 3 choices, gear effects, guest import and the two save-conflict options. |
 | Lessons and discovery | Players need to find controls without interrupting a match. | Ask a first-time player to queue a dodge, invite a friend, target a rival and replay a victory without help. |
+| First match | A first-time player found sword against block random and the title screen crowded and still. | [v0.11.0](next-releases.md#v0110--first-impressions) plans the answer. Afterwards time a new player from opening the page to the first strike, and ask how to stop a sword strike. |
 
 ## Decisions to preserve
 
