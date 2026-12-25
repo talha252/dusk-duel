@@ -1,0 +1,112 @@
+# Balance and testing
+
+How to change a value, measure what it does to every matchup, and feel it in a fight.
+
+| I want to | Use | Where |
+| --- | --- | --- |
+| Practice against a certain reaction | [Training dummy](player-guide.md#training-dummy) | In the game, for everyone |
+| Play with other values | [Test tools](#test-tools) | Test address or `localhost` |
+| See what a change does to all matchups | [Balance lab](#balance-lab) | A computer with Node.js |
+| Find out whether a tactic is unfair | [Search for tactics](#search-for-tactics) | A computer with Node.js |
+
+## Change a value
+
+1. **Lab.** Try the change with `node tools/lab.cjs --try`. Change one value at a time.
+2. **Test tools.** Play it yourself with the same values.
+3. **Release.** Put the value into `v08/roster.js`, or into `v08/engine.js` for a rule such as `BOW` or `strikeCost`. Run `node test/cards087.cjs`, which prints new card values if they changed. Then follow the [release steps](../CONTRIBUTING.md#release).
+4. **Test address.** Play ten matches or more with friends and read their feedback.
+5. **Publish.** Compare the [fighter statistics](player-guide.md#fighter-statistics) after a week.
+
+### Targets
+
+- Every fighter wins 45% to 55%, and no matchup is above 65% of the rounds, for most kinds of players in the lab.
+- The sword beats quick shots in at least 75% of the rounds.
+- Quick shots alone reach 30 wins in Survival in at most 20% of the runs.
+
+With 100 matches, a fighter who wins half of them can show anything from 40% to 60% by chance. A single matchup needs as many matches for itself, so compare fighters first.
+
+## Test tools
+
+Select **TEST** on the title screen. The button only exists on addresses that start with `test-` and on `localhost`.
+
+- **Values.** Sliders set the health, speed, first strike and bow of every fighter, and the damage, cooldown and stamina of every skill, from half to one and a half times the normal value. They count from the next fight. A friend you host gets the same values, and both of you see **Changed rules**. These fights give no XP and stay out of the statistics and the feedback. Team Duels with more than one person use the normal values. **Copy for the lab** gives the command that tries the same values in the lab.
+- **Replays.** Watch the last fight again from both sides and in slow motion, or save it as a small file. The file holds the version, fighters, values and controls, but no names. It plays back correctly only in the version it comes from.
+- **Feedback.** After a match with normal values the game asks whether it was fair, whether it was fun and what felt too strong. **Feedback** shows the sums for every version and matchup.
+
+## Balance lab
+
+```text
+node tools/lab.cjs                          today's rules
+node tools/lab.cjs --try drift.damage=16    today's rules against a change
+node tools/lab.cjs --base main              your files against another commit
+node tools/lab.cjs --only talha,ahmet       one matchup, with the damage of every move
+node tools/lab.cjs --players computer       a first answer in seconds
+node tools/lab.cjs --help                   everything else
+```
+
+The computer player inside the game follows fixed habits and reacts faster with some fighters than with others. The lab therefore adds players that learned to fight. They press the same controls as a person, notice things after about 0.2 seconds, and learn from thousands of matches which action pays off in which situation. **Strong** picks what worked best, **beginner** reacts late and often picks badly, and **rusher**, **careful** and **archer** prefer their style. Two groups learn separately, and a matchup counts as uneven only if both agree.
+
+On two processor cores the first run takes about 15 minutes and later ones about 5.
+
+These players see distances exactly, never get nervous and do not know tricks that take more than a few seconds to prepare. The lab finds suspects. People decide.
+
+### Search for tactics
+
+`node tools/lab.cjs --exploit talha,ahmet` lets one player learn only to beat a strong rival who does not change. Then the rival learns an answer. A tactic without a good answer is unfair, and players will find it too. Add `--replay fight.json` to watch it in the test tools.
+
+## Other reports
+
+| Command | What it measures |
+| --- | --- |
+| `node test/bowplan.cjs 400 300` | The bow against the sword, under the rules of v0.8 and today |
+| `node test/teamcombat08.cjs --lineups` | 210 team pairings on both sides |
+| `node test/balance05.cjs --guests --duels=1792 --seed=433667183` | The first eight fighters in 28 pairings, both seat orders, played by the computer |
+
+For a release, repeat the last command with `--duels=3584` and the seeds `71653571` and `94217129`. Run it on `main` and on your branch, and compare wins by matchup, both seats, round time and time stunned.
+
+## Measured results
+
+All numbers come from simulated players. They help to find problems and cannot predict how people will do.
+
+### Fighters
+
+Rounds won in percent under the rules of v0.10.1, with 100 matches per matchup and kind of player. Sanjar joined later and is not included.
+
+| | Computer | Beginner | Strong | Rusher | Careful | Archer |
+| --- | --- | --- | --- | --- | --- | --- |
+| Kaien | 46 | 43 | 58 | 68 | 40 | 43 |
+| Yura | 55 | 66 | 57 | 47 | 64 | 66 |
+| Ren | 49 | 16 | 18 | 19 | 32 | 36 |
+| Merve | 50 | 88 | 87 | 78 | 88 | 80 |
+| Talha | 52 | 33 | 25 | 22 | 34 | 37 |
+| Enes | 48 | 50 | 66 | 73 | 29 | 24 |
+| Ferit | 51 | 57 | 52 | 34 | 83 | 75 |
+| Ahmet Hakan | 49 | 58 | 46 | 44 | 32 | 35 |
+| Haluk | 44 | 53 | 68 | 68 | 68 | 72 |
+| Arda | 57 | 36 | 23 | 48 | 31 | 32 |
+
+- **Merve is too strong** for players that learned. Most of it comes from Quarterly Targets, which aims each arrow again by itself.
+- **Ren, Talha and Arda are too weak** for the same players. All three share one timing of strikes.
+- The computer finds most fighters even, because it makes little use of Quarterly Targets and reacts faster with Ren, Talha and Ahmet Hakan.
+
+### Bow and sword
+
+From `bowplan.cjs`: 400 Survival runs per row, stopped at 30 wins, and 16,800 rounds between computer players. "Sword beats quick shots" pits a simple player who runs in against one who backs away and shoots.
+
+| Rules | Quick shots, median wins | Runs to 30 | Sword beats quick shots | Fighters win | Round |
+| --- | --- | --- | --- | --- | --- |
+| v0.8 | 30 | 85% | 58% | 47–54% | 16.2 s |
+| v0.9, weaker arrows and dodge charges | 3 | 1% | 96% | 46–54% | 14.9 s |
+
+### Aiming by hand
+
+How often one arrow hits a rival who walks sideways and sometimes turns, with 400 shots per value. Shots aimed by hand are up to 6° off.
+
+| Shot | 4 m | 6 m | 8 m | 10 m |
+| --- | --- | --- | --- | --- |
+| Quick, aimed by the game | 9% | 6% | 8% | 9% |
+| Quick, aimed ahead by hand | 84% | 74% | 59% | 44% |
+| Full draw, aimed by the game | 67% | 5% | 9% | 8% |
+| Full draw, aimed ahead by hand | 94% | 71% | 59% | 49% |
+
+The sword still beats quick shots aimed by hand in 97% of the rounds, and full draws in 93%. In a smaller lab run, most fighters moved by no more than luck allows. If archers win too often against people, lower the damage of distant arrows in `BOW` first and leave the simple shot alone, because new players rely on it.

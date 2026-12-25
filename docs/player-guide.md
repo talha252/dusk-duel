@@ -1,6 +1,17 @@
-# Dusk Duel v0.16.0 · Player guide
+# Player guide
 
-[Play online](https://duel.021c3e6c.nip.io/) · [Controls](../README.md#controls) · [Fighters](#fighters) · [Team Duel](#team-duel) · [Career](#career) · [Market](#market) · [Save progress](#saves-and-devices) · [Roadmap](roadmap.md)
+[Play online](https://duel.021c3e6c.nip.io/) · [Controls](../README.md#controls) · [Changelog](../CHANGELOG.md)
+
+| Topic | Sections |
+| --- | --- |
+| Find a match | [Lobby](#duel-lobby-and-live-stats) · [Invite friends](#invite-friends) · [Ranked duels](#ranked-duels) · [Rematches](#rematches) |
+| Modes | [World Tour and Survival](#world-tour-and-survival) · [Team Duel](#team-duel) · [Training dummy](#training-dummy) |
+| Combat | [Fighters](#fighters) · [Bow and sword](#bow-and-sword) · [Defense and counters](#defense-and-counters) · [Arenas](#arenas) |
+| Progress | [Career](#career) · [Market](#market) · [Saves and devices](#saves-and-devices) |
+| Devices | [Touch controls](#touch-controls) · [Camera and landscape](#camera-and-landscape) · [Connections](#connections) |
+| Your data | [Statistics and privacy](#statistics-and-privacy) |
+
+A match in Classic Duel, online World Tour and Team Duel goes to whoever first wins two rounds. Win a round by knocking out your rival, or by having the higher health percentage after 75 seconds. A draw counts for nobody.
 
 ## Duel lobby and live stats
 
@@ -9,12 +20,16 @@
 Open the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby) to find public games. The list refreshes every five seconds. Check the rules and tap **Join** on an open match. Full rooms disappear from this list.
 
 - **Host a public game** · Select **Host duel** for Classic, **World Tour → Online** for two home arenas, or **Team Duel** for Co-op or Four players. Pick a fighter and arena, then tap **Host public match**. Keep the tab open. No invitation is needed.
-- **Play privately** · Tick **Private match** before creating a link. Only share it with your group. [Invitation instructions](../README.md#invite-friends)
+- **Play privately** · Tick **Private match** before creating a link. Only share it with your group. See [invite friends](#invite-friends).
 - **Start** · Each player needs a different fighter, except in [ranked duels](#ranked-duels). World Tour opponents pick different home arenas. Everyone presses **Ready**.
 
 [Live stats](https://duel.021c3e6c.nip.io/#live) shows the public match count, modes, arenas, rules, rounds, scores and pauses. Team scores show Blue first. The host reports the score and median round-trip delay in milliseconds. **Measuring** means there is no recent sample.
 
 Daily totals count starts and finishes separately over seven days in UTC. Rematches count as new matches. Leaving early counts as a start only. A match can finish on the day after it starts. Only dates and totals are saved for them. Private games and solo play are excluded. The board omits names, invite links and connection addresses. Only [ranked duels](#ranked-duels) show names, and only to those who agreed.
+
+### Invite friends
+
+Tick **Private match** before hosting, then choose **Create match link** for 1v1 or **Create team link** for 2v2. Send the same link to everyone who plays. They open it, or paste it into **Duel lobby → Private link**. An invitation expires after 15 minutes. You can switch to another app to send it, as long as the game tab stays open.
 
 ## Ranked duels
 
@@ -36,50 +51,56 @@ Press **Ranked** on the title screen to fight for a rating. You need an [account
 
 The server writes down every result. If the two games report different scores, the duel counts for nobody until the owner has decided. The host's browser still decides the hits, so ranked duels suit people who know each other.
 
-### Fighter statistics
+## World Tour and Survival
 
-Below the daily totals, **Live stats** shows how often each fighter was played and won. Tap a fighter for the average presses, hits and blocks per match. Choose between duels, Team Duel, Full upgrades and matches against the computer. A fighter appears after 20 finished matches.
+In solo play, pick your starting arena and first rival. The route follows the [arena list](#arenas) from your starting arena and wraps from Yomra to Türkiye. A World Tour visits five stops. Rivals follow [roster order](#fighters), skipping your own fighter. A draw repeats the same fight.
 
-| Counted | Not in these totals |
+- **Solo World Tour** restores full health between stops. Win once at each stop. After a loss, select **Retry this stop**.
+- **Survival** carries your health forward and restores up to 20 HP per win. All other fighters take turns until you lose. Your profile saves your best streak. Closing the tab ends the current run.
+- **Online World Tour** starts at the host’s arena, then visits the guest’s. A neutral venue settles a 1–1 tie.
+
+## Team Duel
+
+| Setup | Blue team | Red team | Invitations |
+| --- | --- | --- | --- |
+| AI partner | You and an AI partner | Two AI rivals | None |
+| Co-op | You and another player | Two AI rivals | Host or join a Co-op game |
+| Four players | You and another player | Two players | Host or join a Four players game |
+
+Solo players pick all four fighters and an arena, then press **Fight**. Online hosts choose the arena and rules before opening a public or private room. The host stays in the first Blue seat. In four-player lobbies, guests can take an open seat or select another guest to request a swap. To accept, select their seat. Swaps clear everyone’s **Ready** status.
+
+### During a round
+
+- **Targeting** · Gold marks your target. Tap a living rival’s health bar to select them. Switch with **T**, **Tab** or **Target**. A swing keeps its original direction. When your target falls, aim switches automatically.
+- **Teamwork** · Allies block movement and take no friendly damage. Arrows pass through allies. Either rival can intercept a shot, and wide attacks can catch both. A reflected arrow belongs to whoever reflected it.
+- **Scoring** · Knock out both rivals to win a round. If you fall, watch your partner finish it. At 75 seconds the team with the higher sum of remaining health percentages wins. Equal totals or a simultaneous team knockout give a draw.
+
+## Rematches
+
+Choose **Rematch** to keep fighters, teams, arena and rules. Health, cooldowns and scores reset. Online World Tour rotates its neutral arena. Newly earned ranks apply in **Full upgrades** matches.
+
+Practice and solo Team Duel restart immediately. Online, every human player must agree. Choose **New Team Duel** to change an online team setup. If anyone leaves, the completed result stands and the next match needs a new invitation.
+
+## Training dummy
+
+Open **Practice → Training**, choose your fighter, dummy and arena, then select **Start training**. You start in striking range with your equipped build. Neither of you can lose. Turn off **Instant skill recharge** to use normal skill cooldowns and stamina costs.
+
+| The dummy | Good for |
 | --- | --- |
-| Fighter, rival, mode, result and length of a finished match | Names, accounts, addresses and dates |
-| How often you press each control, and whether you use a touchscreen | Room links and single matches |
-| Sword and arrow hits, blocks, parries, perfect dodges and broken combos | Lessons, draws and matches that end early |
+| Stands still | Combos and damage |
+| Guards | Guard breaks, feints and Drift |
+| Shoots | Blocking and dodging arrows |
+| Sidesteps | [Aiming the bow](#aim-the-bow-yourself) ahead of a runner. It starts seven metres away |
+| Dodges | Catching a rival who rolls away |
+| Fights back | Everything, without the pressure |
 
-Solo and private matches count too. Your first result screen explains this before anything is sent. To stop it, together with the [match records](#match-records), clear **Count my matches** there, in **Live stats** or in **Tutorial → Online**. Offline matches are never counted. Players’ browsers report the numbers, so treat them as a guide.
+**Slow motion.** Pause and select **Speed** for 50% or 25%. Pause again to change it back.
 
-### Match records
+**Who acts first?** After each hit or block, the damage log shows who can move again first, and by how many milliseconds. Plus means you. Continue your attack after a plus. After a minus, defend.
 
-While Dusk Duel is being developed, the game records every match you play, to find errors. Solo, private and unfinished matches count too. Lessons, training and offline matches do not.
+**Last** shows the latest damage dealt. **Hits** and **Combo** show the number of impacts and damage in the current string, including burn ticks. A gap over two seconds starts a new string on the next hit. **DPS** shows damage dealt in the last second of active training, including burn damage. Pausing freezes the meter. **Total** counts all damage since reset. Press **T** or tap **Reset** to return to starting positions and clear the meter. Pause to change fighters. Training has no timer or XP rewards.
 
-- **What a record holds** · Fighters, mode, arena, equipment bonuses, result, health at the start and end of each round, every hit, moments without a connection, slow pictures and error messages. The player who hosts or plays alone also sends the controls of both fighters, so that the fight can be watched again.
-- **Who it names** · Your player name if you are signed in, otherwise nobody. It never holds a passphrase or an invitation link.
-- **Who sees it** · Only the developers. Records are deleted after 30 days.
-
-Your first result screen explains this before anything is sent. **Count my matches** turns it off.
-
-### Feedback
-
-**Feedback** at the bottom of the title screen opens a field for up to 500 characters. **Send** passes the text to the developers. Only the text and the game version are stored, without your name, account, address or the date, and it never appears in the game. The newest 500 texts are kept. One address can send five per hour. The downloaded offline game has no such link.
-
-## Introductions
-
-Open **Fighters & moves**, pick a fighter and select **Watch intro**. A film of about half a minute shows them in their home arena: a close-up, an entrance, the three skills, the counter, the finisher and the victory. Pause it, drag the timeline to any scene, or go on to the next fighter at the end.
-
-![The close-up, a skill, the finisher and the end of an introduction](introductions.jpg)
-
-## Victories
-
-Open **Fighters & moves**, pick a fighter and choose **Victory**. Drag to rotate the view or use the timeline to study any of the [eleven celebrations](victories.md).
-
-| Mode | When the celebration plays |
-| --- | --- |
-| Classic Duel and online World Tour | When a fighter wins a second round |
-| Team Duel | When a team wins a second round. Both teammates celebrate together, even if one fell in the last round. |
-| Solo World Tour | After clearing the fifth and final stop |
-| Survival | When the run ends |
-
-The winners carry on beside the results until you leave them. Draws and intermediate rounds skip the celebration. A **finisher** is the third strike of a combo. Victory animations leave the score, damage and rewards unchanged.
+Press **H** or select **Damage log** to pause and review the last 20 seconds of DPS. Each colored bar shows a move's share of all damage since reset. Select a move to filter the latest 200 impacts by source. Each entry shows elapsed training time and damage. Firestarter includes its burn ticks. Buffs increase the damage credited to the attack that lands. Resume to keep recording.
 
 ## Fighters
 
@@ -107,9 +128,9 @@ New players are asked once, before their first match, whether they want to **Lea
 
 ### Fighter cards
 
-Open **Cards** on the title screen to compare all eleven. Tap a card to see that fighter’s moves. Before a duel, both cards meet during the countdown.
+Open **Cards** on the title screen to compare all fighters. Tap a card to see that fighter’s moves. Before a duel, both cards meet during the countdown.
 
-[![Cards of all eleven fighters with example mastery numbers](cards.jpg)](cards.jpg)
+[![Cards of the fighters with example mastery numbers](cards.jpg)](cards.jpg)
 
 | Value | What was measured |
 | --- | --- |
@@ -120,15 +141,62 @@ Open **Cards** on the title screen to compare all eleven. Tap a card to see that
 | **Guard** | Seconds of protection from skills. Blocking works the same for everyone. |
 | **Control** | How long skills hold a rival and how far they push one |
 
-The best fighter at something gets 95 and the weakest 55. The values show how fighters differ, not who is better. With the computer inside the game, all ten win between 44% and 57% of their rounds.
+The best fighter at something gets 95 and the weakest 55. The values show how fighters differ, not who is better.
 
 **The big number is your own mastery** with that fighter, from 70 at level 1 to 99 at level 30. The frame turns silver at level 10, gold at 20 and red at 30. Your [equipment](#equipment) adds a small green number where upgrades count. Computer rivals have no mastery number.
 
+## Introductions
+
+Open **Fighters & moves**, pick a fighter and select **Watch intro**. A film of about half a minute shows them in their home arena: a close-up, an entrance, the three skills, the counter, the finisher and the victory. Pause it, drag the timeline to any scene, or go on to the next fighter at the end.
+
+![The close-up, a skill, the finisher and the end of an introduction](introductions.jpg)
+
+## Victories
+
+Open **Fighters & moves**, pick a fighter and choose **Victory**. Drag to rotate the view or use the timeline to study the celebration.
+
+![Ten of the celebrations, from Kaien in front of a rising sun to Arda playing a solo on his knees.](victories.jpg)
+
+| Fighter | Victory | What to watch for |
+| --- | --- | --- |
+| Kaien | Sunset Oath | Slides his sword home. Behind him the sun rises, and falls in two at the click. |
+| Yura | North Star | Whirls her bow overhead and lights a star of frost in the sky. |
+| Ren | Violet Eclipse | Somersaults twice, crosses his sickles and turns the moon dark. |
+| Merve | Coronation | Salutes, crowns herself and waves to her people. |
+| Talha | Encore | Counts in with both hammers, drops the bass and dances on the beat. |
+| Enes | Last Move | Opens his fan, ticks off three thoughts and sets down the last piece. The other king falls. |
+| Ferit | Beacon | Throws a spark into the sky, then rests his axe by the fire and watches the fireworks. |
+| Ahmet Hakan | High Tide | Strikes the deck with his trident, and the sea stands up behind him. |
+| Haluk | Slow Clap | Yawns, claps three slow times for the loser and falls asleep on his ladle. |
+| Arda | Curtain Call | Leaps into a solo on his knees and takes a small bow. |
+| Sanjar | Clean Hands | Dusts off his hands, bows with one on his heart and dances the horon in front of the green hills of Trabzon. |
+
+Any fighter can use one of these instead. Buy them in the [market](#market).
+
+| Victory | What to watch for |
+| --- | --- |
+| Honor Bow | A deep bow, while one stroke of a brush closes the circle behind it. |
+| Blade Oath | Drives the weapon into the deck and kneels. The swords of the fallen rise around it. |
+| Backflip | Gone in smoke, back with a landing. |
+| War Cry | A roar that splits the deck, then fists on the chest. |
+| Never Look Back | Weapon on the shoulder, and something explodes behind it. |
+| Dragon Kata | Three punches, two kicks, and a dragon of light coils up around the winner. |
+| Fire Seal | Four signs of the hands, both palms on the ground, and a ring of fire. |
+| Floating Mind | Sits down, closes the eyes and rises over an opening lotus. |
+| Storm Caller | Holds the weapon into a dark cloud. The lightning takes the shortest way. |
+
+| Mode | When the celebration plays |
+| --- | --- |
+| Classic Duel and online World Tour | When a fighter wins a second round |
+| Team Duel | When a team wins a second round. Both teammates celebrate, even if one fell in the last round |
+| Solo World Tour | After the fifth and final stop |
+| Survival | When the run ends, for the rival who ended it |
+
+The celebration continues beside the results until you leave them. Draws and intermediate rounds have none. Victory animations never change the score, damage or rewards. With reduced motion, a match shows one still pose.
+
 ## Bow and sword
 
-Arrows open a fight. Getting close decides it.
-
-| Full draw | Kaien, Enes | Ren, Talha, Ahmet Hakan | Yura, Merve | Ferit |
+| Full draw | Kaien, Enes, Haluk, Sanjar | Ren, Talha, Ahmet Hakan, Arda | Yura, Merve | Ferit |
 | --- | --- | --- | --- | --- |
 | Damage | 25 | 22 | 33 | 31 |
 | Time to draw | 1.05 s | 0.92 s | 0.78 s | 0.78 s |
@@ -138,7 +206,7 @@ Arrows open a fight. Getting close decides it.
 - **A quick shot does 15%** of a full draw. Hold **Bow** until the bar is full.
 - **Watch your distance.** While you draw, the line at the bottom shows **Far · Less damage** outside your best range.
 - **A plain arrow never interrupts a skill.** Otherwise it stuns for 83 ms, and for less when hits follow each other quickly.
-- **Strikes are cheaper.** The three hits of a combo cost 11, 9 and 15 stamina. Drawing the bow costs 17.
+- **Strikes** cost less than shots. The three hits of a combo cost 11, 9 and 15 stamina. Drawing the bow costs 17.
 - **Arrows from skills and finishers** keep their full damage at any distance and can interrupt.
 
 ### Aim the bow yourself
@@ -189,7 +257,7 @@ A word appears at the fighter it happened to, on every screen. Each has its own 
 
 ## Arenas
 
-All eleven arenas share the same fighting space and combat rules. Only scenery, weather and music change.
+All arenas share the same fighting space and combat rules. Only scenery, weather and music change.
 
 | Stop | Arena | What to look for |
 | --- | --- | --- |
@@ -204,59 +272,6 @@ All eleven arenas share the same fighting space and combat rules. Only scenery, 
 | Korea | Neon Rooftop | A helipad in the rain above the neon signs of Seoul |
 | Trabzon | Sumela Monastery | The monastery in its cliff, an aqueduct and the painted Rock Church above a misty spruce valley |
 | Yomra | Science High School | The school’s own basketball court. Every few seconds the graduates throw their caps |
-
-Balloon Valley to Neon Rooftop arrived with v0.10.0, Sumela and the school with v0.14.0. The first five are described in the [v0.6 notes](v0.6.md).
-
-## World Tour and Survival
-
-In solo play, pick your starting arena and first rival. The route follows the [arena list](#arenas) from your starting arena and wraps from Yomra to Türkiye. A World Tour visits the first five stops. Rivals follow [roster order](#fighters), skipping your own fighter. A draw repeats the same fight.
-
-- **Solo World Tour** restores full health between stops. Win once at each stop. After a loss, select **Retry this stop**.
-- **Survival** carries your health forward and restores up to 20 HP per win. All other fighters take turns until you lose. Your profile saves your best streak. Closing the tab ends the current run.
-- **Online World Tour** starts at the host’s arena, then visits the guest’s. A neutral venue settles a 1–1 tie.
-
-## Training dummy
-
-Open **Practice → Training**, choose your fighter, dummy and arena, then select **Start training**. You start in striking range with your equipped build. Neither of you can lose. Turn off **Instant skill recharge** to use normal skill cooldowns and stamina costs.
-
-| The dummy | Good for |
-| --- | --- |
-| Stands still | Combos and damage |
-| Guards | Guard breaks, feints and Drift |
-| Shoots | Blocking and dodging arrows |
-| Sidesteps | [Aiming the bow](#aim-the-bow-yourself) ahead of a runner. It starts seven metres away |
-| Dodges | Catching a rival who rolls away |
-| Fights back | Everything, without the pressure |
-
-**Slow motion.** Pause and select **Speed** for 50% or 25%. Pause again to change it back.
-
-**Who acts first?** After each hit or block, the damage log shows who can move again first, and by how many milliseconds. Plus means you. Continue your attack after a plus. After a minus, defend.
-
-**Last** shows the latest damage dealt. **Hits** and **Combo** show the number of impacts and damage in the current string, including burn ticks. A gap over two seconds starts a new string on the next hit. **DPS** shows damage dealt in the last second of active training, including burn damage. Pausing freezes the meter. **Total** counts all damage since reset. Press **T** or tap **Reset** to return to starting positions and clear the meter. Pause to change fighters. Training has no timer or XP rewards.
-
-Press **H** or select **Damage log** to pause and review the last 20 seconds of DPS. Each colored bar shows a move's share of all damage since reset. Select a move to filter the latest 200 impacts by source. Each entry shows elapsed training time and damage. Firestarter includes its burn ticks. Buffs increase the damage credited to the attack that lands. Resume to keep recording.
-
-## Team Duel
-
-| Setup | Blue team | Red team | Invitations |
-| --- | --- | --- | --- |
-| AI partner | You and an AI partner | Two AI rivals | None |
-| Co-op | You and another player | Two AI rivals | Host or join a Co-op game |
-| Four players | You and another player | Two players | Host or join a Four players game |
-
-Solo players pick all four fighters and an arena, then press **Fight**. Online hosts choose the arena and rules before opening a public or private room. The host stays in the first Blue seat. In four-player lobbies, guests can take an open seat or select another guest to request a swap. To accept, select their seat. Swaps clear everyone’s **Ready** status.
-
-### During a round
-
-- **Targeting** · Gold marks your target. Tap a living rival’s health bar to select them. Switch with **T**, **Tab** or **Target**. A swing keeps its original direction. When your target falls, aim switches automatically.
-- **Teamwork** · Allies block movement and take no friendly damage. Arrows pass through allies. Either rival can intercept a shot, and wide attacks can catch both. A reflected arrow belongs to whoever reflected it.
-- **Scoring** · Knock out both rivals to win a round. If you fall, watch your partner finish it. At 75 seconds the team with the higher sum of remaining health percentages wins. Equal totals or a simultaneous team knockout give a draw.
-
-## Rematches
-
-Choose **Rematch** to keep fighters, teams, arena and rules. Health, cooldowns and scores reset. Online World Tour rotates its neutral arena. Newly earned ranks apply in **Full upgrades** matches.
-
-Practice and solo Team Duel restart immediately. Online, every human player must agree. Choose **New Team Duel** to change an online team setup. If anyone leaves, the completed result stands and the next match needs a new invitation.
 
 ## Career
 
@@ -309,7 +324,7 @@ Open **Market** on the title screen to arm your fighters. The stall stands in a 
 | **Masks** | 10, from a blindfold to an oni, a hannya and the Demon King |
 | **Armor** | 10, from a training gi to dragon scales, ice and glowing lava |
 | **Back** | 10 war banners, capes, wings and a ring of thunder drums |
-| **Victory** | Nine celebrations to use instead of your fighter’s own |
+| **Victory** | Nine [celebrations](#victories) to use instead of your fighter’s own |
 
 - **Coins** come from playing. Every match brings as many coins as XP. You start with 300, and the XP you already have counts too. There is nothing to pay with real money.
 - **Buy once** and use it with every fighter. Each fighter keeps an outfit of their own.
@@ -327,9 +342,7 @@ The color of a card tells how rare it is. Gear also helps a little, but only whe
 
 Weapons and masks add damage, helmets and armor add defense, and what hangs on the back adds speed. Together with the [equipment](#equipment) of the career a bonus stops at 8%.
 
-The first market sold funny hats, shirts and fish. They left in v0.15.0, and whoever had bought some of them has the coins back.
-
-What you own is saved with your career.
+If a good is no longer sold, its owners get their coins back. What you own is saved with your career.
 
 ## Saves and devices
 
@@ -342,8 +355,6 @@ Guest progress stays in this browser when storage is available. Clearing site da
 To change your passphrase, open your account and choose **Change passphrase**. You need the current one. Your other devices are signed out and your progress stays.
 
 To invite friends, send them `https://duel.021c3e6c.nip.io/#signup`. The link opens the **Create account** form at once. Signed-in players can copy it with **Copy invite link** in their account.
-
-The hosted game keeps a visit log to stop abuse: the network address, the kind of device, and when it opened the game, joined a room or signed in. Lines are deleted after 30 days and only the owner sees them. The fighter statistics above stay anonymous and are never joined to this log.
 
 Progress saves by itself after every match. If the connection drops, the game keeps your progress in this browser and sends it when the connection returns, even if you close the tab in between.
 
@@ -366,66 +377,44 @@ Tap the home screen’s rotate icon or **Pause → Landscape mode**. If the brow
 
 For more room, add the game to your home screen and start it from there without browser bars. On an iPhone choose **Share → Add to Home Screen**, on Android the browser menu and **Add to Home screen**. An iPhone keeps separate progress for the icon, so [sign in](#saves-and-devices) to bring your career along.
 
-## Stability update
+## Connections
 
-v0.14.0 uses protocol 17 for its two new arenas. v0.13.0 used protocol 16 for ranked duels. v0.12.0 and v0.12.1 used protocol 15, since older hosts would ignore a shot aimed by hand. v0.10.8 used protocol 14 for Sanjar. v0.10.1 used protocol 13 for Haluk and Arda. v0.10.0 used protocol 12 for its new arenas. Reload any older tab before hosting or joining. v0.8.4 to v0.9.3 used protocol 11 and could play together. The host decides every hit, so the host sets the weapon and dodge rules for everyone. Older hosts use 22 stamina per dodge. Older guests cannot see the charge indicators. Reload older tabs before hosting or joining. Public matches and all team games use the relay. Private 1v1 games can also use a direct connection.
+Everyone in a match needs the same version, so reload older tabs before hosting or joining. Public matches and all team games run over the server. Private 1v1 games can also use a direct connection. The host’s browser decides every hit.
 
 - **Invitations** · Phones often drop the connection when you switch apps to send the link. The same link works again when you return to the game, and a friend who opens it early waits for you. This also covers a player who drops out before the match starts.
 - **Reconnect** · Leave the tab open. A lost connection pauses the match for up to 15 seconds for everyone. Players return automatically through the relay, keeping seats, clock, score, health, cooldowns, targets and any manual pause.
 - **Short stalls** · When a line hangs for a few seconds and then catches up, the match goes on.
 - **Leave duel** ends the room immediately when connected. The browser asks before Back or refresh ends a match, where it supports this. Closing or refreshing a tab loses its seat. After a timeout, server restart or version mismatch, refresh all tabs and open a new room.
-- **Fighter selection** stays consistent across Team Duel, solo modes and previews. Choosing the previous rival switches the old fighter into their place.
-- **Phone screens** separate combo timing, connection delay and the new Dodge cues. The display stacks damage and guard breaks and prioritizes skill messages over the opening announcement.
+- **Delay** · Guests defend by what they see. A blow waits until their screen has shown it, so an unanswered hit lands about 83 ms later at 60 ms round-trip delay and 150 ms later at 120 ms. It never waits longer than 217 ms, so very slow connections are still at a disadvantage.
 
-## Network timing tests
+## Statistics and privacy
 
-Guests defend by what they see. A blow that reaches a guest who is free to defend waits until their screen has shown it. If they pressed Guard, Dodge, Jump or a defensive skill before that, it counts as it would without delay. An early Guard blocks, a timed one parries and a late one fails. Both fighters hold still around the contact spark until the result is known.
+### Fighter statistics
 
-An unanswered hit therefore lands about 83 ms later at 60 ms round-trip delay and 150 ms later at 120 ms. It never waits longer than 217 ms, so very slow connections are still at a disadvantage.
+Below the daily totals, [Live stats](#duel-lobby-and-live-stats) shows how often each fighter was played and won. Tap a fighter for the average presses, hits and blocks per match. Choose between duels, Team Duel, Full upgrades and matches against the computer. A fighter appears after 20 finished matches.
 
-In [220 simulated 1v1 and 2v2 trials](../test/latency082.cjs), hosts and guests who reacted equally fast got the same result at 0, 60 and 120 ms, with steady and varying delay. A [second check](../test/delay084.cjs) compares 5,032 defenses against swords, arrows and traps in both seats.
+| Counted | Not in these totals |
+| --- | --- |
+| Fighter, rival, mode, result and length of a finished match | Names, accounts, addresses and dates |
+| How often you press each control, and whether you use a touchscreen | Room links and single matches |
+| Sword and arrow hits, blocks, parries, perfect dodges and broken combos | Lessons, draws and matches that end early |
 
-The table compares this rule with the alternatives. It shows how long after seeing Kaien start a swing a player can still guard it, at 120 ms of round-trip delay.
+Solo and private matches count too. Your first result screen explains this before anything is sent. To stop it, together with the [match records](#match-records), clear **Count my matches** there, in **Live stats** or in **Tutorial → Online**. Offline matches are never counted. Players’ browsers report the numbers, so treat them as a guide.
 
-| Rules | Host | Guest | Price |
-| --- | --- | --- | --- |
-| v0.8.3 | 250 ms | 117 ms | |
-| Stretch the first two swings, as first released in v0.8.4 | 250 ms | 183 ms | Arrows, skills, finishers, dodges and delays below 75 ms stay as they were |
-| Delay the host's controls by 133 ms | 117 ms | 117 ms | Everyone reacts late |
-| **Let the blow wait for the guest** | 250 ms | 250 ms | An unanswered hit lands about 150 ms later |
+### Match records
 
-Real devices and less stable connections may behave differently.
+While Dusk Duel is being developed, the game records every match you play, to find errors. Solo, private and unfinished matches count too. Lessons, training and offline matches do not.
 
-## Reproducing the combat checks
+- **What a record holds** · Fighters, mode, arena, equipment bonuses, result, health at the start and end of each round, every hit, moments without a connection, slow pictures and error messages. The player who hosts or plays alone also sends the controls of both fighters, so that the fight can be watched again.
+- **Who it names** · Your player name if you are signed in, otherwise nobody. It never holds a passphrase or an invitation link.
+- **Who sees it** · Only the developers. Records are deleted after 30 days.
 
-Run `node test/teamcombat08.cjs` from the repository root. It checks all 33 skills on both sides, gear, ranks, cooldowns, targeting, interception, friendly fire and scoring. Seed 8062026 compares base duels with v0.7. Seeds 9000–9007 cover eight AI team matches.
+Your first result screen explains this before anything is sent. **Count my matches** turns it off.
 
-Run `node test/teamcombat08.cjs --lineups` for all 210 team pairings on both sides. With seed 8082201, Blue won 198 of 420 bot rounds and Red won 221. One round ended in a draw. None reached the time limit. Fighting time averaged 17.46 seconds and ranged from 7.82 to 37.85 seconds. Fixed lane order and bot behavior limit what this tells us about human matchups.
+### Feedback
 
-### Bow against sword
+**Feedback** at the bottom of the title screen opens a field for up to 500 characters. **Send** passes the text to the developers. Only the text and the game version are stored, without your name, account, address or the date, and it never appears in the game. The newest 500 texts are kept. One address can send five per hour. The downloaded offline game has no such link.
 
-Players reported that arrows alone could carry a Survival run and that sword range was not worth the risk. `node test/bowplan.cjs 400 300` compares both weapon sets with stamina dodges and charge dodges. The charge rows include the new bot decisions. Survival has 400 runs per row and stops at 30 wins. "Sword beats quick shots" pits a simple player who runs in against one who backs away and shoots. The win rates come from 16,800 rounds between computer players.
+### Visit log
 
-| Rules | Quick shots, median wins | Runs to 30 | Full draws, median wins | Sword beats quick shots | Fighters win | Most uneven pairing | Round |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| v0.8 rules | 30 | 85% | 5 | 58% | 47–54% | 65% | 16.2 s |
-| v0.8 + charges | 30 | 51% | 4 | 69% | 47–53% | 70% | 15.3 s |
-| v0.9 weapons only | 5 | 15% | 3 | 92% | 48–54% | 62% | 15.9 s |
-| v0.9 + charges | 3 | 1% | 2 | 96% | 46–54% | 66% | 14.9 s |
-
-Across 8,960 whole matches with the [v0.7 seeds](v0.7.md#balance-results), individual fighters won 46.3% to 53.3% of their matches. Yura won 393 of 596 decided rounds against Enes (65.9%), just above the 65% target. In full matches, Ahmet Hakan beat Merve 236 times in 320 attempts. Test both pairings with people before release.
-
-v0.12.0 added shots [aimed by hand](#aim-the-bow-yourself). The same command compares them. Its archer shoots ahead of the rival and is up to 6° off:
-
-| Shots | Median wins in Survival | Runs to 30 | Sword beats it |
-| --- | --- | --- | --- |
-| Quick, aimed by the game | 3 | 2% | 97% |
-| Quick, aimed by hand | 1 | 0% | 97% |
-| Full draw, aimed by the game | 2 | 0% | 89% |
-| Full draw, aimed by hand | 1 | 0% | 93% |
-
-This table comes from 100 Survival runs per row.
-
-These simple players cannot tell how good people will get. See the [balance notes](next-releases.md#v0120--aim-the-bow-yourself).
-
-[Testing guide](../CONTRIBUTING.md) · [Architecture](architecture.md) · [Self-hosting](self-hosting.md)
+The hosted game keeps a visit log to stop abuse: the network address, the kind of device, and when it opened the game, joined a room or signed in. Lines are deleted after 30 days and only the owner sees them. The [fighter statistics](#fighter-statistics) stay anonymous and are never joined to this log.
