@@ -102,7 +102,7 @@ async def duel(req):
                 if type(room.version) is not int or room.version != reconnect.VERSION:
                     return await refuse(ws, "version")
                 if (hello.get("mode") not in ("classic", "tour")
-                        or not directory.number(hello.get("venue"), 0, 4)
+                        or not directory.number(hello.get("venue"), 0, directory.VENUES - 1)
                         or type(hello.get("upgraded")) is not bool):
                     return await refuse(ws, "invalid")
                 board.register(room, hello["mode"], hello)

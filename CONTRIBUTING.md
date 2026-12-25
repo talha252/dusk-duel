@@ -80,14 +80,14 @@ Check the affected rows in a browser. For touch, camera or layout changes, inclu
 | --- | --- |
 | Animation | Watch windup, contact and recovery from both sides. Distinguish hits, blocks, parries and misses. |
 | [Victories](docs/victories.md) | Preview all eight in **Fighters & moves → Victory**. Win a 2v2 match with one teammate down. Check both winners appear. Try a draw, an intermediate round and a rematch. |
-| Graphics or sound | Rotate all five previews. Check both spawn directions and the edge of the arena. Compare WebGL and software rendering. Try reduced motion and mute. |
+| Graphics or sound | Rotate all nine previews. Check both spawn directions and the edge of the arena. Compare WebGL and software rendering. Try reduced motion and mute. |
 | Touch | Rotate between portrait and landscape. Try fullscreen from home and pause. Tap Strike rapidly, switch targets and check that the camera stays steady. |
 | Team Duel | Test all three setups. Swap seats, switch targets, lose a teammate and check the score, camera and winner on each device. |
 | Online | Split two World Tour rounds and rematch. Verify the neutral venue rotates and Classic stays fixed. Test pause, a brief dropout, a 15-second timeout and **Leave duel**. |
 | Duel lobby | Join public 1v1 and 2v2 rooms without links. Watch **Live stats** from another tab through a pause, finish and rematch. Verify private matches stay out of both lists and daily totals. |
 | Career | Use disposable profiles and isolated storage. Check XP once per result, none on interruption, owned gear, both upgrade rules, save conflicts and guest restoration after sign-out. |
 | Tutorial | Complete a timed drill at both speeds. Reload to check progress. Try keyboard and touch. Open **How to play** during pause and resume. |
-| Solo | Tour from Japan to Türkiye, retry a loss and finish all five stops at full starting health. In Survival check recovery of up to 20 HP and the saved best streak. |
+| Solo | Tour from Japan on to Cappadocia and from Korea to Türkiye, retry a loss and finish all five stops at full starting health. In Survival check recovery of up to 20 HP and the saved best streak. |
 
 ## Move code without changing play
 

@@ -1,4 +1,4 @@
-"""Pack the offline v0.8 client with the v0.6 arenas and protocol 11."""
+"""Pack the offline v0.8 client with the nine arenas and protocol 12."""
 from base64 import b64encode
 from pathlib import Path
 import re
@@ -7,11 +7,11 @@ base = Path(__file__).resolve().parent
 prev = base.parent / 'v07'
 arenas = base.parent / 'v06'
 src, out = map(Path, sys.argv[1:])
-version = 'v0.9.3'  # The title screen and every message take it from here.
+version = 'v0.10.0'  # The title screen and every message take it from here.
 s = src.read_text()
 modules = [
     base / 'roster.js', base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
-    *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura'.split()),
+    *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura cappadocia egypt fjord rooftop'.split()),
     prev / 'people.js', prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
     base / 'showcase.js', base / 'menu.js', arenas / 'soundscape.js',
     base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress cards cloud usage lobby team latency squad tuning training testing main'.split())

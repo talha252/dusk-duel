@@ -16,6 +16,9 @@ def today():
     return datetime.now(timezone.utc).date()
 
 
+VENUES = 9  # Keep in step with venues in v08/modes.js.
+
+
 def number(value, low, high):
     return type(value) is int and low <= value <= high
 
@@ -127,7 +130,7 @@ class Listing:
         venue, score, round_no = data.get("venue"), data.get("score"), data.get("round")
         latency, paused = data.get("latency"), data.get("paused")
         if (not number(serial, 0, 9999) or stage not in ("ready", "fight", "result", "over")
-                or not number(venue, 0, 4) or (self.mode != "tour" and venue != self.venue)
+                or not number(venue, 0, VENUES - 1) or (self.mode != "tour" and venue != self.venue)
                 or not number(round_no, 1, 999) or type(paused) is not bool
                 or not isinstance(score, list) or len(score) != 2
                 or not all(number(p, 0, 2) for p in score) or sum(score) > round_no
