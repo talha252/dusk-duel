@@ -8,7 +8,7 @@ base = Path(__file__).resolve().parent
 prev = base.parent / 'v07'
 arenas = base.parent / 'v06'
 src, out = map(Path, sys.argv[1:])
-version = 'v0.10.4'  # The title screen and every message take it from here.
+version = 'v0.10.5'  # The title screen and every message take it from here.
 s = src.read_text()
 sys.path.insert(0, str(base.parent / 'deploy'))
 sys.dont_write_bytecode = True
@@ -20,7 +20,7 @@ modules = [
     base / 'roster.js', base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
     *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura cappadocia egypt fjord rooftop'.split()),
     prev / 'people.js', prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
-    base / 'showcase.js', base / 'menu.js', arenas / 'soundscape.js',
+    base / 'showcase.js', base / 'intro.js', base / 'menu.js', arenas / 'soundscape.js',
     base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress cards cloud usage lobby team latency squad tuning training testing main'.split())
 ]
 # All modules share one scope, so a second function of the same name would silently replace the first.
@@ -39,7 +39,7 @@ def replace(old, new):
 
 replace('</style></head>', ''.join((prev / css).read_text() for css in
         ('extras.css', 'journey.css', 'tutorial.css')) + ''.join(
-            (base / css).read_text() for css in ('team.css', 'progress.css', 'edition.css', 'reconnect.css', 'victory.css', 'lobby.css', 'cards.css')) + '</style></head>')
+            (base / css).read_text() for css in ('team.css', 'progress.css', 'edition.css', 'reconnect.css', 'victory.css', 'lobby.css', 'cards.css', 'intro.css')) + '</style></head>')
 replace('\n-->\n</body>', '\n\n' + (prev/'MEDIAPIPE.txt').read_text() + '\n-->\n</body>')
 # Messengers read only the top of the page, so keep this above the embedded fonts. They need a public
 # address for the picture. Leave out og:url, or some would open that address without the invitation.

@@ -66,6 +66,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `node test/timing05.cjs` | Dodge buffer, stun, breaker timing, recovery and counters |
 | `node test/combat05.cjs` | Slot-order regression, feints, reactions and previews |
 | `node test/poses05.cjs --render` | Weapon reach, foot planting and review boards in `tmp/` after npm installation |
+| `node test/intro105.cjs` | Every [introduction](docs/architecture.md#introductions) shows all skills, the counter, the finisher and the victory, and its player starts, pauses, ends and closes |
 | `node test/picks082.cjs` and `node test/hud082.cjs` | Team-to-solo selections, Dodge prompts, faded buttons, combat cues, fighter cards and the test tools |
 | `node test/delay084.cjs` | Delayed guests get the result they pressed for, across swords, arrows, traps and both seats |
 | `node test/latency082.cjs` | Equal results for equally fast hosts and guests in the packed game with simulated delay and jitter |
@@ -83,6 +84,7 @@ Check the affected rows in a browser. For touch, camera or layout changes, inclu
 | --- | --- |
 | Animation | Watch windup, contact and recovery from both sides. Distinguish hits, blocks, parries and misses. |
 | [Victories](docs/victories.md) | Preview all ten in **Fighters & moves → Victory**. Win a 2v2 match with one teammate down. Check both winners appear. Try a draw, an intermediate round and a rematch. |
+| Introductions | Watch the film of the fighter you changed, on a wide and on a tall screen. Check that nobody leaves the picture and that every line can be read in time. |
 | Graphics or sound | Rotate all nine previews. Check both spawn directions and the edge of the arena. Compare WebGL and software rendering. Try reduced motion and mute. |
 | Touch | Rotate between portrait and landscape. Try fullscreen from home and pause. Tap Strike rapidly, switch targets and check that the camera stays steady. |
 | Team Duel | Test all three setups. Swap seats, switch targets, lose a teammate and check the score, camera and winner on each device. |

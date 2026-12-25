@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.10.4](docs/v0.8.md) · **Network protocol** 13 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.10.5](docs/v0.8.md) · **Network protocol** 13 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
@@ -24,6 +24,7 @@
 | Balance lab and its players | `tools/lab.cjs`, `tools/players.cjs` | `node test/lab091.cjs` |
 | Poses, movement or contact | `v07/fighters.js`, `v08/world.js` | `node test/poses05.cjs` and inspect the move viewer |
 | Victory animations | `v08/victory.js`, `v08/world.js`, `v07/fighters.js`, `v08/showcase.js` | `node test/victory083.cjs` and [visual checks](docs/victories.md) |
+| Introductions | `v08/intro.js`, `v08/intro.css`, `film` in `v08/roster.js` | `node test/intro105.cjs`, then [watch the film](docs/architecture.md#introductions) |
 | Lessons and reference | `v07/drills.js`, `v08/handbook.js`, `v07/tutorial.js`, `v07/tutorial.css`, `v08/main.js` | `node test/drills07.cjs`, then `node test/tutorial07.cjs` and `node test/first096.cjs` on the rebuilt page |
 | A new fighter | [Steps](docs/architecture.md#add-a-fighter), `deploy/reconnect.py` | `node test/cast094.cjs` |
 | Fighters from the admin panel | [How they work](docs/architecture.md#fighters-from-the-admin-panel), `deploy/guests.py`, `madeFighter()` in `v08/roster.js` | `python3 test/guests100.py` and `node test/cast094.cjs` |

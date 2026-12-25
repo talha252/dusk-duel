@@ -1052,7 +1052,9 @@ function makeWorld(canvas){
  let curtain=false;
  function draw(state,me,dt,reset,exhibit,index=0){
     env.select(index);resize();
-    if(camera.fov===43){camera.fov=width<height?68:57;camera.updateProjectionMatrix()}
+    // Panoramas and introductions bring their own lens.
+    const lens=exhibit?.fov||(width<height?68:57);
+    if(camera.fov!==lens){camera.fov=lens;camera.updateProjectionMatrix()}
     clearFX();
     const players=state.players,team=players.length===4;
     const watching=team&&!players[me].hp&&players[me^1].hp>0?me^1:me;
@@ -1083,7 +1085,7 @@ function makeWorld(canvas){
       emit(event,min(age,.045),state.fx?.length?state.fx:pending);
     }
     pending.length=0;
-    if(celebrating){
+    if(celebrating&&!exhibit?.target){
       // Fixed full-length stage. Only the move viewer can turn the camera.
       const angle=exhibit?.turn||0;
       const distance=Math.max(3.91,(team?4.54:2.59)/camera.aspect)/(2*Math.tan(camera.fov*PI/360));
@@ -1203,6 +1205,8 @@ function makeWorld(canvas){
    plane.dispose();backdrop.material.dispose();key.dispose();
    width=height=0;return shots
  }
- return {draw,collision,place,portraits,soft,panorama};
+ // Where a fighter's head is in the last picture, for a close-up.
+ const headOf=hero=>models[hero].root.getObjectByName('Head').getWorldPosition(V());
+ return {draw,headOf,collision,place,portraits,soft,panorama};
 }
 ;

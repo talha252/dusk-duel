@@ -6,6 +6,8 @@
 // tone colors the menus. tint, light and flair color the fighter's effects. portrait is the height and distance of the camera.
 // mood is the face a fighter falls back to and cheer the one for a victory, both from FEELINGS in people.js.
 // victory.unarmed puts the weapons away for the celebration, victory.crown brings the crown. guide is the handbook's text.
+// film is the introduction: the arena by its number in modes.js, the rival, two faces for the close-up and the lines that open
+// it, bring the fighter on and close it.
 // A skill: impact is a fraction of the animation, range the starting distance in the demo. amount is the main number of a
 // skill without a blade: damage, healing or seconds. hits are all contacts as fractions, if there are several.
 // A blade has reach, cone in degrees to each side, damage, push (8 if left out) and breaker. mobile skills travel, and a snare stops them.
@@ -14,6 +16,7 @@ const roster=[
   finisher:"Solar Rift",finisherIcon:"solar",finisherText:"Split a guard with a flaming overhead slash.",
   counter:"Dawn Cut",tone:"#ff9864",tint:0xff893d,light:0xffe5a1,flair:0x000000,portrait:[0.065,2.08],mood:"stern",cheer:"grin",
   victory:{name:"Sunset Oath",desc:"Kaien sweeps his blade aside and bows beneath the sun."},
+  film:{venue:4,rival:1,faces:["stern","rage"],lines:["They told him to put the sword down.","He bowed. Then he drew it.","The sun sets. He does not."]},
   guide:{plan:"Reflect a shot, then close the gap with Flash Cut. Save Mountain Cleave for a rival who keeps blocking.",
    defend:"Hold your shot until Mirror Edge fades. Dodge sideways when Kaien raises his sword overhead.",
    finish:"A flaming overhead cut breaks through Guard. Stay close until the blade falls.",
@@ -30,6 +33,7 @@ const roster=[
   finisher:"Frostfall",finisherIcon:"frost",finisherText:"Leap back and fire an enchanted ice arrow.",
   counter:"Crescent Turn",tone:"#79e3fc",tint:0x5bebff,light:0xd1fcff,flair:0x000000,portrait:[0.115,2.05],mood:"stern",cheer:"joy",
   victory:{name:"North Star",desc:"Yura raises a frost star above her open hand."},
+  film:{venue:1,rival:0,faces:["calm","aim"],lines:["Out here, the cold does the talking.","She only needs one arrow.","Keep running. She likes a moving target."]},
   guide:{plan:"Set Snare on your retreat path. Draw your bow while your rival runs into the trap.",
    defend:"Circle around the trap or jump over it. Sidestep once the arrow leaves the bow.",
    finish:"Leap back and fire an ice arrow. Use the new distance to draw your bow again.",
@@ -46,6 +50,7 @@ const roster=[
   finisher:"Phantom Cross",finisherIcon:"phantom",finisherText:"Cross both blades in a double shadow strike.",
   counter:"Shadow Fang",tone:"#d5a2ff",tint:0xbd80ff,light:0xf5deff,flair:0x000000,portrait:[0.15,2.15],mood:"smug",cheer:"gloat",
   victory:{name:"Violet Eclipse",desc:"Ren springs into a turning leap and lands with crossed blades."},
+  film:{venue:3,rival:7,faces:["smug","rage"],lines:["You heard nothing.","That was the warning.","Look behind you."]},
   guide:{plan:"Slip past a slow swing with Veil Step. Close in for Twin Fangs while the rival recovers.",
    defend:"Back away when Ren starts spinning. If you stay close, guard through all three cuts.",
    finish:"Cross your blades for two hits. A rival who drops Guard after the first can still take the second.",
@@ -62,6 +67,7 @@ const roster=[
   finisher:"Checkmate",finisherIcon:"checkmate",finisherText:"Leap back and end the game with one golden arrow.",
   counter:"Overruled",tone:"#ff9db8",tint:0xff7fa6,light:0xffe0ea,flair:0xffc24a,portrait:[0.13,2],mood:"proud",cheer:"joy",
   victory:{name:"Coronation",desc:"Merve lifts her crown and opens her arms to the crowd.",unarmed:true,crown:true},
+  film:{venue:0,rival:8,faces:["proud","joy"],lines:["Every kingdom needs a deadline.","She sets them.","Long live the Queen."]},
   guide:{plan:"Use Promotion, then mark the ground with Deadline. Fire Quarterly Targets as your rival moves.",
    defend:"Leave the marked circle immediately. Keep moving sideways until the fourth arrow passes.",
    finish:"Jump back and fire a golden arrow. Finish the combo before Promotion wears off.",
@@ -78,6 +84,7 @@ const roster=[
   finisher:"Full Send",finisherIcon:"send",finisherText:"Cross both blades and hold nothing back.",
   counter:"Hotfix",tone:"#ffdb5e",tint:0xffcf3a,light:0xfff3c4,flair:0xffd23d,portrait:[0.08,1.74],mood:"grin",cheer:"joy",
   victory:{name:"Encore",desc:"Talha conducts two beats and lifts his blades to the final chord."},
+  film:{venue:8,rival:2,faces:["grin","joy"],lines:["It worked on his machine.","Now it works on you.","Ship it."]},
   guide:{plan:"Use Drift against a held Guard. Save Rollback for a big hit while your old position is still safe.",
    defend:"Tap Guard less than 190 ms before Drift hits. Jump before Bass Drop lands. Watch where Talha stood two seconds ago.",
    finish:"Slash twice with crossed blades. Start the third swing close enough to land both cuts.",
@@ -94,6 +101,7 @@ const roster=[
   finisher:"Eureka",finisherIcon:"eureka",finisherText:"Split a guard with one bright idea from above.",
   counter:"Second Thought",tone:"#97e27d",tint:0x7fdc62,light:0xe2ffd4,flair:0xa4f26c,portrait:[0.116,1.99],mood:"smug",cheer:"gloat",
   victory:{name:"Last Move",desc:"Enes touches his temple, then places the winning move.",unarmed:true},
+  film:{venue:6,rival:4,faces:["smug","gloat"],lines:["He already knows how this ends.","He came anyway, to be polite.","Your move. He knows which one."]},
   guide:{plan:"Deflect a strike with Still Water and tap Strike to counter. Chase a retreat with Two Moves Ahead.",
    defend:"Feint to draw out Still Water, then wait for it to end. Dodge or parry as Enes reappears.",
    finish:"A heavy blow from above breaks Guard. Wait for your rival to spend their last dodge before committing.",
@@ -110,6 +118,7 @@ const roster=[
   finisher:"Signal Flare",finisherIcon:"flare",finisherText:"Leap back and fire a distress flare that bursts on the rival.",
   counter:"Switchback",tone:"#ff8f56",tint:0xff7a3c,light:0xffdcc4,flair:0xff8a45,portrait:[0.085,1.78],mood:"calm",cheer:"joy",
   victory:{name:"Beacon",desc:"Ferit gathers a spark and throws it skyward.",unarmed:true},
+  film:{venue:2,rival:3,faces:["calm","joy"],lines:["No map. No trail. No problem.","He did bring matches.","Follow the smoke."]},
   guide:{plan:"Set fire to the ground behind your rival, then kick them back into it with Zip Line. Heal at Campfire while they keep away.",
    defend:"Step out of the flames, because Guard does not stop them. Run at Campfire to stamp it out. Block or sidestep the kick.",
    finish:"Leap back and fire a distress flare. Use the distance to set up Firestarter again.",
@@ -126,6 +135,7 @@ const roster=[
   finisher:"Perfect Storm",finisherIcon:"storm",finisherText:"Two crossing cuts call down the lightning.",
   counter:"Sea Legs",tone:"#74b2ff",tint:0x4d9bff,light:0xd3e6ff,flair:0x6cb0ff,portrait:[0.112,1.97],mood:"stern",cheer:"joy",
   victory:{name:"High Tide",desc:"Ahmet Hakan pulls a wave to his feet and parts it with both blades."},
+  film:{venue:7,rival:6,faces:["stern","grin"],lines:["They told him to wait out the storm.","He brought it with him.","Mind the tide."]},
   guide:{plan:"Drag a rival in with Riptide and start your combo. Put up Unsinkable when they answer.",
    defend:"Jump over the wave or step aside. Guard as the current turns. Back away from Unsinkable until it wears off.",
    finish:"Cross both blades and call down lightning with each cut. Start close enough to land both.",
@@ -142,6 +152,7 @@ const roster=[
   finisher:"As Planned",finisherIcon:"planned",finisherText:"One slow overhead cut. He told you three moves ago.",
   counter:"Told You So",tone:"#b8c95a",tint:0xb5c94a,light:0xf2f8c8,flair:0xb5c94a,portrait:[0.1,1.9],mood:"angry",cheer:"gloat",
   victory:{name:"Slow Clap",desc:"Haluk yawns behind his hand, then claps three slow times for the loser.",unarmed:true},
+  film:{venue:5,rival:9,faces:["angry","rage"],lines:["He is not angry. This is his face.","All right. He is a little angry.","Everything went as planned."]},
   guide:{plan:"Let them come to you. Turn an attack aside with Called It, then hit harder while it lasts. Stick them to the floor with Secret Sauce and nap when they keep away.",
    defend:"Do not swing into Called It. Walk around him until it ends. A hit or a full arrow wakes him from Power Nap. Dodge the low sweep, because Guard does not stop it.",
    finish:"A slow blow from above that breaks Guard. Land it on a rival who is stuck in the sauce.",
@@ -159,6 +170,7 @@ const roster=[
   finisher:"Final Chord",finisherIcon:"chord",finisherText:"Two crossing cuts ring out like the last chord of the night.",
   counter:"Offbeat",tone:"#5fd8c0",tint:0x4fd6b8,light:0xd4fff4,flair:0x4fd6b8,portrait:[0.125,2.02],mood:"smug",cheer:"joy",
   victory:{name:"Curtain Call",desc:"Arda plays a last bar on an air guitar and takes a small bow.",unarmed:true},
+  film:{venue:8,rival:5,faces:["smug","joy"],lines:["One night only.","He plays it by ear. And by blade.","No refunds. One encore."]},
   guide:{plan:"Look harmless and stay close. Open with Crescendo, slip False Note past a guard, then play the better of the two again with Encore.",
    defend:"Step out of Crescendo before the third cut, which hits hardest. Start Guard late against False Note. After an Encore he has little stamina left.",
    finish:"Cross both blades for the last chord. Start close enough to land both cuts.",
@@ -187,6 +199,7 @@ function madeFighter(m){
  return {...base,name:m.name,title:m.title,life:m.life,mood:m.mood,tone:m.tone,tint,light:mixed(tint,0xffffff,.75),flair:tint,
   portrait:written[m.look.hair].portrait,made:m.look,skills,
   victory:{...base.victory,desc:base.victory.desc.replaceAll(base.name,m.name).replace(/\b(his|her)\b/g,'their')},
+  film:{...base.film,faces:[m.mood,'rage'],lines:['There is a new name on the list.','Nobody told '+m.name+' the rules.','Remember the name.']},
   guide:{plan:'Open with '+a+'. Use '+b+' when the rival changes the distance, and save '+c+' for the moment they run out of stamina.',
    defend:['Bait the heavy swing and step aside.','Keep moving sideways and close the gap between arrows.','Guard through the quick cuts and answer after the last one.'][base.style]+' Watch for '+c+'.',
    finish:base.finisherText,skills:owners.map((r,j)=>r.guide.skills[j])}}

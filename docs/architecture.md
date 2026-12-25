@@ -26,6 +26,7 @@ The host browser runs combat at 60 ticks per second. Guests send inputs and draw
 | Controls, HUD, match loop or snapshot validation | [main.js](../v08/main.js) and [extras.css](../v07/extras.css) |
 | Arena audio or combat cues | [soundscape.js](../v06/soundscape.js) and [main.js](../v08/main.js) |
 | Fighter selection, move previews or skill buttons | [showcase.js](../v08/showcase.js) · `sequence()` records a simulated fight for playback. |
+| Introduction films | [intro.js](../v08/intro.js) and [intro.css](../v08/intro.css) · The arena, rival, faces and lines are the `film` in roster.js. |
 | Fighter cards and their attributes | [cards.js](../v08/cards.js) and [cards.css](../v08/cards.css) · `measured` holds results from the engine. |
 | Lesson goals, demonstrations or reference | [drills.js](../v07/drills.js), [handbook.js](../v08/handbook.js), [tutorial.js](../v07/tutorial.js) and [tutorial.css](../v07/tutorial.css) |
 | Character models, poses or blade trails | [fighters.js](../v07/fighters.js) · `createFighter(hero)` returns `root`, `cue` and `pose(player, time, dt, composure = 0)`. |
@@ -123,6 +124,14 @@ Host and guest draw motion from the same state. Poses and effects stay out of th
 - **Cloth** — `drape()` simulates the scarf in arena space. It restarts from a settled shape when `dt` is 0, so scrubbing a preview stays repeatable.
 - **Dust** — `pose()` sets `cue.dust` on a landing. `world.js` draws and clears it.
 
+### Introductions
+
+`makeFilm(hero)` in [intro.js](../v08/intro.js) builds a list of shots. A shot has the frames of a recorded fight and a `track`: the frame to show at each 1/60 s of the film, so slow motion is only a denser track. The skills, the counter and the finisher come from `sequence()`, as in the move viewer. When a skill changes, its scene changes too, and the slowest moment follows the hardest blow. `entrances` holds the controls with which each fighter walks on.
+
+`film` in [roster.js](../v08/roster.js) holds the arena, the rival, two faces for the close-up and three lines. A fighter from the admin panel borrows the film of the fighter they are `like`, with lines of their own.
+
+`filmCamera()` follows the middle of the two fighters and steps back until both fit. `rigs` names the camera moves and `rigFor` picks one per skill. Everything on screen follows from `film.time`, so set it and call `film.draw()` to look at any moment. With reduced motion the camera and the titles stand still.
+
 ## Guest models and moves
 
 The roster index identifies the fighter. `style` selects the inherited strike chain, movement and weapons. Each fighter has independent maximum HP. Merve and Ferit share Yura’s style, Talha, Ahmet Hakan and Arda share Ren’s, and Enes and Haluk share Kaien’s. Use the hero ID for skill lookup, pose, UI, clothing and effects. Combat seats are independent of hero ID.
@@ -147,6 +156,7 @@ Any number of fighters works. Menus, lessons, Survival, saves and statistics fol
 2. Append the same name to `FIGHTERS` in [reconnect.py](../deploy/reconnect.py). The relay refuses fighters it does not know.
 3. Each skill needs its own ID, icon, effects and coaching line. See [Add a move](#add-a-move).
 4. Set `look` in the roster entry to borrow another fighter's body. Remove it once `people.js` and `fighters.js` have a body for the new position: a row in `who`, `FACES`, `wear` and the lists by fighter in [people.js](../v07/people.js), and colours, build and skill poses in [fighters.js](../v07/fighters.js). Haluk and Arda have theirs. Choose a `mood` and a `cheer` for the face.
+5. Write the fighter's `film` and add an entrance to `entrances` in [intro.js](../v08/intro.js). Run `node test/intro105.cjs` and [watch it](#introductions).
 
 A face is 468 points in the layout of MediaPipe Face Mesh and two iris centres, in the frame of the others: chin at y −0.068, 0.2435 wide, the rim at z −0.004. Each point has a tone, as a factor on the skin colour, and a share of beard. The two faces of v0.10.1 were measured from one photo each and moved 15% to 40% towards the average face, to take the expression out. Ask everyone for their consent before their face goes into the game.
 
@@ -260,6 +270,7 @@ Before the match, only the host has a ticket. The invitation link holds its dige
 | Tutorial | `node test/drills07.cjs` exercises lesson goals. Rebuild, then run `node test/tutorial07.cjs` for the interface and saved progress. |
 | Defense with delay | `node test/delay084.cjs` compares each delayed defense with the same press at the host. `node test/latency082.cjs` repeats this with the packed client. |
 | Combat or timing | `node test/combat05.cjs` exercises both slots. It and `teamcombat08.cjs` compare whole fights with older engines. `test/oldrules.cjs` takes back the bow, sword and dodge rules of v0.9.0 for that, so any other difference fails. Add detailed cases to `engine05.cjs`, `timing05.cjs` or `combos05.cjs` under `test/`. Preserve `v04/engine.js` as the comparison baseline. |
+| Introductions | `node test/intro105.cjs` checks the shots of every fighter and the player in the packed page. |
 | Match victories | `node test/victory083.cjs` checks final results, winning sides, joint motion and preview rewind. |
 | Animation | `node test/poses05.cjs --render` samples 15, 30 and 60 fps and writes review boards under `tmp/`. Check contact at maximum reach and a miss 1 cm beyond it. It also covers jumps, falls, composed poses and scarf length. |
 | Moving or tidying code | `node tools/same.cjs --base main` replays every pairing, eight team fights and every move preview with your files and with those of `main`, and names the first step that differs. `node test/same093.cjs` checks the tool itself. |
