@@ -2,6 +2,9 @@
 // behind the results for as long as those are open.
 // The scene follows that clock, so a pause or resume cannot restart it. All times are seconds since its start.
 const victoryDuration=2.2;
+// The studio in the admin panel hands this to createFighter(), which no longer needs it. Celebrations are in moves.js.
+/* exported victoryPose */
+const victoryPose=undefined;
 // Names and texts live in roster.js.
 const victoryMoves=roster.map(({victory:{name,desc}})=>({name,desc}));
 

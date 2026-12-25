@@ -16,10 +16,13 @@ import guests  # noqa: E402
 wrong = [f"{g.get('name')}: {why}" for g in guests.GUESTS if (why := guests.problem(g))]
 assert not wrong, wrong
 made = json.dumps(guests.GUESTS, separators=(',', ':'))
+# The studio in the admin panel draws its preview with six files, which it cuts out of the page by the names above their lines:
+# roster, engine, people, fighters, software and victory. What fighters.js needs besides them comes along without a name of its own.
+helpers = ('arms.js', 'moves.js', 'goods.js')
 modules = [
     base / 'roster.js', base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
     *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura cappadocia egypt fjord rooftop'.split()),
-    base / 'arms.js', base / 'moves.js', base / 'goods.js', prev / 'people.js', prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
+    prev / 'people.js', *(base / name for name in helpers), prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
     base / 'showcase.js', base / 'intro.js', base / 'menu.js', arenas / 'soundscape.js',
     base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress market cards cloud usage lobby team latency squad tuning training testing main'.split())
 ]
@@ -30,7 +33,7 @@ assert not twice, f'Rename one of the functions that share a name: {twice}'
 a, b = s.index('// World units are metres.'), s.index('</script>\n<!-- LICENSES')
 # The name above each file's lines tells test/lint.cjs, and anyone who reads the page, where a line comes from.
 s = s[:a] + f"const gameVersion='{version}',madeFighters={made};\n" + '\n;\n'.join(
-    f'// {p.parent.name}/{p.name}\n{p.read_text()}' for p in modules) + '\n' + s[b:]
+    f'// {p.parent.name}/{p.name}' + ' for fighters.js' * (p.name in helpers) + f'\n{p.read_text()}' for p in modules) + '\n' + s[b:]
 
 def replace(old, new):
     global s
