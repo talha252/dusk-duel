@@ -4,7 +4,7 @@ A third-person sword and bow dueling game that runs in the browser. Eleven fight
 
 [**Play online**](https://duel.021c3e6c.nip.io/) · [Player guide](docs/player-guide.md) · [Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md)
 
-[![Ten of the fighters with their own weapons at Bosphorus Fortress](docs/fighters.jpg)](docs/player-guide.md#fighters)
+[![The eleven fighters with their own weapons at Bosphorus Fortress](docs/fighters.jpg)](docs/player-guide.md#fighters)
 
 ## Features
 

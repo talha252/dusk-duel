@@ -4,6 +4,10 @@ What changed for players in each version, newest first. Version numbers without 
 
 Players with different network protocols cannot meet online. Reload older tabs after an update.
 
+## v0.16.1
+
+- Redraw Merve from a new photo: dark curls pinned up and loose on one side, a newly measured face, winged liner and a claret shirt with a sky blue and white collar
+
 ## v0.16.0
 
 - Add a [record of every match](docs/player-guide.md#match-records) for the developers while the game is in development, with a notice and a switch to turn it off
