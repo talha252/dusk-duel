@@ -64,7 +64,7 @@ const handbook = {
     {title:'Modes',rows:[
       {title:'Team Duel · 2v2',body:'Choose an AI partner, co-op against bots or four players. Blue fights Red. Knock out both rivals to win a round. Attacks pass through allies. If you fall, watch your partner until the next round.'},
       {title:'Victory animations',body:'Win the match to see your fighter celebrate. They carry on beside the results. Both winning teammates appear together, even if one fell. Open Fighters & moves → Victory to replay a celebration or drag the timeline.'},
-      {title:'Market',body:'Buy hats, clothes, weapons and dances with coins. Every match brings as many coins as XP. Buy once and wear it with every fighter. It changes how you look, never how you fight.'},
+      {title:'Market',body:'Buy weapons, helmets, masks, armor and victory poses with coins. Every match brings as many coins as XP. Buy once and use it with every fighter. Gear adds a few percent in matches with Full upgrades and nothing in balanced ones.'},
       {title:'Career',body:'Finish matches to earn player and fighter XP. Use skills to level them up. At rank 3 choose faster recovery or lower stamina cost. At rank 5 gain an extra cooldown bonus. Equip unlocked items in Career.'},
       {title:'Landscape',body:'Turn your phone sideways or tap the phone icon to request landscape fullscreen. Use the left stick to move and the right buttons to fight.'},
       {title:'Classic Duel',

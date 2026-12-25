@@ -171,10 +171,9 @@ function makeWorld(canvas,looks=[]){
  const cone=new T.CylinderGeometry(.07,1,1,26,1,true).translate(0,.5,0),fade=[];
  for(let i=0;i<cone.attributes.position.count;i++)fade.push(1,1,1,cone.attributes.position.getY(i)>.5?.9:.03);
  cone.setAttribute('color',new T.Float32BufferAttribute(fade,4));
- // A queen in green, the king of the other side, a stool and a glass of tea. The light is painted on.
+ // A queen in green and the king of the other side. The light is painted on.
  const pieces=[[[[.13,0],[.135,.03],[.1,.06],[.055,.12],[.045,.24],[.06,.29],[.045,.31],[.075,.39],[.05,.38],[.025,.42],[0,.43]],0x54b83e],
-   [[[.135,0],[.14,.035],[.1,.065],[.06,.13],[.05,.27],[.07,.33],[.05,.35],[.07,.42],[.03,.44],[.018,.46],[.018,.52],[0,.53]],0xe9dcc0],
-   [[[.15,0],[.17,.0],[.15,.05],[.13,.3],[.2,.33],[.21,.37],[.19,.4],[0,.4]],0xb0713a],[[[.03,0],[.045,.004],[.05,.01],[.03,.014],[.028,.02],[.036,.045],[.026,.07],[.032,.1],[.03,.1],[0,.094]],0xc8501c]].map(([rim,hex])=>{
+   [[[.135,0],[.14,.035],[.1,.065],[.06,.13],[.05,.27],[.07,.33],[.05,.35],[.07,.42],[.03,.44],[.018,.46],[.018,.52],[0,.53]],0xe9dcc0]].map(([rim,hex])=>{
    const g=new T.LatheGeometry(rim.map(([x,y])=>new T.Vector2(x,y)),18),n=g.attributes.normal,rgb=[],c=new T.Color();
    for(let i=0;i<n.count;i++){c.setHex(hex).multiplyScalar(.34+.4*max(0,n.getY(i))+.62*max(0,.55*n.getX(i)+.8*n.getZ(i)));rgb.push(c.r,c.g,c.b)}
    g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));return g
@@ -737,6 +736,18 @@ function makeWorld(canvas,looks=[]){
    };
    if(voice==='ice'){
      sigil(frost,x,y,z,(.2+.5*r)*k,0x9cf4ff,a,.6*t*flip);bits(8,[0xe9fdff,0x7fdcf7,0xb9f0ff],1.5,.045)
+   }else if(voice==='fire'){
+     for(let j=0;j<9;j++){const b=j*2.4,d=(.12+.6*r)*k*(.5+.5*abs(sin(j*3)));flame(x+d*sin(b),y-.25+.35*t+.3*sin(j*5)*r,z+d*cos(b),(.2+.34*k*a)*(1-.6*t),a,j)}
+     sigil(ring,x,y,z,(.1+.75*r)*k,0xff9a3c,a);bits(10,[0xffe08a,0xff8a2a,0xe2340a],1.9,.032,1.5)
+   }else if(voice==='storm'){
+     const beat=Math.floor(t*9);for(let j=0;j<(heavy?6:4);j++){const b=j*TAU/(heavy?6:4)+beat*2.1,at=d=>V(x+d*sin(b+.7*d)*k,y+d*.8*cos(b*1.7+d),z+d*cos(b+.7*d)*k);beam(at(.05),at(.34),.016*a,0xffffff,a,over);beam(at(.34),at(.72),.011*a,0x8fb4ff,a,over)}
+     sigil(star,x,y,z,(.18+.3*r)*k,0xe8f2ff,a,beat);sigil(ring,x,y,z,(.1+.7*r)*k,0x6f9cff,a)
+   }else if(voice==='soul'){
+     // What was inside leaves upwards.
+     for(let j=0;j<7;j++){const b=j*2.4,d=(.1+.38*r)*k,h=(.15+.95*r)*(.6+.4*abs(sin(j*3)));shard(x+d*sin(b+3*t),y-.1+h,z+d*cos(b+3*t),0,.13*a,0,.045*a,j%2?0xf0fff6:l,a,over)}
+     sigil(teeth,x,y,z,(.16+.55*r)*k,c,a,2*t*flip);sigil(disk,x,y,z,.2*w*k,0x0a0614,.5*a,0,over)
+   }else if(voice==='iron'){
+     sigil(ring,x,y,z,(.1+.95*r)*k,0xffd9a0,a);sigil(star,x,y,z,(.2+.3*r)*k,0xfff2d0,a,.5*flip,over);ground(faults,0x1c1416,.8*a,x,z,.9*k,flip,over,.03);bits(15,[0xffe8b0,0xffb04a,0xff7a2a],2.3,.022,1.4)
    }else if(voice==='hook'){
      for(let j=0;j<2;j++)sigil(crescent,x,y,z,(.3+.45*r)*k,j?l:c,a,flip*(1.2-2.6*r)+j*PI);
      sigil(disk,x,y,z,.3*w*k,0x2a0b40,.5*a,0,over)
@@ -1178,16 +1189,113 @@ function makeWorld(canvas,looks=[]){
     if(pop)for(let j=0;j<44;j++){const k=j%2?1:-1,b=j*2.4,o=fx(tile,colors[j%5],unit(3*w),x+k*(1.25-pop*(.5+.8*abs(sin(j*3.1)))),.1+(3.6+1.4*sin(j*5))*pop-2.6*pop*pop,-.3+.6*sin(b)*pop,1,over);o.scale.set(.07,.04,1);o.rotation.set(b+9*pop,b*2+7*pop,b)}
     drift(30,.13,t,x,(u,v,z,a,j,b)=>{const o=fx(tile,colors[j%5],a,u,v,z,1,over);o.scale.set(.055,.034,1);o.rotation.set(2*b,b,b)})
   },
-  Halay(x,t,palm){
-    honours.Party(x,t);
-    // The handkerchief of whoever leads the line
-    const p=palm(1);for(let j=0;j<3;j++){const o=fx(tile,j%2?0xffffff:0xf1e6ea,1,p.x+.05*sin(9*t+j),p.y+.1+.02*j,p.z+.03*j,.2,over);o.rotation.set(.6*sin(7*t+j),j*1.1+.8*sin(5*t),.8+.5*sin(8*t+j*1.7))}
+  'Honor Bow'(x,t){
+    // One stroke of the brush closes the circle, and the blossoms fall.
+    const ink=since(t,.5,1.5),[u,v]=rear(x,1.1),y=1.35;
+    for(let j=0;j<56;j++){
+      const s=j/56;if(s>ink)break;
+      const b=2.6+s*5.9,o=sigil(gem,u,y,v,1,j%4?0xa8141a:0xc8242a,.95*unit(5*(1.1-s)),b,over);
+      o.position.addScaledVector(tmp.set(cos(b),sin(b),0).applyQuaternion(camera.quaternion),1.08+.012*sin(j*1.3));o.scale.set((.1-.075*s)*(.85+.15*sin(j*2.2)),.13,.01)
+    }
+    ground(fine,0xd8342a,ink,x,0,1.05,0,over);
+    drift(26,.1,t,x,(u,v,z,a,j,b)=>{const o=fx(gem,[0xffd3de,0xff9db4,0xfff1f3][j%3],a,u,v,z,1,over);o.scale.set(.045,.03,.008);o.rotation.set(b,.8*b,b)})
   },
-  'Tea Break'(x,t,palm){
-    honours.Party(x,t);
-    const sit=since(t,.25,.4),p=palm(1),show=(k,...at)=>{const o=fx(pieces[k],0xffffff,1,...at);o.material.vertexColors=o.material.depthWrite=true;o.material.blending=over;return o};
-    show(2,x,0,-.14,sit);show(3,p.x+.01,p.y-.05,p.z+.05,1.25*sit);
-    for(let j=0;j<4;j++){const s=(.45*t+j/4)%1;fx(puff,0xffffff,.3*sit*sin(PI*s),p.x+.02*sin(5*s+j),p.y+.12+.28*s,p.z+.05,.018+.035*s,over)}
+  'Blade Oath'(x,t){
+    // The deck splits, and the swords of the fallen rise around the winner.
+    const hit=once(t,1.08,.9),lit=since(t,1.08,.35);
+    if(hit){const w=1-hit,r=1-w*w*w;for(let j=0;j<2;j++)ground(j?fine:band,j?0xffffff:0x9fd0ff,w,x,.3,.3+(1.8-.5*j)*r,0,over,.04+.01*j);for(let j=0;j<14;j++){const b=j*TAU/14,d=.3+1.2*r;shard(x+d*sin(b),.1+.6*w*hit,.3+d*cos(b),0,.06*w,0,.03*w,j%2?0xffffff:0x8fb8ff,w,over)}}
+    ground(faults,0x0c1424,lit,x,.1,1.5,.4,over,.028);ground(faults,0x9fd0ff,lit*(.65+.3*sin(3*t)),x,.1,1.46,.4,add,.034);
+    for(let j=0;j<9;j++){
+      const b=2.05+j*.57+.1*sin(j*3),d=1.15+.5*abs(sin(j*2.3)),up1=since(t,1.25+.09*j,.6),l=.42+.12*(j%3),px=x+d*sin(b),pz=-.25+.8*d*cos(b)*.8,lean=.22*sin(j*4.1);if(!up1)continue;
+      for(const [c,k,a] of [[0x2b4f8c,1.25,.45],[0xd8ebff,.85,.95]]){const o=fx(gem,c,a*up1,px+lean*.4,.02+l*up1-.06,pz,1,over);o.scale.set(.05*k,l*k**.3,.014*k);o.rotation.z=-lean}
+      const o=fx(gem,0xbfdcff,up1,px+lean*.62,.02+l*up1*1.32,pz,1,over);o.scale.set(.13,.022,.026);o.rotation.z=-lean;const h=fx(gem,0x7fa8e0,up1,px+lean*.75,.02+l*up1*1.55,pz,1,over);h.scale.set(.022,.12,.022);h.rotation.z=-lean
+    }
+    drift(24,-.12,t,x,(u,v,z,a,j)=>{const o=fx(gem,j%3?0x9fd0ff:0xffffff,a*lit,u,v,z,1,over);o.scale.set(.012,.034,.012)})
+  },
+  Backflip(x,t){
+    // Gone in smoke, back with a landing. Black feathers are all that is left.
+    for(const [at,n,size] of [[.18,16,.3],[1.08,18,.34]]){const s=once(t,at,1.1);if(s)for(let j=0;j<n;j++){const b=j*2.4,d=(.25+1.05*(1-(1-s)**3))*(.5+.5*abs(sin(j*3.3)));fx(puff,j%3?0x4b4658:0x7a7290,.8*(1-s),x+d*sin(b),.12+.55*s*abs(sin(j*1.7)),d*cos(b),size*(.45+.6*s),over).rotation.set(b,s*2,j)}}
+    const land=once(t,1.1,.7);if(land)ground(band,0xb48cff,1-land,x,0,.3+1.5*land,0,over,.04);
+    ground(teeth,0x8f6bd8,.8*since(t,1.1,.5),x,0,1.02,.1*t);
+    drift(18,.13,t,x,(u,v,z,a,j,b)=>{const o=fx(gem,j%3?0x17141f:0x6f5aa8,a,u,v,z,1,over);o.scale.set(.024,.085,.006);o.rotation.set(.8*sin(b),b,.9*sin(1.3*b))})
+  },
+  'War Cry'(x,t,palm,mouth){
+    // The roar runs over the deck and through everyone who hears it.
+    const n=Math.floor(max(0,t-.5)/4.5),u=t-4.5*n,cry=once(u,.76,1.5),lit=since(t,.8,.3);
+    ground(faults,0x2a0808,lit,x,0,1.7,0,over,.028);ground(faults,0xff4a1c,lit*(.6+.35*sin(5*t)),x,0,1.64,0,add,.034);
+    if(cry){const m=mouth();for(let j=0;j<4;j++){const s=unit(1.5*cry-.16*j),w=1-s;if(s>0){sigil(j%2?fine:ring,m.x,m.y,m.z+.05+.5*s,.12+1.5*s,j%2?0xffe0c0:0xff5a2a,w,0,over);ground(j%2?ring:band,j%2?0xffc08a:0xff4a1c,w,x,0,.4+2.1*s,0,over,.04+.008*j)}}
+      for(let j=0;j<20;j++){const b=j*TAU/20,s=cry,d=.6+1.7*s;shard(x+d*sin(b),.12+.9*s*(1-s)*(1+.6*sin(j*5)),d*cos(b),0,.05,0,.05*(1-s),j%2?0x3a2420:0x7a4a38,1-s,over);if(j%2)fx(puff,0x9a7a68,.5*(1-s),x+d*sin(b),.1+.2*s,d*cos(b),.14+.25*s,over)}}
+    for(let j=0;j<9;j++){const b=j*TAU/9+.3;flame(x+1.05*sin(b),.02,1.05*cos(b)-.1,(.35+.2*sin(9*t+j*2))*lit,.9*lit,j)}
+    drift(18,-.16,t,x,(p,q,z,a,j)=>shard(p,q,z,0,.03,0,.014,j%2?0xffb060:0xff5a2a,a*lit,over))
+  },
+  'Never Look Back'(x,t){
+    // It blows up behind the winner every time. Nobody turns round.
+    const [u,v]=rear(x,2.3),lit=since(t,1.15,.2),n=Math.floor(max(0,t-1.15)/2.2),s=(t-1.15-2.2*n)/1.7,px=u+(n%3-1)*.75;
+    if(t>1.15&&s<1){
+      const w=1-s,r=1-w*w*w,y=.75+.45*s;
+      if(s<.14)sigil(disk,px,y,v+.5,1.7*unit(s*14),0xfff6d8,1-s*7,0,over);
+      for(let j=0;j<40;j++){const b=j*2.4,e=1-2*(j+.5)/40,k=Math.sqrt(1-e*e),d=(1.15+.4*sin(j*7))*r,hot=unit(1.75-2.1*s-.45*abs(sin(j*3)));
+        fx(puff,hot>.7?0xffe69a:hot>.45?0xffa63a:hot>.2?0xf0641c:hot>.03?0xa8381c:0x5a4a48,unit(w*2)*(hot>.03?.96:.62),px+d*k*sin(b),max(.1,y+d*e*.9+.6*s*s),v+.45*d*k*cos(b),(.12+.24*r)*(1-.3*(j%3)),over).rotation.set(b,j+s,b)}
+      for(let j=0;j<18;j++){const b=j*TAU/18+.2,d=2.5*r*(.6+.4*abs(sin(j*5)));shard(px+d*sin(b),max(.05,y+d*cos(b)*.8+.8*s-2*s*s),v+.4+.6*s,.09*sin(b),.09*cos(b),0,.035*w,j%3?0xffb84a:0x2c2628,w,over)}
+      ground(band,0xffb060,w,px,v,.5+2.6*r,0,over,.03)
+    }
+    for(let k=-2;k<3;k++)flames(u+.72*k,v-.1*abs(k),.26,4,(.55+.25*sin(3*k+t))*lit);
+    for(let j=0;j<10;j++){const q=(.28*t+j/10)%1;fx(puff,0x5a4a48,.4*lit*sin(PI*q),u+1.5*sin(j*2.4)+.3*q,.5+2.5*q,v-.2,.16+.34*q,over).rotation.set(j,q*2,j)}
+    drift(22,-.2,t,x,(p,q,z,a,j)=>shard(p,q,z,0,.02,0,.014,j%2?0xffc060:0xff6a2a,a*lit,over))
+  },
+  'Dragon Kata'(x,t){
+    // A dragon of light coils up around whoever calls it.
+    const on=since(t,2.7,.6),at=(k,o=V())=>{const s=2.1*t-k*.105,h=.5+.5*sin(.55*s);return o.set(x+(1.12+.1*sin(1.7*s))*sin(s),.35+2*h,(1.12+.1*sin(1.7*s))*cos(s)-.1)},p=V(),q=V(),land=once(t,2.7,.8);
+    for(const at0 of [.4,.7,1])  {const s=once(t,at0,.3);if(s)sigil(ring,x+(at0===.7?.05:-.05),1.4,.75,.12+.5*s,0xffe08a,1-s,0,over)}
+    const arc=once(t,1.8,.6);if(arc)for(let j=0;j<3;j++)sigil(crescent,x,1.15,.1,.8+.16*j,j%2?0xffffff:0xffc648,1-arc,-9*arc+j*2.1);
+    if(land){const w=1-land;ground(band,0xffd86a,w,x,0,.4+1.9*land,0,over,.04);ground(faults,0x2a1c06,w,x,0,1.4,0,over,.03)}
+    if(on)for(let k=30;k>=0;k--){
+      at(k,p);at(k-1,q).sub(p);const w=k?(.125*(1-k/33)**.6+.012)*on:.17*on,l=q.length();q.normalize();
+      const body=fx(gem,k%2?0x1f9a5c:0x57d88a,on,p.x,p.y,p.z,1,over);body.quaternion.setFromUnitVectors(up,q);body.scale.set(w,max(l*1.15,w*1.1),w);
+      const fin=fx(gem,k%2?0xff8a2a:0xffd84a,on,p.x,p.y+w*1.05,p.z,1,over);fin.scale.set(w*.3,w*.8,w*.3);
+      if(!k){
+        // Snout, open jaw, eyes, horns and whiskers
+        const n=V(-q.z,0,q.x).normalize(),point=(f,s2,h)=>V(p.x+q.x*f+n.x*s2,p.y+q.y*f+h,p.z+q.z*f+n.z*s2),part=(at0,sx,sy,sz,c)=>{const o=fx(gem,c,on,at0.x,at0.y,at0.z,1,over);o.quaternion.setFromUnitVectors(up,q);o.scale.set(sx,sy,sz)};
+        part(point(.2,0,.05),.1,.24,.075,0x57d88a);part(point(.17,0,-.09),.08,.19,.04,0xffd84a);part(point(.12,0,-.02),.075,.17,.05,0x9a1c14);
+        for(const d of [-1,1]){const eye=point(.13,d*.075,.11);sigil(disk,eye.x,eye.y,eye.z,.032*on,0xfff2b0,on,0,over);const a0=point(-.04,d*.09,.13),b0=point(-.26,d*.15,.3);beam(a0,b0,.02*on,0xfff0c0,on,over);const c0=point(.34,d*.06,.03),e0=point(.3,d*.32,-.08+.05*sin(4*t+d));beam(c0,e0,.008*on,0xffd84a,on,over)}
+      }
+    }
+    ground(teeth,0x57d88a,.8*on,x,0,1.35,.5*t);ground(ring,0xffd84a,on,x,0,1.45,0,over);
+    drift(16,-.14,t,x,(u,v,z,a,j)=>{const o=fx(gem,j%2?0x9af0b8:0xffe08a,a*on,u,v,z,1,over);o.scale.set(.014,.036,.014)})
+  },
+  'Fire Seal'(x,t,palm){
+    // Four signs of the hands, then the ground answers.
+    const l=palm(0),r=palm(1),fire=since(t,1.8,.35),hit=once(t,1.8,1);
+    [.36,.62,.86,1.1].forEach((at,k)=>{const s=once(t,at,.4),w=1-s;if(s){const mx=(l.x+r.x)/2,my=(l.y+r.y)/2,mz=(l.z+r.z)/2+.08;sigil([frost,teeth,star,teeth][k],mx,my,mz,.14+.34*s,[0xffd86a,0xff9a2e,0xff6a1c,0xffffff][k],w,2*s,over);sigil(ring,mx,my,mz,.1+.5*s,0xff8a2a,w,0,over)}});
+    if(hit){const w=1-hit,q=1-w*w*w;sigil(disk,x,.6,.3,1.5*unit(hit*9),0xfff0c0,unit(1-hit*5),0,over);for(let j=0;j<2;j++)ground(j?ring:band,j?0xfff0c0:0xff7a1c,w,x,0,.3+2.2*q*(1-.2*j),0,over,.04+.01*j)}
+    ground(disk,0x3a0f06,.75*fire,x,0,1.28,0,over,.024);ground(star,0xff6a1c,fire,x,0,1.02,.35*t,over,.03);ground(teeth,0xffb84a,fire,x,0,1.16,-.3*t,over,.032);ground(ring,0xffd86a,fire,x,0,1.26,0,over,.034);
+    for(let j=0;j<14;j++){const b=j*TAU/14+.22,front=.5+.5*cos(b);flame(x+1.3*sin(b),.02,1.3*cos(b),(1.15-.72*front)*(.8+.2*sin(8*t+j*2.1))*fire*(1+.9*unit(1-3*abs(hit-.2))*!!hit),fire,j)}
+    for(const p of [l,r])if(t>3)flame(p.x,p.y+.04,p.z,.26*since(t,3,.4),since(t,3,.4),p.x*9);
+    drift(24,-.2,t,x,(u,v,z,a,j)=>shard(u,v,z,0,.03,0,.015,j%2?0xffd06a:0xff6a2a,a*fire,over))
+  },
+  'Floating Mind'(x,t){
+    // A lotus opens under the one who floats, and thoughts become light.
+    const open=since(t,1.2,1.1),lift=.5*since(t,1.3,1.1),[u,v]=rear(x,.7),y=1.35+lift*.7;
+    for(let ring1=0;ring1<2;ring1++)for(let j=0;j<8;j++){const b=(j+.5*ring1)*TAU/8,d=(.36+.17*ring1)*open,o=fx(gem,ring1?0xff8fc0:0xffd0e4,.92*open,x+d*sin(b),.16+.35*lift+.05*(1-ring1),d*cos(b)-.05,1,over);o.scale.set(.12,.25,.035);o.rotation.order='YXZ';o.rotation.set((ring1?1.15:.72)*open,b,0)}
+    ground(disk,0x7a3a9a,.3*open,x,0,1.1,0,over);for(let j=0;j<3;j++){const s=(.28*t+j/3)%1;ground(fine,j%2?0xffd0e4:0xc9a6ff,open*(1-s),x,0,.35+1.1*s,0,over,.03+.004*j)}
+    sigil(disk,u,y,v,.6,0xffe6a8,.3*open,0,over);sigil(ring,u,y,v,.62,0xffd86a,open,0,over);for(let j=0;j<24;j++){const b=j*TAU/24+.12*t,o=sigil(gem,u,y,v,1,j%2?0xfff0c0:0xffc24a,open,b-PI/2,over);o.position.addScaledVector(tmp.set(cos(b),sin(b),0).applyQuaternion(camera.quaternion),.74+.03*sin(3*t+j));o.scale.set(.016,j%2?.14:.075,.01)}
+    for(let j=0;j<9;j++){const b=j*TAU/9+.9*t,h=.75+lift+.32*sin(1.3*t+j*2.1),c=[0x9fe8ff,0xffd86a,0xff9ac4][j%3];sigil(disk,x+.98*sin(b),h,.98*cos(b)-.05,.05,c,open,0,over);sigil(disk,x+.98*sin(b),h,.98*cos(b)-.06,.11,c,.3*open,0,over)}
+    drift(22,-.09,t,x,(p,q,z,a,j)=>sigil(disk,p,q,z,.012+.008*(j%3),[0xffffff,0xffd86a,0xffb0d4][j%3],a*open,0,over))
+  },
+  'Storm Caller'(x,t,palm){
+    // The sky darkens, and the lightning takes the shortest way.
+    const p=palm(1),dark=since(t,.5,.6),lit=since(t,1.36,.12),n=Math.floor(max(0,t-1.36)/1.7),s=(t-1.36-1.7*n)/.5,tip=V(p.x,p.y+.3,p.z+.05);
+    for(let j=0;j<22;j++){const b=j*2.4,d=1.7*Math.sqrt((j+.5)/22);fx(puff,j%3?0x2b3046:0x4a5270,.92*dark,x+d*sin(b+.15*t),2.95+.16*sin(j*3+t),-1+.5*d*cos(b+.15*t),.3+.14*abs(sin(j*5)),over).rotation.set(j,.3*t+j,0)}
+    if(t>1.36&&s<1){
+      const w=1-s,on=sin(60*t)>-.55?1:.35,o1=1.05*(1+.1*sin(n*7));
+      for(const [i,c,a] of [[1,0x6f9cff,.75],[0,0xffffff,1]]){const o=fx(bolts[i],c,a*w**.5*on,tip.x,tip.y,tip.z,1,over);o.quaternion.copy(camera.quaternion);o.scale.set((n%2?-1:1)*2.2*o1,max(.6,3.1-tip.y),1)}
+      sigil(disk,tip.x,tip.y,tip.z,.26*w,0xdfeaff,.8*w,0,over);for(let j=0;j<3;j++){const o=sigil(gem,tip.x,tip.y,tip.z+.03,1,j?0x9dbcff:0xffffff,w,n+j*1.05,over);o.scale.set(.028*w,.62*w+.05,.01)}for(let j=0;j<2;j++)ground(j?fine:band,j?0xffffff:0x7fa8ff,w,x,0,.3+1.9*(1-w*w)*(1-.2*j),0,over,.04+.01*j)
+    }
+    if(lit){
+      const beat=Math.floor(14*t);for(let j=0;j<4;j++){const b=j*TAU/4+beat*1.7,a=V(x+.75*sin(b),.05,.75*cos(b)),mid=V(x+.42*sin(b+.5),.75+.3*sin(beat+j*2),.42*cos(b+.5)),e=V(p.x+.06*sin(b),p.y-.1,p.z);if((beat*3+j*5)%4)for(const [f,g] of [[a,mid],[mid,e]])beam(f,g,.011,0xbcd6ff,.85,over)}
+      ground(teeth,0x7fa8ff,.8*lit,x,0,1.05,-.4*t)
+    }
+    for(let j=0;j<34;j++){const q=(1.5*t+j*.618)%1;shard(x+2.6*((j*.382)%1-.5),3.1*(1-q),-1.1+1.8*((j*.724)%1),-.01,-.075,0,.006,0xb8ccf0,.65*dark*unit(6-6*q),over)}
   },
   'Sunset Oath'(x,t){
     // The sun comes up behind him. Once the sword is home, the cut shows.
@@ -1355,9 +1463,9 @@ function makeWorld(canvas,looks=[]){
    (honours[(q.party||f.celebration).name]||honours.Party)(q.x,t,i=>f.root.getObjectByName(i?'Right hand':'Left hand').getWorldPosition(V()),
      ()=>f.root.getObjectByName('Head').localToWorld(V(.01,.06,-.21)))
  }
- function resize(){
-    const w=canvas.clientWidth||globalThis.innerWidth||canvas.width||960;
-    const h=canvas.clientHeight||globalThis.innerHeight||canvas.height||540;
+ function resize(size){
+    const w=size||canvas.clientWidth||globalThis.innerWidth||canvas.width||960;
+    const h=size||canvas.clientHeight||globalThis.innerHeight||canvas.height||540;
     if(width!==w||height!==h){
       width=w;height=h;renderer.setSize(width,height,false);
       camera.aspect=width/height;camera.fov=width<height?68:57;camera.updateProjectionMatrix();
@@ -1379,7 +1487,7 @@ function makeWorld(canvas,looks=[]){
      landed:own&&['hit','heavy','block'].includes(own.outcome)?own.outcome:''}
  }
  function draw(state,me,dt,reset,exhibit,index=0){
-    env.select(index);resize();
+    env.select(index);resize(exhibit?.size);
     // Panoramas and introductions bring their own lens.
     const lens=exhibit?.fov||(width<height?68:57);
     if(camera.fov!==lens){camera.fov=lens;camera.updateProjectionMatrix()}
@@ -1512,6 +1620,12 @@ function makeWorld(canvas,looks=[]){
    const pos=tmp.set(x,y,z).project(camera);el.style.left=((pos.x+1)*width/2)+'px';el.style.top=((1-pos.y)*height/2)+'px';
    return pos.z>=-1&&pos.z<=1&&abs(pos.x)<.98&&abs(pos.y)<.99;
  }
+ // A soft light in the dark behind a picture, drawn as vertex colors so it also works on the CPU
+ function halo(color,size,dark=0x0c1722){
+   const g=new T.PlaneGeometry(size,size,26,26),p=g.attributes.position,rgb=[],far=new T.Color(dark),near=new T.Color(color),c=new T.Color();
+   for(let j=0;j<p.count;j++){const u=2*p.getX(j)/size+.17,v=2*p.getY(j)/size-.08;c.copy(far).lerp(near,Math.exp(-2.6*(u*u+v*v)));rgb.push(c.r,c.g,c.b)}
+   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));return new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true}))
+ }
  // The picker crops these squares to wide cards. Keep each face in the
  // middle 55%, with consistent light independent of the selected arena.
  // One fighter alone is for a card: down to the belt, in front of their own color.
@@ -1521,15 +1635,7 @@ function makeWorld(canvas,looks=[]){
    key.position.set(2,4,-6);rim.position.set(-4,3,4);
    studio.add(key,rim,new T.HemisphereLight(0xfff7ed,0xb3cae2,1.5));
    if(!soft){key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.006;key.shadow.bias=-.0005;key.shadow.radius=3;studio.add(key.target)}
-   // A radial falloff drawn as vertex colors also works on the CPU.
-   const plane=new T.PlaneGeometry(2,2,26,26),points=plane.attributes.position,colors=[];
-   for(let j=0;j<points.count;j++){
-     const u=points.getX(j)+.17,v=points.getY(j)-.08;
-     const c=new T.Color(0x0c1722).lerp(card?new T.Color(tones[only]).multiplyScalar(.42):new T.Color(0x456071),Math.exp(-2.6*(u*u+v*v)));
-     colors.push(c.r,c.g,c.b)
-   }
-   plane.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-   const backdrop=new T.Mesh(plane,new T.MeshBasicMaterial({vertexColors:true}));
+   const backdrop=halo(card?new T.Color(tones[only]).multiplyScalar(.42):0x456071,2);
    studio.add(backdrop);
    const shots=(only>=0?[only]:[...models.keys()]).map(hero=>{
      const f=models[hero];
@@ -1545,37 +1651,41 @@ function makeWorld(canvas,looks=[]){
      renderer.render(studio,camera);
      f.root.visible=false;scene.add(f.root);return canvas.toDataURL('image/jpeg',.9)
    });
-   plane.dispose();backdrop.material.dispose();key.dispose();
+   backdrop.geometry.dispose();backdrop.material.dispose();key.dispose();
    width=height=0;return shots
  }
- // One thing from the market on its own, for the shelf. Clothes hang on whoever is shopping, a celebration is danced by them.
- function picture(item,hero,size=176){
+ // One thing from the market on its own, for the shelf, before a glow in its color. Armor hangs on whoever is shopping, a
+ // celebration is shown by them in the forge.
+ function picture(item,hero,color,size=208){
+   if(item.slot==='victory'){
+     const g=victoryFrame({players:[{hero,i:0},{hero:+!hero,i:1}],winner:0,score:[2,0]},item.at);g.players[0].party=item;draw(g,0,0,true,{size},'forge');
+     lastT=-1;return canvas.toDataURL('image/jpeg',.88)
+   }
    clearFX();renderer.setSize(size,size,false);camera.aspect=1;camera.fov=24;camera.updateProjectionMatrix();
-   const studio=new T.Scene(),key=new T.DirectionalLight(0xffe9d6,2.3),rim=new T.DirectionalLight(0xc5e4ff,1.5),thing=new T.Group(),mat=livingMaterial(soft),f=models[hero];
-   studio.background=new T.Color(0x1c2b36);key.position.set(-2,4,-5);rim.position.set(3,3,4);studio.add(key,rim,new T.HemisphereLight(0xfff7ed,0x93a9c2,1.6),thing);
+   const studio=new T.Scene(),key=new T.DirectionalLight(0xffe9d6,2.4),rim=new T.DirectionalLight(new T.Color(color).lerp(new T.Color(0xffffff),.55),1.7),thing=new T.Group(),tools=workshop(livingMaterial(soft),soft);
+   key.position.set(-2,4,-5);rim.position.set(3,2.5,3);studio.add(key,rim,new T.HemisphereLight(0xfff7ed,0x8d9cb8,1.45),thing);
    // From the front and a little above. Weapons lie across with their flat side to the camera, the back shows its back.
    const way=V(-.42,.28,-1);let near=1;
-   if(item.slot==='victory'){
-     thing.add(f.root);f.root.visible=true;f.root.position.set(0,0,0);f.root.rotation.y=0;f.pose({hero,action:'idle',x:0,y:0,z:0,yaw:0,phase:0,party:item,salute:item.at},2,0,0);way.set(-.3,.12,-1)
-   }else if(item.slot==='outfit'){
-     const person=createPerson(whoseMoves(hero),mat,soft,null,item);person.torso(thing);
-     for(const d of [-1,1]){const arm=new T.Group();person.limb(arm,new T.Group(),new T.Group(),d);arm.position.set(d*.243,.552,0);arm.rotation.z=d*.16;thing.add(arm)}way.set(-.38,.1,-1);near=.9
+   if(item.slot==='outfit'){
+     const on=()=>{const g=new T.Group();thing.add(g);return g},[chest,skirt]=[on(),on()],arms=[on(),on()],fores=arms.map(a=>{const g=new T.Group();g.position.y=-.343;g.rotation.x=.3;a.add(g);return g});
+     const person=createPerson(whoseMoves(hero),livingMaterial(soft),soft,null,item);person.torso(chest);person.skirt(skirt);arms.forEach((a,i)=>{const d=i?1:-1;person.limb(a,fores[i],new T.Group(),d);a.position.set(d*.243,.552,0);a.rotation.z=d*.2});
+     item.build?.(tools,{chest,skirt,arms,fores});way.set(-.38,.1,-1);near=.9
    }else if(item.cape){
      const g=new T.PlaneGeometry(.62,1,16,8),p=g.attributes.position,rgb=[],c=new T.Color();
      for(let i=0;i<p.count;i++){const [o,from,to,deep]=item.cape[i%17],v=.5-p.getY(i);p.setXYZ(i,o*(.2+.17*v),p.getY(i),3*deep*(.4+v));c.setHex(from).lerp(new T.Color(to),v);rgb.push(c.r,c.g,c.b)}
      g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));thing.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})));way.set(.3,.1,1)
    }else{
-     const parts=item.build(workshop(mat,soft),thing);if(typeof parts==='function')parts(.4);else parts?.flex?.(1);
-     if(item.slot==='weapon'){thing.rotation.x=-.8;way.set(1,.12,-.6)}else if(item.slot==='back')way.set(.5,.3,1)
+     const move=item.build(tools,thing);if(item.slot==='weapon'){thing.rotation.x=-.8;way.set(1,.12,-.6)}else if(item.slot==='back')way.set(.35,.2,1);
+     thing.updateMatrixWorld(true);if(typeof move==='function')move(.4)
    }
    thing.updateMatrixWorld(true);
-   const box=new T.Box3().setFromObject(thing),middle=box.getCenter(V()),span=box.getSize(V());
-   let wide=near*(item.slot==='weapon'?max(span.y,span.z):span.length()*.86);
-   if(item.slot==='victory'){f.root.getObjectByName('Torso').getWorldPosition(middle);middle.y+=.1;wide=2.15} // hidden trails would count in the box
+   const box=new T.Box3().setFromObject(thing),middle=box.getCenter(V()),span=box.getSize(V()),shaft=item.slot==='weapon'&&item.trail[0]>.55;
+   let wide=near*(item.slot==='weapon'?1.08*max(span.y,span.z):max(span.length()*.86,1.12*span.y));
+   if(shaft){middle.add(V(0,.23*span.y,-.23*span.z));wide*=.62} // what matters sits at the end of a long shaft
    camera.position.copy(middle).addScaledVector(way.normalize(),wide/(2*Math.tan(camera.fov*PI/360)));camera.lookAt(middle);camera.updateMatrixWorld();
-   renderer.render(studio,camera);const shot=canvas.toDataURL('image/jpeg',.86);
-   if(item.slot==='victory'){f.root.visible=false;scene.add(f.root)}
-   thing.traverse(o=>{o.geometry?.dispose();if(o.material!==glowing.mat)o.material?.dispose()});
+   const back=halo(new T.Color(color).multiplyScalar(.5),1.15*(wide+2*Math.tan(camera.fov*PI/360)*3),0x090b12);back.position.set(0,0,-3-camera.position.distanceTo(middle)).applyMatrix4(camera.matrixWorld);back.quaternion.copy(camera.quaternion);studio.add(back);
+   renderer.render(studio,camera);const shot=canvas.toDataURL('image/jpeg',.88);
+   studio.traverse(o=>{o.geometry?.dispose();if(o.material!==glowing.mat)o.material?.dispose()});
    width=height=0;lastT=-1;return shot
  }
  // Where a fighter's head is in the last picture, for a close-up.

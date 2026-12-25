@@ -33,7 +33,7 @@ The host browser runs combat at 60 ticks per second. Guests send inputs and draw
 | Character models, poses or blade trails | [fighters.js](../v07/fighters.js) · `createFighter(hero, lite, look)` returns `root`, `cue`, `celebration` and `pose(player, time, dt, composure = 0)`. |
 | How a fighter stands, runs, strikes, counters and celebrates | [moves.js](../v08/moves.js) · Values only, one block per fighter. |
 | Weapons and other models built from simple shapes | [arms.js](../v08/arms.js) · `workshop()` has the tools, `arms` the weapon of each fighter. |
-| What the market sells, and the shop | [goods.js](../v08/goods.js) holds the goods. [market.js](../v08/market.js) and [market.css](../v08/market.css) hold coins, looks and the screen. |
+| What the market sells, and the shop | [goods.js](../v08/goods.js) holds the goods, built with the workshop in [arms.js](../v08/arms.js). [market.js](../v08/market.js) and [market.css](../v08/market.css) hold coins, looks, rarities, the bonus and the screen. [forge.js](../v08/forge.js) is the place behind it. |
 | Match winners, poses and replay timing | [victory.js](../v08/victory.js), [victory.css](../v08/victory.css) and [victory guide](victories.md) |
 | Camera, effects, scenery or rendering fallback | [world.js](../v08/world.js), [arena.js](../v06/arena.js) and [software.js](../v06/software.js) |
 | Pairing, direct transport or relay | [online.js](../v08/online.js), [reconnect.js](../v08/reconnect.js), [reconnect.py](../deploy/reconnect.py) and [rooms.py](../deploy/rooms.py) |
@@ -84,13 +84,15 @@ The same-origin JSON API uses `POST /duel?profile=1`. Keep credentials and profi
 
 ### Market
 
-`looks` holds the IDs a player owns and one `{slot: id}` record per fighter. It is a part of the save only once something was bought, so other saves look as before. A page or service from before the market keeps what it does not know. **Never reuse the ID of a good, and never remove one that somebody may own.**
+`looks` holds the IDs a player owns and one `{slot: id}` record per fighter. It is a part of the save only once something was bought, so other saves look as before. A page or service from before the market keeps what it does not know. **Never reuse the ID of a good.**
 
-Coins are not stored. `coins()` adds the welcome gift and all XP ever earned, and subtracts the price of everything owned. Two saves can therefore never disagree about money. A changed price changes the balance of everyone who owns that good, so leave prices alone once they are out.
+Coins are not stored. `coins()` adds the welcome gift and all XP ever earned, and subtracts the price of everything owned. Two saves can therefore never disagree about money. A changed price changes the balance of everyone who owns that good, so leave prices alone once they are out. A good that is no longer sold costs nothing, so its owners have their coins back. v0.15.0 did that with 68 goods of v0.10.6.
 
 `dress(hero, look)` in `world.js` builds a fighter again when their look changes. In a match everyone wears the look of the player who controls them. It travels as `look` in the `ready` message of a duel and of a team room. `cleanLook()` drops everything this version does not know in that slot, so a newer page can meet an older one without a new protocol. Computer players wear what you chose for that fighter.
 
-A look never reaches the engine. A bought weapon follows the strikes of its new owner, and its light covers the distance to the reach in `roster.js`.
+A look never reaches the engine. A bought weapon follows the strikes of its new owner, and its light covers the distance to the reach in `roster.js`. What counts is the build: `gearBonus()` adds 1% or 2% for each worn piece of gear by its slot and rarity, and `careerBuild()` adds that to the equipment of the career, up to the engine's 8% for damage, defense and speed. Balanced rooms, ranked duels, lessons and previews send no build. The rarity follows from the price, see `tier()`.
+
+The workshop has shapes for solid things and three for those that move or bend: `sheet()` for skins and cloth, `blaze()` for flames, frost and souls, and `arcs()` for lightning. Flames rise in the world, however the thing is held. A `build()` returns the function of time that moves them. The shop draws in the forge. It has the name `'forge'` instead of a venue number, so nobody can fight there and new arenas keep counting on.
 
 ## Arenas
 

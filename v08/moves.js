@@ -26,7 +26,7 @@ function motion(keys,options={}){
    l=left=l||left;
    if(typeof l==='number'){
      hold=l;k[12]=l*cm;k[13]=1;
-     heading(k[3],k[4]).forEach((d,i)=>k[14+i]=k[i]+d*(k[12]-k[5]))
+     heading(k[3],k[4]).forEach((d,i)=>k[14+i]=k[i]+d*(k[12]-k[5]));k[17]=k[3];k[18]=k[4] // a second weapon stays beside the first
    }else{
      k[12]=hold*cm;[0,1,2].forEach(i=>k[14+i]=l[i]*cm);k[17]=(l[3]||0)*rad;k[18]=(l[4]||0)*rad
    }
