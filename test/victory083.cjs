@@ -1,7 +1,7 @@
 'use strict';
 // Run from the repository root with node test/victory083.cjs.
-const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
-const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const assert=require('node:assert/strict');
+const read=require('../tools/source.cjs');
 const T={},library=read('work/v08/index.html').match(/<script>([\s\S]*?)<\/script>/)[1];
 Function('module','exports',library)({exports:T},T);
 const modules=['v08/engine','v08/modes','v07/people','v07/fighters','v08/victory','v08/showcase'].map(f=>read(f+'.js')).join('\n;\n');

@@ -1,9 +1,9 @@
 'use strict';
 // node test/teamcombat08.cjs runs without a renderer, network or wall clock.
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const assert=require('node:assert/strict');
 const oldRules=require('./oldrules.cjs');
 function engine(version='v08',seed=8062026,rules=source=>source){
- const source=rules(fs.readFileSync(path.join(__dirname,'..',version,'engine.js'),'utf8'));
+ const source=rules(require('../tools/source.cjs')(version+'/engine.js'));
  const math=Object.create(Math);
  math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
  const extra=version==='v08'?',cleanBuild,skillCost,skillCooldown':'';

@@ -2,8 +2,7 @@
 // node test/cards087.cjs (after packing v0.8)
 // The attributes on the cards must follow from what the engine really does.
 const assert = require('node:assert/strict');
-const fs = require('node:fs'), path = require('node:path');
-const read = file => fs.readFileSync(path.join(__dirname, '../v08', file), 'utf8');
+const read = file => require('../tools/source.cjs')('v08/' + file);
 const {createDuel, roster, STILL} = Function(read('engine.js') + ';return {createDuel,roster,STILL}')();
 const round = n => Math.round(n * 100) / 100;
 

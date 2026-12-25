@@ -3,7 +3,7 @@
 // node test/poses05.cjs --render        also write the software-rendered boards
 //                                      to tmp/ (requires @napi-rs/canvas)
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const root=path.resolve(__dirname,'..'),read=require('../tools/source.cjs');
 const bundle=['work/v08/index.html','work/v04/index.html','deploy/template.html'].find(s=>fs.existsSync(path.join(root,s)));
 const library=read(bundle).match(/<script>([\s\S]*?)<\/script>/)[1], T={};
 Function('module','exports',library)({exports:T},T);
