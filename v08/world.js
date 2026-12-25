@@ -43,6 +43,7 @@ function makeWorld(canvas,looks=[]){
  const pools=[],byGeometry=new Map(),add=T.AdditiveBlending,over=T.NormalBlending;
  const gem=new T.OctahedronGeometry(1),puff=new T.IcosahedronGeometry(1,0);
  const ring=new T.RingGeometry(.966,1,64),fine=new T.RingGeometry(.987,1,72);
+ const lane=new T.PlaneGeometry(1,1).translate(0,.5,0),landing=new T.RingGeometry(.86,1,40);
  const disk=new T.CircleGeometry(1,54),crescent=new T.RingGeometry(.944,1,24,1,0,2.01);
  const front=new T.CylinderGeometry(1,.79,1,64,1,true),band=new T.RingGeometry(.886,1,64);
  const facet=new T.RingGeometry(.89,1,6,1,PI/6),pane=new T.CircleGeometry(1,6,PI/6);
@@ -1456,6 +1457,14 @@ function makeWorld(canvas,looks=[]){
        if(team&&q.hp&&state.stage==='fight'){
          ground(ring,q.i<2?0x5acaff:0xff6551,.85,q.x,q.z,.62);
          if(q.i===p.target)ground(teeth,0xffdf86,.9,q.x,q.z,.81,clock*.75)
+       }
+       // Where your own shot will go when you aim by hand, with a mark as far away as the rival.
+       // It shows through your fighter, who stands in the way of a shot to the left. The rival has to read it from the body.
+       if(q.i===me&&q.action==='draw'&&q.attackYaw!=null){
+         const yaw=facing(q),s=sin(yaw),c=cos(yaw),along=q.x*s+q.z*c,far=along+Math.sqrt(max(0,along*along+13.5*13.5-q.x*q.x-q.z*q.z)),d=Math.hypot(o.x-q.x,o.z-q.z);
+         const show=(geo,color,a,at)=>{const m=ground(geo,color,a,q.x-at*s,q.z-at*c,1,yaw,over);m.material.depthTest=false;m.renderOrder=5;return m};
+         for(const [w,color,a] of [[.2,tint[hero],.3],[.06,0xfff3db,.5+.3*unit(q.charge)]])show(lane,color,a,.8).scale.set(w,max(.1,far-.8),1);
+         show(landing,0xfff3db,.5+.4*unit(q.charge),min(d,far)).scale.setScalar(.58)
        }
        if(q.action==='skill'&&q.build?.skills[q.skill]===5&&!reduceMotion?.matches)
          ground(teeth,light[hero],.62,q.x,q.z,.93+.11*sin(10*clock),-clock*2);

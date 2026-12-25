@@ -46,7 +46,7 @@ function recordFight(heroes,builds,seat=0){
      ticks++;
      inputs.forEach((a,i)=>{
        const keys=replayKeys.reduce((n,k,bit)=>a[k]===true?n|1<<bit:n,0),lag=clamp(Math.round((t-a.seen)/STEP)-1||0,0,DEFENSE.patience);
-       const row=[i,keys,a.x||0,a.z||0,a.skill??-1,lag,a.hitToken||0],text=row.join();
+       const row=[i,keys,a.x||0,a.z||0,a.skill??-1,lag,a.hitToken||0,a.aim||0],text=row.join();
        if(text!==last[i]){last[i]=text;rows.push([ticks,...row])}
      })
    },
@@ -59,7 +59,7 @@ function openReplay(file){
  const pair=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite);
  const fighters=a=>pair(a)&&a[0]!==a[1]&&a.every(n=>Object.hasOwn(roster,n));
  if(file?.game!=='Dusk Duel'||!/^v[\d.]{1,12}$/.test(file.version)||!fighters(file.heroes)||![file.health,file.score,file.end].every(pair)||
-   !Number.isInteger(file.ticks)||!Array.isArray(file.rows)||!file.rows.every(r=>Array.isArray(r)&&r.length===8&&r.every(Number.isFinite)&&(r[1]===0||r[1]===1)))
+   !Number.isInteger(file.ticks)||!Array.isArray(file.rows)||!file.rows.every(r=>Array.isArray(r)&&(r.length===9||r.length===8)&&r.every(Number.isFinite)&&(r[1]===0||r[1]===1)))
    throw Error('This is not a Dusk Duel replay.');
  tune(file.values);
  const {g,tick}=createDuel(file.heroes,file.builds),now=[STILL(),STILL()];
@@ -72,8 +72,8 @@ function openReplay(file){
      if(g.stage==='fight'){
        n++;
        for(;file.rows[at]?.[0]===n;at++){
-         const [,i,keys,x,z,skill,lag,hitToken]=file.rows[at];
-         now[i]={x,z,skill,lag,hitToken};replayKeys.forEach((k,bit)=>{now[i][k]=!!(keys>>bit&1)})
+         const [,i,keys,x,z,skill,lag,hitToken,aim=0]=file.rows[at];
+         now[i]={x,z,skill,lag,hitToken,aim};replayKeys.forEach((k,bit)=>{now[i][k]=!!(keys>>bit&1)})
        }
      }
      tick(now.map(a=>({...a,seen:g.t-(a.lag||0)*STEP})))

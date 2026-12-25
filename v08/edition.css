@@ -89,6 +89,7 @@
  .touchkeys button.active{background:var(--edge);color:#10202b;transform:scale(.92);box-shadow:0 0 0 4px #ffffff3d;text-shadow:none}
  .touchkeys button.active svg{color:inherit}
  .touchkeys button.spent{opacity:.45}
+ .touchkeys button:nth-child(2) svg{transform:rotate(calc(var(--aim,0rad)*2))}
  #touch.canRoll .touchkeys button:nth-child(4),#touch.canEscape .touchkeys button:is(:nth-child(3),:nth-child(4)){--edge:#073c32}
 }
 @media(orientation:landscape) and (max-height:540px){

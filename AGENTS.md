@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.10.8](docs/v0.8.md) · **Network protocol** 14 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.12.0](docs/v0.8.md) · **Network protocol** 15 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | Fighter and skill values: health, speed, damage, reach, cooldown, stamina, colors, names and texts | `v08/roster.js`, one block per fighter | `node test/roster093.cjs`, `node test/cards087.cjs`, `node tools/lab.cjs --base main` |
 | A new fighter or skill | Add the block at the end of `v08/roster.js`, then follow the list that `node test/roster093.cjs` prints | `node test/roster093.cjs`, then [add a move](docs/architecture.md#add-a-move) |
-| Combat, bot decisions or tuning | `v08/engine.js` | `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs`. For bow and sword also `node test/bowplan.cjs`. For balance `node tools/lab.cjs --base main` |
+| Combat, bot decisions or tuning | `v08/engine.js` | `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs`. For bow and sword also `node test/aim120.cjs` and `node test/bowplan.cjs`. For balance `node tools/lab.cjs --base main` |
 | Team lobby, targeting or relay | `v08/team.js`, `v08/team.css`, `v08/squad.js`, `deploy/teams.py` | `python3 test/teamnet08.py` and a four-seat match |
 | Public lobby and live stats | `v08/lobby.js`, `v08/lobby.css`, `deploy/directory.py` | `python3 test/directory084.py` and `python3 test/check05.py lobby084.cjs` |
 | Fighter statistics | `v08/usage.js`, `deploy/usage.py` | `python3 test/usage086.py` and `python3 test/check05.py usage086.cjs` |
@@ -49,6 +49,7 @@
 - **Combat.** The host simulates 60 ticks per second. Resolve simultaneous contacts before applying reactions. Test both slot orders. Missing input invokes a bot. Use `STILL()` for an inactive opponent. Limits for plain arrows live in `BOW`. Arrows from skills ignore them. Pass new blows through `deliver()` so [remote players](docs/architecture.md#latency-compensation) can defend by what they see.
 - **Visuals.** Use shared moves and events. Choose celebrations by fighter ID or by the dance they bought, independent of seat or weapon style. Keep animation from changing combat, saves or network messages. Goods from the market change looks only, never a value the engine reads.
 - **Controls.** Only a fresh Guard press during the first ordinary strike can feint. Guard + Dodge during hitstun breaks a combo. Touch buttons fade when `unavailable()` rules a move out, so keep it in step with `player()`. Check keyboard, touch and guest inputs.
+- **Aim.** `aim` 0 means the game aims. That shot must stay as good as it is, since new players rely on it.
 - **Arenas.** Keep mode rules outside the shared engine. All arenas share bounds and combat rules. Use `stageKit` for scenery randomness. Match sky, scene and music to the `venues` order in `v08/modes.js`, and `VENUES` in `deploy/directory.py` to their number. Draw scenery with the vertex-coloured meshes of `stageKit`, since the CPU renderer skips shaders.
 - **Routes.** Both clients must agree on mode, homes and route through rematches. Solo starts at the chosen rival and skips the player in roster order. Tour ends after five wins. Survival cycles through all the others.
 - **Teams.** Use four distinct fighters. Blue occupies seats 0–1 and Red 2–3. Target living enemies only. Protect allies from damage and control effects. Score by team after elimination or timeout.

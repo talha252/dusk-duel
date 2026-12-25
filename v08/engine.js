@@ -3,7 +3,7 @@ const skillById=Object.fromEntries(roster.flatMap(r=>r.skills.map(s=>[s.id,s])))
 const mobility=roster.flatMap(r=>r.skills).filter(s=>s.mobile).map(s=>s.id);
 const styleOf=p=>roster[p.hero].style;
 const clamp=(x,m,M)=>Math.max(m,Math.min(M,x)), len=(x,z)=>Math.hypot(x,z);
-const STILL=()=>({x:0,z:0,bow:false,guard:false,guardTap:false,atk:false,jump:false,dash:false,breaker:false,swap:false,skill:-1});
+const STILL=()=>({x:0,z:0,bow:false,guard:false,guardTap:false,atk:false,jump:false,dash:false,breaker:false,swap:false,skill:-1,aim:0});
 const STEP=1/60;
 // Normalized blade contacts drive damage, weapon poses and the move viewer.
 const moveTable=roster.map(r=>{
@@ -52,6 +52,7 @@ function tickDodge(p){
  p.cd=dodgeCooldown(p)
 }
 const strikeCost=[0,11,9,15];
+const maxAim=Math.PI/6; // How far a player can turn a shot away from the rival, in radians.
 // Arrows from the bow. A quick shot does 15% of a full draw. The damage holds for some metres (heavy, ranged and
 // fast style) and falls to half within the next seven. Stun is in ticks for hits in quick succession.
 // They never interrupt a skill. Arrows from skills have none of these limits.
@@ -650,9 +651,13 @@ function createDuel(pair=[0,1],builds=[],watch=null){
    }
    if(p.action==='draw'){
      p.charge=Math.min(1,p.charge+h/s.draw);
+     // Aimed by hand, the whole body turns, so the rival can read it. Right is positive, as in x. 0 leaves the aim to arrow().
+     const aim=Number.isFinite(a.aim)?clamp(a.aim,-maxAim,maxAim):0;
+     p.attackYaw=aim?p.yaw-aim:null;
      if(dodge)set(p,'idle');
      else if(a.bow!==true){
-       strikes.push({i:p.i,id:'bow',charge:p.charge});set(p,'shoot',.29);p.wait=.57
+       const yaw=p.attackYaw;
+       strikes.push({i:p.i,id:'bow',charge:p.charge});set(p,'shoot',.29);p.attackYaw=yaw;p.wait=.57
      }
    }
    if(p.action==='idle'){

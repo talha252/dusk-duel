@@ -63,7 +63,8 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `.venv/bin/python test/check05.py --all` | Duel and team suites against loopback relays |
 | `node test/engine05.cjs` | Skills, damage, arrows by distance, both seats, knockout, timeout and bots |
 | `node test/combos05.cjs` | Chaining, stamina and all eleven finishers |
-| `node test/bowplan.cjs` | Report on [bow against sword](docs/v0.8.md#bow-against-sword) under the rules of v0.8 and today: arrows in Survival, sword against quick shots and fighter balance. Compares each weapon set with stamina dodges and charge dodges. Use `400 300` for the full comparison. Not part of the suite. |
+| `node test/bowplan.cjs` | Report on [bow against sword](docs/v0.8.md#bow-against-sword) under the rules of v0.8 and today: arrows in Survival, sword against quick shots and fighter balance. Compares each weapon set with stamina dodges and charge dodges, and shots aimed by the game with shots aimed by hand. Use `400 300` for the full comparison. Not part of the suite. |
+| `node test/aim120.cjs` | Shots aimed by hand: angle, limits and both seats in the engine, then the drag by finger and mouse on the packed page. Needs the test dependencies |
 | `node test/timing05.cjs` | Dodge buffer, stun, breaker timing, recovery and counters |
 | `node test/combat05.cjs` | Slot-order regression, feints, reactions and previews |
 | `node test/poses05.cjs --render` | Weapon reach, foot planting and review boards in `tmp/` after npm installation |

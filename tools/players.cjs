@@ -1,7 +1,7 @@
 'use strict';
 // Computer players for tools/lab.cjs. They press the same controls as people and notice things as late as people.
 // Nobody tells them how to fight: for every situation they remember how much health each action has been worth so far.
-const actions=['wait','approach','strafe','retreat','strike','guard','dodge in','dodge aside','dodge back','jump','quick shot','full draw',
+const actions=['wait','approach','strafe','retreat','strike','guard','dodge in','dodge aside','dodge back','jump','quick shot','full draw','aimed draw',
  'skill 1','skill 2','skill 3','breaker'];
 const A=Object.fromEntries(actions.map((name,n)=>[name,n]));
 const [FREE,OPEN,GUARD,DRAW,STRIKE,FINISHER,ARROW,GROUND,AFLOAT,CAMP,SKILL]=Array(11).keys();
@@ -10,10 +10,18 @@ const [FREE,OPEN,GUARD,DRAW,STRIKE,FINISHER,ARROW,GROUND,AFLOAT,CAMP,SKILL]=Arra
 const styles={
  beginner:{react:24,think:28,sway:7},
  strong:{react:11,think:14,sway:1},
- rusher:{react:14,think:16,sway:2,likes:{approach:4,strike:4,'dodge in':3,retreat:-6,'quick shot':-5,'full draw':-5}},
+ rusher:{react:14,think:16,sway:2,likes:{approach:4,strike:4,'dodge in':3,retreat:-6,'quick shot':-5,'full draw':-5,'aimed draw':-5}},
  careful:{react:14,think:16,sway:2,likes:{guard:4,retreat:3,strafe:2,'dodge back':2,'dodge in':-4,approach:-2,strike:-2}},
- archer:{react:14,think:16,sway:2,likes:{'full draw':5,'quick shot':3,retreat:3,'dodge back':2,approach:-5,strike:-2}}
+ archer:{react:14,think:16,sway:2,likes:{'full draw':5,'aimed draw':5,'quick shot':3,retreat:3,'dodge back':2,approach:-5,strike:-2}}
 };
+
+// The angle that shoots ahead of a rival who keeps going at this speed. Right is positive.
+function leadAngle(p,o,vx=o.moveX,vz=o.moveZ,speed=21+18*p.charge){
+ const dx=o.x-p.x,dz=o.z-p.z;let t=0;
+ for(let n=0;n<5;n++)t=Math.hypot(dx+vx*t,dz+vz*t)/speed;
+ const turn=Math.atan2(dx,dz)-Math.atan2(dx+vx*t,dz+vz*t);
+ return Math.atan2(Math.sin(turn),Math.cos(turn))
+}
 
 function players({roster,skillById,moveSpec,unavailable,skillCost,mobility,canBreak,canFeint,createDuel}){
  const width=actions.length,skillNo=Object.fromEntries(Object.keys(skillById).map((id,n)=>[id,n]));
@@ -49,14 +57,15 @@ function players({roster,skillById,moveSpec,unavailable,skillCost,mobility,canBr
    if(a===A.guard)return free?!guard&&!p.y:canFeint(p);
    if(a>=A['dodge in']&&a<=A['dodge back'])return !dodge&&!p.rooted&&!p.cd&&p.action!=='swing'&&p.action!=='dash';
    if(a===A.jump)return free&&!jump&&!p.y;
-   if(a===A['quick shot']||a===A['full draw'])return aims||free&&!bow;
+   if(a>=A['quick shot']&&a<=A['aimed draw'])return aims||free&&!bow;
    if(j>=0)return (free||aims)&&!p.cool[j]&&!p.y&&p.sp>=skillCost(p,j)&&!(p.rooted&&mobility.includes(roster[p.hero].skills[j].id));
    return free||aims&&a!==A.approach
  }
  // Returns a function that gives the controls for the next tick. It adds what it did to notes, to learn from later.
  function player(memory,{react,think,sway,likes={}},notes=null){
    const extra=actions.map(name=>likes[name]||0),odds=new Float64Array(width);
-   let last=-2,due=0,again=0,act=0,side=pick([-1,1]);
+   const steps=[];
+   let last=-2,due=0,again=0,act=0,side=pick([-1,1]),miss=0;
    function choose(p,s,near){
      let best=-Infinity,sum=0,mean=0,a;
      for(a=0;a<width;a++){odds[a]=possible(p,a,near)?memory[s*width+a]+extra[a]:-Infinity;best=Math.max(best,odds[a])}
@@ -77,6 +86,9 @@ function players({roster,skillById,moveSpec,unavailable,skillCost,mobility,canBr
        if(Math.random()<.2)side=-side;
        notes?.push({cell:s*width+a,mean,now,sp:p.sp,lead:share(p)-share(o)})
      }
+     // Where the rival was going when this player last had time to notice, and a thumb that is up to 6 degrees off.
+     steps.push([o.moveX,o.moveZ]);if(steps.length>react)steps.shift();
+     if(first)miss=(2*Math.random()-1)*.105;
      const m={x:0,z:0,skill:-1};
      switch(actions[act]){
        case 'approach':m.z=1;m.x=.3*side;break;
@@ -90,6 +102,7 @@ function players({roster,skillById,moveSpec,unavailable,skillCost,mobility,canBr
        case 'jump':m.jump=first;m.z=.6;break;
        case 'quick shot':m.bow=first&&p.action!=='draw';break;
        case 'full draw':m.bow=p.action==='draw'?p.charge<.98:first;m.x=.6*side;break;
+       case 'aimed draw':m.bow=p.action==='draw'?p.charge<.98:first;m.x=.6*side;m.aim=leadAngle(p,o,...steps[0])+miss;break;
        case 'breaker':m.breaker=first;break;
        case 'wait':break;
        default:m.skill=first?act-A['skill 1']:-1;m.x=.6*side
@@ -131,4 +144,4 @@ function players({roster,skillById,moveSpec,unavailable,skillCost,mobility,canBr
  }
  return {player,fight,train,cells}
 }
-module.exports={players,styles};
+module.exports={leadAngle,players,styles};

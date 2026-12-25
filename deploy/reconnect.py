@@ -11,7 +11,7 @@ try:
 except ImportError:
     import guests
 
-VERSION = 14
+VERSION = 15
 GRACE = 15
 # Everyone in the game, in the order of the game's roster. Append new fighters. Saves and statistics use the position.
 FIGHTERS = ("Kaien", "Yura", "Ren", "Merve", "Talha", "Enes", "Ferit", "Ahmet Hakan", "Haluk", "Arda", "Sanjar")

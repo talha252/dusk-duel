@@ -3,6 +3,7 @@
 // Compares the bow and sword rules of v0.8 with today's: arrows in Survival, sword against bow and fighter balance.
 // A report for people, not a pass/fail test. To try other values, change them in v08/engine.js or v08/roster.js and run it again.
 const oldRules=require('./oldrules.cjs');
+const {leadAngle}=require('../tools/players.cjs');
 const read=file=>require('../tools/source.cjs')('v08/'+file);
 const [runs,rounds]=[+process.argv[2]||100,+process.argv[3]||40],CAP=30;
 let seed;
@@ -12,8 +13,10 @@ const load=rules=>Function('Math',rules(read('engine.js'))+'\n;'+read('modes.js'
   '\n;return {createDuel,STILL,roster,soloFormat}')(math);
 const gap=(p,o)=>Math.hypot(p.x-o.x,p.z-o.z);
 // Three simple habits: back off and shoot, or run in, weave, sometimes dodge an arrow, and swing.
-function shoot(a,p,o,m,charge){
+// With aimed set, the archer shoots ahead of the rival and is up to 6 degrees off.
+function shoot(a,p,o,m,charge,aimed){
   a.bow=p.action!=='draw'||p.charge<charge;
+  if(aimed&&!a.bow)a.aim=leadAngle(p,o)+(2*random()-1)*.105;
   if(gap(p,o)<9)a.z=-1;
   if(random()<.01)m.side=-m.side;
   a.x=m.side;return a;
@@ -24,14 +27,14 @@ function rush(a,g,p,o,m){
   else{a.z=1;a.x=.45*m.side;if(random()<.12&&g.arrows.some(b=>b.i===o.i&&gap(b,p)<4.5))a.dash=true}
   return a;
 }
-function survival({STILL,roster,soloFormat},charge){
+function survival({STILL,roster,soloFormat},charge,aimed){
   seed=20261224;
   const wins=[];
   for(let n=0;n<runs;n++){
     const run=soloFormat('survival',0,n%roster.length,(n>>3)%roster.length);
     for(let result='next',draws=0;run.wins<CAP&&(result==='next'||result==='draw'&&++draws<6);){
       const duel=run.begin(),{g}=duel,m={side:1};
-      while(g.stage!=='over')duel.tick([g.stage==='fight'?shoot(STILL(),...g.players,m,charge):STILL()]);
+      while(g.stage!=='over')duel.tick([g.stage==='fight'?shoot(STILL(),...g.players,m,charge,aimed):STILL()]);
       result=run.resolve(g);
     }
     wins.push(run.wins);
@@ -64,4 +67,12 @@ for(const [label,rules] of [['v0.8 rules',oldRules],['v0.8 + charges',oldRules.o
   console.log('| '+[label,quick[0],quick[1]+'%',full[0],Math.round(duel.first)+'%',
     Math.round(Math.min(...bots.share))+'–'+Math.round(Math.max(...bots.share))+'%',Math.round(bots.worst)+'%',
     bots.seconds.toFixed(1)+' s'].join(' | ')+' |');
+}
+console.log('\n| Today, by the kind of shot | Median wins | Runs to '+CAP+' | Sword beats it |');
+console.log('| --- | --- | --- | --- |');
+const today=load(engine=>engine);
+for(const [label,charge] of [['Quick shots',.3],['Full draws',1]])for(const aimed of [false,true]){
+  const [median,capped]=survival(today,charge,aimed);
+  const duel=pairings(today,20,(g,m)=>{const [p,o]=g.players;return [rush(today.STILL(),g,p,o,m[0]),shoot(today.STILL(),o,p,m[1],charge,aimed)]});
+  console.log('| '+[label+(aimed?', aimed by hand':', aimed by the game'),median,capped+'%',Math.round(duel.first)+'%'].join(' | ')+' |')
 }

@@ -209,7 +209,7 @@ Protocol **11** added public rooms, host reports and latency probes. Protocol **
 
 The UI defaults to public hosting. The relay lists a room only when the host explicitly sends `public: true`. Guests join by a random public `id` on the matching WebSocket endpoint. Private rooms accept an invitation `key` instead. Keep both separate from reconnect tickets. Public rooms use the relay exclusively and reject WebRTC signaling.
 
-While visible, the lobby sends `{"op":"browse","version":14}` to `POST /duel?matches=1` every five seconds. The same-origin response contains three arrays.
+While visible, the lobby sends `{"op":"browse","version":15}` to `POST /duel?matches=1` every five seconds. The same-origin response contains three arrays.
 
 | Array | Contents |
 | --- | --- |

@@ -404,12 +404,22 @@ function ensureWorld(){
 }
 // Build the fighters while the player reads the menu, not after the first tap. A failure here is reported by that tap.
 setTimeout(()=>{if(!world)try{buildWorld()}catch{world=null}},350);
+// aim turns the shot while Bow is held. aimStart is where that finger or mouse went down.
+let aim=0,aimStart=null;
 let held={}, pulses={}, stickX=0,stickZ=0,remote=STILL(),buffer=null,previous=null,blend=0,stableDelta=.05;
 const mapKeys={KeyQ:'s0',KeyE:'s1',KeyR:'s2',Digit1:'s0',Digit2:'s1',Digit3:'s2',KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyJ:'atk',KeyK:'bow',KeyL:'guard',KeyF:'guard',ShiftLeft:'dash',ShiftRight:'dash',Space:'jump'};
 function playing(){return !recovering&&mode==='match'&&!localPause&&!peerPause&&shade.hidden}
 function clearControls(){
- held={};pulses={};stickX=stickZ=0;remote=STILL();$('stick').firstChild.style.transform='';document.querySelectorAll('#touch button').forEach(el=>el.classList.remove('active'));
+ held={};pulses={};stickX=stickZ=0;setAim(0);aimStart=null;remote=STILL();$('stick').firstChild.style.transform='';document.querySelectorAll('#touch button').forEach(el=>el.classList.remove('active'));
 }
+function setAim(n){aim=n;$('touch').style.setProperty('--aim',n+'rad')}
+// span is the drag for the widest shot. Its first fifth does nothing, so a shaky thumb keeps the simple shot.
+function startAim(e,span){setAim(0);aimStart={id:e.pointerId,x:e.clientX,span}}
+document.addEventListener('pointermove',e=>{
+ if(e.pointerId!==aimStart?.id||!held.bow)return;
+ const drag=(e.clientX-aimStart.x)/aimStart.span;
+ setAim(Math.sign(drag)*maxAim*clamp((Math.abs(drag)-.2)/.8,0,1))
+});
 function button(id,on){
  if(on&&playing()){
    if(!held[id]){
@@ -431,14 +441,14 @@ function localInput(){
  const heldOr=(k)=>!!(held[k]||pulses[k]);
  const escape=!!pulses.breaker&&(state.players[me].action==='stun'||!!pulses.hitToken);
  const a={x:clamp(+heldOr('right')-heldOr('left')+stickX,-1,1),z:clamp(+heldOr('up')-heldOr('down')+stickZ,-1,1),
- swap:!!pulses.swap,aimAt:pulses.aimAt,skill:pulses.s0?0:pulses.s1?1:pulses.s2?2:-1,atk:!!pulses.atk,jump:!!pulses.jump,dash:!!pulses.dash&&!escape,breaker:!!pulses.breaker,hitToken:pulses.hitToken||0,bow:heldOr('bow'),guard:heldOr('guard'),guardTap:!!pulses.guard,seen:shown};pulses={};return a
+ swap:!!pulses.swap,aimAt:pulses.aimAt,skill:pulses.s0?0:pulses.s1?1:pulses.s2?2:-1,atk:!!pulses.atk,jump:!!pulses.jump,dash:!!pulses.dash&&!escape,breaker:!!pulses.breaker,hitToken:pulses.hitToken||0,bow:heldOr('bow'),guard:heldOr('guard'),guardTap:!!pulses.guard,aim,seen:shown};pulses={};return a
 }
 // The host reads a guest's controls. Presses stay until the next tick, with the moment they were
 // made even when several packets arrive together.
 function readInput(input,a){
  if(!(input.guardTap||input.dash||input.jump||input.skill>=0))input.seen=Number.isFinite(a.seen)?a.seen:undefined;
  if([0,1,2].includes(a.skill))input.skill=a.skill;
- for(const k of ['x','z'])input[k]=Number.isFinite(a[k])?clamp(a[k],-1,1):0;
+ for(const k of ['x','z','aim'])input[k]=Number.isFinite(a[k])?clamp(a[k],-1,1):0;
  for(const k of ['guardTap','atk','jump','dash','breaker','swap'])if(a[k]===true)input[k]=true;
  if(Number.isInteger(a.aimAt)&&a.aimAt>=0&&a.aimAt<4)input.aimAt=a.aimAt;
  if(a.breaker===true)input.hitToken=Number.isSafeInteger(a.hitToken)&&a.hitToken>0?a.hitToken:0;
@@ -465,7 +475,7 @@ window.addEventListener('beforeunload',event=>{if(mode==='match'&&!coach){event.
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearControls();if(playing())pause()}});
 game.oncontextmenu=e=>e.preventDefault();
 const mouse=['atk','guard','bow'];
-$('arena').addEventListener('pointerdown',e=>{if(playing()&&e.pointerType==='mouse'&&mouse[e.button]){e.preventDefault();button(mouse[e.button],true)}});
+$('arena').addEventListener('pointerdown',e=>{if(playing()&&e.pointerType==='mouse'&&mouse[e.button]){e.preventDefault();if(mouse[e.button]==='bow')startAim(e,180);button(mouse[e.button],true)}});
 window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&mouse[e.button])button(mouse[e.button],false)});
 const dodgeMeter='<div class="dodgeMeter" role="meter" aria-label="Dodge charges" aria-valuemin="0" aria-valuemax="'+DODGE.max+'">'+'<u></u>'.repeat(DODGE.max)+'</div>';
 function paintDodge(meter,p){
@@ -489,7 +499,7 @@ for(const [id,sym,txt] of [['atk','sword','Strike'],['bow','bow','Bow'],['guard'
    b.id='dodgeButton';
    b.insertAdjacentHTML('beforeend',dodgeMeter)
  }
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);button(id,true);b.classList.add('active')};
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(id==='bow')startAim(e,90);button(id,true);b.classList.add('active')};
  b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{button(id,false);b.classList.remove('active')};
  document.querySelector('.touchkeys').append(b)
 }
@@ -590,7 +600,10 @@ function interp(dt){
    const a=previous.players[i],q={...b};
    for(let k of ['x','y','z'])q[k]=a[k]+(b[k]-a[k])*f;
    q.yaw=a.yaw+Math.atan2(Math.sin(b.yaw-a.yaw),Math.cos(b.yaw-a.yaw))*f;
-   if(a.action===b.action&&a.skill===b.skill&&a.combo===b.combo)q.phase=a.phase+(b.phase-a.phase)*f;return q
+   if(a.action===b.action&&a.skill===b.skill&&a.combo===b.combo)q.phase=a.phase+(b.phase-a.phase)*f;
+   // Your own aim follows the finger, not the host's answer.
+   if(i===me&&b.action==='draw'&&held.bow)q.attackYaw=aim?q.yaw-aim:null;
+   return q
  })}
 }
 // Present the contact key pose even when a display skipped a simulation tick.

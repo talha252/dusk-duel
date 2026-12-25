@@ -7,6 +7,7 @@ What comes next, in which order, and how to build it. **Nothing on this page is 
 | Version | What players get | Waits for |
 | --- | --- | --- |
 | [v0.11.0](#v0110--first-impressions) | A first match that explains itself, one button to play, a livelier title screen | Nothing. Build it first |
+| [v0.12.0](#v0120--aim-the-bow-yourself) | Hold **Bow** and drag to aim yourself. A tap still aims for you | Built. Arrow skills wait for what players say |
 | [v0.9.4](#v094--fine-tuning) | Fighters adjusted to real matches | Enough matches |
 
 ## v0.11.0 · First impressions
@@ -86,6 +87,64 @@ Source: `v08/edition.css`, `v07/journey.css`, `v06/soundscape.js`. Check sound a
 Source: `deploy/template.html`, `v08/testing.js`, `deploy/usage.py`. Check with `python3 test/usage086.py`.
 
 **Done when** a first-time player starts a fight within 30 seconds of opening the page, and can say after three rounds how to stop a sword strike. Ask the same friend again.
+
+## v0.12.0 · Aim the bow yourself
+
+A player asked in December 2026 for a bow that depends more on skill. The example was Brawl Stars. A plain tap aims for you. Holding the same button and dragging it sideways lets you aim yourself. Beginners can keep it simple, and experts can shoot where they see the rival running.
+
+| What was said | What was true before |
+| --- | --- |
+| Shooting should take more skill. | Hold and release was all there was. How long you draw was the only choice. |
+| "I see you run left and want to shoot there." | The arrow flew to where the rival stood at the moment of release. Nobody could shoot ahead of a runner, so a rival who kept walking sideways was rarely hit. |
+| One button for beginners and experts. | The **Bow** button knew only pressed and released. It ignored the finger's movement. |
+
+**What a prototype showed.** Rounds with the rules of v0.10.5, where a rival walks sideways and sometimes turns. The shooter fires one arrow. Each value comes from 400 shots.
+
+| Arrows that hit | 4 m | 6 m | 8 m | 10 m |
+| --- | --- | --- | --- | --- |
+| Quick shot, aimed by the game | 9% | 6% | 8% | 9% |
+| Quick shot, aimed ahead by hand, up to 6° off | 84% | 74% | 59% | 44% |
+| Full draw, aimed by the game | 67% | 5% | 9% | 8% |
+| Full draw, aimed ahead by hand, up to 6° off | 94% | 71% | 59% | 49% |
+
+So aiming adds something real, and the simple shot has to stay useful against a rival who stands, runs in or swings. It did not make the bow too strong for the simple habits of `bowplan.cjs`: the sword still won 97% of the rounds against aimed quick shots and 93% against aimed full draws, compared with 97% and 89% today. In 100 Survival runs each with quick shots and full draws, nobody who aimed reached 30 wins. The computer probably turns and dodges too often for a shot that always leads. People will aim better than that, so these numbers show only that nothing breaks at once.
+
+**Built in v0.12.0.** The [player guide](v0.8.md#aim-the-bow-yourself) has the rules. Three of them matter for later changes:
+
+- The simple shot does not get weaker. New players should not pay for this.
+- Damage, drawing time, stamina and stun are the same for both. The reward for aiming is that the arrow hits.
+- The rival sees the fighter turn, but no line. A shot you can read is a shot you can dodge.
+
+The controls carry `aim`, the angle to the right of the rival in radians. `player()` turns it into `attackYaw`, which the arrow, the body and the snapshots already use. The drag is `startAim()` in `v08/main.js`: 90 pixels on the button or 180 with the mouse for the full 30°, and the first fifth does nothing. Check with `node test/aim120.cjs`.
+
+**What the balance lab says.** Its players now have an aimed shot and learn when to use it, up to 6° off. Rounds won in percent, before and after, with 40 matches per matchup and 300 matches of learning per turn, less than the lab's usual 100 and 1000:
+
+| | Strong before | Strong after | Archer before | Archer after |
+| --- | --- | --- | --- | --- |
+| Kaien | 46 | 51 | 42 | 43 |
+| Yura | 70 | 71 | 72 | 68 |
+| Ren | 14 | 16 | 30 | 30 |
+| Merve | 90 | 89 | 84 | 87 |
+| Talha | 26 | 28 | 35 | 36 |
+| Enes | 46 | 38 | 22 | 27 |
+| Ferit | 64 | 68 | 79 | 69 |
+| Ahmet Hakan | 62 | 59 | 34 | 35 |
+| Haluk | 62 | 61 | 69 | 73 |
+| Arda | 20 | 18 | 31 | 32 |
+
+Most fighters move by no more than luck allows. No fighter became strong because of it, and those who were too strong or too weak still are.
+
+### Still open
+
+- **People.** Nobody has aimed on a physical phone yet. Is 90 pixels right? Does the line show enough past your own fighter? Without WebGL, the fighter hides a line to the left.
+- **Host and guest.** A guest sees the rival a moment late and has to aim further ahead. Compare the two on real connections.
+- **If archers win too often,** lower the damage of distant arrows in `BOW` before touching the simple shot, and keep the [limits for the bow](#v094--fine-tuning).
+
+### Later: skills that shoot
+
+Fan Volley, Recoil Shot, Firestarter and Quarterly Targets could follow the same drag. Wait until players like it on the bow. Start with **Quarterly Targets**: in the lab, Merve's lead comes mostly from its four arrows, which each aim again by themselves. If the player had to aim them, the skill would take skill and Merve could become fairer in one change.
+
+**Done when** players who aim hit a sidestepping rival clearly more often than players who tap, and a new player can ignore all of it and still enjoy the bow. Ask the player who suggested it to try it on a phone.
 
 ## v0.9.4 · Fine-tuning
 
