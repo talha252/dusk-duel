@@ -779,8 +779,11 @@ function createFighter(hero,lite,look={}) {
       // The point of the weapon keeps searching.
       hands[1].x+=.018*drift*calm;hands[0].x+=.018*drift*calm;
       dirs[1].add(V(.075*sin(time*1.31),.085*cos(time*1.73),0).multiplyScalar(calm)).normalize();
-      // Now and then a gesture of their own while they wait, and right after they win a round
-      const pause=(p.cheer??(time+1.7*index)%7.3)/(kit.flair?.time||1);
+      // Now and then a gesture of their own while they wait, and right after they win a round.
+      // A made fighter's clothes are borrowed, so the wait counts from their own number. It begins where a gesture has
+      // just ended: a portrait is a pose at time 0, and a raised weapon would hide the face.
+      const rhythm=kit.flair?.time||1,wait=made?rhythm+1.7*hero%(7.2-rhythm):1.7*index;
+      const pause=(p.cheer??(time+wait)%7.3)/rhythm;
       if(kit.flair&&calm>.9&&pause<1&&!ceremony)perform(kit.flair,pause,smooth(0,kit.flair.from||.001,pause)*(1-smooth(kit.flair.to,1.0001,pause)))
     }
     if(kit.strum)pick+=.05*sin(time*7.1)*max(calm,rest);

@@ -137,6 +137,20 @@ console.log('PASS a new fighter can borrow a body until it has its own');
   return points
  };
  for(const made of guests)drawn(made);
+ // A portrait is a pose at time 0. It must not catch the gesture of someone who waits, whatever the clothes: a raised hammer hides the face.
+ const hands=m=>{m.root.updateMatrixWorld();return ['Left hand','Right hand'].flatMap(name=>m.root.getObjectByName(name).getWorldPosition(new T.Vector3()).toArray())};
+ const cast=studio.roster.length;
+ for(const like of [2,4,7,9])for(let wear=3;wear<10;wear++){
+  const hero=studio.roster.length,p={hero,action:'idle',x:0,y:0,z:0,yaw:0,phase:0,gaze:-.3};
+  studio.roster[hero]=studio.madeFighter({...guests[0],like,skills:studio.roster[like].skills.map(s=>s.id),look:{...guests[0].look,wear}});
+  const m=studio.createFighter(hero,true,studio.victoryPose);m.pose(p,0,0,0);
+  const still=hands(m);m.pose({...p,cheer:99},0,0,0);
+  assert.deepEqual(still,hands(m),'A gesture in the portrait of '+studio.roster[like].name+"'s body in clothes "+wear);
+  // Later they make it like everyone else.
+  const moved=t=>{m.pose(p,t,0,0);const waiting=hands(m);m.pose({...p,cheer:99},t,0,0);return hands(m).some((v,i)=>v!==waiting[i])};
+  assert.ok(Array.from({length:73},(_,i)=>i/10).some(moved),'No gesture while waiting for '+hero)
+ }
+ studio.roster.length=cast;
  // A studio can also measure the brows and where the beard grows, and knows a plain short cut on the head of a swept one.
  const wears=look=>drawn({...guests[1],look:{...guests[1].look,hair:7,...look}}),pack=list=>Buffer.from(Uint8Array.from(list,v=>Math.round(255*v))).toString('base64');
  const brows=pack(Array.from({length:7},(_,j)=>[(FACES.brows[3][0][j]+1)/3,FACES.brows[3][1][j]/2,FACES.brows[3][2][j]]).flat());
