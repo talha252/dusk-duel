@@ -92,7 +92,7 @@ function makeFilm(hero){
  scene(4,'Counter','side',{glyph:'phantom',text:'Dodge just before the blade lands, then strike back.'});
  scene(3,'Finisher',r.style===1?'behind':'low',{glyph:'',kind:'finisher',pace:.16});
  const win=sequence(hero,6,rival);
- shots.push(filmShot('end',win.frames,{rate:.62,hold:.6,small:r.title,name:r.name,text:f.lines[2],glyph:'victory'}));
+ shots.push(filmShot('end',win.frames,{to:moves[whoseMoves(hero)].win.loop[0]*6,hold:.6,small:r.title,name:r.name,text:f.lines[2],glyph:'victory'}));
  let at=0;
  for(const s of shots){s.start=at;at+=s.track.length}
  return {hero,venue:f.venue,shots,length:at}
@@ -171,7 +171,8 @@ function playFilm(hero=preference){
    const reset=cut||d.reset,k=shot.track[local],g=between(shot.frames,k);
    // Skip what already happened before a cut or a jump, so its sound does not play late.
    if(reset)d.seen=g.fx.reduce((n,f)=>g.t-f.at>.05?Math.max(n,f.id):n,0);
-   for(const f of g.fx)if(f.id>d.seen){d.seen=f.id;world.collision(f);if(d.active)eventSound(f,shot.cast)}
+   for(const f of g.fx)if(f.id>d.seen){d.seen=f.id;world.collision(f);if(d.active)eventSound(f,shot.cast,g.fx)}
+   if(shot.kind==='end'&&d.active)cheer(g,reset?g.celebration:d.party);d.party=g.celebration;
    if(cut&&d.active&&['name','finisher'].includes(shot.kind))sound('round');
    const dt=reset?0:Math.max(0,g.t-d.clock),u=still?.6:local/size;
    const show=()=>world.draw(g,0,dt,reset,filmCamera(d,shot,k,u,reel.clientWidth/(reel.clientHeight||1)),d.venue);

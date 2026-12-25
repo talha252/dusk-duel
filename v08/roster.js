@@ -5,7 +5,7 @@
 // arrow, draw and reach of their style. A later fighter takes them from there and names only what differs.
 // tone colors the menus. tint, light and flair color the fighter's effects. portrait is the height and distance of the camera.
 // mood is the face a fighter falls back to and cheer the one for a victory, both from FEELINGS in people.js.
-// victory.unarmed puts the weapons away for the celebration, victory.crown brings the crown. guide is the handbook's text.
+// victory.name also picks the scenery in world.js. guide is the handbook's text.
 // film is the introduction: the arena by its number in modes.js, the rival, two faces for the close-up and the lines that open
 // it, bring the fighter on and close it.
 // A skill: impact is a fraction of the animation, range the starting distance in the demo. amount is the main number of a
@@ -15,7 +15,7 @@ const roster=[
  {name:"Kaien",title:"The Ronin",style:0,life:115,speed:5.4,power:23,arrow:25,draw:1.05,reach:3.1,
   finisher:"Solar Rift",finisherIcon:"solar",finisherText:"Split a guard with a flaming overhead slash.",
   counter:"Dawn Cut",tone:"#ff9864",tint:0xff893d,light:0xffe5a1,flair:0x000000,portrait:[0.065,2.08],mood:"stern",cheer:"grin",
-  victory:{name:"Sunset Oath",desc:"Kaien sweeps his blade aside and bows beneath the sun."},
+  victory:{name:"Sunset Oath",desc:"Kaien slides his sword home while the sun rises and falls in two."},
   film:{venue:4,rival:1,faces:["stern","rage"],lines:["They told him to put the sword down.","He bowed. Then he drew it.","The sun sets. He does not."]},
   guide:{plan:"Reflect a shot, then close the gap with Flash Cut. Save Mountain Cleave for a rival who keeps blocking.",
    defend:"Hold your shot until Mirror Edge fades. Dodge sideways when Kaien raises his sword overhead.",
@@ -32,7 +32,7 @@ const roster=[
  {name:"Yura",title:"The Huntress",style:1,life:100,speed:6.1,power:18,arrow:33,draw:0.78,reach:2.9,
   finisher:"Frostfall",finisherIcon:"frost",finisherText:"Leap back and fire an enchanted ice arrow.",
   counter:"Crescent Turn",tone:"#79e3fc",tint:0x5bebff,light:0xd1fcff,flair:0x000000,portrait:[0.115,2.05],mood:"stern",cheer:"joy",
-  victory:{name:"North Star",desc:"Yura raises a frost star above her open hand."},
+  victory:{name:"North Star",desc:"Yura whirls her bow and lights a star of frost in the sky."},
   film:{venue:1,rival:0,faces:["calm","aim"],lines:["Out here, the cold does the talking.","She only needs one arrow.","Keep running. She likes a moving target."]},
   guide:{plan:"Set Snare on your retreat path. Draw your bow while your rival runs into the trap.",
    defend:"Circle around the trap or jump over it. Sidestep once the arrow leaves the bow.",
@@ -47,26 +47,26 @@ const roster=[
    {id:"snare",name:"Snare",desc:"Set a trap ahead. It arms in 0.38 seconds and roots a rival for 1.6 seconds.",cd:8,cost:19,amount:1.6,duration:0.74,impact:0.46,range:2.3}
   ]},
  {name:"Ren",title:"The Shinobi",style:2,life:95,speed:6.7,power:17,arrow:22,draw:0.92,reach:2.75,
-  finisher:"Phantom Cross",finisherIcon:"phantom",finisherText:"Cross both blades in a double shadow strike.",
+  finisher:"Phantom Cross",finisherIcon:"phantom",finisherText:"Cross both sickles in a double shadow strike.",
   counter:"Shadow Fang",tone:"#d5a2ff",tint:0xbd80ff,light:0xf5deff,flair:0x000000,portrait:[0.15,2.15],mood:"smug",cheer:"gloat",
-  victory:{name:"Violet Eclipse",desc:"Ren springs into a turning leap and lands with crossed blades."},
+  victory:{name:"Violet Eclipse",desc:"Ren somersaults twice, crosses his sickles and turns the moon dark."},
   film:{venue:3,rival:7,faces:["smug","rage"],lines:["You heard nothing.","That was the warning.","Look behind you."]},
   guide:{plan:"Slip past a slow swing with Veil Step. Close in for Twin Fangs while the rival recovers.",
    defend:"Back away when Ren starts spinning. If you stay close, guard through all three cuts.",
-   finish:"Cross your blades for two hits. A rival who drops Guard after the first can still take the second.",
+   finish:"Cross your sickles for two hits. A rival who drops Guard after the first can still take the second.",
    skills:[
     "Land two quick cuts at close range, each worth 13 damage.",
     "Hold left or right to slip through attacks in a cloud of smoke for 0.44 seconds.",
     "Spin through three cuts in all directions. Catch a rival circling behind you."]},
   skills:[
-   {id:"fangs",name:"Twin Fangs",desc:"Strike twice in quick succession with paired blades.",cd:4,cost:20,duration:0.7,impact:0.3,range:2.4,hits:[0.3,0.65],reach:2.9,cone:37,damage:13,push:3},
+   {id:"fangs",name:"Twin Fangs",desc:"Strike twice in quick succession, one sickle after the other.",cd:4,cost:20,duration:0.7,impact:0.3,range:2.4,hits:[0.3,0.65],reach:2.9,cone:37,damage:13,push:3},
    {id:"veil",name:"Veil Step",desc:"Vanish into smoke and slip sideways through incoming attacks.",cd:5,cost:18,duration:0.44,impact:0.5,range:3,mobile:true},
    {id:"dance",name:"Blade Dance",desc:"Spin through three cuts that sweep all around you.",cd:8,cost:30,duration:1.12,impact:0.26,range:2.6,hits:[0.26,0.52,0.78],reach:3.35,cone:180,damage:11,push:2.6}
   ]},
  {name:"Merve",title:"The Queen",style:1,life:100,
   finisher:"Checkmate",finisherIcon:"checkmate",finisherText:"Leap back and end the game with one golden arrow.",
   counter:"Overruled",tone:"#ff9db8",tint:0xff7fa6,light:0xffe0ea,flair:0xffc24a,portrait:[0.13,2],mood:"proud",cheer:"joy",
-  victory:{name:"Coronation",desc:"Merve lifts her crown and opens her arms to the crowd.",unarmed:true,crown:true},
+  victory:{name:"Coronation",desc:"Merve salutes, puts on her crown and waves to her people."},
   film:{venue:0,rival:8,faces:["proud","joy"],lines:["Every kingdom needs a deadline.","She sets them.","Long live the Queen."]},
   guide:{plan:"Use Promotion, then mark the ground with Deadline. Fire Quarterly Targets as your rival moves.",
    defend:"Leave the marked circle immediately. Keep moving sideways until the fourth arrow passes.",
@@ -81,26 +81,26 @@ const roster=[
    {id:"deadline",name:"Deadline",desc:"Mark the ground under the rival. It goes off in 1.2 seconds and roots anyone still inside.",cd:10,cost:24,amount:16,duration:0.7,impact:0.46,range:4.5}
   ]},
  {name:"Talha",title:"The Maker",style:2,life:98,
-  finisher:"Full Send",finisherIcon:"send",finisherText:"Cross both blades and hold nothing back.",
+  finisher:"Full Send",finisherIcon:"send",finisherText:"Swing both hammers and hold nothing back.",
   counter:"Hotfix",tone:"#ffdb5e",tint:0xffcf3a,light:0xfff3c4,flair:0xffd23d,portrait:[0.08,1.74],mood:"grin",cheer:"joy",
-  victory:{name:"Encore",desc:"Talha conducts two beats and lifts his blades to the final chord."},
+  victory:{name:"Encore",desc:"Talha counts in with both hammers, drops the bass and dances on the beat."},
   film:{venue:8,rival:2,faces:["grin","joy"],lines:["It worked on his machine.","Now it works on you.","Ship it."]},
   guide:{plan:"Use Drift against a held Guard. Save Rollback for a big hit while your old position is still safe.",
    defend:"Tap Guard less than 190 ms before Drift hits. Jump before Bass Drop lands. Watch where Talha stood two seconds ago.",
-   finish:"Slash twice with crossed blades. Start the third swing close enough to land both cuts.",
+   finish:"One hammer follows the other. Start the third swing close enough to land both.",
    skills:[
     "Steer left or right to circle past a held Guard. A well-timed parry can still stop you.",
     "Return to your position two seconds ago. Escape a snare and recover up to 20 HP lost since then.",
-    "Leap and slam both blades into the ground. The shockwave reaches 4.3 m in every direction."]},
+    "Leap and slam both hammers into the ground. The shockwave reaches 4.3 m in every direction."]},
   skills:[
    {id:"drift",name:"Drift",desc:"Circle past a held guard. A timed parry stops the cut.",cd:6,cost:24,duration:0.8,impact:0.66,range:4,reach:3.05,cone:40,damage:20,push:6,mobile:true},
    {id:"rollback",name:"Rollback",desc:"Return to where you stood two seconds ago and win back up to 20 lost health.",cd:10,cost:24,amount:20,duration:0.5,impact:0.4,range:4.6},
-   {id:"bass",name:"Bass Drop",desc:"Leap and slam both blades. The shockwave hits all around. Jump over it.",cd:9,cost:32,duration:1,impact:0.6,range:3.6,arc:{begin:0.08,end:0.6,top:1.5},reach:4.3,cone:180,damage:22,push:13}
+   {id:"bass",name:"Bass Drop",desc:"Leap and slam both hammers. The shockwave hits all around. Jump over it.",cd:9,cost:32,duration:1,impact:0.6,range:3.6,arc:{begin:0.08,end:0.6,top:1.5},reach:4.3,cone:180,damage:22,push:13}
   ]},
  {name:"Enes",title:"The Strategist",style:0,life:107,
   finisher:"Eureka",finisherIcon:"eureka",finisherText:"Split a guard with one bright idea from above.",
   counter:"Second Thought",tone:"#97e27d",tint:0x7fdc62,light:0xe2ffd4,flair:0xa4f26c,portrait:[0.116,1.99],mood:"smug",cheer:"gloat",
-  victory:{name:"Last Move",desc:"Enes touches his temple, then places the winning move.",unarmed:true},
+  victory:{name:"Last Move",desc:"Enes opens his fan, ticks off three thoughts and sets down the last piece."},
   film:{venue:6,rival:4,faces:["smug","gloat"],lines:["He already knows how this ends.","He came anyway, to be polite.","Your move. He knows which one."]},
   guide:{plan:"Deflect a strike with Still Water and tap Strike to counter. Chase a retreat with Two Moves Ahead.",
    defend:"Feint to draw out Still Water, then wait for it to end. Dodge or parry as Enes reappears.",
@@ -117,7 +117,7 @@ const roster=[
  {name:"Ferit",title:"The Trailblazer",style:1,life:100,arrow:31,
   finisher:"Signal Flare",finisherIcon:"flare",finisherText:"Leap back and fire a distress flare that bursts on the rival.",
   counter:"Switchback",tone:"#ff8f56",tint:0xff7a3c,light:0xffdcc4,flair:0xff8a45,portrait:[0.085,1.78],mood:"calm",cheer:"joy",
-  victory:{name:"Beacon",desc:"Ferit gathers a spark and throws it skyward.",unarmed:true},
+  victory:{name:"Beacon",desc:"Ferit throws a spark into the sky, rests his axe by the fire and watches the fireworks."},
   film:{venue:2,rival:3,faces:["calm","joy"],lines:["No map. No trail. No problem.","He did bring matches.","Follow the smoke."]},
   guide:{plan:"Set fire to the ground behind your rival, then kick them back into it with Zip Line. Heal at Campfire while they keep away.",
    defend:"Step out of the flames, because Guard does not stop them. Run at Campfire to stamp it out. Block or sidestep the kick.",
@@ -134,11 +134,11 @@ const roster=[
  {name:"Ahmet Hakan",title:"The Seafarer",style:2,life:104,
   finisher:"Perfect Storm",finisherIcon:"storm",finisherText:"Two crossing cuts call down the lightning.",
   counter:"Sea Legs",tone:"#74b2ff",tint:0x4d9bff,light:0xd3e6ff,flair:0x6cb0ff,portrait:[0.112,1.97],mood:"stern",cheer:"joy",
-  victory:{name:"High Tide",desc:"Ahmet Hakan pulls a wave to his feet and parts it with both blades."},
+  victory:{name:"High Tide",desc:"Ahmet Hakan strikes the deck with his trident and makes the sea stand up."},
   film:{venue:7,rival:6,faces:["stern","grin"],lines:["They told him to wait out the storm.","He brought it with him.","Mind the tide."]},
   guide:{plan:"Drag a rival in with Riptide and start your combo. Put up Unsinkable when they answer.",
    defend:"Jump over the wave or step aside. Guard as the current turns. Back away from Unsinkable until it wears off.",
-   finish:"Cross both blades and call down lightning with each cut. Start close enough to land both.",
+   finish:"The trident strikes twice and calls down lightning each time. Start close enough to land both.",
    skills:[
     "Send a wave straight ahead for 20 damage. It throws your rival about two metres back.",
     "Take half damage, keep your footing and stay above zero health for three seconds. A broken guard still stuns you.",
@@ -146,12 +146,12 @@ const roster=[
   skills:[
    {id:"wave",name:"Rogue Wave",desc:"Send a wave rolling across the deck to throw a rival back. Jump it or dodge aside.",cd:7,cost:26,amount:20,duration:0.8,impact:0.45,range:6.4},
    {id:"afloat",name:"Unsinkable",desc:"Take half damage, keep your footing and stay above zero health for three seconds.",cd:16,cost:22,amount:3,duration:0.5,impact:0.2,range:2.6},
-   {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your blades. Guard, jump or dodge to escape.",cd:9,cost:24,amount:12,duration:0.7,impact:0.45,range:6.4}
+   {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your trident. Guard, jump or dodge to escape.",cd:9,cost:24,amount:12,duration:0.7,impact:0.45,range:6.4}
   ]},
  {name:"Haluk",title:"The Mastermind",style:0,life:112,
   finisher:"As Planned",finisherIcon:"planned",finisherText:"One slow overhead cut. He told you three moves ago.",
   counter:"Told You So",tone:"#b8c95a",tint:0xb5c94a,light:0xf2f8c8,flair:0xb5c94a,portrait:[0.1,1.9],mood:"angry",cheer:"gloat",
-  victory:{name:"Slow Clap",desc:"Haluk yawns behind his hand, then claps three slow times for the loser.",unarmed:true},
+  victory:{name:"Slow Clap",desc:"Haluk yawns, claps three slow times for the loser and falls asleep on his ladle."},
   film:{venue:5,rival:9,faces:["angry","rage"],lines:["He is not angry. This is his face.","All right. He is a little angry.","Everything went as planned."]},
   guide:{plan:"Let them come to you. Turn an attack aside with Called It, then hit harder while it lasts. Stick them to the floor with Secret Sauce and nap when they keep away.",
    defend:"Do not swing into Called It. Walk around him until it ends. A hit or a full arrow wakes him from Power Nap. Dodge the low sweep, because Guard does not stop it.",
@@ -169,11 +169,11 @@ const roster=[
  {name:"Arda",title:"The Virtuoso",style:2,life:102,
   finisher:"Final Chord",finisherIcon:"chord",finisherText:"Two crossing cuts ring out like the last chord of the night.",
   counter:"Offbeat",tone:"#5fd8c0",tint:0x4fd6b8,light:0xd4fff4,flair:0x4fd6b8,portrait:[0.125,2.02],mood:"smug",cheer:"joy",
-  victory:{name:"Curtain Call",desc:"Arda plays a last bar on an air guitar and takes a small bow.",unarmed:true},
-  film:{venue:8,rival:5,faces:["smug","joy"],lines:["One night only.","He plays it by ear. And by blade.","No refunds. One encore."]},
+  victory:{name:"Curtain Call",desc:"Arda leaps into a solo on his knees and takes a small bow."},
+  film:{venue:8,rival:5,faces:["smug","joy"],lines:["One night only.","He plays it by ear. Then by the neck.","No refunds. One encore."]},
   guide:{plan:"Look harmless and stay close. Open with Crescendo, slip False Note past a guard, then play the better of the two again with Encore.",
    defend:"Step out of Crescendo before the third cut, which hits hardest. Start Guard late against False Note. After an Encore he has little stamina left.",
-   finish:"Cross both blades for the last chord. Start close enough to land both cuts.",
+   finish:"Swing the guitar twice for the last chord. Start close enough to land both.",
    skills:[
     "Three cuts for 7, 11 and 18 damage. Stay close enough for the last one.",
     "A fake, then a cut for 24 damage from the other side. For a moment during the fake nothing can hit you. A held guard does not stop the cut, a timed parry does.",
@@ -187,7 +187,7 @@ const roster=[
  {name:"Sanjar",title:"The Craftsman",style:0,life:118,speed:4.9,
   finisher:"Signed Off",finisherIcon:"signed",finisherText:"One clean overhead cut. The job is finished.",
   counter:"No Shortcuts",tone:"#f0647c",tint:0xe8405f,light:0xffd9df,flair:0x3f8fe0,portrait:[0.1,1.95],mood:"calm",cheer:"joy",
-  victory:{name:"Clean Hands",desc:"Sanjar dusts off his hands, puts one on his heart and bows his head. An honest day’s work.",unarmed:true},
+  victory:{name:"Clean Hands",desc:"Sanjar dusts off his hands, bows with one on his heart and dances the horon in front of green hills."},
   film:{venue:0,rival:8,faces:["calm","joy"],lines:["From Trabzon. First one in, last one out.","He is slow. He checks everything twice.","Good work. He will still redo it tomorrow."]},
   guide:{plan:"Take a blow on Fair Trade and let the rival pay for it. Dance in with Horon, then use Done Properly on a rival who blocks.",
    defend:"Keep your distance, because nobody is slower. Hold your blows while Fair Trade lasts. Jump over the stamps of Horon. If the first cut of Done Properly misses you, a second one is coming.",

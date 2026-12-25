@@ -82,13 +82,10 @@ function sequence(hero,slot,rival){
  if(!roster[rival]||rival===hero)rival=hero?0:1;
  const d=createDuel([hero,rival]),g=d.g,frames=[];
  if(slot===6){
-   const steps=Math.round(victoryDuration*60);
+   const duration=moves[whoseMoves(hero)].win.loop[1]/10;
    g.stage='result';g.winner=0;g.score=[2,0];
-   for(let i=0;i<=steps;i++){
-     g.t=i/60;g.count=(steps-i)/60;
-     frames.push(victoryFrame(g,i/steps))
-   }
-   return {frames,at:0,move:{...victoryMoves[hero],id:'victory',duration:victoryDuration}}
+   for(let i=0;i<=duration*60;i++)frames.push(victoryFrame(g,i/60));
+   return {frames,at:0,move:{...victoryMoves[hero],id:'victory',duration}}
  }
  const move=lesson(hero,slot),id=move.id,at=id==='rollback'?62:20;
  g.stage='fight';g.players[0].z=move.range/2;g.players[1].z=-move.range/2;
@@ -136,8 +133,9 @@ function exhibitView(g,aspect,move,turn=0){
 let demo=null;
 function endDemo(){
  if(!demo)return;
- cancelAnimationFrame(demo.animation);demo=null;
- game.prepend($('arena'));panel.classList.remove('dojo');
+ const {leave}=demo;
+ cancelAnimationFrame(demo.animation);demo=null;leave?.();
+ game.prepend($('arena'));panel.classList.remove('dojo','market');
  $('arena').setAttribute('aria-label','Third-person duel')
 }
 function fighters(){
@@ -175,7 +173,7 @@ function fighters(){
  chooser(()=>{
    const s=roster[preference];
    panel.style.setProperty('--tone',tones[preference]);
-   $('intro').innerHTML='<b>'+s.title+'</b><span>'+school[preference]+'</span>';
+   $('intro').innerHTML='<b>'+s.title+'</b><span>'+ownArm(preference).name+' · '+school[preference]+'</span>';
    $('stats').innerHTML=[['Health',s.life],['Speed',s.speed+' m/s'],['Melee',s.power],['Bow',s.arrow]].map(([key,value])=>'<span>'+key+'<strong>'+value+'</strong></span>').join('');
    const fin=chainMove(preference);
    $('deck').innerHTML='<button id="view3" class="move finisher">'+mark(fin.icon)+'<span><strong>'+fin.name+'</strong><span>'+fin.desc+'</span><small>Combo finisher · Tap Strike in rhythm</small></span><kbd>J ×3</kbd></button>'+s.skills.map((m,j)=>'<button id="view'+j+'" class="move">'+mark(m.id)+'<span><strong>'+m.name+'</strong><span>'+m.desc+'</span><small>'+m.cost+' stamina &nbsp; · &nbsp; '+m.cd+'s cooldown</small></span><kbd>'+keys[j]+'</kbd></button>').join('');

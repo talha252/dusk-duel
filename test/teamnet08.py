@@ -75,10 +75,10 @@ class TeamRelay(AioHTTPTestCase):
         self.seats.append(seat)
         return await self.snapshot()
 
-    async def ready(self, i, starts=False, build=BUILD):
+    async def ready(self, i, starts=False, build=BUILD, look=None):
         seat = self.seats[i]
         await self.players[i].send_json(dict(op="ready", seat=seat, value=True,
-                                             hero=self.current["picks"][seat], build=build))
+                                             hero=self.current["picks"][seat], build=build, look=look))
         return await self.snapshot("start" if starts else "lobby")
 
 
@@ -142,9 +142,11 @@ class Teams(TeamRelay):
         await self.players[2].send_json(dict(op="pick", seat=2, hero=7))
         self.assertEqual((await self.snapshot())["picks"], [0, 1, 7, 3])
         for i in range(3):
-            await self.ready(i)
+            await self.ready(i, look=dict(hat="fez", face="<b>", back=7) if i == 1 else "odd")
         start = await self.ready(3, starts=True)
         self.assertEqual(start["builds"], [None]*4)
+        # What someone wears travels along, and anything odd in it is left out.
+        self.assertEqual(start["looks"], [{}, dict(hat="fez"), {}, {}])
         await self.reject(self.join, "expired")
         # Clients cannot choose the envelope's from field. A guest can reach
         # only the host. Host packets fan out to all three guests.

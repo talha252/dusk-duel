@@ -1,7 +1,7 @@
 'use strict';
 // A signed-in player keeps their progress through lost requests, lost answers and a closed tab.
 const assert=require('node:assert/strict');
-const source=['engine','showcase','progress','cloud'].map(file=>
+const source=['engine','arms','moves','goods','showcase','progress','market','cloud'].map(file=>
   require('../tools/source.cjs')('v08/'+file+'.js')).join('\n;');
 const copy=value=>JSON.parse(JSON.stringify(value));
 const settle=async()=>{for(let i=0;i<20;i++)await new Promise(setImmediate)};
@@ -32,9 +32,9 @@ async function tab(){
     }
   };
   const game=Function(...Object.keys(page),'window','location',source+`
-   const preference=0,mode='home',drillList=[],completedDrills=new Set(),lessonRecord='dusk.tutorial.done.v1';
+   const preference=0,mode='home',world=null,drillList=[],completedDrills=new Set(),lessonRecord='dusk.tutorial.done.v1';
    const label=(el,text)=>el.textContent=text,toast=()=>{};
-   return {win:()=>earnCareer(0,true,[0,0,0]),wins:()=>readCareer().fighters[0].wins,status:accountStatus,ready:bootCareer()}
+   return {win:()=>earnCareer(0,true,[0,0,0]),wins:()=>readCareer().fighters[0].wins,buy:id=>{buy(id);wear(0,ware[id].slot,id);saveCareer()},wearing:()=>myLook(0),coins,status:accountStatus,ready:bootCareer()}
   `)(...Object.values(page),{addEventListener(){}},{protocol:'https:'});
   await game.ready;await settle();
   return {...game,win:async()=>{game.win();await settle()},
@@ -80,6 +80,12 @@ function reset(){
   server.loseAnswer=true;await game.win();game=await tab();
   assert.equal(saved(),9);assert.equal(game.status(),'Duelist · Synced');
   console.log('PASS a lost answer is not reported as a conflict');
+
+  assert.equal('looks' in server.data,false,'Nothing bought, nothing new in the save');
+  const purse=game.coins();server.down=true;game.buy('fez');await settle();
+  server.down=false;game=await tab();
+  assert.deepEqual([game.wearing(),server.data.looks.owned,purse-game.coins()],[{hat:'fez'},['fez'],120]);
+  console.log('PASS a hat bought while offline is still there, and paid for once');
 
   const other=copy(server.data);other.career.fighters[1].wins=other.career.fighters[1].matches=1;
   server.data=other;server.revision++;

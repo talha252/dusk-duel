@@ -7,10 +7,10 @@ const root=path.resolve(__dirname,'..'),read=require('../tools/source.cjs');
 const bundle=['work/v08/index.html','deploy/template.html'].find(s=>fs.existsSync(path.join(root,s)));
 const library=read(bundle).match(/<script>([\s\S]*?)<\/script>/)[1], T={};
 Function('module','exports',library)({exports:T},T);
-const modules=['v08/engine','v07/people','v07/fighters','v06/arena','v06/software','v08/showcase']
+const modules=['v08/engine','v08/arms','v08/moves','v08/goods','v07/people','v07/fighters','v06/arena','v06/software','v08/showcase']
   .map(f=>read(f+'.js')).join('\n;\n');
-const {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence,FEELINGS}=Function('THREE',modules+
-  '\n;return {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence,FEELINGS}')(T);
+const {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence,moves,whoseMoves,FEELINGS}=Function('THREE',modules+
+  '\n;return {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence,moves,whoseMoves,FEELINGS}')(T);
 const V=(...a)=>new T.Vector3(...a),rate=60;
 const models=roster.map((_,i)=>createFighter(i));
 // Every surface is finite. The CPU renderer gets lighter guests.
@@ -148,7 +148,7 @@ function checkBlades(m,hero){
     const a=o.geometry.attributes.position;
     for(let i=0;i<a.count;i++)low=Math.min(low,vertex.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).y)
   });
-  assert.equal(blades,roster[hero].style===2?2:1);
+  assert.equal(blades,moves[whoseMoves(hero)].pair?2:1);
   assert.ok(low>=-1e-5,roster[hero].name+' blade below deck at '+low+' m')
 }
 // Check real staggers, including the deeper knee bend on landing.
