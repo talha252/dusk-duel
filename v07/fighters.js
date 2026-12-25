@@ -79,7 +79,7 @@ function createFighter(hero,lite,celebrate) {
   const root=group(), base=group(root), hip=group(base), chest=group(hip), head=group(chest,0,.748,0),
     pelvis=group(hip), skirt=group(pelvis);
   hip.name='Pelvis';chest.name='Torso';head.name='Head';
-  const frame=[,[.914,.991,.952],[.89,.968,.915],[.895,.97,.93],[.95,.975,.95],[1.05,1.015,1.03],[1.02,1,1.02],[1.03,1.01,1.01]][index];
+  const frame=[null,[.914,.991,.952],[.89,.968,.915],[.895,.97,.93],[.95,.975,.95],[1.05,1.015,1.03],[1.02,1,1.02],[1.03,1.01,1.01]][index];
   if(frame)base.scale.set(...frame);
   const mat=livingMaterial(lite),temper=[0x93b9d4,0x93b9d4,0xbc95ff,0xd8a0b6,0xe3bd55,0x93c79c,0xd99a6a,0x63bdf0][index];
   // What each colour is made of: shine and kind
@@ -1204,13 +1204,13 @@ function createFighter(hero,lite,celebrate) {
       else{
         const x=ankle.x*base.scale.x,z=ankle.z*base.scale.z;
         const tx=p.x+c*x+s*z,tz=p.z+c*z-s*x;
-        let pin=legPart.pin??={x:tx,z:tz,yaw:angle+footYaw};
+        const pin=legPart.pin??={x:tx,z:tz,yaw:angle+footYaw};
         const diff=pin.yaw-angle-footYaw,delta=Math.atan2(sin(diff),cos(diff));
         // A rival circling a stationary player can turn the root through
         // 180°. Step around one foot at a time before the ankles cross.
         // A teleport, e.g. a new round, starts with fresh ground contacts.
         if(Math.hypot(pin.x-p.x,pin.z-p.z)>1.1||Math.abs(delta)>1.39){
-          pin=legPart.pin={x:tx,z:tz,yaw:angle+footYaw}
+          legPart.pin={x:tx,z:tz,yaw:angle+footYaw}
         }else{
           if(!pin.turn&&motion<.12&&!limbs[1-i].pin?.turn&&
               (Math.abs(delta)>.55||a==='idle'&&Math.hypot(tx-pin.x,tz-pin.z)>.172))pin.turn=.001;

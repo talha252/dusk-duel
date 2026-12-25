@@ -7,8 +7,8 @@ Start with the [roadmap](docs/roadmap.md) to pick an improvement. Use the [sourc
 Use Python 3.12 and Node.js 24 from the repository root. No extra packages are needed for the core checks.
 
 1. Run `python3 tools/check.py` before editing. It verifies local documentation paths, packed pages, license notices and core gameplay.
-2. Edit the source. The [rebuild table](AGENTS.md#source-and-generated-files) lists every client that shares a file. For example, a change to `v07/fighters.js` requires both `v07` and `v08`.
-3. For the current client, build the page and repeat the checks.
+2. Edit the source. [Source and generated files](AGENTS.md#source-and-generated-files) explains the folders.
+3. Build the page and repeat the checks.
 
 ```sh
 python3 v08/pack.py deploy/template.html work/v08/index.html
@@ -30,6 +30,8 @@ npm ci --prefix test
 
 On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.venv\Scripts\python.exe`. Tests simulate browser controls and open local WebSocket and WebRTC connections. They need no public room, GitHub login or certificate.
 
+**Lint.** Add `--lint` to look for mistakes with ESLint and Ruff, such as a name that nobody declared or code that nothing uses. ESLint comes with the test dependencies. Ruff needs `.venv/bin/python -m pip install ruff`. There are no style rules and no formatter, because the older engines and `test/oldrules.cjs` depend on the exact text of the code. Mark an intended exception on its line with a short reason.
+
 ## Pick a focused test
 
 | Command | Coverage |
@@ -38,6 +40,8 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `node test/teamcombat08.cjs` | All skills in teams, loadouts, targeting, knockouts, bots and neutral duel parity against v0.7 |
 | `node test/cards087.cjs` | Card attributes against every move in the engine. Prints new rows after a balance change. |
 | `node test/training08.cjs` | Training dummy: damage per move, combos, burns, graph and log limits |
+| `node test/same093.cjs` | The [comparison tool](#move-code-without-changing-play) notices one point of health, one point of damage and a changed name |
+| `node test/lint.cjs` | ESLint on the built v0.8 page as one script, and on every test and tool, after npm installation |
 | `node test/lab091.cjs` | Changed values and their limits, exact replays, what the dummy does, and the balance lab with a player that learns |
 | `node test/progress08.cjs` | Career screens, experience, rank thresholds, paths and gear |
 | `node test/saves083.cjs` | Account saves through lost requests, lost answers, closed tabs and conflicts |
@@ -85,6 +89,16 @@ Check the affected rows in a browser. For touch, camera or layout changes, inclu
 | Tutorial | Complete a timed drill at both speeds. Reload to check progress. Try keyboard and touch. Open **How to play** during pause and resume. |
 | Solo | Tour from Japan to Türkiye, retry a loss and finish all five stops at full starting health. In Survival check recovery of up to 20 HP and the saved best streak. |
 
+## Move code without changing play
+
+When you move or tidy code, prove that every fight stayed the same.
+
+```sh
+node tools/same.cjs --base main
+```
+
+It replays all 28 pairings in both seats, eight team fights and every move preview, once with the files of `main` and once with yours. All use fixed random numbers. It compares the whole match after each step and what the menus show, and names the first difference. Tests and tools read the game's files through `tools/source.cjs`, so a file that moves needs one change there.
+
 ## Balance changes
 
 Start with the [balance lab](docs/development-mode.md#balance-lab). `node tools/lab.cjs --base main` compares your branch with main in every matchup and for several kinds of players. `--players computer` gives a first answer in seconds.
@@ -103,4 +117,4 @@ Compare both slot orders, wins by matchup, round time and time stunned. Bot win 
 
 Describe the impact, reproduction steps, checks and gaps. For combat, include the lineup, seats, starting distance, rules and inputs. Include a clip for motion changes when useful. Keep invitations, credentials, private server details and local configuration out of reports. Follow the [code license](LICENSE), [asset terms](ASSETS.md) and [third-party notices](THIRD_PARTY.md).
 
-[GitHub Actions](.github/workflows/checks.yml) runs the full suite on pushes to main and pull requests. It has read-only repository access and no deployment step.
+[GitHub Actions](.github/workflows/checks.yml) runs the full suite and both linters on pushes to main and pull requests. It has read-only repository access and no deployment step.

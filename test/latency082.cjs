@@ -16,7 +16,7 @@ let now = 1000;
 const errors = [];
 function bounds(){
   const source = ['engine','latency'].map(file =>
-    fs.readFileSync(path.join(__dirname, '../v08/'+file+'.js'),'utf8')).join('\n;\n');
+    require('../tools/source.cjs')('v08/'+file+'.js')).join('\n;\n');
   const {makeLatencyMeter} = Function(source+';return {makeLatencyMeter}')();
   const meter = makeLatencyMeter([1,2,3]);
   const first = meter.probe(0);

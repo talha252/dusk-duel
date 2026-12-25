@@ -547,7 +547,7 @@ function createPerson(index,mat,lite=false){
         return V((r+f)*sin(a),y,(r*1.04+f)*cos(a))
       },tone)
     };
-    const flesh=(u,v)=>(finish(.24,1),1)&&blend(skin,shade,.1+.12*max(0,cos(TAU*u))+.1*(v>.9)),creases=(a,y)=>.0068*ridge(a+(shirt?21:15)*y+.9*sin(a-1)+index)*sat((.05-y)/.09)+.003*ridge(1.5*a-31*y)*sat((-.04-y)/.08),weave=(u,v,p)=>fabric(.36+creases(TAU*u,p.y)*70);
+    const flesh=(u,v)=>(finish(.24,1),blend(skin,shade,.1+.12*max(0,cos(TAU*u))+.1*(v>.9))),creases=(a,y)=>.0068*ridge(a+(shirt?21:15)*y+.9*sin(a-1)+index)*sat((.05-y)/.09)+.003*ridge(1.5*a-31*y)*sat((-.04-y)/.08),weave=(u,v,p)=>fabric(.36+creases(TAU*u,p.y)*70);
     if(!shirt)flex([[.05,.03],[.03,.06*m],[0,.071*m],[-.08,.068*m],[-.15,.067*m],[-.23,.058*m],[-.3,.051*m],[-.343,.052*m],[-.372,.034*m]],14,upper,flesh);
     const s=.8,hem=-.165;
     flex(shirt?[[.098,.004],[.09,.045],[.068,.072],[.03,.089],[-.02,.093],[-.1,.091],[-.2,.088],[-.29,.086],[-.345,.085],[-.375,.06]]
@@ -611,11 +611,11 @@ function createPerson(index,mat,lite=false){
       }
     }
     bake(thigh);
-    loft([[.045,.05,.055],[.01,.082,.092],[-.06,.088,.1],[-.14,.086,.1],[-.24,.07,.08],[-.33,.058,.064],[-.41,.06,.066],[-.43,.05,.055]],20,(u,v)=>(finish(.04,.2),1)&&blend(C(0x1c1a22),C(0x3a3640),.5*ridge(3*TAU*u)));
+    loft([[.045,.05,.055],[.01,.082,.092],[-.06,.088,.1],[-.14,.086,.1],[-.24,.07,.08],[-.33,.058,.064],[-.41,.06,.066],[-.43,.05,.055]],20,(u,v)=>(finish(.04,.2),blend(C(0x1c1a22),C(0x3a3640),.5*ridge(3*TAU*u))));
     sheet(34,6,(u,v)=>{
       const a=mix(-1.95,1.95,u),y=mix(.012,-.335,v)+(v===0?.035*cos(a*.8)**2:0),r=curve(v,[[0,.118],[.2,.112],[.55,.098],[1,.076]])+.0048*ridge(8.5*PI*u);return V(r*sin(a),y,-r*1.1*cos(a)-.004)
     },(u,v)=>v===0||v===1||u===0||u===1?gild(wear.band):dye(C(index===4?0x8b8f98:0x7b7674),.4+.5*ridge(8.5*PI*u),.5,-1),false);
-    for(const y of [-.075,-.27])sheet(24,2,(u,v)=>{const a=TAU*u,r=curve(-y,[[0,.118],[.19,.103],[.335,.08]])+[.003,.0085,.003][Math.round(v*2)];return V(r*sin(a),y+(v-.5)*.028,-r*1.1*cos(a)-.003)},(u,v)=>(finish(.3,.04),1)&&blend(C(wear.guard),C(0x120b08),v===.5?0:.45));
+    for(const y of [-.075,-.27])sheet(24,2,(u,v)=>{const a=TAU*u,r=curve(-y,[[0,.118],[.19,.103],[.335,.08]])+[.003,.0085,.003][Math.round(v*2)];return V(r*sin(a),y+(v-.5)*.028,-r*1.1*cos(a)-.003)},(u,v)=>(finish(.3,.04),blend(C(wear.guard),C(0x120b08),v===.5?0:.45)));
     bake(shin);
     shoe(foot)
   }

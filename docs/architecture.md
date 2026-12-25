@@ -233,6 +233,7 @@ Before the match, only the host has a ticket. The invitation link holds its dige
 | Combat or timing | `node test/combat05.cjs` exercises both slots. It and `teamcombat08.cjs` compare whole fights with older engines. `test/oldrules.cjs` takes back the bow, sword and dodge rules of v0.9.0 for that, so any other difference fails. Add detailed cases to `engine05.cjs`, `timing05.cjs` or `combos05.cjs` under `test/`. Preserve `v04/engine.js` as the comparison baseline. |
 | Match victories | `node test/victory083.cjs` checks final results, winning sides, joint motion and preview rewind. |
 | Animation | `node test/poses05.cjs --render` samples 15, 30 and 60 fps and writes review boards under `tmp/`. Check contact at maximum reach and a miss 1 cm beyond it. It also covers jumps, falls, composed poses and scarf length. |
+| Moving or tidying code | `node tools/same.cjs --base main` replays every pairing, eight team fights and every move preview with your files and with those of `main`, and names the first step that differs. `node test/same093.cjs` checks the tool itself. |
 | Input or networking | Rebuild, then run `python3 test/check05.py --all`. This exercises online matches on a loopback relay with a stub renderer. Verify visual changes separately in the browser. |
 
 See [Contributing](../CONTRIBUTING.md) for dependencies, browser checks and seeded balance runs.

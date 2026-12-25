@@ -1,14 +1,13 @@
 'use strict';
 // Exercise the actual engine, career UI and gear data without the 3D scene.
 const assert=require('node:assert/strict');
-const fs=require('node:fs'),path=require('node:path');
 const {JSDOM}=require('jsdom');
 const {window}=new JSDOM('<section id="panel"></section>');
 const $=id=>window.document.getElementById(id);
 const on=(id,f)=>$(id).onclick=f;
 const modal=(title,body)=>$('panel').innerHTML='<h2>'+title+'</h2>'+body;
 const source=['engine','showcase','progress'].map(file=>
-  fs.readFileSync(path.join(__dirname,'../v08',file+'.js'),'utf8')).join('\n;');
+  require('../tools/source.cjs')('v08/'+file+'.js')).join('\n;');
 let saves=0,back;
 const api=Function('$','on','modal','saveCareer','openAccount',source+`
  const preference=0,ensureWorld=()=>true,icon=id=>id,accountStatus=()=>'Guest';
