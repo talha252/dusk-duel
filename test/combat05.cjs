@@ -1,7 +1,7 @@
 'use strict';
 // Run with node test/combat05.cjs. All scenarios use ordinary inputs.
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
+const assert=require('node:assert/strict');
+const read=require('../tools/source.cjs');
 const oldRules=require('./oldrules.cjs');
 const {createDuel,roster,moveSpec,sequence}=Function(read('v08/engine.js')+'\n;'+read('v08/showcase.js')+';return {createDuel,roster,moveSpec,sequence}')();
 const old=Function(read('v04/engine.js')+';return createDuel')();

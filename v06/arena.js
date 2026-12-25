@@ -4,7 +4,7 @@ function stageKit(scene,index){
   let seed = 1070325 + 527*index;
   const rnd = () => ((seed = Math.imul(seed,1664525) + 1013904223 >>> 0) / 4294967296);
   const rand = (a,b) => a + (b-a)*rnd(), pick = a => a[floor(rnd()*a.length)];
-  const clamp = t => min(1,max(0,t)), mix = (a,b,t) => a+(b-a)*t;
+  const clamp = t => min(1,max(0,t));
   const col = hex => new T.Color(hex);
   const blend = (a,b,t) => col(a).lerp(col(b),clamp(t));
   const shade = (c,f) => col(c).multiplyScalar(f);

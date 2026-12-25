@@ -1,9 +1,7 @@
 'use strict';
 // node test/cards087.cjs (after packing v0.8)
 // The attributes on the cards must follow from what the engine really does.
-const assert = require('node:assert/strict');
-const fs = require('node:fs'), path = require('node:path');
-const read = file => fs.readFileSync(path.join(__dirname, '../v08', file), 'utf8');
+const read = file => require('../tools/source.cjs')('v08/' + file);
 const {createDuel, roster, STILL} = Function(read('engine.js') + ';return {createDuel,roster,STILL}')();
 const round = n => Math.round(n * 100) / 100;
 
@@ -37,7 +35,7 @@ const measured = roster.map((r, hero) => {
     r.arrow / r.draw + combo.arrow + sum(s => s.arrow ? s.damage : 0), r.speed + sum(s => s.travel) / 10,
     r.life + sum(s => s.heal), sum(s => s.safe), sum(s => s.held + s.push / 5)].map(round);
 });
-const {shown, cardStats, attributes} = Function('roster', read('cards.js') + ';return {shown:measured,cardStats,attributes}')(roster);
+const {shown, cardStats} = Function('roster', read('cards.js') + ';return {shown:measured,cardStats}')(roster);
 if (JSON.stringify(shown) !== JSON.stringify(measured)) {
   console.error('The cards no longer match the engine. New rows for v08/cards.js:\nconst measured=[\n ' +
     measured.map(row => JSON.stringify(row)).join(',\n ') + '\n];');

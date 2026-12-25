@@ -1,6 +1,6 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const src=fs.readFileSync(path.join(__dirname,'../v08/engine.js'),'utf8');
+const assert=require('node:assert/strict');
+const src=require('../tools/source.cjs')('v08/engine.js');
 const {createDuel,roster}=new Function(src+';return {createDuel,roster}')();
 const attacks=[0,19,50], totals=[65,56,57];
 const combos=['Solar Rift','Frostfall','Phantom Cross','Checkmate','Full Send','Eureka','Signal Flare','Perfect Storm'];

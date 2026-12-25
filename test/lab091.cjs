@@ -1,8 +1,8 @@
 'use strict';
 // Values to try out, replays, the training dummy and the balance lab.
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const assert=require('node:assert/strict'),path=require('node:path'),{execFileSync}=require('node:child_process');
 const {players,styles}=require('../tools/players.cjs');
-const source=['engine','modes','tuning'].map(name=>fs.readFileSync(path.join(__dirname,'../v08',name+'.js'),'utf8')).join('\n;');
+const source=['engine','modes','tuning'].map(name=>require('../tools/source.cjs')('v08/'+name+'.js')).join('\n;');
 const names='roster,skillById,moveSpec,moveNames,unavailable,skillCost,mobility,canBreak,canFeint,createDuel,STILL,tunables,tune,changedValues,recordFight,openReplay,trainingDuel,dummyHabits';
 const game=Function('gameVersion',source+';return {'+names+'}')('v0.9.1');
 const {roster,skillById,createDuel,STILL,tunables,tune,changedValues,recordFight,openReplay,trainingDuel,dummyHabits}=game;

@@ -1,5 +1,6 @@
 """Verify the repository from any working directory. Never contact a live room."""
 import argparse
+import importlib.util
 from pathlib import Path
 import re
 import shutil
@@ -17,7 +18,7 @@ def run(*args):
 
 def check_docs():
     headings = {}
-    checked = 0
+    checked = named = 0
     for doc in [*ROOT.glob("*.md"), *(ROOT / "docs").glob("*.md"), *(ROOT / ".github").glob("*.md")]:
         for link in re.findall(r'\]\(([^)]+)\)', doc.read_text(encoding="utf-8")):
             relative, _, anchor = link.partition("#")
@@ -34,7 +35,13 @@ def check_docs():
                 if anchor not in headings[target]:
                     raise SystemExit(f"Missing heading in {doc.name}: {link}")
             checked += 1
-    print(f"Documentation paths and headings OK ({checked} links)", flush=True)
+        # A file named in a guide has to exist, so that moving code cannot leave a stale path behind.
+        for quoted in re.findall(r"`([^`\n]+)`", doc.read_text(encoding="utf-8")):
+            for name in re.findall(r"(?:^|[\s(])((?:v0\d|test|tools|deploy|docs|work|next|\.github)/[\w./-]+\.\w+)", quoted):
+                if not (ROOT / name).exists():
+                    raise SystemExit(f"{doc.name} names a file that does not exist: {name}")
+                named += 1
+    print(f"Documentation paths and headings OK ({checked} links, {named} named files)", flush=True)
 
 
 def check_build():
@@ -55,15 +62,29 @@ def check_build():
     print("The page matches its source and includes the required notices", flush=True)
 
 
+def check_lint():
+    """Mistakes that no run is needed to find. Not part of --full: a server that only plays the game has no Ruff."""
+    if not (ROOT / "test" / "node_modules" / "eslint").is_dir():
+        raise SystemExit("ESLint is missing. Run npm ci --prefix test")
+    if importlib.util.find_spec("ruff") is None:
+        raise SystemExit(f"Ruff is missing. Run {Path(sys.executable).name} -m pip install ruff")
+    run("node", "test/lint.cjs")
+    run(sys.executable, "-m", "ruff", "check", "--no-cache")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--full", action="store_true",
                         help="also run multiplayer and account tests with local test dependencies")
+    parser.add_argument("--lint", action="store_true",
+                        help="also look for mistakes with ESLint and Ruff")
     args = parser.parse_args()
     if not shutil.which("node"):
         parser.error("Install Node.js and make node available on PATH")
     check_docs()
     check_build()
+    if args.lint:
+        check_lint()
     for suite in ("engine", "combos", "timing", "combat", "poses"):
         run("node", f"test/{suite}05.cjs")
     run("node", "test/victory083.cjs")
@@ -75,6 +96,7 @@ def main():
     run("node", "test/cards087.cjs")
     run("node", "test/training08.cjs")
     run("node", "test/lab091.cjs")
+    run("node", "test/same093.cjs")
     if args.full:
         for suite in ("picks082", "hud082", "latency082", "progress08"):
             run("node", f"test/{suite}.cjs")

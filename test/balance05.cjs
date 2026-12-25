@@ -2,7 +2,7 @@
 // node test/balance05.cjs [--quick | --duels=240] [--baseline | --candidate | --guests] [--cases] [--seed=123]
 // --guests plays the candidate with all eight fighters.
 // Each scenario uses a fresh simulation. Only the engine's Math.random is replaced.
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const assert=require('node:assert/strict');
 const args=process.argv.slice(2),has=s=>args.includes(s);
 assert(!(has('--baseline')&&has('--guests')), 'v0.4 has only the original three fighters. Use --guests without --baseline.');
 const heroes=['Kaien','Yura','Ren',...has('--guests')?['Merve','Talha','Enes','Ferit','Ahmet Hakan']:[]];
@@ -14,7 +14,7 @@ const round=x=>Math.round(x*100)/100;
 function engine(ver){
  const math=Object.create(Math);let n=0;
  math.random=()=>((n=(Math.imul(1664525,n)+1013904223)>>>0)/4294967296);
- const script=fs.readFileSync(path.join(__dirname,'..',ver==='v0.4'?'v04/engine.js':'v08/engine.js'),'utf8');
+ const script=require('../tools/source.cjs')(ver==='v0.4'?'v04/engine.js':'v08/engine.js');
  const {createDuel,roster,STEP,canEscape}=new Function('Math',script+'\nreturn {createDuel,roster,STEP,canEscape:typeof canBreak==="function"?canBreak:()=>false}')(math);
  assert.equal(STEP,1/60);
  assert.deepEqual(roster.slice(0,heroes.length).map(f=>f.name),heroes,'Unexpected fighter order');

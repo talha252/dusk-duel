@@ -2,7 +2,7 @@
 // Rates every matchup with different kinds of players, and compares a change with today's rules.
 // The game itself never loads this file.
 const fs=require('node:fs'),path=require('node:path'),{once}=require('node:events'),{createHash}=require('node:crypto');
-const {execFileSync}=require('node:child_process'),{availableParallelism}=require('node:os'),{parseArgs}=require('node:util');
+const {availableParallelism}=require('node:os'),{parseArgs}=require('node:util');
 const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads');
 const {players,styles}=require('./players.cjs');
 const help=`Rate every matchup of Dusk Duel with computer players.
@@ -23,8 +23,7 @@ At first the players have to learn the rules. That takes some minutes, and the n
 Two groups learn separately. A matchup only counts as uneven if both agree.`;
 const root=path.join(__dirname,'..'),groups=[0,1];
 const turns=[5,3],latest=3; // turns of learning for today's rules and for a change. A strong player is one of its latest states.
-const read=commit=>['engine','modes','tuning'].map(name=>'v08/'+name+'.js').map(file=>
- commit?execFileSync('git',['show',commit+':'+file],{cwd:root,encoding:'utf8'}):fs.readFileSync(path.join(root,file),'utf8'));
+const read=commit=>['engine','modes','tuning'].map(name=>'v08/'+name+'.js').map(file=>require('./source.cjs')(file,commit));
 function load({source,values}){
  const names='roster,skillById,moveSpec,moveNames,unavailable,skillCost,mobility,canBreak,canFeint,createDuel,tunables,tune,recordFight';
  const version=fs.readFileSync(path.join(root,'v08/pack.py'),'utf8').match(/version = '(v[\d.]+)'/)[1];

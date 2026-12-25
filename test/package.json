@@ -4,5 +4,10 @@
     "jsdom": "^31.3.0",
     "werift": "^0.29.4",
     "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
   }
 }
