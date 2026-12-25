@@ -15,21 +15,23 @@ from aiohttp import web
 
 if __package__:
     from .directory import Totals, number
+    from .reconnect import FIGHTERS
 else:
     from directory import Totals, number
+    from reconnect import FIGHTERS
 
 MODES = ("classic", "tour", "survival", "team")
 COUNTS = ("strike", "guard", "dodge", "jump", "breaker", "skill1", "skill2", "skill3", "quick", "full",
           "cuts", "arrows", "blocks", "parries", "perfect", "escapes")
 FIELDS = ("matches", "wins", "seconds", "touch", *COUNTS)
-FIGHTERS = 8
 RELEASES = 12
 RELEASE = re.compile(r"v\d{1,3}\.\d{1,3}\.\d{1,3}")
 # One tap each after a match on the test address: "Was it fair?", "Was it fun?", "What felt too strong?"
 ANSWERS = ("fair", "unfair", "fun", "dull", *("strong-" + move for move in (
     "strike", "finisher", "bow", "dodge", "skill1", "skill2", "skill3")))
-PAIR = re.compile(rf"([0-{FIGHTERS - 1}])-(?!\1)[0-{FIGHTERS - 1}]")
-KEY = re.compile(rf"[0-{FIGHTERS - 1}]-({'|'.join(MODES)})-(person|computer)-(balanced|upgraded)")
+# Rows of fighters this version does not know stay in the file, for the version that does.
+PAIR = re.compile(r"(\d{1,2})-(?!\1$)\d{1,2}")
+KEY = re.compile(rf"\d{{1,2}}-({'|'.join(MODES)})-(person|computer)-(balanced|upgraded)")
 
 
 def valid(report):
@@ -39,9 +41,9 @@ def valid(report):
         return False
     rival, counts = report["rival"], report["counts"]
     return (isinstance(report["release"], str) and RELEASE.fullmatch(report["release"]) is not None
-            and report["mode"] in MODES and number(report["fighter"], 0, FIGHTERS - 1)
+            and report["mode"] in MODES and number(report["fighter"], 0, len(FIGHTERS) - 1)
             and (rival is None if report["mode"] == "team"
-                 else number(rival, 0, FIGHTERS - 1) and rival != report["fighter"])
+                 else number(rival, 0, len(FIGHTERS) - 1) and rival != report["fighter"])
             and all(type(report[k]) is bool for k in ("person", "upgraded", "won", "touch"))
             and number(report["seconds"], 1, 3600)
             and isinstance(counts, dict) and all(k in COUNTS and number(n, 0, 5000) for k, n in counts.items()))
@@ -84,7 +86,7 @@ class Feedback(Sums):
     def add(self, data):
         if (set(data) != {"release", "fighter", "rival", "answer"} or data["answer"] not in ANSWERS
                 or not isinstance(data["release"], str) or not RELEASE.fullmatch(data["release"])
-                or not all(number(data[k], 0, FIGHTERS - 1) for k in ("fighter", "rival"))
+                or not all(number(data[k], 0, len(FIGHTERS) - 1) for k in ("fighter", "rival"))
                 or data["fighter"] == data["rival"]):
             return False
         if data["release"] not in self.rows and len(self.rows) >= RELEASES:
@@ -111,9 +113,10 @@ class Usage(Sums):
         """A row from an older version gets a zero for every newer number."""
         saved = saved or {}
         row = {k: saved.get(k, 0) for k in FIELDS}
-        row["rivals"] = [[int(n) for n in pair] for pair in saved.get("rivals", [])] or [[0, 0] for _ in range(FIGHTERS)]
-        if not all(number(n, 0, 10**12) for n in row.values() if not isinstance(n, list)) or len(row["rivals"]) != FIGHTERS:
+        row["rivals"] = [[int(n) for n in pair] for pair in saved.get("rivals", [])] or [[0, 0] for _ in FIGHTERS]
+        if not all(number(n, 0, 10**12) for n in row.values() if not isinstance(n, list)) or not 8 <= len(row["rivals"]) <= 99:
             raise ValueError("Damaged totals")
+        row["rivals"] += [[0, 0] for _ in FIGHTERS[len(row["rivals"]):]]
         return row
 
     def add(self, r):

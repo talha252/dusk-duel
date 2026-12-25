@@ -24,7 +24,7 @@ const click=id=>{
 };
 
 assert.equal(empty.v,1);
-assert.equal(empty.fighters.length,8);
+assert.equal(empty.fighters.length,roster.length);
 for(const bad of [null,[],{v:2,fighters:[]},{v:1,fighters:[{xp:-5,wins:999,uses:['3',NaN,1.3],gear:[1,1,1],paths:[1,1,1]}]}]){
   loadCareer(bad);assert.deepEqual(readCareer(),empty)
 }

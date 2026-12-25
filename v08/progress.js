@@ -31,11 +31,12 @@ const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,op
    const gear=triple(raw?.gear,(v,i)=>Number.isInteger(v)&&inventory[i][v-1]?.level<=level?v:0);
    return {xp,matches,wins,uses,paths,gear}
  }
- let fighters=roster.map(()=>cleanFighter(null));
+ // Keep fighters from a newer version too, or an old tab would erase their progress.
+ const cast=input=>Array.from({length:Math.max(roster.length,Math.min(input.length,99))},(_,i)=>cleanFighter(input[i]));
+ let fighters=cast([]);
  const readCareer=()=>({v:1,fighters:fighters.map(cleanFighter)});
  function loadCareer(data){
-   const input=data?.v===1&&Array.isArray(data.fighters)?data.fighters:[];
-   fighters=roster.map((_,i)=>cleanFighter(input[i]))
+   fighters=cast(data?.v===1&&Array.isArray(data.fighters)?data.fighters:[])
  }
  function careerBuild(hero){
    const f=fighters[hero]||cleanFighter(null);

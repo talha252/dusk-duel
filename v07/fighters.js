@@ -54,12 +54,14 @@ function livingMaterial(lite) {
   };
   return m
 }
-function createFighter(index,lite,celebrate) {
+function createFighter(hero,lite,celebrate) {
+  // A fighter without a body of their own yet borrows one: set look in the roster.
+  const index=roster[hero].look??hero;
   const T=THREE, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), PI=Math.PI, TAU=PI*2,
     {sin,cos,min,max}=Math, sat=x=>max(0,min(x,1)), mix=(a,b,t)=>a+(b-a)*t;
   const ease=x=>{x=sat(x);return x*x*(3-2*x)};
   // Style decides weapon and motion. Everything about the person follows index.
-  const {style}=roster[index],kaien=style===0,yura=style===1,ren=style===2,guest=index>2,
+  const {style}=roster[hero],kaien=style===0,yura=style===1,ren=style===2,guest=index>2,
     ink=0x111626, leather=0x37273a,wood=0x823f29;
   const [dark,mid,cloth,silk,shade,steel,trim,gold,ribbon,sun,shadow]=[
     [0x152835,0x20515a,0x26707a,0x4296a0,0x19444d,0x3b5463,0xf3ae53,0xffdc84,0xe02a16,0xff5c25,0x951827],
@@ -594,13 +596,13 @@ function createFighter(index,lite,celebrate) {
     lastTime=time;dt=max(0,min(.18,dt));clock+=dt;
     fell=p.action==='dead'?(p.phase<1?p.phase*.62:max(.62,fell+dt)):0;
     if(fell<.1)hard=p.react==='heavy';
-    const spec=typeof moveSpec==='function'?moveSpec(p.hero==null?{...p,hero:index}:p):null;
+    const spec=typeof moveSpec==='function'?moveSpec(p.hero==null?{...p,hero}:p):null;
     const raw=sat(p.phase||0), a=p.action, yaw=p.attackYaw??p.yaw??0,vx=p.moveX||0,vz=p.moveZ||0,
       speed=Math.hypot(vx,vz),dx=(cos(yaw)*vx-sin(yaw)*vz)/max(1,speed),dz=(sin(yaw)*vx+cos(yaw)*vz)/max(1,speed),
       skill=a==='skill'?p.skill:-1,
       chainHit=a==='swing'?(p.combo||1):0,second=chainHit===2,finisher=chainHit===3,
       solar=finisher&&kaien,frost=finisher&&yura,cross=finisher&&ren,
-      act=skill<0?'':roster[index].skills[skill].id,
+      act=skill<0?'':roster[hero].skills[skill].id,
       mirror=act==='mirror',flash=act==='flash'||act==='ahead',slam=act==='cleave',
       volley=act==='fan',recoil=act==='recoil'||frost,snare=act==='snare'||act==='deadline',
       twin=act==='fangs',veil=act==='veil',dance=act==='dance',
@@ -1045,7 +1047,7 @@ function createFighter(index,lite,celebrate) {
     const ceremony=celebrate&&Number.isFinite(p.salute);
     if(ceremony){
       // Give the same arm and leg solvers new targets, in metres about the hips.
-      ({pitch,twist,roll,lift,snap,spin,hop,stance,shift,drive}=celebrate(index,p.salute,
+      ({pitch,twist,roll,lift,snap,spin,hop,stance,shift,drive}=celebrate(hero,p.salute,
         {pitch,twist,roll,lift,snap,spin,hop,stance,shift,drive},aim,V))
     }else if(rest&&kaien){
       // Flick the blade clean, carry it across and slide it home.

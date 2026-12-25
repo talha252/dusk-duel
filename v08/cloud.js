@@ -12,11 +12,14 @@ function keepPending(data){
    else localStorage.removeItem(pendingKey())
  }catch{}
 }
-function profileData(){return {career:readCareer(),lessons:[...completedDrills],best:bestRecord}}
+// Lessons this version does not have, from a newer one.
+let otherLessons=[];
+function profileData(){return {career:readCareer(),lessons:[...completedDrills,...otherLessons],best:bestRecord}}
 function restoreProfile(data){
  loadCareer(data?.career);
  completedDrills.clear();
  for(const lesson of drillList)if(data?.lessons?.includes(lesson.id))completedDrills.add(lesson.id);
+ otherLessons=(Array.isArray(data?.lessons)?data.lessons:[]).filter(id=>/^[a-z0-9-]{1,60}$/.test(id)&&!completedDrills.has(id)).slice(0,99);
  bestRecord=Number.isSafeInteger(data?.best)?clamp(data.best,0,999999999):0;
  refreshCareer()
 }
@@ -37,7 +40,7 @@ function saveCareer(){
    flushProfile();keepPending(profileData())
  }else try{
    localStorage.setItem(careerKey,JSON.stringify(readCareer()));
-   localStorage.setItem(lessonRecord,JSON.stringify([...completedDrills]));
+   localStorage.setItem(lessonRecord,JSON.stringify(profileData().lessons));
    localStorage.setItem(streakKey,String(bestRecord))
  }catch{toast('Storage unavailable. Guest progress will last for this tab only.')}
  refreshCareer()
