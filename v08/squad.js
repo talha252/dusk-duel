@@ -90,7 +90,7 @@ function teamStep(now,dt){
      if(seat===me){inputs[me]=localInput();continue}
      const a=t.inputs[seat];
      inputs[seat]=now-t.updated[seat]>1000?STILL():a;
-     t.inputs[seat]={...STILL(),x:a.x,z:a.z,guard:a.guard,bow:a.bow,seen:a.seen}
+     t.inputs[seat]={...STILL(),x:a.x,z:a.z,guard:a.guard,bow:a.bow,aim:a.aim,seen:a.seen}
    }
    sim.tick(inputs);acc-=STEP
  }

@@ -10,7 +10,7 @@ const handbook = {
     {action:'Finisher',key:'J ×3',touch:'Strike ×3',
      help:'Tap again each time the next diamond lights up.'},
     {action:'Bow',key:'K / Right click',touch:'Bow',
-     help:'Hold to draw, release to fire. A full draw is the fastest and strongest. Quick shots do little damage.'},
+     help:'Hold to draw, release to fire. A full draw is the fastest and strongest. Quick shots do little damage. The game aims for you. To shoot ahead of a runner, keep holding and drag sideways: your finger on Bow, or the mouse with the right button.'},
     {action:'Guard & parry',key:'F / L / Middle click',touch:'Guard',
      help:'Hold to block. Start just before impact to parry.'},
     {action:'Feint',key:'J → (F / L)',touch:'Strike → Guard',

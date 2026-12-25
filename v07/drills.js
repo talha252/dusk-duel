@@ -10,7 +10,7 @@ const drillList=(()=>{
  basic('strike',0,2,2.3,'J','Strike','First strike',
    'Tap Strike once at close range. Your blade follows the direction you face at the start.');
  basic('bow',1,0,7,'K','Bow','Full draw',
-   'Hold Bow until fully drawn, then release. Quick shots do much less damage.');
+   'Hold Bow until fully drawn, then release. Quick shots do much less damage. Drag sideways while you hold to shoot ahead of a runner.');
  basic('combo',0,2,2.3,'J ×2','Strike ×2','Two-hit combo',
    'Tap Strike, release, then tap again as the first hit lands. Holding it gives only one swing.');
  basic('guard',0,2,2.3,'F','Guard','Hold your guard',

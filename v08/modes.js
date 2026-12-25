@@ -68,8 +68,8 @@ function soloFormat(kind,start,hero,opponent){
 const moveNames=hero=>new Map([['swing','Strike'],['follow','Follow-up'],['bow','Bow'],
  ...['solar','frost','phantom'].map(id=>[id,roster[hero].finisher]),...roster[hero].skills.map(s=>[s.id,s.name])]);
 
-// What the dummy does. All but the last two keep it in place.
-const dummyHabits={still:'Stands still',guard:'Guards',shoot:'Shoots',dodge:'Dodges',fight:'Fights back'};
+// What the dummy does. Only the first three keep it in place.
+const dummyHabits={still:'Stands still',guard:'Guards',shoot:'Shoots',walk:'Sidesteps',dodge:'Dodges',fight:'Fights back'};
 // Use the same hits and status effects as a duel. Anchor the target after
 // each step and restore health before the next one.
 function trainingDuel(pair,build,instant,habit='still'){
@@ -92,12 +92,13 @@ function trainingDuel(pair,build,instant,habit='still'){
  const history=new Array(Math.round(1/STEP)).fill(0);
  let cursor=0;
  let lastAt=-Infinity;
- let landed=null,contact=null,ticks=0,answered=0; // landed is the move that did damage in this step
+ let landed=null,contact=null,ticks=0,answered=0,side=1; // landed is the move that did damage in this step
  function dummyMove(){
    const a=STILL(),attack=moveSpec(hero);
    if(habit==='fight')return null;
    if(habit==='guard')a.guard=true;
    if(habit==='shoot')a.bow=dummy.action==='draw'?dummy.charge<1:!dummy.wait;
+   if(habit==='walk'){if(Math.random()<.015)side=-side;a.x=side}
    // One roll per attack, a fifth of a second after it starts.
    if(!attack||hero.elapsed<answered)answered=0;
    if(habit==='dodge'&&attack&&!answered&&hero.elapsed>=.2){a.dash=true;a.x=ticks%2?1:-1;answered=hero.elapsed}
@@ -115,14 +116,14 @@ function trainingDuel(pair,build,instant,habit='still'){
    contact=null
  }
  g.stage='fight';g.count=0;
- hero.z=2;dummy.z=0;
+ hero.z=habit==='walk'?7:2;dummy.z=0;
  run.tick=inputs=>{
    tick([inputs[0],dummyMove()]);
    ticks++;measureLead();
    g.clock=75;
    dummy.hp=roster[dummy.hero].life;hero.hp=fighter.life;
    if(habit==='guard'||habit==='dodge'){dummy.sp=100;dummy.dodgeCharges=DODGE.max;dummy.dodgeRecharge=0;dummy.cd=dodgeCooldown(dummy)}
-   if(habit!=='dodge'&&habit!=='fight')dummy.x=dummy.z=dummy.kx=dummy.kz=0;
+   if(['still','guard','shoot'].includes(habit))dummy.x=dummy.z=dummy.kx=dummy.kz=0;
    if(instant){hero.cool.fill(0);hero.sp=100}
    run.dps=run.total-history[cursor];
    history[cursor]=run.total;
