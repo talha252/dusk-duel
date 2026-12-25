@@ -184,7 +184,7 @@ const roster=[
    {id:"encore",name:"Encore",desc:"Play your last skill again at once, even while it recharges.",cd:10,cost:22,duration:0.95,impact:0.25,range:2.5}
   ]},
  // Slow, and never satisfied with his own work: that is his flaw, and Done Properly is built on it.
- {name:"Sanjar",title:"The Craftsman",style:0,life:118,speed:4.9,
+ {name:"Sanjar",title:"The Craftsman",style:0,life:122,speed:4.9,
   finisher:"Signed Off",finisherIcon:"signed",finisherText:"One clean overhead cut. The job is finished.",
   counter:"No Shortcuts",tone:"#f0647c",tint:0xe8405f,light:0xffd9df,flair:0x3f8fe0,portrait:[0.1,1.95],mood:"calm",cheer:"joy",
   victory:{name:"Clean Hands",desc:"Sanjar dusts off his hands, bows with one on his heart and dances the horon in front of green hills."},
@@ -197,7 +197,7 @@ const roster=[
     "Dance forward and stamp three times for 8, 8 and 14 damage. The stamps hit all around you. A rival can jump over them.",
     "An overhead cut for 27 damage that breaks Guard. If it misses, you do the job again at once. If it lands, you are finished early."]},
   skills:[
-   {id:"deal",name:"Fair Trade",desc:"Stand firm and take half of every blow. The rival pays the full price for it.",cd:11,cost:18,duration:1.25,impact:0.5,range:2.6},
+   {id:"deal",name:"Fair Trade",desc:"Stand firm and take half of every blow. The rival pays the full price for it.",cd:8,cost:18,duration:1.25,impact:0.5,range:2.6},
    {id:"horon",name:"Horon",desc:"Dance forward and stamp three times. The ground shakes all around. Jump over it.",cd:8,cost:28,duration:1.15,impact:0.3,range:3.2,hits:[0.3,0.54,0.78],reach:2.7,cone:180,damage:8,push:3,rise:[1,1,1.75],mobile:true},
    {id:"proper",name:"Done Properly",desc:"Break through a guard with one careful cut. If it misses, do it again.",cd:9,cost:32,duration:1.35,impact:0.38,range:2.7,hits:[0.38,0.8],reach:3.3,cone:30,damage:27,push:10,breaker:true}
   ]}

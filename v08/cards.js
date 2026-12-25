@@ -12,7 +12,7 @@ const measured=[
  [89,23.91,6.7,104,1.5,1.79],
  [89,23.81,5.55,128,0.72,1.35],
  [153,23.91,7.07,102,0.3,1.48],
- [122,23.81,5.24,118,0.55,1.23]
+ [122,23.81,5.24,122,0.55,1.23]
 ];
 // Take a wound, then use a move once against a rival who stands still. Watch both fighters.
 function useMove(hero,range,input,seconds){

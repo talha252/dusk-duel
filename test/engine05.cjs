@@ -34,7 +34,7 @@ function check(desc,fn){
  try{fn();console.log('PASS',desc);n++}catch(e){console.error('FAIL',desc,e.stack);process.exitCode=1}
 }
 check('33 unique skills, safe roster selection and two seat identities',()=>{
- assert.deepEqual(roster.map(r=>r.life),[115,100,95,100,98,107,100,104,112,102,118],'maximum HP in roster order');
+ assert.deepEqual(roster.map(r=>r.life),[115,100,95,100,98,107,100,104,112,102,122],'maximum HP in roster order');
  assert.equal(new Set(roster.map(r=>r.name)).size,roster.length);
  assert.ok(roster.every(r=>[0,1,2].includes(r.style)));assert.equal(new Set(roster.flatMap(r=>r.skills.map(s=>s.id))).size,33);
  assert.equal(STILL().skill,-1);

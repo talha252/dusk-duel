@@ -746,7 +746,7 @@ function createDuel(pair=[0,1],builds=[],watch=null){
        else if(p.chainTime>0&&d<3.5&&r<.62)a.atk=true;
        else if(g.traps.some(t=>(t.late||t.fire)&&teamOf(t.i)!==teamOf(i)&&dist(t,p)<1.9)&&!p.rooted&&r<.7){a.dash=dodgeReady(p);a.x=ai.side;a.z=.4}
        else if(g.traps.some(t=>!t.late&&!t.tide&&!t.fire&&!t.camp&&teamOf(t.i)!==teamOf(i)&&dist(t,p)<(t.wave?3.4:2.4))&&!p.rooted&&r<.58){a.jump=true;a.z=1}
-       else if(style===0&&(has(0,'calm')?(danger||incoming)&&r<.2:has(0,'called')?danger&&r<.2||incoming&&r<.74:has(0,'deal')?(danger||incoming)&&r<.4:(incoming||windup)&&r<.74)&&ready(0))a.skill=0;
+       else if(style===0&&(has(0,'calm')?(danger||incoming)&&r<.2:has(0,'called')?danger&&r<.2||incoming&&r<.74:has(0,'deal')?danger&&r<.4||incoming&&r<.74:(incoming||windup)&&r<.74)&&ready(0))a.skill=0;
        // Haluk naps when nobody can reach him.
        else if(has(1,'nap')&&ready(1)&&d>6.5&&!incoming&&!windup&&p.hp<stats(p).life-14&&r<.6)a.skill=1;
        else if(has(1,'rollback')&&ready(1)&&past[i][0]?.[2]-p.hp>=12&&r<.75)a.skill=1;
@@ -759,7 +759,7 @@ function createDuel(pair=[0,1],builds=[],watch=null){
        else if((incoming||danger)&&r<.34&&p.sp>8){a.guard=true;ai.until=g.t+.31}
        else if(p.sp<18){a.z=-.6;a.x=.55*ai.side}
        else if(style===0&&d<(has(2,'sauce')?4.7:3.45)&&ready(2)&&(o.action==='guard'||r<.41))a.skill=2;
-       else if(style===0&&!has(1,'nap')&&d>(has(1,'horon')?2.6:3.45)&&d<(has(1,'horon')?5:7)&&ready(1)&&r<.61)a.skill=1;
+       else if(style===0&&!has(1,'nap')&&d>(has(1,'horon')?2.6:3.45)&&d<(has(1,'horon')?5.4:7)&&ready(1)&&r<.61)a.skill=1;
        else if(style===1&&ability(o)==='mirror'&&o.phase<.68&&d>2.9){a.bow=!p.wait;a.x=.45*ai.side}
        else if(style===1&&(has(1,'camp')?d>4.6&&p.hp<stats(p).life-9:has(1,'promotion')?d>2.5:d<4.4)&&ready(1)&&r<.49)a.skill=1;
        else if(style===1&&(has(2,'zip')?d>3&&d<8&&o.action!=='guard':d<5.8)&&ready(2)&&r<.52)a.skill=2;

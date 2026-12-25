@@ -1676,7 +1676,7 @@ const roster=[
    {id:"encore",name:"Encore",desc:"Play your last skill again at once, even while it recharges.",cd:10,cost:22,duration:0.95,impact:0.25,range:2.5}
   ]},
  // Slow, and never satisfied with his own work: that is his flaw, and Done Properly is built on it.
- {name:"Sanjar",title:"The Craftsman",style:0,life:118,speed:4.9,
+ {name:"Sanjar",title:"The Craftsman",style:0,life:122,speed:4.9,
   finisher:"Signed Off",finisherIcon:"signed",finisherText:"One clean overhead cut. The job is finished.",
   counter:"No Shortcuts",tone:"#f0647c",tint:0xe8405f,light:0xffd9df,flair:0x3f8fe0,portrait:[0.1,1.95],mood:"calm",cheer:"joy",
   victory:{name:"Clean Hands",desc:"Sanjar dusts off his hands, bows with one on his heart and dances the horon in front of green hills."},
@@ -1689,7 +1689,7 @@ const roster=[
     "Dance forward and stamp three times for 8, 8 and 14 damage. The stamps hit all around you. A rival can jump over them.",
     "An overhead cut for 27 damage that breaks Guard. If it misses, you do the job again at once. If it lands, you are finished early."]},
   skills:[
-   {id:"deal",name:"Fair Trade",desc:"Stand firm and take half of every blow. The rival pays the full price for it.",cd:11,cost:18,duration:1.25,impact:0.5,range:2.6},
+   {id:"deal",name:"Fair Trade",desc:"Stand firm and take half of every blow. The rival pays the full price for it.",cd:8,cost:18,duration:1.25,impact:0.5,range:2.6},
    {id:"horon",name:"Horon",desc:"Dance forward and stamp three times. The ground shakes all around. Jump over it.",cd:8,cost:28,duration:1.15,impact:0.3,range:3.2,hits:[0.3,0.54,0.78],reach:2.7,cone:180,damage:8,push:3,rise:[1,1,1.75],mobile:true},
    {id:"proper",name:"Done Properly",desc:"Break through a guard with one careful cut. If it misses, do it again.",cd:9,cost:32,duration:1.35,impact:0.38,range:2.7,hits:[0.38,0.8],reach:3.3,cone:30,damage:27,push:10,breaker:true}
   ]}
@@ -2468,7 +2468,7 @@ function createDuel(pair=[0,1],builds=[],watch=null){
        else if(p.chainTime>0&&d<3.5&&r<.62)a.atk=true;
        else if(g.traps.some(t=>(t.late||t.fire)&&teamOf(t.i)!==teamOf(i)&&dist(t,p)<1.9)&&!p.rooted&&r<.7){a.dash=dodgeReady(p);a.x=ai.side;a.z=.4}
        else if(g.traps.some(t=>!t.late&&!t.tide&&!t.fire&&!t.camp&&teamOf(t.i)!==teamOf(i)&&dist(t,p)<(t.wave?3.4:2.4))&&!p.rooted&&r<.58){a.jump=true;a.z=1}
-       else if(style===0&&(has(0,'calm')?(danger||incoming)&&r<.2:has(0,'called')?danger&&r<.2||incoming&&r<.74:has(0,'deal')?(danger||incoming)&&r<.4:(incoming||windup)&&r<.74)&&ready(0))a.skill=0;
+       else if(style===0&&(has(0,'calm')?(danger||incoming)&&r<.2:has(0,'called')?danger&&r<.2||incoming&&r<.74:has(0,'deal')?danger&&r<.4||incoming&&r<.74:(incoming||windup)&&r<.74)&&ready(0))a.skill=0;
        // Haluk naps when nobody can reach him.
        else if(has(1,'nap')&&ready(1)&&d>6.5&&!incoming&&!windup&&p.hp<stats(p).life-14&&r<.6)a.skill=1;
        else if(has(1,'rollback')&&ready(1)&&past[i][0]?.[2]-p.hp>=12&&r<.75)a.skill=1;
@@ -2481,7 +2481,7 @@ function createDuel(pair=[0,1],builds=[],watch=null){
        else if((incoming||danger)&&r<.34&&p.sp>8){a.guard=true;ai.until=g.t+.31}
        else if(p.sp<18){a.z=-.6;a.x=.55*ai.side}
        else if(style===0&&d<(has(2,'sauce')?4.7:3.45)&&ready(2)&&(o.action==='guard'||r<.41))a.skill=2;
-       else if(style===0&&!has(1,'nap')&&d>(has(1,'horon')?2.6:3.45)&&d<(has(1,'horon')?5:7)&&ready(1)&&r<.61)a.skill=1;
+       else if(style===0&&!has(1,'nap')&&d>(has(1,'horon')?2.6:3.45)&&d<(has(1,'horon')?5.4:7)&&ready(1)&&r<.61)a.skill=1;
        else if(style===1&&ability(o)==='mirror'&&o.phase<.68&&d>2.9){a.bow=!p.wait;a.x=.45*ai.side}
        else if(style===1&&(has(1,'camp')?d>4.6&&p.hp<stats(p).life-9:has(1,'promotion')?d>2.5:d<4.4)&&ready(1)&&r<.49)a.skill=1;
        else if(style===1&&(has(2,'zip')?d>3&&d<8&&o.action!=='guard':d<5.8)&&ready(2)&&r<.52)a.skill=2;
@@ -12196,7 +12196,7 @@ const measured=[
  [89,23.91,6.7,104,1.5,1.79],
  [89,23.81,5.55,128,0.72,1.35],
  [153,23.91,7.07,102,0.3,1.48],
- [122,23.81,5.24,118,0.55,1.23]
+ [122,23.81,5.24,122,0.55,1.23]
 ];
 // Take a wound, then use a move once against a rival who stands still. Watch both fighters.
 function useMove(hero,range,input,seconds){
