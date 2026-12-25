@@ -15,14 +15,12 @@
 /* Home, account and team match UI */
 .menuAction{height:clamp(40px,6.85vh,78px)}
 #team small{font:700 .68em DM,sans-serif;color:var(--gold);letter-spacing:.05em;text-transform:none;border:1px solid #ecc48280;padding:0 5px;border-radius:3px}
-#profile,#career,#swapTarget{border:1px solid #e2be8275;color:var(--cream);border-radius:5px;background:linear-gradient(120deg,#1e2c34f5,#0b1822ee);box-shadow:0 4px 14px #0b111a66}
-#profile:hover,#career:hover,#swapTarget:hover{border-color:#f4c171;color:#ffc875}
+#profile,#swapTarget{border:1px solid #e2be8275;color:var(--cream);border-radius:5px;background:linear-gradient(120deg,#1e2c34f5,#0b1822ee);box-shadow:0 4px 14px #0b111a66}
+#profile:hover,#swapTarget:hover{border-color:#f4c171;color:#ffc875}
 #profile{height:clamp(43px,3.4vw,60px);padding:0 15px;font-weight:bold;font-size:14px}
 #accountLabel{overflow:hidden;text-overflow:ellipsis;max-width:24vw;white-space:nowrap}
 #profile.warning{color:#ffc382;border-color:#ffd474}
-#career{z-index:2;position:absolute;right:3.2vw;bottom:12%;padding:10px 22px 12px 17px;gap:15px;text-align:left;font:700 clamp(18px,1.7vw,25px) Dusk,serif}
 #career svg,#profile svg{color:#f0c786}
-#career small{display:block;font:500 14px DM,sans-serif;color:#eee0cc;margin-top:3px}
 #authForm label{display:block;margin:14px 0;color:var(--gold)}
 #authForm input{display:block;width:100%;color:var(--cream);background:#09141d;border:1px solid #48606f;border-radius:4px;padding:11px 14px;margin-top:5px}
 #authForm input:focus-visible{outline:1px solid var(--gold)}
@@ -57,8 +55,6 @@
 .squads #locationName{display:none}
 @media(max-aspect-ratio:4/5){
  .menuAction{height:clamp(36px,6.2vh,68px)}
- #career{right:50%;transform:translateX(50%);width:min(76vw,40vh);bottom:calc(14% + 41vh);padding:7px 10px;justify-content:center;font-size:17px;gap:10px}
- #career small{font-size:12px}#career span{display:grid;gap:1px}
  #tools{display:grid;grid-template-columns:repeat(2,39px);gap:6px}
  #profile{padding:0;height:39px}#accountLabel{display:none}
  #teamBoard{width:95%;gap:6px;font-size:12px}
@@ -96,11 +92,9 @@
  .mainBlock{left:max(env(safe-area-inset-left),5vw);width:min(34vw,62vh);bottom:12%}
  .mainBlock h1{width:26vh;margin:0 0 1vh 6%}
  .menuAction{height:9.5vh;font-size:clamp(12px,3.65vh,18px);gap:6%;padding-left:11%}
- #tools,#career{right:max(3vw,env(safe-area-inset-right))}
+ #tools{right:max(3vw,env(safe-area-inset-right))}
  #tools{top:max(3vh,env(safe-area-inset-top))}
  #profile{height:36px;padding:0 9px;font-size:12px}
- #career{bottom:14%;padding:6px 12px;font-size:16px;gap:9px}
- #career small{font-size:12px;margin-top:1px}
  #teamBoard{top:max(2%,env(safe-area-inset-top));gap:7px;font-size:12px;width:76%}
  .unitBar{padding:0 5px 8px}.unitBar span,.unitBar i{height:5px}
  #teamBoard section{gap:3px}
@@ -259,3 +253,31 @@
 #panel .feedback p{margin:8px 0 4px;font-size:14px}.feedback div{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .feedback button{min-height:38px;padding:6px 12px;border:1px solid #d9bd8666;border-radius:20px;font:700 14px DM,sans-serif}
 .feedback button:disabled{opacity:.45}.feedback button.chosen{opacity:1;background:#8ff0b4;color:#0b1822}
+
+/* Title screen of v0.11: three choices at first sight. With friends and Solo open a short list in place. */
+.subMenu{display:grid;gap:inherit;padding-left:9%;animation:unfold .2s ease-out}
+.subMenu[hidden]{display:none}
+.subMenu .menuAction{height:clamp(32px,5.3vh,58px);font-size:clamp(13px,min(1.3vw,2.25vh),24px);padding-left:12%}
+.menuAction[aria-expanded=true]{color:#ffdca6;filter:brightness(1.18)}
+@keyframes unfold{from{opacity:0;transform:translateY(-6px)}}
+/* Career sits in the small row with the other things to look at. */
+#career small{margin-left:7px;font:500 .78em DM,sans-serif;color:#eedabcb8}
+@media(max-width:900px),(max-height:540px){#career small{display:none}}
+/* Four small buttons need two rows on a narrow phone. */
+@media(max-width:520px){nav{flex-wrap:wrap;justify-content:center;row-gap:0}nav i{display:none}nav button{min-height:30px}}
+/* Every button answers: a lift on hover, a squeeze on press, a ring for the keyboard. */
+nav button,.square,#profile{transition:transform .12s,filter .12s,color .12s,border-color .12s}
+nav button:hover,nav button:focus-visible{color:#ffd9a0;transform:translateY(-2px)}nav button:active{transform:scale(.95)}
+.square:hover,.square:focus-visible,#profile:hover,#profile:focus-visible{border-color:#f4c171;filter:brightness(1.25);transform:translateY(-1px)}
+.square:active,#profile:active{transform:scale(.93)}
+.menuAction.primary{animation:breathe 3.4s ease-in-out infinite}
+@keyframes breathe{50%{filter:brightness(1.13) drop-shadow(0 0 13px #ff6a3a8c)}}
+.menuAction.primary:hover,.menuAction.primary:focus-visible{animation:none}
+/* Embers rise behind the leaves, and the dusk light drifts. Reduced motion stops both. */
+#embers{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#embers b{position:absolute;bottom:-3vh;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#ffbe78;box-shadow:0 0 calc(var(--s)*2) var(--s) #ff6a2a73;opacity:0;animation:rise var(--t) infinite linear;animation-delay:var(--d)}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}8%{opacity:.9}65%{opacity:.5}100%{transform:translate(var(--w),-82vh) scale(.3);opacity:0}}
+#embers::before{content:"";position:absolute;inset:-15%;background:radial-gradient(38% 32% at 68% 64%,#ff7a3a33,transparent 70%);animation:duskGlow 16s ease-in-out infinite alternate}
+@keyframes duskGlow{to{transform:translate(-7%,-5%) scale(1.18);opacity:.55}}
+@media(prefers-reduced-motion:reduce){#embers{display:none}}
+.quickNote{font:700 clamp(18px,2.2vw,26px) Dusk,serif;color:#ffe0a8;text-align:center;margin:18px 0 8px}

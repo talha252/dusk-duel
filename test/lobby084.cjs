@@ -75,11 +75,12 @@ function client(url = origin, relay = loopback) {
   };
   const el = id => w.document.getElementById(id);
   const c = {
-    el, reports, sockets,
+    el, reports, sockets, window:w,
     get game() { return w.__lobbyGame(); },
     get published() { return published; },
     click(id) {
       const button = el(id);
+      button?.closest('.subMenu[hidden]')?.previousElementSibling.click();
       assert.ok(button && !button.disabled && !button.closest('[hidden]'), 'Cannot click #' + id);
       button.click();
     },
@@ -92,7 +93,8 @@ function client(url = origin, relay = loopback) {
   clients.push(c);
   w.eval([...w.document.scripts].at(-1).textContent +
     '\nworld={draw(){},place(){return true},collision(){}};' +
-    'window.__lobbyGame=()=>({mode,format,state,route,venues});');
+    'window.__lobbyGame=()=>({mode,format,state,route,venues,picks,online:!!link});' +
+    'window.__quick=(seconds,pause)=>{quickSeconds=seconds;quickPause=pause};');
   return c;
 }
 
@@ -283,6 +285,46 @@ async function offline() {
   console.log('PASS hosting without a connection says so, in public and private');
 }
 
+// Play needs no choice: it takes a waiting seat, or opens a room and falls back to the computer.
+async function quickMatches() {
+  const alone = client(), observer = client();
+  alone.window.__quick(1, 40);
+  alone.click('play');
+  await until('quick room', () => alone.published && /^Looking for a rival · \d+$/.test(alone.el('quickNote')?.textContent));
+  const listed = await browse(observer);
+  assert.equal(listed.waiting.length, 1, 'A quick match waits in the public lobby');
+  assert.deepEqual([listed.waiting[0].mode, listed.waiting[0].upgraded], ['classic', false]);
+  await until('computer rival', () => alone.game.mode === 'match' && !alone.game.online);
+  assert.notEqual(alone.game.picks[0], alone.game.picks[1]);
+  assert.equal(alone.game.format, 'classic');
+  await until('room closed', () => !alone.sockets.size);
+  const after = await browse(observer);
+  assert.deepEqual([after.waiting.length, after.live.length], [0, 0], 'A fight against the computer is not listed');
+  await teardown();
+
+  // An ordinary public host gets the quick player. Only the quick side readies by itself.
+  const host = await hostRoom('classic', 2, false), guest = client();
+  guest.window.__quick(10, 40);
+  guest.click('play');
+  await until('ready screens', () => host.el('ready') && guest.el('ready'));
+  assert.equal(guest.el('paneltitle').textContent, 'Rival found');
+  await until('quick ready', () => guest.el('ready').disabled || guest.game.mode === 'match');
+  assert.equal(host.game.mode, 'lobby', 'The host still decides when to start');
+  host.click('ready');
+  await until('match start', () => [host, guest].every(c => c.game.mode === 'match' && c.game.online));
+  await teardown();
+
+  // Two presses of Play meet each other with no further click.
+  const first = client(), second = client();
+  for (const c of [first, second]) c.window.__quick(10, 40);
+  first.click('play');
+  await until('first room', () => first.published);
+  second.click('play');
+  await until('match start', () => [first, second].every(c => c.game.mode === 'match' && c.game.online));
+  assert.equal(String(first.game.route), String(second.game.route));
+  console.log('PASS Play: computer after the wait, a seat with a waiting host, and two quick players meet');
+}
+
 async function teardown() {
   clients.splice(0).forEach(c => c.close());
   await delay(45);
@@ -298,6 +340,8 @@ async function main() {
   await privateMatches();
   await teardown();
   await offline();
+  await teardown();
+  await quickMatches();
   await teardown();
   assert.deepEqual(errors, []);
 }
