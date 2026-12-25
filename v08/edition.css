@@ -24,6 +24,9 @@
 #authForm label{display:block;margin:14px 0;color:var(--gold)}
 #authForm input{display:block;width:100%;color:var(--cream);background:#09141d;border:1px solid #48606f;border-radius:4px;padding:11px 14px;margin-top:5px}
 #authForm input:focus-visible{outline:1px solid var(--gold)}
+#authForm small{display:block;margin-top:5px;color:var(--cream);opacity:.7}
+#authForm .showPass{display:flex;align-items:center;gap:8px;margin-top:-6px;color:var(--cream)}
+#authForm .showPass input{width:auto;margin:0}
 #panel .duelUpgrade,.ruleFlag{display:flex;align-items:center;gap:8px;margin:10px 0;font-weight:bold;color:#f3cc8d;font-size:14px}
 #panel .duelUpgrade small{color:#c2cbd4;font-weight:normal}
 #duelUpgrades{accent-color:#e1923b;width:18px;height:18px;margin:0}

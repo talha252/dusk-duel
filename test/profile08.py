@@ -1,7 +1,10 @@
 """Check hosted account flows against a disposable SQLite database on loopback."""
+import asyncio
+from contextlib import closing
 import os
 from pathlib import Path
 import secrets
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -11,7 +14,7 @@ from aiohttp import ClientSession, CookieJar
 from aiohttp.test_utils import TestServer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from deploy import rooms
+from deploy import profiles, rooms
 
 PROFILE = "/duel?profile=1"
 NAME = "Duelist_8"
@@ -83,6 +86,29 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.post(self.second, "login", **alternate), registered)
         self.assertNotEqual(cookie.value, self.cookies["dusk_session"].value)
         self.assertEqual(await self.post(self.first, "state"), registered)
+
+    async def test_a_shared_link_brings_many_players_at_once(self):
+        async def join(device, name, expected):
+            async with device.post(PROFILE, headers={"Origin": rooms.ORIGIN},
+                                   json=dict(op="register", data=save(), name=name,
+                                             password=self.user["password"])) as response:
+                expected.append(response.status)
+
+        # Seven friends open the link together. Two of them want the same name.
+        names = [f"Friend_{i}" for i in range(6)] + ["friend_0"]
+        got = []
+        devices = [await self.device() for _ in names]
+        await asyncio.gather(*(join(d, n, got) for d, n in zip(devices, names)))
+        self.assertEqual(sorted(got), [200] * 6 + [409])
+        with closing(sqlite3.connect(self.directory/"profiles.sqlite3")) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM players").fetchone()[0], 6)
+        for device, name in zip(devices[:2], names):
+            self.assertEqual((await self.post(device, "state"))["name"], name)
+        # The line has an end, so a flood cannot fill the memory.
+        with patch.object(profiles, "QUEUE", 1):
+            got = []
+            await asyncio.gather(*(join(d, f"Crowd_{i}", got) for i, d in enumerate(devices[:4])))
+        self.assertEqual(sorted(got), [200, 503, 503, 503])
 
     async def test_invalid_saves_do_not_replace_progress(self):
         await self.post(self.first, "register", 400, data={}, **self.user)
