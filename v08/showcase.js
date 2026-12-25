@@ -52,7 +52,7 @@ const mark=id=>'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+glyphs[id
 const keys=['Q','E','R'];
 const school=roster.map(r=>['Counter & close','Ranged control','Speed & combos'][r.style]);
 let faces=[];
-const chooseMarkup=(taken=-1)=>'<div class="segment roster">'+roster.map((s,j)=>'<button id="pick'+j+'" style="--tone:'+tones[j]+'" aria-pressed="'+(preference===j)+'"'+(taken===j?' disabled':'')+'>'+(faces[j]?'<img alt="" src="'+faces[j]+'">':'')+s.name+'<span>'+(taken===j?'Taken':s.title.replace('The ',''))+'</span></button>').join('')+'</div>';
+const chooseMarkup=(taken=-1)=>'<div class="segment roster">'+roster.map((s,j)=>'<button id="pick'+j+'" style="--tone:'+tones[j]+'" aria-pressed="'+(preference===j)+'"'+(taken===j||ranked&&s.made?' disabled':'')+'>'+(faces[j]?'<img alt="" src="'+faces[j]+'">':'')+s.name+'<span>'+(taken===j?'Taken':s.title.replace('The ',''))+'</span></button>').join('')+'</div>';
 function chooser(cb){
  roster.forEach((_,j)=>on('pick'+j,()=>{
    if(preference===j)return;

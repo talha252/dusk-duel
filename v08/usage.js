@@ -30,7 +30,8 @@ function countEvent(f){
 // Returns the notice for the first result screen. Nothing is sent before a player has seen it.
 function countMatch(won){
  const t=tally,p=state.players[me];tally=null;
- if(!t||!canSync()||statsChoice==='off')return '';
+ // A fighter against itself says nothing about balance.
+ if(!t||!canSync()||statsChoice==='off'||!teamMatch&&picks[0]===picks[1])return '';
  if(!statsChoice){
    chooseStats(true);
    return '<div class="statsNotice"><div><strong>Fighter statistics</strong>'+statsSwitch()+'</div><p>From your next match on, the game counts your fighter, the result and the buttons you use. Solo and private matches count too. No names or accounts.</p></div>'

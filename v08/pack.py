@@ -1,4 +1,4 @@
-"""Pack the offline v0.8 client with the nine arenas and protocol 15."""
+"""Pack the offline v0.8 client with the nine arenas and protocol 16."""
 from base64 import b64encode
 from pathlib import Path
 import json
@@ -8,7 +8,7 @@ base = Path(__file__).resolve().parent
 prev = base.parent / 'v07'
 arenas = base.parent / 'v06'
 src, out = map(Path, sys.argv[1:])
-version = 'v0.12.1'  # The title screen and every message take it from here.
+version = 'v0.13.0'  # The title screen and every message take it from here.
 s = src.read_text()
 sys.path.insert(0, str(base.parent / 'deploy'))
 sys.dont_write_bytecode = True
@@ -24,7 +24,7 @@ modules = [
     *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura cappadocia egypt fjord rooftop'.split()),
     prev / 'people.js', *(base / name for name in helpers), prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
     base / 'showcase.js', base / 'intro.js', base / 'menu.js', arenas / 'soundscape.js',
-    base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress market cards cloud usage lobby team latency squad tuning training testing main'.split())
+    base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress market cards cloud usage ranked lobby team latency squad tuning training testing main'.split())
 ]
 # All modules share one scope, so a second function of the same name would silently replace the first.
 names = [name for p in modules for name in re.findall(r'^(?:async )?function (\w+)', p.read_text(), re.M)]
@@ -42,7 +42,7 @@ def replace(old, new):
 
 replace('</style></head>', ''.join((prev / css).read_text() for css in
         ('extras.css', 'journey.css', 'tutorial.css')) + ''.join(
-            (base / css).read_text() for css in ('team.css', 'progress.css', 'edition.css', 'reconnect.css', 'victory.css', 'lobby.css', 'cards.css', 'market.css', 'intro.css')) + '</style></head>')
+            (base / css).read_text() for css in ('team.css', 'progress.css', 'edition.css', 'reconnect.css', 'victory.css', 'lobby.css', 'cards.css', 'market.css', 'intro.css', 'ranked.css')) + '</style></head>')
 replace('\n-->\n</body>', '\n\n' + (prev/'MEDIAPIPE.txt').read_text() + '\n-->\n</body>')
 # Messengers read only the top of the page, so keep this above the embedded fonts. They need a public
 # address for the picture. Leave out og:url, or some would open that address without the invitation.
@@ -99,7 +99,7 @@ group = lambda name, label, glyph, inside: (
     f'<button type="button" class="menuAction" id="{name}" aria-expanded="false" aria-controls="{name}Menu">'
     f'<svg viewBox="0 0 32 32">{glyph}</svg>{label}</button>\n<div class="subMenu" id="{name}Menu" hidden>\n'
     + '\n'.join(modes[k] for k in inside) + '\n</div>')
-s = s[:a] + '<div class="choices">\n<button type="button" class="menuAction primary" id="play"><svg><use href="#swords"/></svg>Play</button>\n' + group(
+s = s[:a] + '<div class="choices">\n<button type="button" class="menuAction primary" id="play"><svg><use href="#swords"/></svg>Play</button>\n<button type="button" class="menuAction" id="ranked"><svg viewBox="0 0 32 32"><path d="m4 9 6 6 6-10 6 10 6-6-3 16H7zM7 28h18"/></svg>Ranked</button>\n' + group(
     'friends', 'With friends', '<circle cx="12" cy="11" r="5"/><path d="M3 26q0-9 9-9t9 9M20 6a5 5 0 0 1 0 10q9 0 9 10"/>',
     ('host', 'browse', 'team')) + '\n' + group(
     'alone', 'Solo', '<circle cx="16" cy="10" r="6"/><path d="M5 29q0-11 11-11t11 11"/>', ('practice', 'tour', 'survival')) + '\n' + s[b:]

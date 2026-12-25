@@ -2,7 +2,7 @@
 
 [Current release](v0.8.md) · [Victory animations](victories.md) · [Testing](../CONTRIBUTING.md) · [Roadmap](roadmap.md)
 
-**Upgrading to v0.12.1?** From v0.12.0 the protocol stays 15, but `usage.py` changed for the feedback link. From older versions, protocol 15 changes the relay too. Deploy the page and all six relay modules together between matches, then restart the relay. Older tabs are asked to reload. Saved careers and fighter statistics stay valid: a newcomer starts at zero. Keep the profile database in place. Coming from v0.8.3 or older, check that the proxy forwards JSON requests to `/duel?matches=1` for the public lobby and live stats.
+**Upgrading to v0.13.0?** Protocol 16 changes the relay too. Deploy the page and every module in `deploy/`, including the new `ranked.py`, together between matches, then restart the relay. Older tabs are asked to reload. Saved careers and fighter statistics stay valid: a newcomer starts at zero. Keep the profile database in place. Coming from v0.8.3 or older, check that the proxy forwards JSON requests to `/duel?matches=1` for the public lobby and live stats.
 
 | Goal | What you need |
 | --- | --- |
@@ -58,7 +58,7 @@ Choose **Team Duel → Co-op** to face two computer rivals or **Four players** f
 | JSON `POST /duel?matches=1` | Public waiting rooms, live stats, anonymous daily totals and fighter statistics |
 | JSON `POST /duel?profile=1` | Registration, sign-in, save, session check and sign-out |
 
-The visible lobby sends `{"op":"browse","version":15}` every five seconds with `Content-Type: application/json` and no cookies. Preserve `Cache-Control: no-store` on responses. The relay limits browsing to 120 requests per IP per minute, separately from joins and saves.
+The visible lobby sends `{"op":"browse","version":16}` every five seconds with `Content-Type: application/json` and no cookies. Preserve `Cache-Control: no-store` on responses. The relay limits browsing to 120 requests per IP per minute, separately from joins and saves.
 
 For a proxy on the same machine, replace the example origin below with the exact browser origin, including any nonstandard port and no trailing slash.
 
@@ -86,6 +86,7 @@ Give the second copy its own hostname, service, socket and `STATE_DIRECTORY`, an
 - **Backup.** Before an upgrade, use SQLite's backup facility or stop writes before copying the database. Keep the previous page and relay files available for rollback.
 - **Stats.** With `STATE_DIRECTORY` set, the relay writes only the dates and anonymous counts of public starts and finishes for seven UTC days to `duel-totals.json`. Otherwise totals reset on restart. Room details and live scores stay in memory. Private and solo games never enter these stats.
 - **Fighter statistics.** `duel-usage.json` in the same folder holds sums per release, fighter and kind of match, including solo and private ones. It never holds names, accounts, addresses, dates or single matches. Players can switch their reports off. Delete the file while the relay is stopped to start again from zero. If the page has an address that starts with `test-`, answers to [Help us test](development-mode.md#test-tools) go to `duel-feedback.json`, also as sums only.
+- **Ranked duels.** The table `ranked` in `profiles.sqlite3` holds every ranked result with both account numbers, fighters, score, host and time. Ratings are calculated from it. It stays when an account is deleted, without the name. A duel with the state `disputed` counts for nobody until you set `ok` or `dropped`.
 - **Feedback.** `duel-notes.json` in the same folder holds the newest 500 texts that players sent with the [Feedback](v0.8.md#feedback) link, each under its version. No request returns them, so read the file on the server. A player may write something personal, so keep it as private as the saves.
 - **Relay changes.** A restart closes all rooms. Refresh all tabs and issue new invitations. If versions differ, check proxy and browser caches.
 

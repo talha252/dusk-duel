@@ -3,20 +3,21 @@ import asyncio, json, os, socket, time
 from collections import Counter
 from aiohttp import web, WSMsgType
 if __package__:
-    from . import teams, profiles, reconnect, directory, usage
+    from . import teams, profiles, reconnect, directory, usage, ranked
 else:
     # The isolated systemd process (-I) omits the script directory.
     if __name__ == "__main__":
         import sys
         from pathlib import Path
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import teams, profiles, reconnect, directory, usage
+    import teams, profiles, reconnect, directory, usage, ranked
 
 # A second copy, such as a test version, sets its own address.
 ORIGIN = os.environ.get("DUEL_ORIGIN") or "https://duel.021c3e6c.nip.io"
 ROOM_TTL = 15*60
 MATCH_TTL = 3*3600
 BOARD = web.AppKey("matches", directory.Directory)
+LADDER = web.AppKey("ladder", ranked.Ladder)
 
 
 class Room:
@@ -25,6 +26,8 @@ class Room:
         self.seat = seat
         self.host = host
         self.guest = None
+        self.ranked = None  # The host's account in a ranked room.
+        self.contest = None
         self.expires = time.monotonic()+ROOM_TTL
         self.done = False
         self.recovery = None
@@ -76,6 +79,7 @@ async def duel(req):
     counts[ip] += 1
     room = None
     lost = True
+    blame = True
     try:
         await ws.prepare(req)
         raw = await ws.receive(timeout=8)
@@ -95,8 +99,20 @@ async def duel(req):
         elif host and type(hello.get("seat")) is int and hello["seat"] in (0,1):
             if type(hello.get("public", False)) is not bool:
                 return await refuse(ws, "invalid")
+            if type(hello.get("ranked", False)) is not bool:
+                return await refuse(ws, "invalid")
+            player = None
+            if hello.get("ranked"):
+                if type(hello.get("version")) is not int or hello["version"] != reconnect.VERSION:
+                    return await refuse(ws, "version")
+                if hello.get("public") and (hello.get("mode") != "classic" or hello.get("upgraded") is not False):
+                    return await refuse(ws, "invalid")
+                player = req.app[LADDER].who(req)
+                if not player:
+                    return await refuse(ws, "signin")
             ticket,key=reconnect.invitation(hello)
             room=Room(hello["seat"],ws,key)
+            room.ranked = player
             room.version = hello.get("version")
             if hello.get("public"):
                 if type(room.version) is not int or room.version != reconnect.VERSION:
@@ -118,11 +134,24 @@ async def duel(req):
             if (candidate.version != hello.get("version")
                     or type(candidate.version) is not type(hello.get("version"))):
                 return await refuse(ws, "version")
+            player = None
+            if candidate.ranked:
+                # Nobody plays for points, or shows their name, without having agreed to it.
+                if hello.get("ranked") is not True:
+                    return await refuse(ws, "ranked")
+                player = req.app[LADDER].who(req)
+                if not player:
+                    return await refuse(ws, "signin")
+                if player[0] == candidate.ranked[0]:
+                    return await refuse(ws, "self")
             # Claim only after validation, without yielding to concurrent joins.
             room = pending.pop(candidate.key)
             room.guest=ws
             room.expires=time.monotonic()+MATCH_TTL
             event={"op":"paired","seat":room.seat}
+            if player:
+                room.contest = ranked.Contest(req.app[LADDER], room, player)
+                event["ranked"] = [req.app[LADDER].card(p) for p in room.contest.players]
             await ws.send_json(event)
             await room.host.send_json(event)
         else:
@@ -130,13 +159,15 @@ async def duel(req):
         window=time.monotonic()
         msgs=size=0
         kinds={'ready','pause','ping','pong','bye','start' if host else 'ctrl'}
-        if not room.listing:
+        if room.ranked:
+            kinds.add('result')
+        elif not room.listing:
             kinds.update(('ice','path','sdp'))
         if host:
             kinds.add('world')
         while not room.done and not ws.closed:
             if time.monotonic() > room.expires:
-                lost = False
+                lost = blame = False
                 return await refuse(ws, "expired" if room.guest is None else "limit")
             try:
                 msg=await ws.receive(timeout=reconnect.IDLE if room.recovery else 10)
@@ -153,6 +184,9 @@ async def duel(req):
             msgs=max(0,msgs-150*(now-window))+1
             size=max(0,size-490000*(now-window))+len(msg.data)
             window=now
+            if room.contest and await room.contest.watch():
+                lost = False
+                return await refuse(ws, "limit")
             lost = False
             if msgs>450 or size>1470000:
                 return await refuse(ws,"limit")
@@ -164,6 +198,11 @@ async def duel(req):
                 continue
             if not isinstance(data,dict) or data.get("k") not in kinds or "op" in data:
                 return await refuse(ws,"invalid")
+            if data["k"] == "result":
+                lost = True
+                if room.contest and not host:
+                    await room.contest.confirm(data)
+                continue
             if data["k"]=='bye':
                 break
             lost = True
@@ -183,6 +222,9 @@ async def duel(req):
                 target = room.recovery.peers[int(host)]
             else:
                 target=room.guest if host else room.host
+            if room.contest and not room.contest.hear(int(not host), data):
+                lost = False
+                return await refuse(ws, "invalid")
             if target is not None and not target.closed:
                 try:
                     await asyncio.wait_for(target.send_str(msg.data), timeout=3)
@@ -197,6 +239,10 @@ async def duel(req):
         if not counts[ip]:
             del counts[ip]
         if room is not None:
+            # A room that is already closed, also by its operator, blames nobody.
+            back = room.recovery and (lost or ws not in room.recovery.peers)
+            if room.contest and blame and not back and not room.done:
+                await asyncio.shield(room.contest.left(int(not host)))
             if room.recovery and ws not in room.recovery.peers:
                 pass
             elif room.recovery and lost:
@@ -213,11 +259,13 @@ def application():
     app.on_cleanup.append(board.totals.close)
     played = usage.Usage()
     app.on_cleanup.append(played.close)
+    ladder = app[LADDER] = ranked.Ladder()
     profile = profiles.handler(lambda: ORIGIN)
 
     async def post(req):
         if req.query.get("matches") == "1":
-            return await played.handle(req, ORIGIN) or await board.browse(req, ORIGIN)
+            return (await played.handle(req, ORIGIN) or await ladder.handle(req, ORIGIN, board)
+                    or await board.browse(req, ORIGIN))
         return await profile(req)
 
     app.router.add_get('/duel',duel,allow_head=False)

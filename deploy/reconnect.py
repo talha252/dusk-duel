@@ -11,7 +11,7 @@ try:
 except ImportError:
     import guests
 
-VERSION = 15
+VERSION = 16
 GRACE = 15
 # Everyone in the game, in the order of the game's roster. Append new fighters. Saves and statistics use the position.
 FIGHTERS = ("Kaien", "Yura", "Ren", "Merve", "Talha", "Enes", "Ferit", "Ahmet Hakan", "Haluk", "Arda", "Sanjar")
@@ -71,6 +71,9 @@ class Seats:
         await asyncio.sleep(self.remaining())
         async with self.lock:
             if self.timer is asyncio.current_task():
+                contest = getattr(self.room, "contest", None)
+                if contest:
+                    await contest.expired([i for i, ws in enumerate(self.peers) if ws is None])
                 await self.end(4002)
 
     async def end(self, code=4001):
