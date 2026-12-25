@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.13.0](docs/v0.8.md) · **Network protocol** 16 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.14.0](docs/v0.8.md) · **Network protocol** 17 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
@@ -31,7 +31,7 @@
 | A new fighter | [Steps](docs/architecture.md#add-a-fighter), `deploy/reconnect.py` | `node test/cast094.cjs` |
 | Fighters from the admin panel | [How they work](docs/architecture.md#fighters-from-the-admin-panel), `deploy/guests.py`, `madeFighter()` in `v08/roster.js` | `python3 test/guests100.py` and `node test/cast094.cjs` |
 | Routes, solo progress or health | `v08/modes.js`, `v08/menu.js`, `v08/main.js` | `node test/modes06.cjs` and `python3 test/check05.py tour06.cjs` |
-| Location, camera or CPU rendering | `v06/arena.js`, [nine scene modules](docs/architecture.md#arenas), `v08/world.js`, `v06/software.js` | Compare panoramas and fights in WebGL and fallback at desktop and phone sizes |
+| Location, camera or CPU rendering | `v06/arena.js`, [eleven scene modules](docs/architecture.md#arenas), `v08/world.js`, `v06/software.js` | Compare panoramas and fights in WebGL and fallback at desktop and phone sizes |
 | Menus, controls and layout | `v08/menu.js`, `v08/main.js`, `v08/edition.css`, `v07/journey.css`, `v07/extras.css` | `python3 test/check05.py defense05.cjs`, `node test/hud082.cjs` |
 | Sound and move viewer | `v06/soundscape.js`, `v08/showcase.js` | `node test/picks082.cjs` and browser checks for sound and mute |
 | Checks and comparison tools | `tools/check.py`, `tools/source.cjs`, `tools/same.cjs`, `test/lint.cjs`, `ruff.toml` | `python3 tools/check.py --lint` and `node test/same093.cjs` |

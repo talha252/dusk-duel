@@ -2,7 +2,7 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.13.0**
+**Current release · v0.14.0**
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
@@ -62,6 +62,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
+| v0.14.0 | Two more arenas: Sumela Monastery and Science High School in Yomra. Protocol 17 | [Arenas](v0.8.md#arenas) |
 | v0.13.0 | Ranked duels with an Elo rating, a leaderboard and the same fighter for both players. Protocol 16 | [Ranked duels](v0.8.md#ranked-duels) |
 | v0.12.1 | A **Feedback** link on the title screen, the last step of First impressions | [Feedback](v0.8.md#feedback) |
 | v0.12.0 | Hold **Bow** and drag to aim yourself, an aim line and a dummy that sidesteps. Protocol 15 | [Aim the bow yourself](v0.8.md#aim-the-bow-yourself) |

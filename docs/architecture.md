@@ -107,8 +107,10 @@ The array index in `venues` is the venue ID used by both clients. Keep this orde
 | 6 | Temple of the Sands | [egypt.js](../v06/egypt.js) |
 | 7 | Aurora Fjord | [fjord.js](../v06/fjord.js) |
 | 8 | Neon Rooftop | [rooftop.js](../v06/rooftop.js) |
+| 9 | Sumela Monastery | [sumela.js](../v06/sumela.js) |
+| 10 | Science High School, Yomra | [school.js](../v06/school.js) |
 
-Arenas 5 to 8 arrived with v0.10.0. Each of their modules stores its builder in `sceneries` under its ID. The relay refuses a venue outside `VENUES` in `deploy/directory.py`. A solo World Tour takes the first five stops of the route. Survival and online routes use all nine.
+Arenas 5 to 8 arrived with v0.10.0, arenas 9 and 10 with v0.14.0. Each of their modules stores its builder in `sceneries` under its ID. The relay refuses a venue outside `VENUES` in `deploy/directory.py`. A solo World Tour takes the first five stops of the route. Survival and online routes use all eleven.
 
 `showVenues()` moves the game canvas into the draggable panorama. `stopPan()` cancels its animation frame and returns the canvas. Both `world.panorama()` and `world.draw()` call `arenaManager.select()`. On a change it disposes the old environment's graphics resources and builds the new sky, scenery, deck and particles. Fighter meshes stay in the world.
 
@@ -204,13 +206,13 @@ Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
 The host tracks `dodgeCharges` (0–3), `dodgeRecharge` (0–180 ticks) and `dodgeLockout` (0–27 ticks) per fighter. Advance timers once per fight tick before input, including during hitstun and delayed contacts. Only an executed dash spends a charge. The cooldown `cd` still reports seconds until the next available dodge. Protocol 11 guests validate the three fields together. If all players omit them, hide the charge indicators and use the older host’s stamina rule.
 
-Protocol **11** added public rooms, host reports and latency probes. Protocol **12** added venues 5 to 8 and protocol **13** fighters 8 and 9. Protocol **16** added ranked rooms. Protocol **14** added fighter 10. Older clients reject them. Keep `networkVersion` in `v08/reconnect.js` aligned with `VERSION` in `deploy/reconnect.py`. Reject incompatible joins without consuming a waiting seat.
+Protocol **11** added public rooms, host reports and latency probes. Protocol **12** added venues 5 to 8 and protocol **13** fighters 8 and 9. Protocol **16** added ranked rooms and protocol **17** venues 9 and 10. Protocol **14** added fighter 10. Older clients reject them. Keep `networkVersion` in `v08/reconnect.js` aligned with `VERSION` in `deploy/reconnect.py`. Reject incompatible joins without consuming a waiting seat.
 
 ### Public rooms and live stats
 
 The UI defaults to public hosting. The relay lists a room only when the host explicitly sends `public: true`. Guests join by a random public `id` on the matching WebSocket endpoint. Private rooms accept an invitation `key` instead. Keep both separate from reconnect tickets. Public rooms use the relay exclusively and reject WebRTC signaling.
 
-While visible, the lobby sends `{"op":"browse","version":16}` to `POST /duel?matches=1` every five seconds. The same-origin response contains three arrays.
+While visible, the lobby sends `{"op":"browse","version":17}` to `POST /duel?matches=1` every five seconds. The same-origin response contains three arrays.
 
 | Array | Contents |
 | --- | --- |

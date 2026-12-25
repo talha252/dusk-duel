@@ -15,7 +15,7 @@
 .postcard strong{font:700 clamp(20px,2vw,30px)/1.18 Dusk,Georgia,serif;color:#fff5de;text-shadow:0 2px 6px #04090c}
 #spinHint{position:absolute;right:11px;top:11px;padding:4px 8px;font-size:11px;background:#0a172593;border-radius:2px;pointer-events:none}
 .eyebrow{margin:15px 0 7px}
-#countries{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#countries{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 #countries button,.switch button{font-size:14px;font-weight:700;padding:9px 1px;color:#c9d4d9;background:#07131c91;border:1px solid #87a2ad42;border-radius:4px}
 #countries button{display:flex;gap:5px;flex-direction:column;line-height:1.25}
 #countries svg{width:31px;height:31px;stroke-width:1.65}

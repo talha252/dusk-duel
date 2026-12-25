@@ -12,7 +12,7 @@ from tools import serve
 
 ORIGIN = "https://127.0.0.1:8443"
 PATH = "/duel?teams=1"
-HOST = dict(op="host", version=16, count=4, picks=[0, 1, 2, 3], venue=8, upgraded=False)
+HOST = dict(op="host", version=17, count=4, picks=[0, 1, 2, 3], venue=8, upgraded=False)
 BUILD = dict(power=4, speed=5, guard=1, skills=[1, 5, 3], paths=[0, 1, 1])
 
 
@@ -56,7 +56,7 @@ class TeamRelay(AioHTTPTestCase):
             if i == 0 and op == "lobby":
                 self.assertRegex(key, "^[a-zA-Z0-9_-]{32}$")
                 self.assertNotEqual(key, self.host_ticket)
-                self.join = dict(op="join", version=16, key=key)
+                self.join = dict(op="join", version=17, key=key)
             else:
                 self.assertIsNone(key)
         self.assertTrue(all(e == entries[0] for e in entries))
@@ -91,7 +91,7 @@ class Teams(TeamRelay):
         await self.reject(dict(HOST, count=3))
         await self.reject(dict(HOST, picks=[1, 2, 3, 1]))
         await self.reject(dict(HOST, picks=[True, 2, 3, 4]))
-        await self.reject(dict(HOST, venue=9))
+        await self.reject(dict(HOST, venue=11))
         await self.reject(dict(HOST, upgraded=1))
         await self.create(count=2)
         await self.reject(self.join, "expired", path="/duel")
