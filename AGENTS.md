@@ -27,6 +27,7 @@
 | Location, camera or CPU rendering | `v06/arena.js`, [five scene modules](docs/architecture.md#arenas), `v08/world.js`, `v06/software.js` | Compare panoramas and fights in WebGL and fallback at desktop and phone sizes |
 | Menus, controls and layout | `v08/menu.js`, `v08/main.js`, `v08/edition.css`, `v07/journey.css`, `v07/extras.css` | `python3 test/check05.py defense05.cjs`, `node test/hud082.cjs` |
 | Sound and move viewer | `v06/soundscape.js`, `v08/showcase.js` | `node test/picks082.cjs` and browser checks for sound and mute |
+| Checks and comparison tools | `tools/check.py`, `tools/source.cjs`, `tools/same.cjs`, `test/lint.cjs`, `ruff.toml` | `python3 tools/check.py --lint` and `node test/same093.cjs` |
 | Duel transport or hosting | `v08/main.js`, `v08/online.js`, `v08/reconnect.js`, `deploy/reconnect.py`, `deploy/rooms.py`, `tools/serve.py` | `python3 tools/check.py --full` |
 
 ## Source and generated files
@@ -59,4 +60,4 @@
 
 ## Before handing off
 
-Run `python3 tools/check.py` after rebuilding and the full suite for multiplayer changes. Inspect visible changes in a browser. For touch or layout changes, include a phone check and distinguish emulation from physical testing. Report player impact, tests and gaps. Update the relevant guide and [roadmap](docs/roadmap.md) if the scope changed. Pushing to main makes the server test the new version and put it on the test address. The owner publishes it. Merge only with the owner's approval.
+Run `python3 tools/check.py` after rebuilding and the full suite for multiplayer changes. GitHub also runs `--lint`, so run it too. After moving or tidying code, run `node tools/same.cjs --base main` and report its answer: [fights must be the same](CONTRIBUTING.md#move-code-without-changing-play). Inspect visible changes in a browser. For touch or layout changes, include a phone check and distinguish emulation from physical testing. Report player impact, tests and gaps. Update the relevant guide and [roadmap](docs/roadmap.md) if the scope changed. Pushing to main makes the server test the new version and put it on the test address. The owner publishes it. Merge only with the owner's approval.
