@@ -6,7 +6,7 @@ const gameSource=require('../tools/source.cjs');
 const files=['v08/engine.js','v08/modes.js','v08/victory.js','v08/showcase.js','v08/handbook.js','v07/drills.js','v08/tuning.js','v08/cards.js','v07/people.js'];
 const {roster,createDuel,STILL,glyphs,FEELINGS,drillList,tunables,handbook,victoryMoves,measured,finals}=Function('gameVersion',
  files.map(file=>gameSource(file)).join('\n;\n')+';return {roster,createDuel,STILL,glyphs,FEELINGS,drillList,tunables,handbook,victoryMoves,measured,finals}')('v0');
-const gaps=[],poses=gameSource('v07/fighters.js');
+const gaps=[],poses=gameSource('v07/fighters.js'),own=gameSource('v08/moves.js');
 const text=v=>typeof v==='string'&&v.trim().length>0,number=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
 const color=v=>Number.isInteger(v)&&v>=0&&v<=0xffffff;
 roster.forEach((r,hero)=>{
@@ -42,7 +42,7 @@ roster.forEach((r,hero)=>{
    miss(text(glyphs[k.id]),'has no icon (glyphs in v08/showcase.js)');
    miss(drillList.some(d=>d.id===k.id&&d.hero===hero&&text(d.tip)),'has no lesson (coaching in v07/drills.js)');
    miss(tunables.has(k.id+'.cooldown')&&tunables.has(k.id+'.stamina'),'has no test sliders (v08/tuning.js)');
-   miss(poses.includes("'"+k.id+"'"),'has no pose (v07/fighters.js)');
+   miss(poses.includes("'"+k.id+"'")||new RegExp('\\b'+k.id+':motion').test(own),'has no pose (v07/fighters.js) or motion (v08/moves.js)');
    // Cast it once in a real duel. Something has to happen.
    const {g,tick}=createDuel([hero,hero?0:1]),[p,q]=g.players;
    g.stage='fight';p.z=(k.range||2)/2;q.z=-(k.range||2)/2;

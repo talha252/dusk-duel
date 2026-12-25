@@ -1,5 +1,5 @@
 // The simulation owns all hit tests. This layer only interpolates and draws them.
-function makeWorld(canvas){
+function makeWorld(canvas,looks=[]){
  const T=THREE,V=(...v)=>new T.Vector3(...v),scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.06,300);
  const {PI,sin,cos,max,min,abs}=Math, TAU=2*PI, up=V(0,1,0), tmp=V();
  const unit=x=>min(1,max(0,x)), eased=x=>{x=unit(x);return x*x*(3-2*x)}, envelope=(t,inTime=.14,outTime=.20)=>unit(t/inTime)*unit((1-t)/outTime);
@@ -13,7 +13,7 @@ function makeWorld(canvas){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'})||canvas.getContext('webgl',{alpha:false,antialias:true});
  if(gl){renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.55))}
  else {soft=true;renderer=makeSoftwareRenderer(canvas)}
- const env=arenaManager(scene),models=roster.map((_,i)=>createFighter(i,soft,victoryPose)),arrows=[];
+ const env=arenaManager(scene),models=roster.map((_,i)=>createFighter(i,soft,looks[i])),arrows=[],worn=roster.map((_,i)=>JSON.stringify(looks[i]||{}));
  let width=0,height=0,camAngle=0,orbit=0,clock=0,lastT=-1;
  const kick={age:1,amount:0,yaw:0};
  const reduceMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -28,6 +28,15 @@ function makeWorld(canvas){
    f.shadow.rotation.x=-PI/2;
    f.path=[];f.ribbons=[];f.composure=0;
    scene.add(f.root,f.shadow);
+ }
+ // Dress a fighter in goods of the market. Building one takes a tenth of a second, so only a new look does it.
+ function dress(hero,look={}){
+   const key=JSON.stringify(look),old=models[hero];
+   if(worn[hero]===key)return false;
+   worn[hero]=key;scene.remove(old.root);
+   old.root.traverse(o=>{o.geometry?.dispose();if(o.material!==glowing.mat)o.material?.dispose()});
+   models[hero]=Object.assign(createFighter(hero,soft,look),{shadow:old.shadow,path:[],ribbons:old.ribbons,composure:0});
+   scene.add(models[hero].root);lastT=-1;return true
  }
  // Geometry is shared between repeated effects. A mesh is checked out only
  // for the current frame, so a replay or roster swap cannot leave stale FX.
@@ -135,6 +144,27 @@ function makeWorld(canvas){
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));return g
  })();
  const line=new T.CylinderGeometry(1,1,2,6,1,true);
+ // Signs that stand in the air: a note, a star, a tick, a crown and the tile of a chessboard.
+ const sign=(...outlines)=>new T.ShapeGeometry(outlines.map(q=>new T.Shape(q.map(([x,y])=>new T.Vector2(x,y))))),
+   round=(x,y,r,k=1)=>Array.from({length:14},(_,i)=>[x+r*cos(TAU*i/14),y+k*r*sin(TAU*i/14)]);
+ const note=sign(round(-.22,-.62,.3,.78),[[.02,-.6],[.11,-.6],[.11,.75],[.02,.75]],[[.1,.75],[.55,.4],[.5,.05],[.4,.3],[.1,.42]]),
+   star=sign(Array.from({length:10},(_,i)=>{const r=i%2?.42:1,a=PI/2+i*PI/5;return [r*cos(a),r*sin(a)]})),
+   tick=sign([[-.9,.05],[-.6,.35],[-.25,-.1],[.7,.95],[.98,.68],[-.22,-.72]]),
+   tiara=sign([[-.9,-.6],[.9,-.6],[1,.5],[.5,0],[0,.8],[-.5,0],[-1,.5]]),tile=new T.PlaneGeometry(1,1),
+   zed=sign([[-.7,.8],[.7,.8],[.7,.55],[-.3,-.52],[.7,-.52],[.7,-.8],[-.7,-.8],[-.7,-.55],[.3,.52],[-.7,.52]]),half=new T.CircleGeometry(1,30,0,PI),
+   leaf=sign([[0,1],[.16,.55],[.42,.72],[.4,.36],[.92,.42],[.66,.1],[.8,-.22],[.3,-.22],[.05,-.4],[.04,-.95],[-.04,-.95],[-.05,-.4],[-.3,-.22],[-.8,-.22],[-.66,.1],[-.92,.42],[-.4,.36],[-.42,.72],[-.16,.55]]);
+ // A cone of light, one unit tall and wide, brightest at the lamp
+ const cone=new T.CylinderGeometry(.07,1,1,26,1,true).translate(0,.5,0),fade=[];
+ for(let i=0;i<cone.attributes.position.count;i++)fade.push(1,1,1,cone.attributes.position.getY(i)>.5?.9:.03);
+ cone.setAttribute('color',new T.Float32BufferAttribute(fade,4));
+ // A queen in green, the king of the other side, a stool and a glass of tea. The light is painted on.
+ const pieces=[[[[.13,0],[.135,.03],[.1,.06],[.055,.12],[.045,.24],[.06,.29],[.045,.31],[.075,.39],[.05,.38],[.025,.42],[0,.43]],0x54b83e],
+   [[[.135,0],[.14,.035],[.1,.065],[.06,.13],[.05,.27],[.07,.33],[.05,.35],[.07,.42],[.03,.44],[.018,.46],[.018,.52],[0,.53]],0xe9dcc0],
+   [[[.15,0],[.17,.0],[.15,.05],[.13,.3],[.2,.33],[.21,.37],[.19,.4],[0,.4]],0xb0713a],[[[.03,0],[.045,.004],[.05,.01],[.03,.014],[.028,.02],[.036,.045],[.026,.07],[.032,.1],[.03,.1],[0,.094]],0xc8501c]].map(([rim,hex])=>{
+   const g=new T.LatheGeometry(rim.map(([x,y])=>new T.Vector2(x,y)),18),n=g.attributes.normal,rgb=[],c=new T.Color();
+   for(let i=0;i<n.count;i++){c.setHex(hex).multiplyScalar(.34+.4*max(0,n.getY(i))+.62*max(0,.55*n.getX(i)+.8*n.getZ(i)));rgb.push(c.r,c.g,c.b)}
+   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));return g
+ });
  // A forked bolt in the XY plane, one unit tall and striking the origin. First the core, then its glow.
  const bolts=[.0055,.0165].map(wide=>{
    const xyz=[],idx=[],strip=(p,w)=>p.forEach((q,i)=>{
@@ -422,6 +452,11 @@ function makeWorld(canvas){
        duration:fin||(snare?.38:e.heavy&&damage?.276:contactTime[type]),
        flip:paired?.part%2===1?-1:1,miss:paired?.outcome==='miss'});
    }
+   // Every weapon leaves its own mark on whoever it hits.
+   if(type==='cut'){
+     const blow=events.find(q=>q.type==='trace'&&q.at===e.at&&q.i!==e.i&&(q.outcome==='hit'||q.outcome==='heavy'));
+     if(blow&&elapsed<.4)makeImpact({type:'sign',voice:models[owner[blow.i]].voice,hero:owner[blow.i],x,y,z,yaw:blow.attackYaw,heavy:!!e.heavy,flip:blow.part%2?-1:1,age:elapsed,duration:e.heavy?.6:.46})
+   }
    // Casting a finisher only creates the spell itself. Sparks and camera
    // impulse come from resolved interactions, not from swings or releases.
    if(fin&&type!=='ice')return;
@@ -481,6 +516,8 @@ function makeWorld(canvas){
        reaction(m,t,w,r);
      }else if(finishTime[m.type]){
        paint=flair[m.hero];finisher(m,t,w,r);paint=0;
+     }else if(m.type==='sign'){
+       signature(m,t,w,r);
      }else if(burstTime[m.type]){
        burst(m,t,w,r);
      }else if(m.type==='snare'){
@@ -662,6 +699,142 @@ function makeWorld(canvas){
      }
    }
  }
+ function beam(p,q,width,color,alpha,blend=add){
+   const half=q.clone().sub(p).multiplyScalar(.5),o=fx(line,color,alpha,p.x+half.x,p.y+half.y,p.z+half.z,1,blend);
+   o.quaternion.setFromUnitVectors(up,tmp.copy(half).normalize());o.scale.set(width,half.length()||.001,width);return o
+ }
+ // What a hit leaves in the air for half a second. t runs from 0 to 1, w fades and r spreads.
+ function signature({x,y,z,hero,voice,yaw,heavy,flip},t,w,r){
+   const a=unit(w*1.7),k=heavy?1.4:1,c=tint[hero],l=light[hero],s=sin(yaw),q=cos(yaw);
+   // Bits that fly apart and fall
+   const bits=(n,colors,speed,size,rise=1,blend=over)=>{
+     for(let j=0;j<n;j++){
+       const b=j*2.4+n,d=k*speed*t*(.5+.5*abs(sin(j*3.7))),h=rise*(.9+.5*sin(j*5))*t*2.2-3.4*t*t;
+       shard(x+d*sin(b)-.35*s*t,max(.04,y+h),z+d*cos(b)-.35*q*t,.02*sin(b*2),size*1.6,.02*cos(b*3),size*k,colors[j%colors.length],a,blend)
+     }
+   };
+   if(voice==='ice'){
+     sigil(frost,x,y,z,(.2+.5*r)*k,0x9cf4ff,a,.6*t*flip);bits(8,[0xe9fdff,0x7fdcf7,0xb9f0ff],1.5,.045)
+   }else if(voice==='hook'){
+     for(let j=0;j<2;j++)sigil(crescent,x,y,z,(.3+.45*r)*k,j?l:c,a,flip*(1.2-2.6*r)+j*PI);
+     sigil(disk,x,y,z,.3*w*k,0x2a0b40,.5*a,0,over)
+   }else if(voice==='bell'){
+     // A pin-prick of light and falling petals
+     for(const [v,h] of [[0,.8],[PI/2,.42]]){const o=sigil(gem,x,y,z,1,0xfff3c4,a,v);o.scale.set(.028*a,h*k*(.5+r),.02)}
+     sigil(fine,x,y,z,(.12+.42*r)*k,0xffc648,a);bits(9,[0xff8fb2,0xffd1df,0xffc24a],1.1,.032,.8)
+   }else if(voice==='bass'){
+     for(let j=0;j<3;j++){const v=unit(r*1.35-j*.22);if(v>0)sigil(j?fine:ring,x,y,z,(.12+.85*v)*k,j%2?l:c,a*(1-.2*j))}
+     for(let j=0;j<12;j++){const b=j*TAU/12,d=(.3+.6*r)*k,h=(.08+.2*abs(sin(j*2.4+9*t)))*a,o=sigil(gem,x,y,z,1,j%3?c:l,a,b-PI/2);
+       o.position.addScaledVector(tmp.set(cos(b),sin(b),0).applyQuaternion(camera.quaternion),d);o.scale.set(.03,h,.03)}
+   }else if(voice==='wind'){
+     for(let j=0;j<3;j++)sigil(crescent,x,y,z,(.25+.3*j+.4*r)*k,j%2?l:c,a*(.9-.2*j),flip*(4.2*r+j*2.1));
+     bits(9,[0x9de07c,0x3da457,0xd8f2a8],1.6,.04,1.2)
+   }else if(voice==='wood'){
+     bits(13,[0xd8a066,0x8a5a34,0xf0c48a,0xff8a3c],1.7,.038,1.1);for(let j=0;j<4;j++)fx(puff,0xcaa27a,.35*a,x+.3*r*sin(j*2),y+.2*r*cos(j*3),z+.3*r*cos(j*2),(.08+.2*r)*k,over)
+   }else if(voice==='water'){
+     const o=fx(splash,0xffffff,a,x,y-.45,z,1,over),h=sin(PI*unit(t*1.1))*.52*k;o.material.vertexColors=true;o.scale.set((.2+.32*r)*k,h+.01,(.2+.32*r)*k);o.rotation.y=x+flip;
+     bits(12,[0xffffff,0x9adcff,0x59bcf2],1.5,.034,1.3)
+   }else if(voice==='bonk'){
+     // Stars, of course
+     for(let j=0;j<5;j++){const b=j*TAU/5+5*t*flip;sigil(star,x+.42*k*cos(b),y+.75+.06*sin(b*2),z+.42*k*sin(b),.085*k*(a*.6+.4*sin(PI*t)),j%2?0xfff3b0:0xffd23d,a,b,over)}
+     sigil(star,x,y,z,(.15+.42*r)*k,0xfff0b8,a,-.3*flip);bits(8,[0xd8402a,0xc7291c,0xff8a4a],1.4,.036,1)
+   }else if(voice==='chord'){
+     for(let j=0;j<2;j++){const v=unit(r*1.2-j*.25);if(v>0)sigil(segment,x,y,z,(.2+.75*v)*k,j?l:c,a,.8+j*PI+flip*.4)}
+     for(let j=0;j<(heavy?7:5);j++){const b=j*1.9+flip,d=k*(.2+.75*r);sigil(note,x+d*sin(b)*.8,y+.25+d*(.4+.5*abs(cos(b))),z+d*cos(b)*.8,(.1+.03*(j%3))*k,j%2?l:0xffffff,a,.35*sin(j*3+5*t),over)}
+   }
+ }
+ // Finishers with a look of their own. before() plays while the blow is raised: v runs to 1 at the contact.
+ // after() is the burst at m, and m.flip is -1 for the second of two blows.
+ const shows={
+  Eureka:{
+   // Thoughts connect above his head. Then the wind takes everything.
+   before(p,v,w){
+     const at=j=>V(p.x+.62*sin(j*2.4+.5),p.y+2.25+.24*sin(j*4.1)+.12*v,p.z+.62*cos(j*2.4+.5));
+     for(let j=0;j<7;j++){
+       const on=unit(v*8-j);if(!on)continue;
+       const n=at(j);sigil(disk,n.x,n.y,n.z,.05*on,0xf6ffd8,w,0,over);sigil(fine,n.x,n.y,n.z,.09*on,0x9de07c,w);
+       if(j)beam(at(j-1),n,.009,0xc9ffa8,w*on)
+     }
+     ground(teeth,0x9de07c,.8*w,p.x,p.z,1.3-.4*v,1.5*v)
+   },
+   after({x,z},t,w,r,a){
+     for(let j=0;j<6;j++)for(const d of [0,PI])ground(crescent,j%2?0xe8ffd0:0x7fdc62,a*(1-.1*j),x,z,(.42+.2*j)*(.45+.75*r),d+j*.8+9*t,over,.1+.42*j*unit(t*5));
+     for(let j=0;j<20;j++){const n=(j*.37+1.2*t)%1,b=j*2.4+8*t,d=(.35+.75*n)*(.5+.8*r);shard(x+d*sin(b),.15+2.5*n,z+d*cos(b),.07*cos(b),.03,-.07*sin(b),.035,[0x3da457,0x9de07c,0xe2ffd4][j%3],a,over)}
+     sigil(disk,x,2.55,z,.2+.12*sin(PI*t),0xfbffe0,a,0,over);sigil(teeth,x,2.55,z,.42+.3*r,0xd8ff9a,a,t)
+   }
+  },
+  'As Planned':{
+   // He drew it on the floor before you came
+   before(p,v,w){
+     const o=seats[p.target??1-p.i];if(!o)return;
+     const n=Math.hypot(o.x-p.x,o.z-p.z)||1,ux=(o.x-p.x)/n,uz=(o.z-p.z)/n,run=unit(v*2)*(n-.9);
+     for(let j=0;j<9;j++){const d=.45+(j+.5)*(n-1.3)/9;if(d<run+.45)shard(p.x+ux*d,.04,p.z+uz*d,.07*ux,0,.07*uz,.02,0xf2f8c8,w,over)}
+     const on=unit(v*3-1.2);if(on)ground(teeth,0xd6e86a,w,o.x,o.z,.85*on,.6*v,over);
+     for(const d of [-1,1]){const l=.42*unit(v*4-2.2-(d>0?.6:0));if(l>0)shard(o.x,.05,o.z,l*(ux+d*uz),0,l*(uz-d*ux),.05,0xff5d3a,w,over)}
+   },
+   after({x,y,z,miss},t,w,r,a){
+     ground(disk,0xb8261a,.8*a,x,z,1.05*unit(r*1.5),0,over,.03);
+     for(let j=0;j<9;j++){const b=j*2.4;ground(disk,j%2?0xd8402a:0xb8261a,.85*a,x+(.8+.55*abs(sin(j*3)))*unit(r*1.6)*sin(b),z+(.8+.55*abs(sin(j*3)))*unit(r*1.6)*cos(b),.1+.1*abs(sin(j*5)),0,over,.032)}
+     for(let j=0;j<18;j++){const b=j*2.4,d=1.5*t*(.4+.6*abs(sin(j*3.7)));shard(x+d*sin(b),max(.05,.4+(3+1.2*sin(j*5))*t-6*t*t),z+d*cos(b),.02,.09,.02,.045,[0xd8402a,0xff7a3c,0xc7291c][j%3],a,over)}
+     if(!miss){const pop=1.25*unit(t*7)-.25*unit(t*4-.5);sigil(disk,x,2.5,z,.42*pop,0x2d3a12,.75*a,0,over);sigil(tick,x,2.5,z,.27*pop,0xcdf06a,a,0,over)}
+   }
+  },
+  'Full Send':{
+   // The level meter goes into the red
+   before(p,v,w){
+     for(let j=0;j<16;j++){const b=j*TAU/16+1.5*v,h=(.12+.6*v*abs(sin(j*2.4+20*v)))*w;shard(p.x+1.05*sin(b),p.y+h,p.z+1.05*cos(b),0,h,0,.045,h>.42?0xff6a3a:j%3?0xffcf3a:0xfff3c4,w)}
+     ground(ring,0xffcf3a,w,p.x,p.z,1.05)
+   },
+   after({x,y,z,flip},t,w,r,a){
+     if(flip>0){
+       for(let j=0;j<4;j++){const v=unit(r*1.4-j*.17);if(v>0)sigil(j?fine:ring,x,y,z,1.35*v,j%2?0xfff3c4:0xffcf3a,a*(1-.18*j))}
+       for(let j=0;j<16;j++){const b=j*TAU/16,o=sigil(gem,x,y,z,1,j%3?0xffcf3a:0xfff3c4,a,b-PI/2);o.position.addScaledVector(tmp.set(cos(b),sin(b),0).applyQuaternion(camera.quaternion),.45+.8*r);o.scale.set(.045,.34*a,.045)}
+       return
+     }
+     for(let j=0;j<4;j++){const v=unit(r*1.3-j*.18);if(v>0)ground(j?fine:ring,j%2?0xfff3c4:0xffcf3a,a*(1-.18*j),x,z,2.3*v,0,add,.05+.02*j)}
+     for(let j=0;j<28;j++){const b=j*TAU/28,d=2.1*unit(r*1.2),h=(.1+.85*abs(sin(j*2.4+9*t)))*a;shard(x+d*sin(b),h,z+d*cos(b),0,h,0,.06*a,h>.6?0xff6a3a:j%3?0xffcf3a:0xfff3c4,a)}
+     ground(faults,0x3a2a08,a,x,z,1.5,0,over);sigil(disk,x,.9,z,.7*w,0xfff6cc,.6*a)
+   }
+  },
+  'Final Chord':{
+   before(p,v,w){
+     for(let j=0;j<7;j++){const b=j*TAU/7+3*v,d=1.15-.5*v;sigil(note,p.x+d*sin(b),p.y+1+.5*sin(j*2+4*v)+.6*v,p.z+d*cos(b),.13,j%2?0xd4fff4:0x4fd6b8,w,.3*sin(j+6*v),over)}
+     for(let j=0;j<3;j++)ground(fine,j%2?0xd4fff4:0x4fd6b8,w,p.x,p.z,.5+.75*((v*1.5+j/3)%1))
+   },
+   after({x,y,z,flip},t,w,r,a){
+     // Six strings ring out across the hit
+     const e=camera.matrixWorld.elements,sx=e[0],sz=e[2],n=9,long=flip>0?1.3:2.1;
+     for(let j=0;j<6;j++){
+       let last=null;
+       for(let i=0;i<=n;i++){
+         const u=i/n*2-1,v=.2*(1-u*u)*sin(60*t+j*1.3+i*2.1)*w,q=V(x+long*u*sx,y+(j-2.5)*.12+v,z+long*u*sz);
+         if(last)beam(last,q,.008+.004*(j<3),j%2?0xd4fff4:0x4fd6b8,a);last=q
+       }
+     }
+     for(let j=0;j<(flip>0?6:14);j++){const b=j*2.4+flip,d=(.3+1.5*r)*(.5+.5*abs(sin(j*3)));sigil(note,x+d*sin(b),y+.1+d*.6*cos(j*1.7)+.5*t,z+d*cos(b),.12+.06*(j%3),[0xffffff,0x4fd6b8,0xd4fff4][j%3],a,.4*sin(j*3+6*t),over)}
+     for(let j=0;j<2;j++){const v=unit(r*1.3-j*.25);if(v>0)sigil(j?fine:ring,x,y,z,long*.75*v,j?0xd4fff4:0x4fd6b8,a)}
+   }
+  },
+  Checkmate:{
+   before(p,v,w){
+     const s=sin(facing(p)),c=cos(facing(p)),x=p.x-.7*s,y=p.y+1.42,z=p.z-.7*c;
+     sigil(teeth,x,y,z,.25+.5*v,0xffc24a,w,2*v);sigil(fine,x,y,z,.2+.42*v,0xfff0b8,w);sigil(tiara,p.x,p.y+2.35+.1*v,p.z,.24*v,0xffd86a,w,0,over);
+     for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)ground(tile,(i+j)%2?0xfff4dc:0xb8822a,.7*w*v,p.x+.5*i,p.z+.5*j,.47,0,over)
+   },
+   after({type,x,y,z,yaw},t,w,r,a){
+     if(type==='frost'){
+       const s=sin(yaw),c=cos(yaw);sigil(star,x-.5*s,y+.1,z-.5*c,.3+.7*r,0xffd86a,a,t);sigil(fine,x-.5*s,y+.1,z-.5*c,.3+1.1*r,0xfff0b8,a);return
+     }
+     // The board rises under the king. Mate.
+     for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+       const pop=unit(t*9-.7*Math.hypot(i,j)),up=pop*(1-pop*.35)*.16*w;
+       if(pop)ground(tile,(i+j)%2?0xfff4dc:0xb8822a,.92*a,x+.52*i,z+.52*j,.5*pop,0,over,.03+up)
+     }
+     sigil(tiara,x,2.35+.45*r,z,.5*unit(t*6),0xffd86a,a,0,over);sigil(teeth,x,2.35+.45*r,z,.8+.5*r,0xffc24a,a,t);
+     for(let j=0;j<18;j++){const b=j*2.4,d=(.3+1.6*r)*(.5+.5*abs(sin(j*3)));shard(x+d*sin(b),1.1+1.2*cos(j*1.7)*r+.4*t,z+d*cos(b),.09*sin(b),.05,.09*cos(b),.034,j%3?0xffc24a:0xffffff,a)}
+   }
+  }
+ };
  function sunWheel(x,y,z,r,w,turn){
    sigil(disk,x,y,z,r*.71,0xff4a0e,w*.32,0,over);
    sigil(disk,x,y,z,r*.56,0xff990c,w*.54);
@@ -674,7 +847,8 @@ function makeWorld(canvas){
    // dimmer wake. This never supplies the victim's hit flash or camera kick.
    if(m.miss)w*=.57*unit(1.26-t*2.1);
    if(w<=.003)return;
-   const {x,y,z,type,yaw}=m,s=sin(yaw),c=cos(yaw),a=unit(w*1.48);
+   const {x,y,z,type,yaw}=m,s=sin(yaw),c=cos(yaw),a=unit(w*1.48),show=shows[roster[m.hero].finisher];
+   if(show){paint=0;show.after(m,t,w,r,a);return} // their own colors
    if(roster[m.hero].finisher==='Signal Flare'&&type!=='solar'){flare(x,y,z,t,a,r,type==='ice');return}
    if(type==='solar'){
      const rise=.21+.79*unit(t*5.7),base=.99*rise;
@@ -753,8 +927,9 @@ function makeWorld(canvas){
  function comboWindup(p,h){
    const {x,y,z,phase:t}=p,yaw=facing(p),s=sin(yaw),c=cos(yaw);
    const spec=typeof moveSpec==='function'?moveSpec(p.hero==null?{...p,hero:h}:p):null;
-   const form=roster[h].style,u=t/(spec?.impact??[.60,.47,.34][form]),v=unit(u),w=unit(u*5)*unit((1.08-u)*6);
+   const form=roster[h].style,u=t/(spec?.impact??[.60,.47,.34][form]),v=unit(u),w=unit(u*5)*unit((1.08-u)*6),show=shows[roster[h].finisher];
    if(w<=0)return;
+   if(show){paint=0;show.before(p,v,w);return}
    if(form===0){
      sunWheel(x+s*.23,y+1.98+.37*v,z+c*.23,.19+.52*v,w,v*1.37);
      ground(fine,0xffce60,w*.79,x,z,1.32-.43*v);
@@ -834,8 +1009,7 @@ function makeWorld(canvas){
    const reach=min(1,7.6/(from.distanceTo(to)||1))*out;to.sub(from).multiplyScalar(reach).add(from);to.y+=.5*sin(PI*out)*(1-out);
    const half=to.clone().sub(from).multiplyScalar(.5),w=unit((.72-t)*16);
    if(half.length()<.05||w<=0)return;
-   const rope=fx(line,0xffdca6,w,from.x+half.x,from.y+half.y,from.z+half.z,1,over);
-   rope.quaternion.setFromUnitVectors(up,tmp.copy(half).normalize());rope.scale.set(.017,half.length(),.017);
+   beam(from,to,.017,0xffdca6,w,over);
    for(const d of [-1,1])shard(to.x+d*.06*c,to.y+.02,to.z-d*.06*s,d*.07*c,.1,-d*.07*s,.026,0xd9dee8,w,over)
  }
  function breaker(x,z,dx,dz,rise){
@@ -949,91 +1123,202 @@ function makeWorld(canvas){
      }
    }
  }
- // The same clock drives the rig, stage lighting and particles when seeking.
- // Reuse the combat mesh pools. No effect is added to the simulation.
- function victoryEffects(q,f,t){
-   const {x,hero:h}=q,col=tint[h],glow=light[h],a=eased(t/.23);
-   const rise=(start,duration)=>eased((t-start)/duration);
-   const palm=i=>f.root.getObjectByName(i?'Right hand':'Left hand').getWorldPosition(V());
-   ground(fine,col,.82*a,x,0,.83);
-   ground(teeth,glow,.75*a,x,0,.74,.4*t);
-   if(h===0){
-     const sun=rise(.14,.4),y=.55+sun*.91;
-     sigil(disk,x,y,-.72,.79,0xff7534,.46*sun,0,over);
-     sigil(fine,x,y,-.7,.85,glow,sun);
-     for(let i=0;i<16;i++){
-       const b=i*TAU/16;
-       shard(x+.94*cos(b),y+.94*sin(b),-.69,.065*cos(b),.065*sin(b),0,.013,glow,sun)
-     }
-   }else if(h===1){
-     const p=palm(0),w=rise(.18,.36);
-     sigil(frost,p.x,p.y+.31,p.z,.303*w,0x92faff,w,t*1.42);
-     sigil(ring,p.x,p.y+.31,p.z,.244*w,glow,.65*w);
-     sigil(gem,p.x,p.y+.31,p.z,.071*w,glow,w,t*5)
-   }else if(h===2){
-     const turn=rise(.2,.41),fall=rise(.58,.3);
-     for(let i=0;i<3;i++){
-       const r=.63+.11*i-.21*fall;
-       sigil(crescent,x,.85+.59*Math.sin(turn*PI),-.45,r,i===1?glow:col,
-         a*(.98-.45*fall),turn*TAU+i*TAU/3).scale.y*=1.15
-     }
-   }else if(h===3){
-     const w=rise(.26,.34);
-     for(let i=-3;i<=3;i++){
-       const top=1.89+.25*cos(i*1.8),b=i*.28;
-       const stone=fx(gem,i%2?col:0xffdc74,w,x+b,top-.51*(1-w),-.45,1,over);
-       stone.scale.set(.049,.118,.049);stone.rotation.z=-b*.4
-     }
-   }else if(h===4){
-     for(const beat of [.13,.39,.71]){
-       const s=unit((t-beat)/.34);
-       ground(ring,glow,.9*(1-s)*unit(s*12),x,0,.2+s*1.02)
-     }
-     for(let i=-5;i<=5;i++){
-       const dy=.4+.35*sin(t*21+i)*sin(t*17+i*.8)+.19*(1-abs(i)*.2);
-       const bar=fx(gem,i%2?glow:col,a*.83,x+i*.18,.51,-.37,1,over);
-       bar.scale.set(.039,dy,.03)
-     }
-   }else if(h===5){
-     const play=rise(.35,.28);
-     for(let i=0;i<3;i++){
-       const y=1.43-.23*i,w=rise(.14+.11*i,.2);
-       sigil(fine,x-.81+.13*i,y,-.46,.106,col,w,0);
-       sigil(gem,x-.81+.13*i,y,-.46,.064,glow,w,t*4)
-     }
-     const piece=fx(gem,glow,play,x-.09,.68-.41*play,.72);
-     piece.scale.set(.09,.19,.09);piece.rotation.y=t*4;
-     ground(teeth,col,play,x-.09,.72,.365,t*2)
-   }else if(h===6){
-     const p=palm(1),w=rise(.36,.24);
-     flame(p.x,p.y+.01,p.z,.32+.13*sin(PI*t),a*(1-w),1);
-     for(let i=0;i<14;i++){
-       const b=i*TAU/14,s=rise(.43,.46+(i%3)*.03),r=(i%2?.55:.34)*s;
-       shard(x-.46+r*sin(b),1.85+r*cos(b)+s*(.55-.3*s),-.18,
-         .053*sin(b),.053*cos(b),.002,.021,i%2?0xff692c:0xffdd77,w,over)
-     }
-   }else if(h===8){
-     // Each clap sends a lazy ring across the floor.
-     for(const clap of [.5,.62,.74,.86]){
-       const s=unit((t-clap)/.22);
-       ground(ring,glow,.9*(1-s)*unit(s*12),x,0,.25+s*.9)
-     }
-   }else if(h===9){
-     // The notes of the last bar drift up beside him.
-     const w=rise(.08,.2)*(1-rise(.6,.25));
-     for(let i=0;i<6;i++){
-       const s=(t*1.4+i/6)%1,note=fx(gem,i%2?glow:col,w*(1-s),x+.55+.16*sin(i*2.1+t*9),.7+1.1*s,-.3,1,over);
-       note.scale.set(.05,.065,.03);note.rotation.z=.4
-     }
-   }else{
-     const w=rise(.38,.34);
-     for(const side of [-1,1])for(let i=0;i<12;i++){
-       const s=i/11,b=s*PI*1.24;
-       const dx=.41+.452*sin(b),y=.09+(.66-.56*cos(b))*w;
-       shard(x+side*(.15+dx*w),y,-.33-.1*s,.035*side*cos(b),.065*sin(b)*w,.012,
-         .098-.064*s,i%3?0x389dff:glow,a,over)
-     }
+ // Light and scenery of the celebrations, at the times of the motions in moves.js. t counts seconds for as long as anyone looks.
+ // The same clock drives the rig, so a preview can be searched back and forth. The winner stands at x and looks towards +z.
+ const since=(t,from,time)=>eased((t-from)/time),once=(t,from,time)=>{const s=(t-from)/time;return s>0&&s<1?s:0};
+ // The point d metres behind the winner, as the audience sees it
+ const rear=(x,d)=>{const u=x-camera.position.x,w=-camera.position.z,n=Math.hypot(u,w)||1;return [x+d*u/n,d*w/n]};
+ // n small things sink slowly and start again at the top. With a negative speed they rise.
+ function drift(n,speed,t,x,paint){
+   for(let j=0;j<n;j++){
+     const s=(j*.618+speed*t+99)%1,b=j*2.4;
+     paint(x+1.35*((j*.382)%1*2-1)+.16*sin(1.7*t+b),3.3*(1-s),-1.2+1.7*((j*.724)%1),unit(8*s)*unit(8-8*s)*unit(1.5*t),j,1.3*t+b)
    }
+ }
+ function spotlight(x,z,lean,color,power,wide=.8){
+   const o=fx(cone,color,power,x,0,z);o.material.vertexColors=true;o.rotation.z=lean;o.scale.set(wide,3.6,wide)
+ }
+ function firework(x,y,z,s,colors){
+   const w=1-s,r=1-w*w*w;
+   sigil(disk,x,y,z,.3*w+.02,0xfffaf0,w*w,0,over);
+   for(let j=0;j<30;j++){
+     const e=1-2*(j+.5)/30,k=Math.sqrt(1-e*e),b=j*2.4,d=.95*r*(.75+.25*abs(sin(j*5))),l=.05+.16*w;
+     shard(x+d*k*sin(b),y+d*e-.55*s*s,z+.5*d*k*cos(b),l*k*sin(b),l*e-.12*s,.5*l*k*cos(b),.038*unit(w*2.5)+.003,colors[j%colors.length],unit(w*2),over)
+   }
+ }
+ const honours={
+  // For every celebration without scenery of its own
+  Party(x,t){
+    const on=since(t,.05,.3),colors=[0xff5c8a,0xffd23d,0x3ecbff,0x7fdc62,0xb48cff];
+    for(let k=0;k<4;k++)spotlight(x+(k-1.5)*.5,-.8,.3*sin(1.5*t+k*1.8),colors[k],.36*on,.55);
+    ground(disk,0xfff0c0,.2*on,x,0,1.05,0,over);ground(band,colors[Math.floor(2*t)%5],.9*on,x,0,1.1,0,over,.03);
+    const pop=once(t,.05,1.3),w=1-pop;
+    if(pop)for(let j=0;j<44;j++){const k=j%2?1:-1,b=j*2.4,o=fx(tile,colors[j%5],unit(3*w),x+k*(1.25-pop*(.5+.8*abs(sin(j*3.1)))),.1+(3.6+1.4*sin(j*5))*pop-2.6*pop*pop,-.3+.6*sin(b)*pop,1,over);o.scale.set(.07,.04,1);o.rotation.set(b+9*pop,b*2+7*pop,b)}
+    drift(30,.13,t,x,(u,v,z,a,j,b)=>{const o=fx(tile,colors[j%5],a,u,v,z,1,over);o.scale.set(.055,.034,1);o.rotation.set(2*b,b,b)})
+  },
+  Halay(x,t,palm){
+    honours.Party(x,t);
+    // The handkerchief of whoever leads the line
+    const p=palm(1);for(let j=0;j<3;j++){const o=fx(tile,j%2?0xffffff:0xf1e6ea,1,p.x+.05*sin(9*t+j),p.y+.1+.02*j,p.z+.03*j,.2,over);o.rotation.set(.6*sin(7*t+j),j*1.1+.8*sin(5*t),.8+.5*sin(8*t+j*1.7))}
+  },
+  'Tea Break'(x,t,palm){
+    honours.Party(x,t);
+    const sit=since(t,.25,.4),p=palm(1),show=(k,...at)=>{const o=fx(pieces[k],0xffffff,1,...at);o.material.vertexColors=o.material.depthWrite=true;o.material.blending=over;return o};
+    show(2,x,0,-.14,sit);show(3,p.x+.01,p.y-.05,p.z+.05,1.25*sit);
+    for(let j=0;j<4;j++){const s=(.45*t+j/4)%1;fx(puff,0xffffff,.3*sit*sin(PI*s),p.x+.02*sin(5*s+j),p.y+.12+.28*s,p.z+.05,.018+.035*s,over)}
+  },
+  'Sunset Oath'(x,t){
+    // The sun comes up behind him. Once the sword is home, the cut shows.
+    const up=since(t,.3,2.1),y=.42+1.3*up,cut=.1*since(t,2.76,.45),lean=-.5,flash=once(t,2.68,.5),[u,v]=rear(x,1.3);
+    sigil(disk,u,y,v,1.24,0xff5a1c,.25*up,0,over);
+    for(const k of [0,1])sigil(half,u,y,v+.03,.98,k?0xf2551f:0xff7a35,.96*up,lean+k*PI,over).position
+      .addScaledVector(tmp.set(cos(lean),sin(lean),0).applyQuaternion(camera.quaternion),k?-cut:cut);
+    for(let j=0;j<22;j++){const b=j*TAU/22+.07*t,d=1.2+.05*sin(3*t+j),o=sigil(gem,u,y,v,1,j%2?0xffd27a:0xff8a3c,up,b-PI/2,over);
+      o.position.addScaledVector(tmp.set(cos(b),sin(b),0).applyQuaternion(camera.quaternion),d);o.scale.set(.022,j%2?.16:.09,.01)}
+    if(flash){
+      const w=1-flash,o=sigil(gem,u,y,v+.08,1,0xffffff,w,lean-PI/2,over);o.scale.set(.035*w,2.9*unit(flash*7),.01);
+      for(const k of [0,PI/2]){const q=sigil(gem,x+.24,1.02,.3,1,0xfff4d0,w,k+.3,over);q.scale.set(.03*w,.5*w,.02)}
+    }
+    drift(18,.12,t,x,(u,v,z,a,j,b)=>fx(leaf,[0xd8401c,0xf0762c,0xb52a1a,0xf3a13c][j%4],a,u,v,z,.06+.02*(j%3),over).rotation.set(b,.7*b,1.3*b))
+  },
+  'North Star'(x,t,palm){
+    // Her bow draws a ring of frost, the light flies up, and the star stays.
+    const ring1=since(t,.35,.2)*(1-since(t,1.3,.4)),fly=once(t,2.62,.4),lit=since(t,2.95,.4),y=2.5,p=palm(0),[u,v]=rear(x,.95);
+    for(let j=0;j<3;j++)ground(crescent,j%2?0xe9fdff:0x5bebff,ring1,x,0,1.02-.16*j,-15*t+j*2.1,add,2.03+.05*j);
+    if(fly)shard(x,2.05+.5*fly,-.8*fly,0,.45*sin(PI*fly),-.2*fly,.035,0xffffff,1,over);
+    const pop=lit*(1+.7*once(t,2.95,.7)*(1-once(t,2.95,.7)));
+    sigil(disk,u,y,v-.05,.75*pop,0x1f8fd0,.3*lit,0,over);sigil(frost,u,y,v,.52*pop,0xc9f8ff,lit,.12*t,over);
+    for(let j=0;j<8;j++){const o=sigil(gem,u,y,v+.05,1,j%2?0x8deaff:0xffffff,lit,j*PI/8,over);o.scale.set(.016+.012*!(j%4),pop*[1.02,.3,.44,.3][j%4]*(1+.06*sin(4*t+j)),.01)}
+    drift(24,.085,t,x,(u,v,z,a,j,b)=>j%3?fx(gem,0xf2feff,a,u,v,z,.014+.006*(j%2),over):sigil(frost,u,v,z,.05+.02*(j%2),0xdffaff,a,.4*b,over));
+    ground(frost,0x8defff,.8*since(t,.2,1),x,0,.95,.1*t);ground(fine,0xd1fcff,since(t,.2,1),x,0,1.05);
+    const hold=since(t,4.1,.6);sigil(frost,p.x,p.y+.2+.02*sin(2*t),p.z+.05,.12*hold,0xffffff,hold,t,over);sigil(gem,p.x,p.y+.2+.02*sin(2*t),p.z+.05,.03*hold,0x5bebff,hold,0,over)
+  },
+  'Violet Eclipse'(x,t){
+    // The moon goes dark behind him.
+    const moon=since(t,.1,.7),cover=since(t,.9,1.6),dark=since(t,2.3,.5),y=1.75,land=once(t,.93,.7),air=unit(t*6)*(1-since(t,.8,.25)),[u,v]=rear(x,1.4);
+    sigil(disk,u,y,v-.05,1.28+.03*sin(2*t),0x9a45f0,.42*dark,0,over);sigil(teeth,u,y,v-.02,1.3,0xd9a6ff,dark,.09*t);
+    sigil(disk,u,y,v,.93,0xf3e6ff,moon,0,over);
+    sigil(disk,u+1.4*(1-cover),y+.4*(1-cover),v+.05,.9,0x160820,.97*unit(3*cover-.5),0,over);
+    for(let j=0;j<3;j++)sigil(crescent,x,1.05+1.05*sin(PI*unit(t/.95)),.1,.62+.13*j,j%2?0xf5deff:0xbd80ff,air,-14*t+j*2.1);
+    if(land){
+      const w=1-land,r=1-w*w*w;for(let j=0;j<2;j++)ground(j?fine:band,j?0xf5deff:0x8d3fe0,w,x,0,.3+(1.35-.4*j)*r,0,over,.03+.02*j);
+      for(let j=0;j<9;j++){const b=j*TAU/9;fx(puff,j%2?0x4b2a66:0x6e4a8e,.6*w,x+(.4+.9*r)*sin(b),.08+.14*r,(.4+.9*r)*cos(b),.09+.06*r,over).rotation.set(b,land*2,j)}
+    }
+    drift(16,-.13,t,x,(u,v,z,a,j,b)=>{const o=fx(gem,j%3?0xb06aff:0xf5deff,a,u,v,z,1,over);o.scale.set(.016,.04,.016);o.rotation.z=.4*sin(b)});
+    ground(teeth,0xbd80ff,.7*dark,x,0,1.02,-.12*t)
+  },
+  Coronation(x,t){
+    // One light, one carpet, one queen
+    const lit=since(t,.9,.8),crowned=since(t,2.25,.35),ping=once(t,2.25,.8),y=1.72,[u,v]=rear(x,.95);
+    ground(disk,0x8a1538,.85*lit,x,0,1.06,0,over);ground(band,0xf0b840,lit,x,0,1.1,0,over,.03);ground(teeth,0xffe39a,lit,x,0,.92,.08*t,over,.034);
+    spotlight(x,-.05,0,0xffdf8a,.2*lit,1.1);
+    for(let j=0;j<20;j++){const b=j*TAU/20+.05*t,o=sigil(gem,u,y,v,1,j%2?0xfff0b0:0xffab1f,crowned,b-PI/2,over);
+      o.position.addScaledVector(tmp.set(cos(b),sin(b),0).applyQuaternion(camera.quaternion),.6+.18*crowned);o.scale.set(.034,j%2?.3:.16,.01)}
+    sigil(ring,u,y,v,.46,0xffc93a,crowned,0,over);
+    if(ping){const w=1-ping,r=1-w*w*w;sigil(ring,x,y+.1,-.3,1.5*r,0xfff0b8,w);for(let j=0;j<16;j++){const b=j*TAU/16;shard(x+1.1*r*sin(b),y+.15+1.1*r*cos(b)-.3*ping*ping,.1,.07*sin(b),.07*cos(b),0,.026,j%2?0xffffff:0xffcf4a,w,over)}}
+    drift(26,.11,t,x,(u,v,z,a,j,b)=>{const o=fx(gem,[0xff5f86,0xffb3c6,0xd92c56,0xffd86a][j%4],a*lit,u,v,z,1,over);o.scale.set(.05,.032,.007);o.rotation.set(b,.8*b,b)})
+  },
+  Encore(x,t){
+    // 120 beats a minute. After the drop the floor joins in.
+    const beat=2*t,n=Math.floor(beat),hit=(1-beat%1)**2,on=since(t,1.86,.12),drop=once(t,1.88,1),colors=[0xffcf3a,0xff5c8a,0x3ecbff,0x8f6bff];
+    for(let i=-2;i<3;i++)for(let j=-2;j<3;j++)ground(tile,colors[(i*3+j*5+n+40)%4],on*(.3+.6*hit*((i+j+n)%2?1:.35)),x+.47*i,.47*j,.45,0,over);
+    for(let i=-6;i<=6;i++){const h=.12+(1.05-.08*abs(i))*abs(sin(i*2.4+n*1.7))*(.35+.65*hit),o=fx(tile,i%2?0xfff0b0:0xffc02c,.95*since(t,.05,.3),x+.18*i,.02+h,-1.1,1,over);o.scale.set(.13,2*h,1)}
+    for(let k=0;k<4;k++)spotlight(x+(k-1.5)*.55,-.9,.34*sin(1.9*t+k*1.6),colors[k],.4*on,.55);
+    for(const at of [.25,.5,.75,1]){const s=once(t,at+.02,.45);if(s)ground(ring,0xffe08a,1-s,x,0,.25+1.1*s,0,over)}
+    const w=1-drop,r=1-w*w*w;
+    if(drop){
+      for(let j=0;j<3;j++){const v=unit(r*1.25-j*.16);if(v>0)ground(j?ring:band,j%2?0xffffff:0xffcf3a,w,x,0,2.7*v,0,over,.04+.02*j)}
+      ground(faults,0x2a1c06,w,x,0,1.5,0,over,.05);
+      for(let j=0;j<22;j++){const b=j*TAU/22,d=.6+1.9*r,h=.3*w*abs(sin(j*2.4+4));shard(x+d*sin(b),h,d*cos(b),0,h,0,.04*w,j%3?0xffcf3a:0xff6a3a,w,over)}
+    }
+    drift(20,.2,t,x,(u,v,z,a,j,b)=>{const o=fx(tile,colors[j%4],a*on,u,v,z,1,over);o.scale.set(.05,.03,1);o.rotation.set(2*b,b,b)})
+  },
+  'Last Move'(x,t,palm){
+    // Three thoughts, all of them right. Then the last piece, and the king falls.
+    const down=since(t,3,.28),p=palm(0),board=(i,j)=>since(t,.05+.09*Math.hypot(i,j),.35);
+    for(let i=-2;i<3;i++)for(let j=-2;j<3;j++)ground(tile,(i+j)%2?0xeef6d6:0x4b8a3c,.94*board(i,j),x+.46*i,.46*j+.2,.46*board(i,j),0,over);
+    for(let k=0;k<3;k++){
+      const s=since(t,1.55+.32*k,.22),pop=s*(1+.5*once(t,1.55+.32*k,.4)*(1-once(t,1.55+.32*k,.4))),u=x+.78+.05*k,v=2.02-.36*k;
+      sigil(disk,u,v,.1,.155*pop,0x2f7d2a,s,0,over);sigil(fine,u,v,.11,.17*pop,0xd8ff9a,s,0,over);sigil(tick,u,v,.12,.095*pop,0xffffff,s,0,over)
+    }
+    const carry=since(t,2.35,.25),fall=unit((t-3.2)/.42)**2,rock=t>3.62?.12*Math.exp(-6*(t-3.62))*sin(22*(t-3.62)):0;
+    const queen=fx(pieces[0],0xffffff,1,x+(p.x-x)*(1-down),max(.03,(p.y-.46)*(1-down)),p.z+(.66-p.z)*down,1.35*carry,over);
+    const king=fx(pieces[1],0xffffff,1,x+.5,.03,.62,1.35*since(t,.5,.4),over);king.rotation.z=-1.36*fall+rock;
+    for(const o of [queen,king])o.material.vertexColors=o.material.depthWrite=true;
+    const ping=once(t,3.24,.7);if(ping){ground(ring,0xd8ff9a,1-ping,x,.66,.2+.9*ping,0,over,.05);ground(fine,0xffffff,1-ping,x,.66,.1+.7*ping,0,over,.05)}
+    drift(14,.1,t,x,(u,v,z,a,j,b)=>fx(leaf,j%2?0x9de07c:0x4f9a3c,a,u,v,z,.05,over).rotation.set(b,.7*b,b))
+  },
+  Beacon(x,t,palm){
+    // One spark thrown high, then a fire to come home to
+    const p=palm(0),g=since(t,.25,.9),fly=once(t,1.3,.5),home=since(t,2.3,.6);
+    if(t<1.32)flame(p.x,p.y+.05,p.z+.03,.1+.34*g,g);
+    if(fly)for(let j=0;j<7;j++){const s=fly-.05*j;if(s>0)flame(x+.35-.15*s,1.95+.65*s,-.2-.5*s,.22-.025*j,1-.13*j,j)}
+    const palette=[[0xff4a22,0xff9a2e,0xffd873],[0x35c8ff,0xffffff,0x7fe0ff],[0xffd23d,0xfff6d8,0xff8a2e],[0x8fe36a,0xf2ffd8,0x4fd6b8]],show=(t-1.78)/1.35;
+    for(let k=0;k<2;k++){
+      // Two are in the air at any time: one that opens while the one before it burns out.
+      const n=Math.floor(show)-k,s=(show-n)/1.6;if(n<0||s>=1)continue;
+      firework(x+(n?.75*sin(n*2.4):.2),2.52+(n?.22*sin(n*1.7):.08),-1.1,s,palette[n%4])
+    }
+    const next=show-Math.floor(show);
+    if(show>.4&&next>.55){const n=Math.floor(show)+1,s=(next-.55)/.45;for(let j=0;j<4;j++)shard(x+.75*sin(n*2.4)*s,.5+(2+.22*sin(n*1.7))*s-.09*j,-1.1,0,.06,0,.02-.003*j,0xffd9a0,.9-.2*j,over)}
+    if(home){
+      const o=fx(hearth,0xffffff,1,x-.95,0,.35,.75*home,over);o.material.vertexColors=o.material.depthWrite=true;
+      flames(x-.95,.35,.14,7,.6*home,.08);ground(disk,0xff8a36,.3*home,x-.95,.35,1.2,0,add,.03);
+      for(let j=0;j<8;j++){const m=(t*.7+j*.29)%1;shard(x-.95+.14*sin(j*2.4+m*3),.4+1.5*m,.35+.1*cos(j*2),0,.03,0,.013,j%2?0xffc65a:0xff7a2a,home*(1-m),over)}
+    }
+  },
+  'High Tide'(x,t){
+    // He strikes the deck, and the sea stands up beside him.
+    const whirl=since(t,.4,.2)*(1-since(t,1.3,.3)),hit=once(t,1.68,.95),up=since(t,1.72,.75),calm=since(t,1.7,.6);
+    for(let j=0;j<3;j++)ground(crescent,j%2?0xffffff:0x59bcf2,whirl,x,0,1.05-.17*j,-15*t+j*2.1,over,2.02+.05*j);
+    ground(disk,0x2a86c8,.5*calm,x,0,1.75*calm,0,over);
+    for(let j=0;j<3;j++){const s=(.35*t+j/3)%1;ground(j%2?fine:ring,0xd9f2ff,calm*(1-s),x,0,.3+1.45*s,0,over,.03+.004*j)}
+    if(up){
+      const over=once(t,1.72,1.1),[u,v]=rear(x,1.25+.05*sin(1.1*t)),o=breaker(u,v,-u+x,-v,up);
+      o.scale.set(.86,up*(1.86+.04*sin(1.5*t)+1.1*over*(1-over)),.9)
+    }
+    if(hit){
+      const w=1-hit,r=1-w*w*w;for(let j=0;j<2;j++){const o=fx(splash,0xffffff,w*1.4,x,.02,.35,1,over);o.material.vertexColors=true;o.scale.set((.4+.75*r)*(1-.3*j),1.15*(1-.25*j)*sin(PI*unit(hit*1.1)),(.4+.75*r)*(1-.3*j));o.rotation.y=j+.4}
+      ground(band,0xffffff,w,x,.35,2.1*r,0,over,.05)
+    }
+    if(calm)drift(18,.34,t,x,(u,v,z,a,j)=>{const o=fx(gem,j%2?0xe8f7ff:0x7cc9f5,a*calm,u,v,z,1,over);o.scale.set(.014,.034,.014)})
+  },
+  'Slow Clap'(x,t,palm,mouth){
+    // Each clap pops, slowly. Then nobody is awake to hear the rest.
+    const l=palm(0),r=palm(1),mx=(l.x+r.x)/2,my=(l.y+r.y)/2,mz=(l.z+r.z)/2,m=mouth(),yawn=since(t,.35,.3)*(1-since(t,1,.25));
+    for(let j=0;j<3;j++)sigil(ring,m.x,m.y,m.z+.03,.1+.09*((1.6*t+j/3)%1),0xf2f8c8,yawn*(1-(1.6*t+j/3)%1),0,over);
+    for(const at of [1.6,2.2,2.8]){
+      const s=once(t,at-.03,.55),w=1-s;if(!s)continue;
+      sigil(star,mx,my,mz+.1,.12+.3*s,0xfff0b8,w,.4*s,over);ground(ring,0xb5c94a,w,x,0,.3+.95*s,0,over);
+      for(let j=0;j<8;j++){const b=j*TAU/8+at,d=.18+.42*s;shard(mx+d*cos(b),my+d*sin(b),mz+.1,.06*w*cos(b),.06*w*sin(b),0,.018,j%2?0xffffff:0xe0f07a,w,over)}
+    }
+    if(t>5.6){
+      const u=5.4+(t-5.4)%4,sleep=u<8.28?1:0;
+      for(let j=0;j<4;j++){const s=(u-5.7-.62*j)/1.5;if(sleep&&s>0&&s<1)sigil(zed,m.x+.16+.42*s+.05*sin(6*s),m.y+.26+.72*s,.15,.06+.1*s,j%2?0xe0f07a:0xffffff,sin(PI*s),.25*sin(5*s),over)}
+      const blow=sleep*(.35+.65*abs(sin(1.35*(u-5.4))))*since(u,5.6,1.4);
+      if(blow>.05){sigil(disk,m.x+.03,m.y+.05,m.z+.1*blow,.1*blow,0xbfe6ff,.55,0,over);sigil(ring,m.x+.03,m.y+.05,m.z+.1*blow+.01,.1*blow,0xffffff,.9,0,over)}
+      const wake=once(u,8.28,.5);if(wake)for(let j=0;j<7;j++){const b=j*TAU/7;shard(m.x+(.3+.25*wake)*cos(b),m.y+.12+(.3+.25*wake)*sin(b),m.z-.1,.07*cos(b),.07*sin(b),0,.02,0xffe07a,1-wake,over)}
+    }
+    ground(teeth,0xb5c94a,.8*since(t,.2,.6),x,0,1,.05*t)
+  },
+  'Curtain Call'(x,t){
+    // A band of one, with the lights of a stadium
+    const on=since(t,.1,.4),colors=[0x4fd6b8,0xff6fae,0xffd86a];
+    for(let k=0;k<3;k++)spotlight(x+(k-1)*.62,-.7,.3*sin(1.3*t+k*2.1),colors[k],.42*on,.62);
+    ground(disk,0xd4fff4,.22*on,x,0,1.05,0,over);ground(ring,0x4fd6b8,on,x,0,1.08,0,over);
+    for(let j=0;j<9;j++){const b=(j-4)*.24;sigil(disk,x+1.2*sin(b),.06,1.15*cos(b)-.1,.05,j%2?0xffd86a:0xd4fff4,on*(.55+.45*sin(4*PI*t+j*2)),0,over)}
+    for(const at of [.5,1,3.5]){const s=once(t,at,.6),w=1-s;if(s)for(let j=0;j<2;j++)sigil(j?fine:ring,x,1.12,.35,.2+(1.1-.3*j)*s,j?0xffffff:0x4fd6b8,w,0,over)}
+    const jet=since(t,1.96,.08)*(1-since(t,3.3,.5));
+    if(jet)for(const k of [-1,1])for(let j=0;j<16;j++){
+      const s=(2.1*t+j/16)%1,b=j*2.4;shard(x+k*1.05+.24*s*sin(b),.05+2.5*s*(1.5-.75*s)*jet,-.5+.2*s*cos(b),.02*sin(b),.1*(1-s)+.02,0,.022*(1-s)+.006,[0xffffff,0xffe39a,0xffb040][j%3],jet*(1-s),over)
+    }
+    drift(18,-.17,t,x,(u,v,z,a,j,b)=>sigil(note,u,v,z,.075+.025*(j%3),[0x4fd6b8,0xffffff,0xff8fc0,0xffe07a][j%4],a,.3*sin(b),over))
+  }
+ };
+ function victoryEffects(q,f,t){
+   ground(fine,tint[q.hero],.7*since(t,0,.3),q.x,0,1.14,0,over);
+   (honours[(q.party||f.celebration).name]||honours.Party)(q.x,t,i=>f.root.getObjectByName(i?'Right hand':'Left hand').getWorldPosition(V()),
+     ()=>f.root.getObjectByName('Head').localToWorld(V(.01,.06,-.21)))
  }
  function resize(){
     const w=canvas.clientWidth||globalThis.innerWidth||canvas.width||960;
@@ -1086,11 +1371,14 @@ function makeWorld(canvas){
     }
     pending.length=0;
     if(celebrating&&!exhibit?.target){
-      // Fixed full-length stage. Only the move viewer can turn the camera.
-      const angle=exhibit?.turn||0;
-      const distance=Math.max(3.91,(team?4.54:2.59)/camera.aspect)/(2*Math.tan(camera.fov*PI/360));
-      camera.position.set(sin(angle)*distance,1.19+distance*.10,cos(angle)*distance);
-      camera.lookAt(0,1.19,0);
+      // Low and close at first, then back to the full picture and a slow swing around the winners. aside is the part of the
+      // screen that the results leave free: its middle, from -1 to 1, and its size.
+      const t=state.celebration,back=eased(t/1.6),[ax,ay,aw,ah]=state.aside||[0,0,1,1],tall=Math.tan(camera.fov*PI/360);
+      const star=players.find(q=>!q.hidden).hero,side=star%2?1:-1,from=team?.3:.8,jump=play((players.find(q=>!q.hidden).party||models[star].celebration).win,t/10,new Float64Array(channels))[channel.hop];
+      const angle=(exhibit?.turn||0)+side*(from*(1-back)+back*.2*cos(.42*max(0,t-1.6)));
+      const distance=(.74+.26*back)*max((team?3.6:ah<1?2.95:3.3)/ah,(team?4.8:2.35)/(camera.aspect*aw))/(2*tall),y=1.28-.2*(1-back)+.6*jump;
+      camera.position.set(sin(angle)*distance,y+distance*(.1*back-.13*(1-back)),cos(angle)*distance);camera.lookAt(0,y,0);
+      camera.rotateX(-Math.atan(ay*tall));camera.translateX(-ax*distance*tall*camera.aspect);
     }else if(exhibit){
       const {angle,distance,height:y,target}=exhibit;
       camera.position.set(target.x+sin(angle)*distance,y,target.z+cos(angle)*distance);
@@ -1129,7 +1417,8 @@ function makeWorld(canvas){
        const goal=celebrating?0:composure(state,q),step=dt*(state.stage==='fight'?5:.86);
        f.composure=restart?goal:f.composure+max(-step,min(step,goal-f.composure));
        const gaze=short(q.yaw+PI,Math.atan2(camera.position.x-q.x,camera.position.z-q.z));
-       if(!cameraOnly)f.pose({...q,gaze,salute:celebrating?state.celebration:undefined},clock,restart?0:dt*knockoutPace(state),f.composure);
+       const cheer=!celebrating&&state.stage==='result'&&state.winner===(team?q.i>>1:q.i)&&state.count<2.4?2.4-state.count:undefined;
+       if(!cameraOnly)f.pose({...q,gaze,cheer,salute:celebrating?state.celebration:undefined},clock,restart?0:dt*knockoutPace(state),f.composure);
        if(celebrating){victoryEffects(q,f,state.celebration);continue}
        if(f.cue.dust){
          const down=q.action==='dead'?.4:0;
@@ -1156,6 +1445,9 @@ function makeWorld(canvas){
         const way=tmp.set(-b.vx,-b.vy,-b.vz).normalize().clone();
         for(let j=0;j<8;j++){const n=j>>1,o=fx(j%2?ember:tongue,0xffffff,.95,b.x+way.x*.17*n,b.y+way.y*.17*n,b.z+way.z*.17*n,1,over),k=(b.frost?1.7:1)*(1-.17*n)*(j%2?.6:1);o.material.vertexColors=true;o.quaternion.setFromUnitVectors(up,way);o.rotateY(clock*14+n);o.scale.set(.24*k,(.5+.1*sin(clock*37+n))*k,.24*k)}
         if(b.frost){sigil(disk,b.x,b.y,b.z,.2,0xffffff,1,0,over);sigil(teeth,b.x,b.y,b.z,.62,0xffb050,.9,clock*9)}
+      }else if(b.frost&&shows[roster[hero].finisher]){
+        sigil(star,b.x,b.y,b.z,.34,0xffd86a,.95,clock*11);sigil(teeth,b.x,b.y,b.z,.55,0xfff0b8,.9,-clock*7);
+        shard(b.x-b.vx*.02,b.y,b.z-b.vz*.02,b.vx*.03,b.vy*.03,b.vz*.03,.09,0xffc24a,.9)
       }else if(b.frost){
         paint=flair[hero];sigil(frost,b.x,b.y,b.z,.51,0x8dfaff,.93,clock*9);
         shard(b.x,b.y,b.z,b.vx*.021,b.vy*.021,b.vz*.021,.115,0xcdffff,.88);paint=0;
@@ -1171,8 +1463,7 @@ function makeWorld(canvas){
  // The picker crops these squares to wide cards. Keep each face in the
  // middle 55%, with consistent light independent of the selected arena.
  // One fighter alone is for a card: down to the belt, in front of their own color.
- function portraits(size=240,only=-1){
-   const card=only>=0;
+ function portraits(size=240,only=-1,card=only>=0){
    clearFX();renderer.setSize(size,size,false);camera.aspect=1;camera.fov=25;camera.updateProjectionMatrix();
    const studio=new T.Scene(),key=new T.DirectionalLight(0xffe2cd,2.15),rim=new T.DirectionalLight(0xc5e4ff,1.7);
    key.position.set(2,4,-6);rim.position.set(-4,3,4);
@@ -1188,7 +1479,7 @@ function makeWorld(canvas){
    plane.setAttribute('color',new T.Float32BufferAttribute(colors,3));
    const backdrop=new T.Mesh(plane,new T.MeshBasicMaterial({vertexColors:true}));
    studio.add(backdrop);
-   const shots=(card?[only]:[...models.keys()]).map(hero=>{
+   const shots=(only>=0?[only]:[...models.keys()]).map(hero=>{
      const f=models[hero];
      studio.add(f.root);f.hairs?.geometry.setDrawRange(0,Infinity);
      f.root.visible=true;f.root.position.set(0,0,0);f.root.rotation.y=0;
@@ -1205,8 +1496,38 @@ function makeWorld(canvas){
    plane.dispose();backdrop.material.dispose();key.dispose();
    width=height=0;return shots
  }
+ // One thing from the market on its own, for the shelf. Clothes hang on whoever is shopping, a celebration is danced by them.
+ function picture(item,hero,size=176){
+   clearFX();renderer.setSize(size,size,false);camera.aspect=1;camera.fov=24;camera.updateProjectionMatrix();
+   const studio=new T.Scene(),key=new T.DirectionalLight(0xffe9d6,2.3),rim=new T.DirectionalLight(0xc5e4ff,1.5),thing=new T.Group(),mat=livingMaterial(soft),f=models[hero];
+   studio.background=new T.Color(0x1c2b36);key.position.set(-2,4,-5);rim.position.set(3,3,4);studio.add(key,rim,new T.HemisphereLight(0xfff7ed,0x93a9c2,1.6),thing);
+   // From the front and a little above. Weapons lie across with their flat side to the camera, the back shows its back.
+   const way=V(-.42,.28,-1);let near=1;
+   if(item.slot==='victory'){
+     thing.add(f.root);f.root.visible=true;f.root.position.set(0,0,0);f.root.rotation.y=0;f.pose({hero,action:'idle',x:0,y:0,z:0,yaw:0,phase:0,party:item,salute:item.at},2,0,0);way.set(-.3,.12,-1)
+   }else if(item.slot==='outfit'){
+     const person=createPerson(whoseMoves(hero),mat,soft,null,item);person.torso(thing);
+     for(const d of [-1,1]){const arm=new T.Group();person.limb(arm,new T.Group(),new T.Group(),d);arm.position.set(d*.243,.552,0);arm.rotation.z=d*.16;thing.add(arm)}way.set(-.38,.1,-1);near=.9
+   }else if(item.cape){
+     const g=new T.PlaneGeometry(.62,1,16,8),p=g.attributes.position,rgb=[],c=new T.Color();
+     for(let i=0;i<p.count;i++){const [o,from,to,deep]=item.cape[i%17],v=.5-p.getY(i);p.setXYZ(i,o*(.2+.17*v),p.getY(i),3*deep*(.4+v));c.setHex(from).lerp(new T.Color(to),v);rgb.push(c.r,c.g,c.b)}
+     g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));thing.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})));way.set(.3,.1,1)
+   }else{
+     const parts=item.build(workshop(mat,soft),thing);if(typeof parts==='function')parts(.4);else parts?.flex?.(1);
+     if(item.slot==='weapon'){thing.rotation.x=-.8;way.set(1,.12,-.6)}else if(item.slot==='back')way.set(.5,.3,1)
+   }
+   thing.updateMatrixWorld(true);
+   const box=new T.Box3().setFromObject(thing),middle=box.getCenter(V()),span=box.getSize(V());
+   let wide=near*(item.slot==='weapon'?max(span.y,span.z):span.length()*.86);
+   if(item.slot==='victory'){f.root.getObjectByName('Torso').getWorldPosition(middle);middle.y+=.1;wide=2.15} // hidden trails would count in the box
+   camera.position.copy(middle).addScaledVector(way.normalize(),wide/(2*Math.tan(camera.fov*PI/360)));camera.lookAt(middle);camera.updateMatrixWorld();
+   renderer.render(studio,camera);const shot=canvas.toDataURL('image/jpeg',.86);
+   if(item.slot==='victory'){f.root.visible=false;scene.add(f.root)}
+   thing.traverse(o=>{o.geometry?.dispose();if(o.material!==glowing.mat)o.material?.dispose()});
+   width=height=0;lastT=-1;return shot
+ }
  // Where a fighter's head is in the last picture, for a close-up.
  const headOf=hero=>models[hero].root.getObjectByName('Head').getWorldPosition(V());
- return {draw,headOf,collision,place,portraits,soft,panorama};
+ return {draw,headOf,collision,place,portraits,picture,dress,soft,panorama,model:hero=>models[hero]};
 }
 ;

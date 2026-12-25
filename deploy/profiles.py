@@ -21,6 +21,21 @@ QUEUE = 8
 FEWEST, MOST = 8, 99
 
 
+def valid_looks(looks):
+    """What someone owns and what each fighter wears. The page knows the goods, the server only their form."""
+    def name(x):
+        return isinstance(x, str) and re.fullmatch("[a-z0-9-]{1,30}", x)
+
+    if not isinstance(looks, dict) or set(looks) != {"owned", "worn"}:
+        return False
+    owned, worn = looks["owned"], looks["worn"]
+    if not isinstance(owned, list) or len(owned) > 512 or not all(map(name, owned)):
+        return False
+    return isinstance(worn, list) and len(worn) <= MOST and all(
+        isinstance(one, dict) and len(one) <= 12 and all(name(slot) and name(item) for slot, item in one.items())
+        for one in worn)
+
+
 def valid_save(save):
     def number(n, cap=LIMIT):
         return type(n) is int and 0 <= n <= cap
@@ -28,7 +43,10 @@ def valid_save(save):
     def triple(data, cap):
         return isinstance(data, list) and len(data) == 3 and all(number(x, cap) for x in data)
 
-    if not isinstance(save, dict) or set(save) != {"career", "lessons", "best"}:
+    # A page from before the market sends no looks.
+    if not isinstance(save, dict) or set(save) - {"looks"} != {"career", "lessons", "best"}:
+        return False
+    if "looks" in save and not valid_looks(save["looks"]):
         return False
     lessons = save["lessons"]
     if not number(save["best"]) or not isinstance(lessons, list) or len(lessons) > 512:
@@ -205,9 +223,11 @@ def handler(origin):
                 rev = data.get("revision")
                 if type(rev) is not int or not 0 < rev <= LIMIT:
                     return reply(400)
-                # A page from before a fighter joined does not know them. Keep their progress.
-                fighters = data["data"]["career"]["fighters"]
-                fighters += json.loads(user["data"])["career"]["fighters"][len(fighters):]
+                # A page from before a fighter joined, or before the market, does not know them. Keep what is stored.
+                fighters, stored = data["data"]["career"]["fighters"], json.loads(user["data"])
+                fighters += stored["career"]["fighters"][len(fighters):]
+                if "looks" in stored:
+                    data["data"].setdefault("looks", stored["looks"])
                 saved = db.execute("UPDATE players SET data=?,revision=revision+1 WHERE id=? AND revision=?",
                                    (json.dumps(data["data"]), user["id"], rev))
                 if saved.rowcount:

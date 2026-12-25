@@ -1,36 +1,51 @@
 /* Keep the menu reachable while the audience sees the winning side. */
 #game.celebrating #hud > :not(#pauseGame):not(#victoryStage){display:none!important}
+#game.celebrating:has(#victoryStage[hidden]) #pauseGame{display:none}
 #victoryStage{
  position:absolute;inset:0;pointer-events:none;overflow:hidden;text-align:center;
  background:linear-gradient(#070d1cd9,transparent 26%,transparent 68%,#080d19ef 99%);
- color:#fff5dc;text-shadow:0 2px 6px #070c16,0 1px 2px #070c16;
- font-family:Georgia,'Times New Roman',serif;font-weight:normal
+ color:#fff5dc;text-shadow:0 2px 6px #070c16,0 1px 2px #070c16;font:700 16px/1.16 Dusk,Georgia,serif
 }
 #victoryTitle{
- position:absolute;top:max(5%,env(safe-area-inset-top));width:100%;color:#ffe0a1;
- font-size:clamp(17px,min(4.4vw,5.6vh),49px);text-transform:uppercase;
- letter-spacing:.12em;line-height:1.16
+ position:absolute;top:max(4%,env(safe-area-inset-top));width:100%;color:#ffe0a1;
+ font-size:clamp(22px,min(7vw,8vh),68px);text-transform:uppercase;letter-spacing:.1em
 }
 #victoryTitle::before,#victoryTitle::after{
- display:inline-block;content:'';vertical-align:middle;width:min(10vw,108px);
- height:1px;margin:0 .55em;background:linear-gradient(to right,transparent,#f9cf84)
+ display:inline-block;content:'';vertical-align:middle;width:min(12vw,150px);
+ height:2px;margin:0 .45em;background:linear-gradient(to right,transparent,#f9cf84)
 }
-#victoryTitle::after{transform:rotate(180deg)}
+#victoryTitle::after{transform:scaleX(-1)}
 #victoryCast{
  position:absolute;bottom:max(4.5%,env(safe-area-inset-bottom));width:100%;
  display:flex;justify-content:center;line-height:1.12
 }
 #victoryCast div{
- width:min(48vw,55vh);font-size:clamp(20px,min(6.4vw,6.6vh),53px)
+ width:min(48vw,55vh);font-size:clamp(22px,min(7vw,7.4vh),60px)
 }
 #victoryCast small{
- margin-top:.43em;display:block;font:600 clamp(10px,min(2.6vw,2.4vh),16px)/1.15 system-ui,sans-serif;
+ margin-top:.4em;display:block;font:600 clamp(11px,min(2.8vw,2.5vh),17px)/1.15 DM,system-ui,sans-serif;
  color:#fff4de;letter-spacing:.12em;text-transform:uppercase
 }
-#victoryCast div::before{content:'';display:block;margin:0 auto .2em;width:1.75em;height:2px;background:var(--accent)}
-@media(orientation:portrait){#victoryTitle::before,#victoryTitle::after{display:none}#victoryTitle{top:11%}}
-@media(prefers-reduced-motion:no-preference){
- #victoryStage{animation:showWinners .27s ease-out both}
- #victoryCast{animation:showWinners .4s .08s ease-out both}
+#victoryCast div::before{content:'';display:block;margin:0 auto .2em;width:1.75em;height:3px;background:var(--accent)}
+@media(orientation:portrait){#victoryTitle::before,#victoryTitle::after{display:none}#victoryTitle{top:9%}}
+/* The results leave the winners in view: below them on an upright screen, on the right of a wide one. */
+#game.celebrating~#shade{backdrop-filter:none;background:linear-gradient(90deg,transparent 35%,#050b16b0 75%);place-items:center end;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) 0}
+#game.celebrating~#shade #panel{width:min(46vw,430px);padding:clamp(14px,3vh,28px)}
+@media(orientation:portrait){
+ #game.celebrating~#shade{background:linear-gradient(transparent 35%,#050b16d0 75%);place-items:end center;padding:0 8px max(8px,env(safe-area-inset-bottom))}
+ #game.celebrating~#shade #panel{width:min(100%,505px);max-height:58vh}
 }
-@keyframes showWinners{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ #victoryTitle{animation:strikeTitle .55s cubic-bezier(.16,1.3,.4,1) both}
+ #victoryTitle::before,#victoryTitle::after{animation:drawLine .7s .3s ease-out both}
+ #victoryCast div{animation:enterName .5s .35s cubic-bezier(.16,1.2,.4,1) both}
+ #victoryCast div::before{animation:drawLine .5s .6s ease-out both}
+ #victoryCast small{animation:showWinners .5s .75s ease-out both}
+ #game.celebrating~#shade #panel{animation:dockPanel .5s cubic-bezier(.2,.9,.3,1)}
+}
+@keyframes strikeTitle{from{opacity:0;transform:scale(1.9);letter-spacing:.5em}}
+@keyframes drawLine{from{width:0}}
+@keyframes enterName{from{opacity:0;transform:translateY(60%)}}
+@keyframes showWinners{from{opacity:0}}
+@keyframes dockPanel{from{opacity:0;transform:translateX(40px)}}
+@media(orientation:portrait){@keyframes dockPanel{from{opacity:0;transform:translateY(60px)}}}
