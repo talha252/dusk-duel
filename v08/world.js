@@ -345,7 +345,7 @@ function makeWorld(canvas){
  const finishTime={solar:.67,ice:.61,frost:.44,phantom:.37};
  const defenseTime={breaker:.47,perfect:.32,whiff:.3,feint:.216};
  const contactTime={touch:.2,hit:.178,cut:.181,block:.235,break:.32,parry:.29,reflect:.245};
- const burstTime={bass:.55,deadline:.5,crown:.75,undo:.42,splash:.5,afloat:.7,kindle:.5,burn:.42,douse:.6,warm:.75};
+ const burstTime={bass:.55,stamp:.4,paid:.55,deadline:.5,crown:.75,undo:.42,splash:.5,afloat:.7,kindle:.5,burn:.42,douse:.6,warm:.75};
  const kinds=new Set(['trace','wave','riptide',...Object.keys(burstTime),'dash','snare','smoke','rush',...Object.keys(contactTime),...Object.keys(finishTime),...Object.keys(defenseTime)]);
  function collision(e){if(kinds.has(e.type))pending.push(e)}
  function makeImpact(m){
@@ -395,6 +395,7 @@ function makeWorld(canvas){
    if(type==='wave'||type==='riptide')return;
    if(burstTime[type]){
      makeImpact({type,x:e.x,y:e.y,z:e.z,hero,age:elapsed,duration:burstTime[type]});
+     if(elapsed<.05&&type==='stamp')dust(e.x,e.z,9,2.4,random);
      if(elapsed<.05&&(type==='bass'||type==='deadline')){
        dust(e.x,e.z,type==='bass'?16:9,type==='bass'?3.6:2,random);
        if(!reduceMotion?.matches){kick.age=elapsed;kick.amount=.09;kick.yaw=yaw}
@@ -504,6 +505,13 @@ function makeWorld(canvas){
        const q=j*TAU/24,d=radius*unit(r*1.3),h=(.1+.62*abs(sin(j*2.4+9*t)))*a;
        shard(x+d*sin(q),h,z+d*cos(q),0,h,0,.055*a,j%3?color:shine,a);
      }
+   }else if(type==='stamp'){
+     // One ring for each stamp of the Horon, out to its real reach
+     const radius=roster[hero].skills.find(k=>k.id==='horon')?.reach;if(!radius)return;
+     for(let j=0;j<3;j++){const q=unit(r*1.3-j*.18);if(q>0)ground(j?fine:ring,[color,flair[hero],shine][j],a*(1-.2*j),x,z,radius*q,0,over,.05+.02*j)}
+   }else if(type==='paid'){
+     // The price comes off in coins.
+     for(let j=0;j<9;j++){const q=j*2.4,d=.3+.7*r,o=fx(gem,j%2?0xffd76a:0xf0a93a,a,x+d*sin(q),1.25+.9*sin(PI*min(1,t*.8+.1))-1.1*t+.06*(j%3),z+d*cos(q),1,over);o.scale.set(.055,.055,.018);o.rotation.y=9*t+j}
    }else if(type==='deadline'){
      ground(disk,color,a*.5,x,z,1.7*unit(r*1.5));ground(teeth,shine,a,x,z,1.7,t);
      for(let j=0;j<12;j++){const q=j*TAU/12,h=(.35+.5*r)*a;shard(x+1.55*sin(q),h,z+1.55*cos(q),.2*sin(q),h,.2*cos(q),.07*a,j%2?color:shine,a)}
@@ -1025,6 +1033,13 @@ function makeWorld(canvas){
        const s=(t*1.4+i/6)%1,note=fx(gem,i%2?glow:col,w*(1-s),x+.55+.16*sin(i*2.1+t*9),.7+1.1*s,-.3,1,over);
        note.scale.set(.05,.065,.03);note.rotation.z=.4
      }
+   }else if(h===10){
+     // Dust flies off his hands, then a claret and a blue ring settle around his feet.
+     const w=rise(.06,.1)*(1-rise(.5,.2)),s=rise(.56,.3);
+     for(let i=0;i<8;i++){
+       const k=(t*3+i/8)%1,q=i*2.4;fx(puff,0xe6d9c4,.42*w*(1-k),x+(.12+.4*k)*sin(q),1.28-.35*k,-.42+.2*k*cos(q),.05+.09*k,over)
+     }
+     ground(ring,col,s*a,x,0,1.05*s);ground(fine,flair[h],s*a,x,0,1.25*s)
    }else{
      const w=rise(.38,.34);
      for(const side of [-1,1])for(let i=0;i<12;i++){

@@ -110,6 +110,15 @@ function victoryPose(hero,t,b,aim,V){
    hand(1,.14,.2+.07*strum,-.36,.2,-.9,-.3,play);
    hand(1,.02,.42,-.3,-.6,.5,-.4,bow);hand(0,-.3,.12,-.1,-1,-.3,0,bow);
    b.roll+=.08*play*strum;b.twist+=.2*play;b.pitch-=.42*bow;b.snap-=.2*bow;b.lift-=.04*bow
+ }else if(hero===10){
+   // Dust off the hands, twice each way. Then a hand on the heart and a slow, honest nod.
+   const dust=beat(.03,.14,.5,.6),heart=ramp(.54,.72),nod=beat(.66,.8,.86,.99),rub=Math.sin(Math.PI*10*t);
+   for(const i of [0,1]){
+     const s=2*i-1;
+     hand(i,s*.045,.36+.075*s*rub,-.44,s*.2,.9,-.4,dust)
+   }
+   hand(1,.03,.4,-.27,-.9,.35,-.2,heart);hand(0,-.42,.02,-.12,-.5,-.8,-.3,heart);
+   b.pitch-=.1*dust+.2*nod;b.snap+=.08*heart-.42*nod-.16*dust;b.roll+=.03*rub*dust;b.lift+=.03*heart-.03*nod
  }else{
    const gather=ramp(.06,.37),part=ramp(.39,.69),fall=ramp(.71,.96);
    b.stance+=.105*open;b.lift-=.201*gather-.176*part;b.pitch-=.36*gather-.41*part;

@@ -11,7 +11,8 @@ const measured=[
  [51,100.74,6.57,120,0,0.78],
  [89,23.91,6.7,104,1.5,1.79],
  [89,23.81,5.55,128,0.72,1.35],
- [153,23.91,7.07,102,0.3,1.48]
+ [153,23.91,7.07,102,0.3,1.48],
+ [122,23.81,5.24,118,0.55,1.23]
 ];
 // Take a wound, then use a move once against a rival who stands still. Watch both fighters.
 function useMove(hero,range,input,seconds){
@@ -24,6 +25,7 @@ function useMove(hero,range,input,seconds){
    const id=p.action==='skill'?roster[hero].skills[p.skill].id:'';
    if(q.action==='stun'||q.rooted>0)o.held+=1/60;
    if(p.inv>0||id==='mirror'||(id==='calm'||id==='called')&&p.phase<.88)o.safe+=1/60;
+   if(id==='deal'&&p.phase<.88)o.safe+=.5/60;
    if(p.afloat>0)o.safe+=.5/60; // Half the damage still gets through.
    o.travel=Math.max(o.travel,Math.hypot(p.x-start.x,p.z-start.z));
    o.boost||=p.boost>0;

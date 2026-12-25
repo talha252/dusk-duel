@@ -14,7 +14,8 @@ const entrances=[
  [[0,84,{z:1,x:.3}],[34,35,{jump:true}],[88,140,{bow:true}]],
  [[0,70,{z:.6}],[76,77,{atk:true}],[95,96,{atk:true}]],
  [[0,96,{z:.27}],[106,107,{atk:true}]],
- [[0,40,{z:.7}],[40,64,{x:-1}],[42,43,{dash:true}],[70,96,{z:.9}],[74,75,{jump:true}],[112,113,{atk:true}],[130,131,{atk:true}]]
+ [[0,40,{z:.7}],[40,64,{x:-1}],[42,43,{dash:true}],[70,96,{z:.9}],[74,75,{jump:true}],[112,113,{atk:true}],[130,131,{atk:true}]],
+ [[0,92,{z:.38}],[98,122,{guard:true}],[130,131,{atk:true}]]
 ];
 // Where the camera goes: angle from and to, height from and to, closeness from and to. At angle 0 it stands behind the
 // fighter and at PI in front. It always steps back far enough to show both fighters.
@@ -27,7 +28,7 @@ const alone=['camp','nap'];
 const rigFor={mirror:'behind',flash:'side',cleave:'low',fan:'shoulder',recoil:'side',snare:'behind',fangs:'side',veil:'shoulder',dance:'crane',
  quarters:'shoulder',promotion:'low',deadline:'crane',drift:'crane',rollback:'side',bass:'low',calm:'side',ahead:'crane',ideas:'low',
  ember:'behind',camp:'low',zip:'side',wave:'side',afloat:'low',riptide:'shoulder',called:'side',nap:'low',sauce:'behind',
- crescendo:'low',note:'side',encore:'crane'};
+ crescendo:'low',note:'side',encore:'crane',deal:'side',horon:'crane',proper:'low'};
 const standing=(hero,seconds,face)=>Array.from({length:Math.round(seconds*60)},(_,i)=>{
  const p={i:0,hero,x:0,y:0,z:0,yaw:0,hp:roster[hero].life,action:'idle',phase:0,moveX:0,moveZ:0,vy:0,hit:0,reactTime:0,counter:0,boost:0,face:face(i/60/seconds)};
  return {players:[p,{...p,i:1,hidden:true}],stage:'ready',count:9,winner:-1,score:[0,0],round:1,t:1+i/60,arrows:[],traps:[],fx:[]}

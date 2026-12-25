@@ -28,7 +28,7 @@ function match(heroes=[0,1,2,3],builds=[]){
 assert.deepEqual(cleanBuild(),base);
 assert.deepEqual(cleanBuild({skills:[5,NaN,-10],paths:[2,1,'0'],power:9,guard:-3,speed:2.5,life:500}),
  {...base,power:8,skills:[5,1,1],paths:[1,1,0]});
-for(const invalid of [null,[],[1],[2,2],[0,1,2],[0,2,0,3],[10,1,2,3],[0,1,,2]]){ // eslint-disable-line no-sparse-arrays -- a hole in the list must be refused too
+for(const invalid of [null,[],[1],[2,2],[0,1,2],[0,2,0,3],[11,1,2,3],[0,1,,2]]){ // eslint-disable-line no-sparse-arrays -- a hole in the list must be refused too
  assert.deepEqual(createDuel(invalid).g.players.map(p=>p.hero),[0,1])
 }
 for(let rank=1;rank<=5;rank++)for(const route of [0,1]){
@@ -68,7 +68,7 @@ for(const seat of [0,3])for(const hero of roster.keys())for(let slot=0;slot<3;sl
  assert.equal(caster.uses[slot],1);
  assert.deepEqual(ally.uses,[0,0,0])
 }
-console.log('PASS all 30 skills from both sides, with no damage or roots on allies');
+console.log('PASS all 33 skills from both sides, with no damage or roots on allies');
 
 {
  const {p,step}=match();
