@@ -23,9 +23,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-      - name: Install relay and client test dependencies
+      - name: Install relay, client test and lint dependencies
         run: |
-          python3 -m pip install -r requirements.txt
+          python3 -m pip install -r requirements.txt ruff==0.17.8
           npm ci --prefix test
-      - name: Verify builds, combat, poses and two-client play
-        run: python3 tools/check.py --full
+      - name: Verify builds, lint, combat, poses and two-client play
+        run: python3 tools/check.py --full --lint
