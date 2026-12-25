@@ -267,7 +267,9 @@
 /* Career sits in the small row with the other things to look at. */
 #career small{margin-left:7px;font:500 .78em DM,sans-serif;color:#eedabcb8}
 @media(max-width:900px),(max-height:540px){#career small{display:none}}
-/* Four small buttons need two rows on a narrow phone. */
+#tellUs{font-size:clamp(12px,.95vw,16px);font-weight:500;color:#eedabcce}nav i:has(+[hidden]){display:none}
+#noteText{height:130px;font:16px/1.5 DM,sans-serif}
+/* Six small buttons need two rows on a narrow phone. */
 @media(max-width:520px){nav{flex-wrap:wrap;justify-content:center;row-gap:0}nav i{display:none}nav button{min-height:30px}}
 /* Every button answers: a lift on hover, a squeeze on press, a ring for the keyboard. */
 nav button,.square,#profile{transition:transform .12s,filter .12s,color .12s,border-color .12s}

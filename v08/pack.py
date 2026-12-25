@@ -8,7 +8,7 @@ base = Path(__file__).resolve().parent
 prev = base.parent / 'v07'
 arenas = base.parent / 'v06'
 src, out = map(Path, sys.argv[1:])
-version = 'v0.12.0'  # The title screen and every message take it from here.
+version = 'v0.12.1'  # The title screen and every message take it from here.
 s = src.read_text()
 sys.path.insert(0, str(base.parent / 'deploy'))
 sys.dont_write_bytecode = True
@@ -67,7 +67,7 @@ replace('<meta name="theme-color" content="#0b151e">', f'''<meta name="descripti
 <link rel="apple-touch-icon" href="{icon}">''')
 replace('Dusk Duel · A two-player samurai game', 'Dusk Duel · Team Duel')
 replace('>v0.2</small>', f'>{version}</small>')
-replace('</svg>Fighters</button>', '''</svg>Fighters &amp; moves</button><i></i><button id="cards"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m12 6 13-3 4 20-13 3zM12 6 3 10l7 18 7-2.5M20 9l2 3-1 3-3-2z"/></svg>Cards</button><i></i><button id="market"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13 7 5h18l3 8M4 13a4 4 0 0 0 8 0 4 4 0 0 0 8 0 4 4 0 0 0 8 0M6 17v11h20V17M13 28v-7h6v7"/></svg>Market</button>''')
+replace('</svg>Fighters</button>', '''</svg>Fighters &amp; moves</button><i></i><button id="cards"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m12 6 13-3 4 20-13 3zM12 6 3 10l7 18 7-2.5M20 9l2 3-1 3-3-2z"/></svg>Cards</button><i></i><button id="market"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13 7 5h18l3 8M4 13a4 4 0 0 0 8 0 4 4 0 0 0 8 0 4 4 0 0 0 8 0M6 17v11h20V17M13 28v-7h6v7"/></svg>Market</button><i></i><button id="tellUs">Feedback</button>''')
 replace('</svg>How to play</button>', '</svg>Tutorial</button>')
 replace('<div id="touch">','<div id="breaker" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4 4 7v9l2 5 6 6-1-8 5-4-4-2 5-9M21 5l7 2v9l-3 6-9 7 3-10-3-2 6-5-3-2z"/></svg><span>Breaker</span><b></b></div><div id="burst"></div><div id="chain" hidden><i></i><i></i><i></i><b></b></div><div id="specials" aria-label="Special abilities"></div><div id="touch">')
 replace('id="joinbtn"><svg><use href="#join"/></svg>Join duel','id="browse"><svg><use href="#join"/></svg>Duel lobby')

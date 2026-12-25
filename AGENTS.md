@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.12.0](docs/v0.8.md) · **Network protocol** 15 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.12.1](docs/v0.8.md) · **Network protocol** 15 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
@@ -20,7 +20,7 @@
 | Career, equipment or accounts | `v08/progress.js`, `v08/progress.css`, `v08/cloud.js`, `deploy/profiles.py` | `node test/progress08.cjs`, `node test/saves083.cjs`, `node test/signup095.cjs`, `python3 test/profile08.py`, then check saves in separate profiles |
 | Fighter cards and attributes | `v08/cards.js`, `v08/cards.css` | `node test/cards087.cjs` after every balance change, `node test/hud082.cjs` |
 | Training dummy and damage log | `v08/training.js`, `trainingDuel()` in `v08/modes.js` | `node test/training08.cjs`, `node test/lab091.cjs` |
-| Changed values, replays, feedback | `v08/tuning.js`, `v08/testing.js`, `deploy/usage.py` | `node test/lab091.cjs`, `node test/hud082.cjs`, `python3 test/usage086.py` |
+| Changed values, replays, feedback, the feedback link | `v08/tuning.js`, `v08/testing.js`, `deploy/usage.py` | `node test/lab091.cjs`, `node test/hud082.cjs`, `python3 test/usage086.py` |
 | Balance lab and its players | `tools/lab.cjs`, `tools/players.cjs` | `node test/lab091.cjs` |
 | Poses, movement or contact | `v08/moves.js` for a fighter's own motions, `v07/fighters.js` for the rig, `v08/world.js` for effects | `node test/poses05.cjs` and inspect the move viewer |
 | Weapons, hats, clothes and other goods, coins and the shop | `v08/arms.js`, `v08/goods.js`, `v08/market.js`, `v08/market.css`, `deploy/profiles.py`, `deploy/teams.py` | `node test/market103.cjs`, then [read about looks](docs/architecture.md#market) |
@@ -57,7 +57,7 @@
 - **Progress.** Use base stats in Balanced, lessons and previews. Validate upgraded builds. Award XP once per decided result. Preserve guest saves and check cloud revisions.
 - **[Tutorial](docs/architecture.md#tutorial).** Keep drills local at 60 Hz and preserve saved IDs. Update `coaching`, contacts and `drillExample()` in `v07/drills.js` for new skills. Paused matches expose only the reference.
 - **[Network](CONTRIBUTING.md#pick-a-focused-test).** Update both ends, validation and tests together. Bump protocol for incompatible messages. Test rematches on WebRTC, relay and Team Duel. Preserve the shared 15-second window and keep private seat tickets in memory.
-- **[Public matches](docs/architecture.md#public-rooms-and-live-stats).** Use the relay and a separate public ID. Keep private rooms out of listings, live scores and daily counts. Persist only anonymous daily counts and [fighter statistics](docs/architecture.md#fighter-statistics). Never add names, dates or single matches to them, and respect the player's switch.
+- **[Public matches](docs/architecture.md#public-rooms-and-live-stats).** Use the relay and a separate public ID. Keep private rooms out of listings, live scores and daily counts. Persist only anonymous daily counts and [fighter statistics](docs/architecture.md#fighter-statistics). Texts from the feedback link stay in a file of their own, and no request returns them. Never add names, dates or single matches to them, and respect the player's switch.
 - **Distribution.** Preserve offline solo play, notices and [reserved assets](ASSETS.md). Keep credentials, cookies, account data and SQLite files out of logs, matches and source control. Exclude private links and machine paths from fixtures and reports.
 
 ## Before handing off
