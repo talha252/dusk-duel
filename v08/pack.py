@@ -10,7 +10,7 @@ src, out = map(Path, sys.argv[1:])
 version = 'v0.10.0'  # The title screen and every message take it from here.
 s = src.read_text()
 modules = [
-    base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
+    base / 'roster.js', base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
     *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura cappadocia egypt fjord rooftop'.split()),
     prev / 'people.js', prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
     base / 'showcase.js', base / 'menu.js', arenas / 'soundscape.js',

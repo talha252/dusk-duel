@@ -10,6 +10,7 @@
 
 | Goal | Source | Focused verification |
 | --- | --- | --- |
+| Fighter and skill values: health, speed, damage of arrows, cooldown, stamina, names and texts | `v08/roster.js` | `node test/cards087.cjs`, `node tools/lab.cjs --base main` |
 | Combat, bot decisions or tuning | `v08/engine.js` | `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs`. For bow and sword also `node test/bowplan.cjs`. For balance `node tools/lab.cjs --base main` |
 | Team lobby, targeting or relay | `v08/team.js`, `v08/team.css`, `v08/squad.js`, `deploy/teams.py` | `python3 test/teamnet08.py` and a four-seat match |
 | Public lobby and live stats | `v08/lobby.js`, `v08/lobby.css`, `deploy/directory.py` | `python3 test/directory084.py` and `python3 test/check05.py lobby084.cjs` |
