@@ -1,6 +1,6 @@
 // A lakeside shrine beneath the flowering cherry trees.
 function sakuraScenery(k){
-  const {T,frame,box,pole,tri,quad,shade,blend,batch,rand,rnd,pick,PI,TAU,sin,cos,abs,pow}=k;
+  const {T,frame,box,pole,tri,quad,shade,blend,batch,rand,pick,PI,TAU,sin,cos,abs,pow}=k;
   const face=(a,r)=>frame(sin(a)*r,cos(a)*r,a+PI);
   const red=0xe54327,ink=0x24263b,gilt=0xeeb560,stone=0x726573;
   frame();

@@ -1,7 +1,7 @@
 'use strict';
 // Gameplay acceptance cases. Frame zero is the first press. The opponent is never AI.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {createDuel,STEP,DEFENSE}=new Function(fs.readFileSync(path.join(__dirname,'../v04/engine.js'),'utf8')+';return {createDuel,STEP,DEFENSE}')();
+const {createDuel,STEP}=new Function(fs.readFileSync(path.join(__dirname,'../v04/engine.js'),'utf8')+';return {createDuel,STEP}')();
 const near=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' expected '+b);
 let total=0;
 function check(label,test){for (let seat=0;seat<2;seat++)test(seat);console.log('PASS',label);total+=2}
@@ -16,7 +16,7 @@ function duel(seat,hero=2,metres=2.3){
 const chain=i=>({atk:[0,19,50].includes(i)});
 check('9-tick dodge buffer boundary, with buffered direction retained',seat=>{
  for(let offset of [5,6,8,14,15,16]){
-  const {a,b,seen,step}=duel(seat);
+  const {b,seen,step}=duel(seat);
   for(let t=0;t<=28;t++)step({skill:t===0?0:-1},{dash:t===13+offset,x:t===13+offset?1:0});
   const success=offset>=6&&offset<=15;
   assert.equal(seen('dash').length,Number(success));assert.equal(b.hp,success?97:84);
@@ -95,7 +95,7 @@ check('A successful or guarded finisher never charges a miss penalty',seat=>{
 });
 check('Perfect dodge has six precise ticks, one refund, and a faster punish',seat=>{
  for(let t0 of [9,10,13,15]){
-  const {a,b,step,seen}=duel(seat,0,1.9);
+  const {b,step,seen}=duel(seat,0,1.9);
   for(let i=0;i<=15;i++)step({atk:i===0},{dash:i===t0});
   const timed=t0>=10;
   assert.equal(seen('perfect').length,Number(timed));near(b.sp,timed?90:78);
@@ -152,7 +152,7 @@ check('Missing or unrelated hits cannot authorize a late break',seat=>{
    const {step,b,seen}=afterRecovery(seat);step({},{breaker:true,hitToken});
    assert.equal(seen('breaker').length,0);assert.equal(b.sp,100)
  }
- const {step,b,packet,seen}=afterRecovery(seat);
+ const {step,packet,seen}=afterRecovery(seat);
  step({},{guard:true});step({},packet);assert.equal(seen('breaker').length,1)
 });
 console.log(total+' seat-specific defense checks passed.');
