@@ -4,10 +4,10 @@
 //                                      to tmp/ (requires @napi-rs/canvas)
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),read=require('../tools/source.cjs');
-const bundle=['work/v08/index.html','deploy/template.html'].find(s=>fs.existsSync(path.join(root,s)));
+const bundle=['dist/index.html','src/template.html'].find(s=>fs.existsSync(path.join(root,s)));
 const library=read(bundle).match(/<script>([\s\S]*?)<\/script>/)[1], T={};
 Function('module','exports',library)({exports:T},T);
-const modules=['v08/engine','v08/arms','v08/moves','v08/goods','v07/people','v07/fighters','v06/arena','v06/software','v08/showcase']
+const modules=['engine','arms','moves','goods','people','fighters','arena','software','showcase']
   .map(f=>read(f+'.js')).join('\n;\n');
 const {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence,moves,whoseMoves,FEELINGS}=Function('THREE',modules+
   '\n;return {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence,moves,whoseMoves,FEELINGS}')(T);

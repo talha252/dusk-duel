@@ -23,10 +23,10 @@ At first the players have to learn the rules. That takes some minutes, and the n
 Two groups learn separately. A matchup only counts as uneven if both agree.`;
 const root=path.join(__dirname,'..'),groups=[0,1];
 const turns=[5,3],latest=3; // turns of learning for today's rules and for a change. A strong player is one of its latest states.
-const read=commit=>['engine','modes','tuning'].map(name=>'v08/'+name+'.js').map(file=>require('./source.cjs')(file,commit));
+const read=commit=>['engine.js','modes.js','tuning.js'].map(file=>require('./source.cjs')(file,commit));
 function load({source,values}){
  const names='roster,skillById,moveSpec,moveNames,unavailable,skillCost,mobility,canBreak,canFeint,createDuel,tunables,tune,recordFight';
- const version=fs.readFileSync(path.join(root,'v08/pack.py'),'utf8').match(/version = '(v[\d.]+)'/)[1];
+ const version=fs.readFileSync(path.join(root,'tools/pack.py'),'utf8').match(/version = '(v[\d.]+)'/)[1];
  const game=Function('gameVersion',source.join('\n;')+';return {'+names+'}')(version);
  game.tune(values);
  return {version,...game,...players(game)}

@@ -1,16 +1,19 @@
-"""Pack the offline v0.8 client with the eleven arenas and protocol 17."""
+"""Build the offline game: every file of src/ in one page.
+
+python3 tools/pack.py          writes dist/index.html
+python3 tools/pack.py FILE     writes somewhere else
+"""
 from base64 import b64encode
 from pathlib import Path
 import json
 import re
 import sys
-base = Path(__file__).resolve().parent
-prev = base.parent / 'v07'
-arenas = base.parent / 'v06'
-src, out = map(Path, sys.argv[1:])
-version = 'v0.16.1'  # The title screen and every message take it from here.
-s = src.read_text()
-sys.path.insert(0, str(base.parent / 'deploy'))
+root = Path(__file__).resolve().parents[1]
+src = root / 'src'
+out = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist/index.html'
+version = 'v0.16.3'  # The title screen and every message take it from here.
+s = (src / 'template.html').read_text()
+sys.path.insert(0, str(root / 'deploy'))
 sys.dont_write_bytecode = True
 import guests  # noqa: E402
 wrong = [f"{g.get('name')}: {why}" for g in guests.GUESTS if (why := guests.problem(g))]
@@ -18,14 +21,24 @@ assert not wrong, wrong
 made = json.dumps(guests.GUESTS, separators=(',', ':'))
 # The studio in the admin panel draws its preview with six files, which it cuts out of the page by the names above their lines:
 # roster, engine, people, fighters, software and victory. What fighters.js needs besides them comes along without a name of its own.
-helpers = ('arms.js', 'moves.js', 'goods.js')
-modules = [
-    base / 'roster.js', base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
-    *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura cappadocia egypt fjord rooftop sumela school'.split()), base / 'forge.js',
-    prev / 'people.js', *(base / name for name in helpers), prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
-    base / 'showcase.js', base / 'intro.js', base / 'menu.js', arenas / 'soundscape.js',
-    base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress market cards cloud usage matchlog ranked lobby team latency squad tuning training testing main'.split())
-]
+helpers = ('arms', 'moves', 'goods')
+# Later files use what earlier ones define, so the order matters.
+modules = [src / (name + '.js') for name in """
+combat/roster combat/engine online/reconnect online/online combat/modes
+arenas/arena arenas/bosphorus arenas/winter arenas/frontier arenas/dragon arenas/sakura arenas/cappadocia
+arenas/egypt arenas/fjord arenas/rooftop arenas/sumela arenas/school arenas/forge
+fighters/people fighters/arms fighters/moves fighters/goods fighters/fighters scene/software fighters/victory
+scene/world scene/showcase scene/intro menus/menu scene/soundscape
+lessons/handbook lessons/drills lessons/tutorial
+menus/progress menus/market menus/cards menus/cloud reports/usage reports/matchlog online/ranked online/lobby online/team
+online/latency online/squad reports/tuning lessons/training reports/testing main
+""".split()]
+styles = [src / (name + '.css') for name in """
+menus/extras menus/journey lessons/tutorial online/team menus/progress menus/edition online/reconnect fighters/victory
+online/lobby menus/cards menus/market scene/intro online/ranked
+""".split()]
+listed, found = {*modules, *styles}, {*src.rglob('*.js'), *src.rglob('*.css')}
+assert listed == found, f'Not in the lists above, or missing: {sorted(str(p) for p in listed ^ found)}'
 # All modules share one scope, so a second function of the same name would silently replace the first.
 names = [name for p in modules for name in re.findall(r'^(?:async )?function (\w+)', p.read_text(), re.M)]
 twice = {name for name in names if names.count(name) > 1}
@@ -33,21 +46,19 @@ assert not twice, f'Rename one of the functions that share a name: {twice}'
 a, b = s.index('// World units are metres.'), s.index('</script>\n<!-- LICENSES')
 # The name above each file's lines tells test/lint.cjs, and anyone who reads the page, where a line comes from.
 s = s[:a] + f"const gameVersion='{version}',madeFighters={made};\n" + '\n;\n'.join(
-    f'// {p.parent.name}/{p.name}' + ' for fighters.js' * (p.name in helpers) + f'\n{p.read_text()}' for p in modules) + '\n' + s[b:]
+    f'// {p.relative_to(root).as_posix()}' + ' for fighters.js' * (p.stem in helpers) + f'\n{p.read_text()}' for p in modules) + '\n' + s[b:]
 
 def replace(old, new):
     global s
     assert s.count(old) == 1, old
     s = s.replace(old, new)
 
-replace('</style></head>', ''.join((prev / css).read_text() for css in
-        ('extras.css', 'journey.css', 'tutorial.css')) + ''.join(
-            (base / css).read_text() for css in ('team.css', 'progress.css', 'edition.css', 'reconnect.css', 'victory.css', 'lobby.css', 'cards.css', 'market.css', 'intro.css', 'ranked.css')) + '</style></head>')
-replace('\n-->\n</body>', '\n\n' + (prev/'MEDIAPIPE.txt').read_text() + '\n-->\n</body>')
+replace('</style></head>', ''.join(p.read_text() for p in styles) + '</style></head>')
+replace('\n-->\n</body>', '\n\n' + (src / 'fighters/MEDIAPIPE.txt').read_text() + '\n-->\n</body>')
 # Messengers read only the top of the page, so keep this above the embedded fonts. They need a public
 # address for the picture. Leave out og:url, or some would open that address without the invitation.
 pitch = 'Samurai duels for two to four players, right in the browser. Open the link and fight. No download, no account.'
-icon = 'data:image/png;base64,' + b64encode((base / 'icon.png').read_bytes()).decode()
+icon = 'data:image/png;base64,' + b64encode((src / 'icon.png').read_bytes()).decode()
 replace('<meta name="theme-color" content="#0b151e">', f'''<meta name="description" content="{pitch}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Dusk Duel">

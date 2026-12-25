@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {JSDOM, VirtualConsole} = require('jsdom');
-const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '../work/v08/index.html'), 'utf8')
+const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '../dist/index.html'), 'utf8')
   .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
   .replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/, '')
   .replace(/src="data:image\/[^"]+"/gi, 'src=""');

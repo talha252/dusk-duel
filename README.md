@@ -20,7 +20,7 @@ A third-person sword and bow dueling game that runs in the browser. Eleven fight
 
 Open the [online game](https://duel.021c3e6c.nip.io/) and press **Play**. It finds a rival, or starts a fight against the computer if nobody is waiting. Win two rounds to win the match. You need no account, except for ranked duels and for [saving across devices](docs/player-guide.md#saves-and-devices).
 
-To play solo offline, open [the game file](https://github.com/talha252/dusk-duel/blob/main/work/v08/index.html), choose **Download raw file** and open it in a browser.
+To play solo offline, open [the game file](https://github.com/talha252/dusk-duel/blob/main/dist/index.html), choose **Download raw file** and open it in a browser.
 
 ### Controls
 
@@ -42,8 +42,8 @@ To play solo offline, open [the game file](https://github.com/talha252/dusk-duel
 You need Python 3.12 and Node.js 24. The core checks need no packages.
 
 ```sh
-python3 v08/pack.py deploy/template.html work/v08/index.html   # build the page
-python3 tools/check.py                                         # run the core checks
+python3 tools/pack.py    # build the page
+python3 tools/check.py   # run the core checks
 ```
 
 | Document | Content |

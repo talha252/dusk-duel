@@ -8,7 +8,7 @@ const WS = require('ws');
 const origin = process.env.DUEL_TEST_ORIGIN, port = Number(process.env.DUEL_TEST_PORT);
 assert.ok(Number.isInteger(port) && port > 0 && port <= 65535, 'Use python3 test/check05.py');
 const loopback = '127.0.0.1:' + port;
-const html = fs.readFileSync(path.join(__dirname, '../work/v08/index.html'), 'utf8')
+const html = fs.readFileSync(path.join(__dirname, '../dist/index.html'), 'utf8')
   .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
   .replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/, '')
   .replace(/src="data:image\/[^"]+"/gi, 'src=""');
@@ -53,7 +53,7 @@ function client(url = origin, relay = loopback) {
       // Guest account boot is unrelated to the directory. Never use a real save.
       if (u.pathname + u.search === '/duel?profile=1') return Response.json({name:null});
       // Match records are private and tested in usage086.cjs.
-      if (u.pathname + u.search === '/duel?matches=1&record=1') return Response.json({});
+      if (u.pathname + u.search === '/duel?profile=1&record=1') return Response.json({});
       assert.equal(u.pathname + u.search, '/duel?matches=1');
       assert.equal(options.method, 'POST');
       assert.equal(options.credentials, 'omit');

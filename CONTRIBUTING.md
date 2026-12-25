@@ -7,11 +7,11 @@ Pick a topic from the [roadmap](docs/roadmap.md) or open an issue. The [source m
 You need Python 3.12 and Node.js 24. Build the page and run the core checks from the repository root:
 
 ```sh
-python3 v08/pack.py deploy/template.html work/v08/index.html
+python3 tools/pack.py
 python3 tools/check.py
 ```
 
-Open `work/v08/index.html` in a browser to play solo. For multiplayer and accounts, start the [local HTTPS server](docs/self-hosting.md#play-locally).
+Open `dist/index.html` in a browser to play solo. For multiplayer and accounts, start the [local HTTPS server](docs/self-hosting.md#play-locally).
 
 The full suite needs a few packages. On Windows, use `py -3.12 -m venv .venv` and `.venv\Scripts\python.exe`.
 
@@ -75,7 +75,7 @@ Describe the effect on players, how to reproduce it, what you checked and what y
 
 ## Release
 
-1. Set the version in `v08/pack.py`, add it to the [changelog](CHANGELOG.md) and rebuild the page.
+1. Set the version in `tools/pack.py`, add it to the [changelog](CHANGELOG.md) and rebuild the page.
 2. Run the full suite and merge. Merging does not change the live game.
 3. The server tests the new version and puts it on a separate test address. Play a duel and a rematch there on two phones, joining through a private link.
 4. The owner publishes it. The server installs it once nobody is playing, after a backup, and returns to the previous version if its checks fail. Changes to documents only need no publishing.

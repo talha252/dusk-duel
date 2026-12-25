@@ -14,7 +14,7 @@ const round=x=>Math.round(x*100)/100;
 function engine(ver){
  const math=Object.create(Math);let n=0;
  math.random=()=>((n=(Math.imul(1664525,n)+1013904223)>>>0)/4294967296);
- const script=require('../tools/source.cjs')(ver==='v0.4'?'v04/engine.js':'v08/engine.js');
+ const script=require('../tools/source.cjs')(ver==='v0.4'?'test/engines/v04.js':'engine.js');
  const {createDuel,roster,STEP,canEscape}=new Function('Math',script+'\nreturn {createDuel,roster,STEP,canEscape:typeof canBreak==="function"?canBreak:()=>false}')(math);
  assert.equal(STEP,1/60);
  assert.deepEqual(roster.slice(0,heroes.length).map(f=>f.name),heroes,'Unexpected fighter order');

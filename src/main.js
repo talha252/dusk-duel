@@ -665,6 +665,7 @@ function impactPose(g,after,now){
 // A blow waits for another player's screen. Show it at once, and report it at once.
 function touching(){return state.fx.some(f=>f.type==='touch'&&f.id>lastFX)}
 function start(i){
+ closeRecord('left');
  heldPose=null;shown=undefined;
  cancelAnimationFrame(frameId);mode='match';me=i;localPause=peerPause=localReady=peerReady=false;
  hideVictory();

@@ -408,6 +408,7 @@ While Dusk Duel is being developed, the game records every match you play, to fi
 - **What a record holds** · Fighters, mode, arena, equipment bonuses, result, health at the start and end of each round, every hit, moments without a connection, slow pictures and error messages. The player who hosts or plays alone also sends the controls of both fighters, so that the fight can be watched again.
 - **Who it names** · Your player name if you are signed in, otherwise nobody. It never holds a passphrase or an invitation link.
 - **Who sees it** · Only the developers. Records are deleted after 30 days.
+- **Without a connection** · A record waits in your browser and leaves on your next visit.
 
 Your first result screen explains this before anything is sent. **Count my matches** turns it off.
 
