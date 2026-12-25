@@ -2,7 +2,7 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.10.2**
+**Current release · v0.10.3**
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
@@ -12,7 +12,7 @@ v0.9.0 separated dodging from stamina, weakened arrows and made sword strikes ch
 
 | Version | What players get | Status |
 | --- | --- | --- |
-| [v0.11.0](next-releases.md#v0110--first-impressions) | Hits and blocks that explain themselves, a one-minute first lesson, a feedback link | **Play**, the shorter title screen and its music shipped in v0.10.2. The rest comes next |
+| [v0.11.0](next-releases.md#v0110--first-impressions) | A one-minute first lesson, a feedback link | **Play**, the shorter title screen and its music shipped in v0.10.2, the words that explain an exchange in v0.10.3. The rest comes next |
 | [v0.9.4](next-releases.md#v094--fine-tuning) | Fighters adjusted to real matches and the [balance lab](development-mode.md#balance-lab) | Needs enough [fighter statistics](v0.8.md#fighter-statistics) |
 
 [Testing a change](development-mode.md) shows the tools for that: values to change while you play, replays, feedback and simulations.
@@ -56,6 +56,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
+| v0.10.3 | A word, a color and a sound for every outcome of an exchange: Blocked, Parried, Guard broken, Dodged and Countered | [Why an exchange ended](v0.8.md#why-an-exchange-ended) |
 | v0.10.2 | One **Play** button with a computer fallback, a title screen with three choices, menu music, embers and button feedback | [Next releases](next-releases.md#3-one-button-to-play) |
 | v0.10.1 | Two more fighters: Haluk with Called It, Power Nap and Secret Sauce, and Arda with Crescendo, False Note and Encore. Protocol 13 | [Fighters](v0.8.md#fighters) |
 | v0.10.0 | Four more arenas: Balloon Valley, Temple of the Sands, Aurora Fjord and Neon Rooftop. Protocol 12 | [Arenas](v0.8.md#arenas) |

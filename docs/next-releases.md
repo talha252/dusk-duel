@@ -15,16 +15,18 @@ A friend played for the first time in December 2026 and wrote down what he notic
 
 | What he said | What is true today |
 | --- | --- |
-| Sword and block are hard to understand. Fights felt random. He wanted the tutorial to teach what the game expects. | The [lessons](v0.7.md) cover Guard, parry and counter, but a new player has to find **How to play** first. In a fight, a block, a parry and a guard break differ mostly by the color of their sparks. No word says why an exchange was won or lost. |
+| Sword and block are hard to understand. Fights felt random. He wanted the tutorial to teach what the game expects. | The [lessons](v0.7.md) cover Guard, parry and counter, but a new player has to find **How to play** first. In a fight, a block, a parry and a guard break differ mostly by the color of their sparks. Until v0.10.3 no word said why an exchange was won or lost. |
 | He wanted to press one button and fight someone at once: a person, or the computer if nobody is there. | **Host duel** opens the [lobby](v0.8.md#duel-lobby-and-live-stats). A player has to post a room or pick one. |
 | The main menu is crowded. Too many choices for a start. | The title screen offers about ten things to open. |
 | Buttons do not react. The menu feels like looking at a picture. He asked for color changes and particles. | Title buttons have few hover and press states. Only the leaves move. |
 | He expected music on the title screen. | Music starts with a fight and stops in the menu. |
 | A small feedback link, at the bottom or top right of the menu. | [Feedback](development-mode.md#test-tools) is three taps after a match. There is no place for a sentence. |
 
-Build it in this order. Each step ships by itself. Steps 3, 4 and 5 shipped in v0.10.2. Steps 1, 2 and 6 are open.
+Build it in this order. Each step ships by itself. Steps 3, 4 and 5 shipped in v0.10.2 and step 1 in v0.10.3. Steps 2 and 6 are open.
 
 ### 1. Say why an exchange ended as it did
+
+**Built in v0.10.3.** `outcomes` and `showOutcome()` in `v08/main.js`. Nobody has listened to the two new sounds yet, or watched a new player's replay.
 
 This comes first. A player who cannot read a fight will not stay for the rest.
 
