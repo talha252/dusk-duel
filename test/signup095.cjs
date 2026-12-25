@@ -33,6 +33,7 @@ async function open(hash, session = null) {
       if (players.has(msg.name)) status = 409;
       else { players.set(msg.name, msg.data); session = msg.name; reply = {name: msg.name, revision: 1, data: msg.data}; }
     }
+    if (msg.op === 'password') { if (msg.password !== 'a long passphrase') status = 403; else reply = {name: session}; }
     if (msg.op === 'login') {
       if (!players.has(msg.name)) status = 401;
       else reply = {name: msg.name, revision: 1, data: players.get(msg.name)};
@@ -99,5 +100,22 @@ async function open(hash, session = null) {
   await settle();
   assert.deepEqual(page.copied, ['https://duel.invalid/#signup']);
   assert.equal(page.sent.some(msg => msg.op === 'register'), false);
+
+  // They can change their passphrase there. A wrong current one is explained, a right one closes the form.
+  page.el('changePass').click();
+  assert.equal(page.title(), 'Change passphrase');
+  assert.equal(page.el('passphrase').autocomplete, 'current-password');
+  assert.equal(page.el('newPassphrase').autocomplete, 'new-password');
+  page.type('passphrase', 'a wrong passphrase');
+  page.type('newPassphrase', 'my new passphrase');
+  await page.submit();
+  assert.equal(page.el('accountError').textContent, 'The current passphrase did not match.');
+  assert.equal(page.el('confirmAuth').disabled, false);
+  page.type('passphrase', 'a long passphrase');
+  await page.submit();
+  assert.deepEqual(page.sent.at(-1), {op: 'password', password: 'a long passphrase', fresh: 'my new passphrase'});
+  assert.equal(page.title(), 'Your account');
+  assert.equal(page.el('notice').textContent, 'Passphrase changed');
   console.log('PASS: the #signup link creates an account, reports a taken name and can be copied');
+  console.log('PASS: a signed-in player changes their passphrase');
 })().catch(e => { console.error(e); process.exit(1); });

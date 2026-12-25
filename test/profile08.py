@@ -110,6 +110,30 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
             await asyncio.gather(*(join(d, f"Crowd_{i}", got) for i, d in enumerate(devices[:4])))
         self.assertEqual(sorted(got), [200, 503, 503, 503])
 
+    async def test_a_player_changes_their_own_passphrase(self):
+        original = await self.post(self.first, "register", data=save(), **self.user)
+        await self.post(self.second, "login", **self.user)
+        old, fresh = self.user["password"], "a brand new passphrase"
+        with closing(sqlite3.connect(self.directory/"profiles.sqlite3")) as db:
+            before = db.execute("SELECT name, data, revision FROM players").fetchall()
+        third = await self.device()
+        await self.post(third, "password", 401, password=old, fresh=fresh)
+        await self.post(self.first, "password", 403, password="not the right one", fresh=fresh)
+        for bad in (dict(password=old, fresh="short"), dict(password=old, fresh=old), dict(password=old),
+                    dict(password=old, fresh=["a"] * 12)):
+            await self.post(self.first, "password", 400, **bad)
+        self.assertEqual(await self.post(self.second, "state"), original)
+        self.assertEqual(await self.post(self.first, "password", password=old, fresh=fresh), {"name": NAME})
+        # This device stays signed in, the other one does not, and the save is exactly as it was.
+        self.assertEqual(await self.post(self.first, "state"), original)
+        self.assertEqual(await self.post(self.second, "state"), {"name": None})
+        with closing(sqlite3.connect(self.directory/"profiles.sqlite3")) as db:
+            self.assertEqual(db.execute("SELECT name, data, revision FROM players").fetchall(), before)
+        self.assertNotIn(fresh.encode(), (self.directory/"profiles.sqlite3").read_bytes())
+        await self.post(self.second, "login", 401, **self.user)
+        self.assertEqual(await self.post(self.second, "login", name=NAME, password=fresh), original)
+        self.assertEqual(await self.post(self.first, "save", name=NAME, revision=1, data=save()), {"revision": 2})
+
     async def test_invalid_saves_do_not_replace_progress(self):
         await self.post(self.first, "register", 400, data={}, **self.user)
         await self.post(self.first, "save", 401, name=NAME, revision=1, data=save())
