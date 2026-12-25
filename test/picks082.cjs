@@ -15,6 +15,7 @@ const {window: w} = new JSDOM(html, {
   url: 'https://duel.invalid/', runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: log
 });
 w.requestAnimationFrame = () => 1;
+w.localStorage.setItem('dusk.first.v1', '1'); // Not a first visit. first096.cjs covers that.
 w.Element.prototype.animate = () => ({});
 const view = w.eval([...w.document.scripts].at(-1).textContent + `
   world = {draw(){}, place(){}, collision(){}};

@@ -45,6 +45,8 @@ The main menu and `#tutorial` open the lesson picker. A fragment such as `#tutor
 
 `drillList` defines 12 fundamentals and four drills per fighter. `createDrill(index)` starts a local `createDuel()` and supplies scripted rival inputs. A player must meet the objective in the simulated state or contact events. `drillExample(index, tick)` supplies player inputs for demonstrations and regression tests. Slow playback scales elapsed time by 0.35 in `main.js`. The engine still advances in 1/60 s steps.
 
+`firstSteps` names the three drills of the first lesson. `offerFirst(go)` asks a player without any progress once, before the first solo or quick match, and `go()` then opens what they had chosen. `dusk.first.v1` remembers that the question was asked. Its last step passes `riposte` to `createDrill()`, which also asks for a strike during the stun after the parry.
+
 Save only completed drill IDs. Keep IDs stable when reordering lessons and ignore unknown IDs on load. Demonstrations, retries and skips grant no credit. Tutorial progress never enters a match snapshot. The guest record uses `dusk.tutorial.done.v1` and signed-in players use the lessons array in their profile.
 
 ## Match formats
@@ -158,7 +160,7 @@ An open tab or an undone release may know fewer fighters than a save holds. Page
 
 A server can add fighters that nobody wrote by hand. Each is one line of data in [guests.py](../deploy/guests.py), and the public game has none. `problem()` there is the whole format: name, title, health, colour, `mood`, the fighter whose weapon and body they borrow (`like`), three existing skills of the same style and slot, and a look. The look holds the measured face, colours, and the numbers of the guests whose hair, beard and clothes to use.
 
-[pack.py](../v08/pack.py) refuses a bad file and puts the good ones into the page as `madeFighters`. `madeFighter()` in [roster.js](../v08/roster.js) turns each into a roster entry with `made`, which `people.js` and `fighters.js` read. `at` is the fighter's number in saves and messages and never changes, so a hand-written fighter added later goes behind the made ones. Use `roster[hero].like`, not the number, to tell whose victory or body a fighter has. A made fighter shares skill IDs with others, so look a skill up by fighter and ID.
+[pack.py](../v08/pack.py) refuses a bad file and puts the good ones into the page as `madeFighters`. `madeFighter()` in [roster.js](../v08/roster.js) turns each into a roster entry with `made`, which `people.js` and `fighters.js` read. `at` is the fighter's number in saves and messages and never changes, so a hand-written fighter added later goes behind the made ones. Use `roster[hero].like`, not the number, to tell whose victory or body a fighter has. A made fighter shares skill IDs with others, so look a skill up by fighter and ID. Duelists compare `castMark`, so a tab that is older than a new fighter is asked to refresh.
 
 [cast094.cjs](../test/cast094.cjs) plays with one made fighter per style, and [guests100.py](../test/guests100.py) covers the format. Other tests must pass with any number of them, because a server runs the full suite with its own.
 

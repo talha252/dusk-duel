@@ -107,6 +107,9 @@ console.log('PASS a new fighter can borrow a body until it has its own');
   for(let slot=0;slot<3;slot++)assert.ok(run(`(()=>{const {g,tick}=createDuel([${hero},0]);g.stage='fight';for(let i=0;i<30;i++){const a=STILL();if(!i)a.skill=${slot};tick([a,STILL()]);if(g.players[0].action==='skill')return true}})()`),'Skill '+slot+' of '+hero);
   run(`teamMatch=null;solo=null;picks=[${hero},${hero===first?0:hero-1}];start(0);state.stage='fight';for(let i=0;i<900;i++)sim.tick();hud()`);run('menu()')
  }
+ // A duelist whose page lacks these fighters is asked to refresh. One with the same list is not.
+ const refused=cast=>run(`(()=>{const old=trouble;let said='';trouble=t=>{said=t};try{agree({version:networkVersion,cast:${cast}})}finally{trouble=old}return said})()`);
+ assert.match(refused(0),/Refresh/);assert.match(refused('undefined'),/Refresh/);assert.equal(refused('castMark'),'');
  run('openCards()');run('openCareer()');run("openTutorial('roster')");
  assert.deepEqual(errors,[]);w.close();
  // Their bodies hold together in every action and feeling.

@@ -144,9 +144,10 @@ def handler(origin):
                         return reply(409)
                     db.execute("INSERT INTO players(name,salt,verifier,data) VALUES(?,?,?,?)",
                                (name, salt, verifier, json.dumps(data["data"])))
-                elif not user or not hmac.compare_digest(user["verifier"], verifier):
-                    return reply(401)
+                # Read the player again: the passphrase may have changed while this sign-in waited.
                 user = db.execute("SELECT * FROM players WHERE name=?", (name,)).fetchone()
+                if not user or not hmac.compare_digest(user["verifier"], verifier):
+                    return reply(401)
                 db.execute("DELETE FROM sessions WHERE expires<=? OR id=?", (now, token_id))
                 token = secrets.token_urlsafe(32)
                 db.execute("INSERT INTO sessions VALUES(?,?,?)", (digest(token), user["id"], now+LIFETIME))

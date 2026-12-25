@@ -136,6 +136,7 @@ def main():
         run(sys.executable, "test/usage086.py")
         run(sys.executable, "test/teamnet08.py")
         run("node", "test/tutorial07.cjs")
+        run("node", "test/first096.cjs")
         run(sys.executable, "test/relay05.py")
         run(sys.executable, "test/check05.py", "--all")
     run_together(jobs)

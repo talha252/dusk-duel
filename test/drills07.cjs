@@ -3,8 +3,8 @@
 // ordinary inputs. No RNG, renderer, network, clock or DOM is needed.
 const assert=require('node:assert/strict');
 const read=file=>require('../tools/source.cjs')((file==='engine'?'v08/':'v07/')+file+'.js');
-const {roster,STILL,drillList,createDrill,drillExample}=Function(
- read('engine')+'\n;'+read('drills')+'\n;return {roster,STILL,drillList,createDrill,drillExample}'
+const {roster,STILL,drillList,firstSteps,createDrill,drillExample}=Function(
+ read('engine')+'\n;'+read('drills')+'\n;return {roster,STILL,drillList,firstSteps,createDrill,drillExample}'
 )();
 
 const ids=drillList.map(d=>d.id);
@@ -157,3 +157,19 @@ for(const [id,first,last,input] of [
  for(let at=first;at<=last;at++)play(id,true,t=>input(t,at))
 }
 console.log('PASS timing cues and every valid practice tick for escapes, defense, feints and counters');
+
+// The first lesson borrows three drills. Its parry also asks for the strike that follows.
+assert.deepEqual(firstSteps.map(s=>drillList[s.index].id),['strike','guard','parry']);
+function riposte(input){
+ const d=createDrill(firstSteps[2].index,true);
+ for(let t=0;t<400&&!d.done&&!d.miss;t++)d.tick({...STILL(),...input(t)});
+ return d
+}
+const answer=riposte(t=>drillExample(firstSteps[2].index,t,true));
+assert(answer.done);
+assert(answer.g.fx.some(f=>f.type==='trace'&&f.i===0&&f.move==='swing'&&['hit','heavy'].includes(f.outcome)));
+assert(riposte(t=>drillExample(firstSteps[2].index,t)).miss,'A parry alone is not enough');
+assert(riposte(t=>({guard:t>=115,atk:t===140})).miss,'Guard has to go down before the strike');
+for(let at=126;at<=157;at++)assert(riposte(t=>({guard:t>=115&&t<at,atk:t===at})).done,'strike at '+at);
+assert(riposte(t=>({guard:t>=115&&t<125,atk:t===165})).miss,'The stun is over');
+console.log('PASS first lesson: strike, held Guard, then a parry answered while the rival is stunned')

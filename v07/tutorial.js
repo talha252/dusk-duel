@@ -169,35 +169,68 @@ function clearCoach(){
  game.querySelectorAll('.tHint').forEach(b=>b.classList.remove('tHint'));coach=null
 }
 function backToLessons(){
- const index=coach.index;
+ const {index,first}=coach;
+ if(first){menu();first.go();return}
  menu();openTutorial('learn',false,index)
 }
-function repeatDrill(){launchDrill(coach.index,coach.slow)}
+function repeatDrill(){launchDrill(coach.index,coach.slow,coach.first)}
 function nextDrill(){
  if(coach.index+1===drillList.length)backToLessons();
  else launchDrill(coach.index+1)
 }
-function launchDrill(index,slow=drillList[index].timed){
+// The first lesson. A new player is asked once, before the first match, and go() opens what they had chosen.
+const firstRecord='dusk.first.v1';
+let firstAsked=false;
+try{firstAsked=!!localStorage.getItem(firstRecord)}catch{}
+function offerFirst(go){
+ const played=completedDrills.size||bestRecord||readCareer().fighters.some(f=>f.matches);
+ if(firstAsked||played){go();return}
+ firstAsked=true;
+ try{localStorage.setItem(firstRecord,'1')}catch{}
+ modal('New here?','<p>Strike, block and parry. Three short exercises, then you fight.</p>'+
+   action('firstLearn','Learn in one minute')+action('firstSkip','Skip',true));
+ on('firstLearn',()=>launchFirst(0,go));on('firstSkip',()=>{hideModal();go()})
+}
+function launchFirst(step,go){
+ // Defense is about timing, so both of its steps start in slow motion.
+ launchDrill(firstSteps[step].index,step>0,{step,go})
+}
+// Between two steps, show what comes next. Nothing moves until the player has read it.
+function firstResult(){
+ const {index,run,slow,first:{step,go}}=coach,last=step===firstSteps.length-1;
+ if(run.done&&last){
+   modal('You are ready','<p>Guard stops a strike, a late Guard parries it, and a feint or a skill opens a Guard.</p>'+
+     action('firstPlay','Play')+action('firstHome','Main menu',true),menu);
+   on('firstPlay',backToLessons);on('firstHome',menu);return
+ }
+ const n=run.done?step+1:step,d={...drillList[firstSteps[n].index],...firstSteps[n]};
+ modal(run.done?'Well done':'Try again','<div class="eyebrow">'+(n+1)+' of '+firstSteps.length+' · '+d.title+'</div>'+
+   (run.miss?'<p>'+run.cue+'</p>':'')+'<p>'+d.tip+'</p>'+
+   '<div class="tKeys"><kbd>'+d.keys+'</kbd><span>Touch · '+d.touch+'</span></div>'+
+   action('firstNext',run.done?'Continue':slow?'Retry':'Retry in slow motion')+action('firstSkip','Skip lesson',true),menu);
+ on('firstNext',()=>run.done?launchFirst(n,go):launchDrill(index,true,{step,go}));on('firstSkip',backToLessons)
+}
+function launchDrill(index,slow=drillList[index].timed,first=null){
  if(link||(!coach&&mode!=='home')||!ensureWorld())return;
  clearCoach();solo=null;
- const d=drillList[index];
- coach={index,slow,run:createDrill(index),venue:trainingVenue(d,homeArena)};
+ const step=first&&firstSteps[first.step],d={...drillList[index],...step};
+ coach={index,slow,first,run:createDrill(index,step?.riposte),venue:trainingVenue(d,homeArena)};
  picks=[d.hero,d.rival];
  game.classList.add('practicing');
  start(0);
  const end=index===drillList.length-1;
  game.insertAdjacentHTML('beforeend','<section id="coachHud" aria-label="Lesson controls">'+
-   '<div class="tBar"><button id="coachMenu">'+icon('book')+'Lessons</button>'+
+   '<div class="tBar"><button id="coachMenu">'+icon('book')+(first?'Skip lesson':'Lessons')+'</button>'+
    '<button id="coachSpeed" title="Change speed" aria-label="Slow motion"></button>'+
-   '<button id="coachRetry">Retry</button><button id="coachSkip">'+(end?'Done':'Skip')+'</button></div>'+
-   '<div class="tAdvice"><div class="tObjective"><b>'+lessonNo(index)+' · '+d.title+'</b><kbd>'+d.keys+'</kbd>'+
+   '<button id="coachRetry">Retry</button>'+(first?'':'<button id="coachSkip">'+(end?'Done':'Skip')+'</button>')+'</div>'+
+   '<div class="tAdvice"><div class="tObjective"><b>'+(first?first.step+1+' of '+firstSteps.length:lessonNo(index))+' · '+d.title+'</b><kbd>'+d.keys+'</kbd>'+
    (d.title===d.touch?'':'<span>'+d.touch+'</span>')+'</div><div id="coachTip">'+d.tip+'</div></div>'+
    '<div id="coachCue" role="status">'+coach.run.cue+'</div></section>');
  function rate(){
    $('coachSpeed').textContent=coach.slow?'0.35×':'1×';
    $('coachSpeed').setAttribute('aria-pressed',String(!!coach.slow))
  }
- rate();on('coachMenu',backToLessons);on('coachSkip',nextDrill);on('coachRetry',repeatDrill);
+ rate();on('coachMenu',backToLessons);if(!first)on('coachSkip',nextDrill);on('coachRetry',repeatDrill);
  on('coachSpeed',()=>{coach.slow=!coach.slow;rate();$('arena').focus({preventScroll:true})});
  const touch=document.querySelectorAll('.touchkeys button');
  ['Strike','Bow','Guard','Dodge','Jump'].forEach((name,i)=>{
@@ -207,9 +240,10 @@ function launchDrill(index,slow=drillList[index].timed){
  if(d.slot<3)$('cast'+d.slot).classList.add('tHint')
 }
 function coachPause(){
- modal('Lesson paused','<p>'+drillList[coach.index].tip+'</p>'+action('resume','Resume')+
+ const first=coach.first;
+ modal('Lesson paused','<p>'+(first&&firstSteps[first.step].tip||drillList[coach.index].tip)+'</p>'+action('resume','Resume')+
    action('showHelp','Quick reference',true)+action('repeat','Restart lesson',true)+
-   action('toggle',muted?'Enable sound':'Mute sound',true)+action('quit','Back to lessons',true),resume);
+   action('toggle',muted?'Enable sound':'Mute sound',true)+action('quit',first?'Skip lesson':'Back to lessons',true),resume);
  on('resume',resume);on('repeat',repeatDrill);on('quit',backToLessons);
  on('showHelp',()=>openTutorial('keys',true));on('toggle',()=>{toggleSound();coachPause()})
 }
@@ -227,6 +261,7 @@ function updateCoach(now){
  }
  if(now<coach.resultAt)return false;
  mode='over';clearControls();stopScore();
+ if(coach.first){firstResult();return true}
  const d=drillList[index],next=drillList[index+1],finished=completedDrills.size===drillList.length;
  const title=run.done?(finished?'All lessons complete':'Lesson complete'):'Try again';
  const feedback=run.done?completedDrills.size+' of '+drillList.length+' complete':run.cue;

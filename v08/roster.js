@@ -192,3 +192,5 @@ function madeFighter(m){
    finish:base.finisherText,skills:owners.map((r,j)=>r.guide.skills[j])}}
 }
 for(const m of typeof madeFighters==='undefined'?[]:madeFighters)roster.splice(m.at,0,madeFighter(m));
+// Which made fighters this page knows, as a number. Two duelists compare it, so an old tab is asked to refresh.
+const castMark=roster.reduce((n,r,i)=>r.made?[...JSON.stringify([i,r.name,r.life,r.like,r.skills.map(s=>s.id)])].reduce((h,c)=>Math.imul(h,31)+c.codePointAt()|0,n):n,0);
