@@ -50,6 +50,6 @@ node tools/lab.cjs --help                   everything else
 
 1. **Lab.** Aim for 45% to 55% for every fighter and at most 65% in a matchup, for most kinds of players. Change one value at a time.
 2. **Test tools.** Play it yourself with the same values.
-3. **Release.** Put the value into `v08/engine.js` and follow [the steps for every release](next-releases.md#every-release).
+3. **Release.** Put the value into `v08/roster.js`, or into `v08/engine.js` for a rule such as `BOW`, and follow [the steps for every release](next-releases.md#every-release).
 4. **Test address.** Play ten matches or more with friends and read their feedback.
 5. **Publish.** Compare the [fighter statistics](v0.8.md#fighter-statistics) after a week.

@@ -10,6 +10,7 @@ The host browser runs combat at 60 ticks per second. Guests send inputs and draw
 
 | Change | Start here |
 | --- | --- |
+| Fighters and their skills as values | [roster.js](../v08/roster.js) · Values only, no rules. Its place in the list is a fighter's number in saves, statistics and network messages, so add new fighters at the end. |
 | Damage, timing, movement, defense or bots | [engine.js](../v08/engine.js) · `createDuel(pair, builds, watch)` returns mutable state `g` and `tick(inputs)`. The optional `watch` hears every hit in `damage()` and the controls of every tick in `moves()`. |
 | Team setup, lobby and gameplay | [team.js](../v08/team.js), [team.css](../v08/team.css), [squad.js](../v08/squad.js) and [teams.py](../deploy/teams.py) |
 | Public rooms and live stats | [lobby.js](../v08/lobby.js), [lobby.css](../v08/lobby.css) and [directory.py](../deploy/directory.py) |
@@ -126,7 +127,7 @@ The roster index identifies the fighter. `style` selects the inherited strike ch
 
 Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
-1. Define the skill in `roster` and its combat data in `moveTable`. `moveSpec(p)` exposes duration in seconds, normalized `hits` (0.30 and 0.65 for Twin Fangs), reach in metres and cone half-angle in degrees. `range` sets the preview's starting distance. Only `reach` sets the melee distance limit.
+1. Define the skill in `roster` in [roster.js](../v08/roster.js) and its combat data in `moveTable` in `engine.js`. `moveSpec(p)` exposes duration in seconds, normalized `hits` (0.30 and 0.65 for Twin Fangs), reach in metres and cone half-angle in degrees. `range` sets the preview's starting distance. Only `reach` sets the melee distance limit.
 2. Set commitment in `cast()` and movement in `technique()`. Melee skills with `damage` use the shared contact path. Projectiles and traps have separate branches in `resolve()`.
 3. Pose the move using the shared hit phases. Add any world effects and sound, then update the glyph and demo inputs in `showcase.js`. A fourth skill slot also needs changes to cooldown arrays, controls, preview slot numbers, career saves, profile migration and network validation.
 4. Update the reference, lesson cue, objective and `drillExample()` inputs. Check both a successful attempt and a failed one against the new contact timing.
