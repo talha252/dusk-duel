@@ -575,7 +575,22 @@ function createFighter(hero,lite,celebrate) {
   let gait=0,motion=0,headingX=0,headingZ=0,land=0,airborne=false,clock=0,previous='',blend=1,from=null,lastTime=-1,previousPhase=-1,
     rush=0,flow=0,fell=0,hard=false,tumble=0,flipping=0;
   const lastHands=[V(),V()],lastDir=[V(),V()],turn=new T.Matrix4();
+  // What the face says about the fight. Each fighter falls back to a mood and a cheer of their own from the roster.
+  function feeling(p,act){
+    const {mood='stern',cheer='joy'}=roster[hero],a=p.action,t=p.phase||0;
+    if(p.salute!=null)return hero===8&&p.salute>.04&&p.salute<.4?'yawn':cheer;
+    if(a==='dead')return t<.35&&!(p.hit<.2)?'pain':'out';
+    if(a==='stun')return p.react==='heavy'||!p.hitStun&&t<.7?'shock':'pain';
+    if(p.hit>.25)return 'pain';
+    if(act==='nap')return t>.12&&t<.92?'sleep':mood;
+    if(act==='called'||act==='calm')return 'smug';
+    if(a==='swing'||a==='skill'||a==='feint')return t<.86?'rage':mood;
+    if(a==='draw'||a==='shoot')return 'aim';
+    if(a==='guard'||a==='dash')return 'grit';
+    return p.hp<roster[hero].life*.25?'worry':mood
+  }
   function pose(p,time,dt=.016,composure=0,seekSample=false){
+    const cut=dt===0||time<lastTime-.13;
     if(!seekSample&&(dt===0||time<lastTime-.13)){
       // The move viewer can scrub to arbitrary frames in either direction.
       // Rebuild a short sweep from authored poses, never from a future frame.
@@ -1304,9 +1319,10 @@ function createFighter(hero,lite,celebrate) {
       const line=nock.clone().sub(ends[i]);strings[i].scale.y=line.length();
       strings[i].quaternion.setFromUnitVectors(up,line.normalize())
     }
-    drape(time,dt)
+    drape(time,dt);
+    if(!seekSample)looks.feel(feeling(p,act),cut?0:dt)
   }
   pose({action:'idle'},0,0);
-  return {hairs:looks.hairs,root,pose,cue}
+  return {hairs:looks.hairs,feel:looks.feel,root,pose,cue}
 }
 ;

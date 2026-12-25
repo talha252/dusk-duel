@@ -12,6 +12,7 @@ GUESTS = json.loads(r'''[
 ]''')
 
 NAME = re.compile(r"[^\W_](?:[^\W_]|[ .'-](?=[^\W_])|\.$){0,%d}")
+MOODS = ("calm", "stern", "angry", "smug", "proud", "grin")
 COLOURS = ("skin", "hairTone", "beardTone", "brow", "iris", "lip", "cloth")
 # The numbers of the hand-written fighters by weapon style, and what each brings to its three places for a skill.
 STYLES = ((0, 5, 8), (1, 3, 6), (2, 4, 7, 9))
@@ -39,7 +40,7 @@ def packed(value, size):
 
 def problem(c, placed=True):
     """What is wrong with a character file, or None. Its names go into the page as they are."""
-    want = {"id", "name", "title", "life", "tone", "like", "skills", "look"} | ({"at"} if placed else set())
+    want = {"id", "name", "title", "life", "tone", "mood", "like", "skills", "look"} | ({"at"} if placed else set())
     if not isinstance(c, dict) or set(c) != want:
         return "fields"
     if not isinstance(c["id"], str) or not re.fullmatch("[0-9a-f]{12}", c["id"]) or placed and not whole(c["at"], 10, 98):
@@ -48,6 +49,8 @@ def problem(c, placed=True):
         return "name"
     if not whole(c["life"], 90, 120) or not isinstance(c["tone"], str) or not re.fullmatch("#[0-9a-f]{6}", c["tone"]):
         return "health or colour"
+    if c["mood"] not in MOODS:
+        return "mood"
     style = next((i for i, s in enumerate(STYLES) if whole(c["like"], 0, 9) and c["like"] in s), None)
     skills = c["skills"]
     if (style is None or not isinstance(skills, list) or len(skills) != 3

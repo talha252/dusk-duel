@@ -9,14 +9,27 @@ const library=read(bundle).match(/<script>([\s\S]*?)<\/script>/)[1], T={};
 Function('module','exports',library)({exports:T},T);
 const modules=['v08/engine','v07/people','v07/fighters','v06/arena','v06/software','v08/showcase']
   .map(f=>read(f+'.js')).join('\n;\n');
-const {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence}=Function('THREE',modules+
-  '\n;return {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence}')(T);
+const {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence,FEELINGS}=Function('THREE',modules+
+  '\n;return {createDuel,moveSpec,createFighter,roster,makeSoftwareRenderer,sequence,FEELINGS}')(T);
 const V=(...a)=>new T.Vector3(...a),rate=60;
 const models=roster.map((_,i)=>createFighter(i));
 // Every surface is finite. The CPU renderer gets lighter guests.
 const triangles=m=>{let n=0;m.root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,a=g.attributes;n+=(g.index||a.position).count/3;
   for(const k of ['position','normal'])assert.ok(!a[k]||a[k].array.every(Number.isFinite),'nonfinite '+k)});return n};
 models.forEach((m,i)=>{const full=triangles(m);assert.ok(i<3||triangles(createFighter(i,true))<full*.5,'light guest '+i)});
+// Every feeling moves every face, stays finite and leaves no trace once the face is calm again.
+models.forEach((m,i)=>{
+  const skin=()=>{const all=[];m.root.getObjectByName('Head').traverse(o=>{if(o.isMesh)all.push(o.geometry.attributes.position.array.slice())});return all};
+  m.feel('calm',0);const calm=skin();
+  const apart=()=>{let far=0;skin().forEach((a,n)=>a.forEach((v,k)=>{assert.ok(Number.isFinite(v),'nonfinite face');far=Math.max(far,Math.abs(v-calm[n][k]))}));return far};
+  for(const name of Object.keys(FEELINGS)){
+    m.feel(name,0);const far=apart();
+    assert.ok(name==='calm'?far<1e-6:far>.003&&far<.09,roster[i].name+' '+name+' moves the face by '+far)
+  }
+  m.feel('calm',0);assert.ok(apart()<1e-6,roster[i].name+' keeps a trace of the last feeling');
+  for(let k=0;k<30;k++)m.feel('rage',1/60);const eased=apart();m.feel('calm',0);m.feel('rage',0);
+  assert.ok(Math.abs(eased-apart())<1e-6,roster[i].name+' never arrives at a feeling')
+});
 const pose=(hero,over={})=>({hero,action:'idle',combo:0,hp:roster[hero].life,x:0,y:0,z:0,yaw:0,phase:0,...over});
 const strike=(hero,n,extra={})=>pose(hero,{action:'swing',combo:n,...extra});
 const skill=(hero,slot)=>pose(hero,{action:'skill',skill:slot});

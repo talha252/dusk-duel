@@ -4,6 +4,7 @@
 // style picks the weapon, moves, finisher and bot: 0 heavy, 1 ranged, 2 fast. The first three fighters set the speed, power,
 // arrow, draw and reach of their style. A later fighter takes them from there and names only what differs.
 // tone colors the menus. tint, light and flair color the fighter's effects. portrait is the height and distance of the camera.
+// mood is the face a fighter falls back to and cheer the one for a victory, both from FEELINGS in people.js.
 // victory.unarmed puts the weapons away for the celebration, victory.crown brings the crown. guide is the handbook's text.
 // A skill: impact is a fraction of the animation, range the starting distance in the demo. amount is the main number of a
 // skill without a blade: damage, healing or seconds. hits are all contacts as fractions, if there are several.
@@ -11,7 +12,7 @@
 const roster=[
  {name:"Kaien",title:"The Ronin",style:0,life:115,speed:5.4,power:23,arrow:25,draw:1.05,reach:3.1,
   finisher:"Solar Rift",finisherIcon:"solar",finisherText:"Split a guard with a flaming overhead slash.",
-  counter:"Dawn Cut",tone:"#ff9864",tint:0xff893d,light:0xffe5a1,flair:0x000000,portrait:[0.065,2.08],
+  counter:"Dawn Cut",tone:"#ff9864",tint:0xff893d,light:0xffe5a1,flair:0x000000,portrait:[0.065,2.08],mood:"stern",cheer:"grin",
   victory:{name:"Sunset Oath",desc:"Kaien sweeps his blade aside and bows beneath the sun."},
   guide:{plan:"Reflect a shot, then close the gap with Flash Cut. Save Mountain Cleave for a rival who keeps blocking.",
    defend:"Hold your shot until Mirror Edge fades. Dodge sideways when Kaien raises his sword overhead.",
@@ -27,7 +28,7 @@ const roster=[
   ]},
  {name:"Yura",title:"The Huntress",style:1,life:100,speed:6.1,power:18,arrow:33,draw:0.78,reach:2.9,
   finisher:"Frostfall",finisherIcon:"frost",finisherText:"Leap back and fire an enchanted ice arrow.",
-  counter:"Crescent Turn",tone:"#79e3fc",tint:0x5bebff,light:0xd1fcff,flair:0x000000,portrait:[0.115,2.05],
+  counter:"Crescent Turn",tone:"#79e3fc",tint:0x5bebff,light:0xd1fcff,flair:0x000000,portrait:[0.115,2.05],mood:"stern",cheer:"joy",
   victory:{name:"North Star",desc:"Yura raises a frost star above her open hand."},
   guide:{plan:"Set Snare on your retreat path. Draw your bow while your rival runs into the trap.",
    defend:"Circle around the trap or jump over it. Sidestep once the arrow leaves the bow.",
@@ -43,7 +44,7 @@ const roster=[
   ]},
  {name:"Ren",title:"The Shinobi",style:2,life:95,speed:6.7,power:17,arrow:22,draw:0.92,reach:2.75,
   finisher:"Phantom Cross",finisherIcon:"phantom",finisherText:"Cross both blades in a double shadow strike.",
-  counter:"Shadow Fang",tone:"#d5a2ff",tint:0xbd80ff,light:0xf5deff,flair:0x000000,portrait:[0.15,2.15],
+  counter:"Shadow Fang",tone:"#d5a2ff",tint:0xbd80ff,light:0xf5deff,flair:0x000000,portrait:[0.15,2.15],mood:"smug",cheer:"gloat",
   victory:{name:"Violet Eclipse",desc:"Ren springs into a turning leap and lands with crossed blades."},
   guide:{plan:"Slip past a slow swing with Veil Step. Close in for Twin Fangs while the rival recovers.",
    defend:"Back away when Ren starts spinning. If you stay close, guard through all three cuts.",
@@ -59,7 +60,7 @@ const roster=[
   ]},
  {name:"Merve",title:"The Queen",style:1,life:100,
   finisher:"Checkmate",finisherIcon:"checkmate",finisherText:"Leap back and end the game with one golden arrow.",
-  counter:"Overruled",tone:"#ff9db8",tint:0xff7fa6,light:0xffe0ea,flair:0xffc24a,portrait:[0.13,2],
+  counter:"Overruled",tone:"#ff9db8",tint:0xff7fa6,light:0xffe0ea,flair:0xffc24a,portrait:[0.13,2],mood:"proud",cheer:"joy",
   victory:{name:"Coronation",desc:"Merve lifts her crown and opens her arms to the crowd.",unarmed:true,crown:true},
   guide:{plan:"Use Promotion, then mark the ground with Deadline. Fire Quarterly Targets as your rival moves.",
    defend:"Leave the marked circle immediately. Keep moving sideways until the fourth arrow passes.",
@@ -75,7 +76,7 @@ const roster=[
   ]},
  {name:"Talha",title:"The Maker",style:2,life:98,
   finisher:"Full Send",finisherIcon:"send",finisherText:"Cross both blades and hold nothing back.",
-  counter:"Hotfix",tone:"#ffdb5e",tint:0xffcf3a,light:0xfff3c4,flair:0xffd23d,portrait:[0.08,1.74],
+  counter:"Hotfix",tone:"#ffdb5e",tint:0xffcf3a,light:0xfff3c4,flair:0xffd23d,portrait:[0.08,1.74],mood:"grin",cheer:"joy",
   victory:{name:"Encore",desc:"Talha conducts two beats and lifts his blades to the final chord."},
   guide:{plan:"Use Drift against a held Guard. Save Rollback for a big hit while your old position is still safe.",
    defend:"Tap Guard less than 190 ms before Drift hits. Jump before Bass Drop lands. Watch where Talha stood two seconds ago.",
@@ -91,7 +92,7 @@ const roster=[
   ]},
  {name:"Enes",title:"The Strategist",style:0,life:107,
   finisher:"Eureka",finisherIcon:"eureka",finisherText:"Split a guard with one bright idea from above.",
-  counter:"Second Thought",tone:"#97e27d",tint:0x7fdc62,light:0xe2ffd4,flair:0xa4f26c,portrait:[0.116,1.99],
+  counter:"Second Thought",tone:"#97e27d",tint:0x7fdc62,light:0xe2ffd4,flair:0xa4f26c,portrait:[0.116,1.99],mood:"smug",cheer:"gloat",
   victory:{name:"Last Move",desc:"Enes touches his temple, then places the winning move.",unarmed:true},
   guide:{plan:"Deflect a strike with Still Water and tap Strike to counter. Chase a retreat with Two Moves Ahead.",
    defend:"Feint to draw out Still Water, then wait for it to end. Dodge or parry as Enes reappears.",
@@ -107,7 +108,7 @@ const roster=[
   ]},
  {name:"Ferit",title:"The Trailblazer",style:1,life:100,arrow:31,
   finisher:"Signal Flare",finisherIcon:"flare",finisherText:"Leap back and fire a distress flare that bursts on the rival.",
-  counter:"Switchback",tone:"#ff8f56",tint:0xff7a3c,light:0xffdcc4,flair:0xff8a45,portrait:[0.085,1.78],
+  counter:"Switchback",tone:"#ff8f56",tint:0xff7a3c,light:0xffdcc4,flair:0xff8a45,portrait:[0.085,1.78],mood:"calm",cheer:"joy",
   victory:{name:"Beacon",desc:"Ferit gathers a spark and throws it skyward.",unarmed:true},
   guide:{plan:"Set fire to the ground behind your rival, then kick them back into it with Zip Line. Heal at Campfire while they keep away.",
    defend:"Step out of the flames, because Guard does not stop them. Run at Campfire to stamp it out. Block or sidestep the kick.",
@@ -123,7 +124,7 @@ const roster=[
   ]},
  {name:"Ahmet Hakan",title:"The Seafarer",style:2,life:104,
   finisher:"Perfect Storm",finisherIcon:"storm",finisherText:"Two crossing cuts call down the lightning.",
-  counter:"Sea Legs",tone:"#74b2ff",tint:0x4d9bff,light:0xd3e6ff,flair:0x6cb0ff,portrait:[0.112,1.97],
+  counter:"Sea Legs",tone:"#74b2ff",tint:0x4d9bff,light:0xd3e6ff,flair:0x6cb0ff,portrait:[0.112,1.97],mood:"stern",cheer:"joy",
   victory:{name:"High Tide",desc:"Ahmet Hakan pulls a wave to his feet and parts it with both blades."},
   guide:{plan:"Drag a rival in with Riptide and start your combo. Put up Unsinkable when they answer.",
    defend:"Jump over the wave or step aside. Guard as the current turns. Back away from Unsinkable until it wears off.",
@@ -139,7 +140,7 @@ const roster=[
   ]},
  {name:"Haluk",title:"The Mastermind",style:0,life:112,
   finisher:"As Planned",finisherIcon:"planned",finisherText:"One slow overhead cut. He told you three moves ago.",
-  counter:"Told You So",tone:"#b8c95a",tint:0xb5c94a,light:0xf2f8c8,flair:0xb5c94a,portrait:[0.1,1.9],
+  counter:"Told You So",tone:"#b8c95a",tint:0xb5c94a,light:0xf2f8c8,flair:0xb5c94a,portrait:[0.1,1.9],mood:"angry",cheer:"gloat",
   victory:{name:"Slow Clap",desc:"Haluk yawns behind his hand, then claps three slow times for the loser.",unarmed:true},
   guide:{plan:"Let them come to you. Turn an attack aside with Called It, then hit harder while it lasts. Stick them to the floor with Secret Sauce and nap when they keep away.",
    defend:"Do not swing into Called It. Walk around him until it ends. A hit or a full arrow wakes him from Power Nap. Dodge the low sweep, because Guard does not stop it.",
@@ -156,7 +157,7 @@ const roster=[
  // rise multiplies the damage of each cut of a Crescendo.
  {name:"Arda",title:"The Virtuoso",style:2,life:102,
   finisher:"Final Chord",finisherIcon:"chord",finisherText:"Two crossing cuts ring out like the last chord of the night.",
-  counter:"Offbeat",tone:"#5fd8c0",tint:0x4fd6b8,light:0xd4fff4,flair:0x4fd6b8,portrait:[0.125,2.02],
+  counter:"Offbeat",tone:"#5fd8c0",tint:0x4fd6b8,light:0xd4fff4,flair:0x4fd6b8,portrait:[0.125,2.02],mood:"smug",cheer:"joy",
   victory:{name:"Curtain Call",desc:"Arda plays a last bar on an air guitar and takes a small bow.",unarmed:true},
   guide:{plan:"Look harmless and stay close. Open with Crescendo, slip False Note past a guard, then play the better of the two again with Encore.",
    defend:"Step out of Crescendo before the third cut, which hits hardest. Start Guard late against False Note. After an Encore he has little stamina left.",
@@ -183,7 +184,7 @@ function madeFighter(m){
  const written=roster.filter(r=>!r.made),base=written[m.like],owners=m.skills.map((id,j)=>written.find(r=>r.skills[j].id===id));
  const mixed=(c,to,t)=>[16,8,0].reduce((n,b)=>n|Math.round((c>>b&255)*(1-t)+(to>>b&255)*t)<<b,0),tint=parseInt(m.tone.slice(1),16);
  const skills=owners.map((r,j)=>({...r.skills[j]})),[a,b,c]=skills.map(s=>s.name);
- return {...base,name:m.name,title:m.title,life:m.life,tone:m.tone,tint,light:mixed(tint,0xffffff,.75),flair:tint,
+ return {...base,name:m.name,title:m.title,life:m.life,mood:m.mood,tone:m.tone,tint,light:mixed(tint,0xffffff,.75),flair:tint,
   portrait:written[m.look.hair].portrait,made:m.look,skills,
   victory:{...base.victory,desc:base.victory.desc.replaceAll(base.name,m.name).replace(/\b(his|her)\b/g,'their')},
   guide:{plan:'Open with '+a+'. Use '+b+' when the rival changes the distance, and save '+c+' for the moment they run out of stamina.',
