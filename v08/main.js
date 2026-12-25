@@ -3,7 +3,7 @@ const home=$('home'), game=$('game'), panel=$('panel'), shade=$('shade');
 const reducedMotion=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let preference=0, me=0, link=null, world=null, mode='home', sim, state, muted=false,ac, noiseBuf, toastId, cancelModal, focusBack;
 let localPause=false, peerPause=false, localReady=false, peerReady=false, nextGame=0, lastFrame=0, acc=0, lastOut=0, lastIn=0, lastFX=0, lastRound=0, frameId, timer, ping=0, pingAt=0;
-let upgraded=false,duelBuilds=[null,null],rivalLook={},rewards='';
+let upgraded=false,duelBuilds=[null,null],rivalLook={},teamLooks=[],rewards='';
 let picks=[0,1], sparring=1, paired=false;
 const faceName=i=>roster[picks[i]].name;
 for(let j=0;j<15;j++){
@@ -630,7 +630,7 @@ function start(i){
  clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;game.classList.toggle('watching',!!replayRun);
  resetLatency();openTally();
  // Everyone in this match shows up in their own look. Computer players borrow yours.
- const theirs=teamMatch?.looks||[];if(link)theirs[1-me]=rivalLook;
+ const theirs=teamMatch?teamLooks:[];if(link)theirs[1-me]=rivalLook;
  const look=[];picks.forEach((hero,seat)=>look[hero]=seat!==me&&theirs[seat]||myLook(hero));dressUp(look);
  $('arena').focus({preventScroll:true});
  const builds=teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])];

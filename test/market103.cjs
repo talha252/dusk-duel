@@ -71,7 +71,7 @@ function open(store={}){
  assert.deepEqual(plain('rivalLook'),{hat:'halo'},'Only known goods in their own slot');
  run('start(0)');assert.deepEqual([run('dressed[0]'),run('dressed[3]')],['{"hat":"duck"}','{"hat":"halo"}']);
  run('menu()');assert.equal(run('dressed[3]'),'{}','Back home everyone wears your own choice');
- run("beginTeam({picks:[2,0,3,4],seat:1,venue:0,humans:[0,1],host:false,builds:[],looks:[{face:'nose'},{},false,false],send:()=>true})");
+ run("teamLooks=[{face:'nose'},{},false,false];beginTeam({picks:[2,0,3,4],seat:1,venue:0,humans:[0,1],host:false,builds:[],send:()=>true})");
  assert.deepEqual([2,0,3].map(h=>run('dressed['+h+']')),['{"face":"nose"}','{"hat":"duck"}','{}']);
  assert.deepEqual(errors,[]);
  console.log('PASS both players see each other in their own look, in duels and teams')
