@@ -239,11 +239,12 @@ function openInvitation(){
      history.replaceState(null,'',location.pathname+location.search);
      browseDuels(hash==='#live');return
    }
-   if(hash.startsWith('#team=')||['#team','#career','#account'].includes(hash)){
+   if(hash.startsWith('#team=')||['#team','#career','#account','#signup'].includes(hash)){
      history.replaceState(null,'',location.pathname+location.search);
      if(hash.startsWith('#team='))teamJoin(hash.slice(6));
      else if(hash==='#team')teamMenu();
      else if(hash==='#account')openAccount();
+     else if(hash==='#signup')openAccount(hideModal,true);
      else openCareer();
      return
    }
