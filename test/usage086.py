@@ -198,5 +198,59 @@ class Feedback(Statistics):
         self.assertFalse(self.file.with_name("duel-feedback.json").exists())
 
 
+class Notes(Statistics):
+    """What players write under Feedback on the title screen."""
+    NOTE = dict(op="note", release="v0.12.1", text="Sword is fun")
+
+    async def test_notes(self):
+        await self.send(dict(self.NOTE, text="  Çok güzel 🎏\n<b>x</b>\u202e\x00 "), Cookie="dusk_session=secret")
+        # A browser sends letters as they are, without escapes, so the longest text fits.
+        await self.send(json.dumps(dict(self.NOTE, text="ş" * 500), ensure_ascii=False))
+        for change in (dict(text=""), dict(text=" \n\u200b"), dict(text="x" * 501), dict(text=5), dict(text=None), dict(release="v0.12"),
+                       dict(release=None), dict(name="Talha")):
+            await self.send(dict(self.NOTE, **change), 400)
+        await self.send(dict(self.NOTE), 403, Origin="https://elsewhere.example")
+        expected = {"v0.12.1": ["Çok güzel 🎏\n<b>x</b>", "ş" * 500]}
+        self.assertEqual(self.played.notes.rows, expected)
+        # No request gives the texts back.
+        self.assertEqual(await self.totals(), {})
+        await self.send(dict(op="notes"), 400)
+        self.assertEqual(await self.send(dict(op="votes")), {"votes": {}})
+        await self.played.close(None)
+        file = self.file.with_name("duel-notes.json")
+        self.assertEqual(json.loads(file.read_text()), expected, "Only the text and the version are stored")
+        self.assertEqual(usage.Notes().rows, expected)
+        for damaged in ("", "[]", "{", '{"v0.9.1":3}', "[" * 100_000):
+            file.write_text(damaged)
+            self.assertEqual(usage.Notes().rows, {})
+        file.write_text(json.dumps({"x": ["a"], "v0.12.1": ["ok", 5, "", "x" * 501]}))
+        self.assertEqual(usage.Notes().rows, {"v0.12.1": ["ok"]})
+
+    async def test_few_per_visitor(self):
+        for _ in range(8):
+            await self.send(dict(self.NOTE, text=""), 400)
+        for _ in range(usage.NOTES_PER_HOUR):
+            await self.send(self.NOTE)
+        await self.send(self.NOTE, 429)
+        await self.send(REPORT)
+        # Another visitor is not held up, and an hour later the first one can write again.
+        self.assertEqual(list(self.played.writers.values()), [usage.NOTES_PER_HOUR])
+        self.played.writers["203.0.113.9"] = self.played.writers.pop(next(iter(self.played.writers)))
+        for _ in range(usage.NOTES_PER_HOUR):
+            await self.send(self.NOTE)
+        await self.send(self.NOTE, 429)
+        self.played.since -= 3600
+        await self.send(self.NOTE)
+
+    async def test_oldest_make_room(self):
+        notes = self.played.notes
+        notes.add("v0.12.1", "first")
+        for n in range(usage.NOTES):
+            notes.add("v0.13.0", str(n))
+        self.assertEqual(list(notes.rows), ["v0.13.0"])
+        notes.add("v0.13.0", "last")
+        self.assertEqual((len(notes.rows["v0.13.0"]), notes.rows["v0.13.0"][0], notes.rows["v0.13.0"][-1]), (usage.NOTES, "1", "last"))
+
+
 if __name__ == "__main__":
     unittest.main()

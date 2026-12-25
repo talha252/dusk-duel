@@ -246,6 +246,10 @@ Each browser reports its own player once, when a match is decided. [usage.js](..
 
 [usage.py](../deploy/usage.py) accepts only known fields within limits, up to 2 KB, and 240 requests per address and hour. Addresses stay in memory. It adds the numbers to one row per release, fighter, mode, kind of rival and upgrade rule, and keeps 12 releases. `{"op":"totals"}` returns all rows. Reports can be faked, so never use them for rankings or rewards.
 
+### Feedback link
+
+`#tellUs` in the footer opens one text field. [testing.js](../v08/testing.js) sends `{"op":"note","release":…,"text":…}` to the same address, without cookies. `Notes` in [usage.py](../deploy/usage.py) accepts 1 to 500 characters, drops invisible ones and allows five notes per address and hour. It keeps the newest 500 in `duel-notes.json` under their release. Nothing on the public address returns them.
+
 ### Test tools
 
 `testing` is true on addresses that start with `test-` and on `localhost`. Everywhere else [testing.js](../v08/testing.js) stays silent.

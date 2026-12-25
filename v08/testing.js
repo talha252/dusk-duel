@@ -99,6 +99,28 @@ document.addEventListener('click',e=>{
  b.classList.add('chosen');
  askStats({op:'feedback',release:gameVersion,fighter:picks[me],rival:picks[1-me],answer:b.dataset.answer}).catch(()=>{})
 });
+// Feedback in the footer of the title screen: one text with the game version. Only the admin panel shows it.
+document.getElementById('tellUs').hidden=!canSync();
+document.getElementById('tellUs').onclick=()=>{
+ modal('Feedback','<form id="noteForm"><label for="noteText">What should we know?</label><textarea id="noteText" maxlength="500" required aria-describedby="noteInfo"></textarea>'+
+   '<p class="sub" id="noteInfo">We store only your text and the game version. Please leave out names and contact details.</p>'+
+   '<p class="error" id="noteError" role="alert"></p><button class="action">Send</button></form>');
+ const form=$('noteForm'),text=$('noteText'),send=form.querySelector('.action');
+ form.onsubmit=async e=>{
+   e.preventDefault();
+   if(!text.value.trim()){text.value='';text.reportValidity();return}
+   send.disabled=true;$('noteError').textContent='';
+   try{await askStats({op:'note',release:gameVersion,text:text.value})}
+   catch{
+     send.disabled=false;
+     if(form.isConnected)$('noteError').textContent='This could not be sent. Your text is still here, so try again later.';
+     return
+   }
+   if(form.isConnected)hideModal();
+   toast('Thank you! Your feedback was sent.')
+ };
+ text.focus()
+};
 async function showFeedback(){
  const data=await askStats({op:'votes'}).catch(()=>null),box=$('votes');
  if(!box)return;

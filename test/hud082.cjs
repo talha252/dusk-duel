@@ -182,7 +182,7 @@ async function run(){
  assert.deepEqual(errors,[]);
  console.log('PASS Dodge cue and recovery across six seats, held guard, stamina, root, cooldown, queued roll, faded buttons, shooting distance, opening feedback, a word for every outcome and fighter cards')
 }
-function testMark(){
+async function testMark(){
  const open=(host,script)=>{
    const {window:t}=new JSDOM(html,{url:'https://'+host+'/',pretendToBeVisual:true,runScripts:'outside-only',virtualConsole:log});
    t.requestAnimationFrame=()=>0;t.Element.prototype.animate=()=>({});
@@ -238,5 +238,33 @@ function testMark(){
  assert(/\bXP\b/.test(live.document.getElementById('panel').textContent)&&!live.document.querySelector('.feedback'));live.close();
  assert.deepEqual(errors,[]);
  console.log('PASS Changed values, replays and feedback stay on the test address')
+ // The feedback link on the title screen.
+ const sent=[];
+ let answer=500;
+ const title=url=>{
+   const {window:t}=new JSDOM(html,{url,pretendToBeVisual:true,runScripts:'outside-only',virtualConsole:log});
+   t.requestAnimationFrame=()=>0;t.Element.prototype.animate=()=>({});
+   t.fetch=async(address,options)=>{
+     if(address==='/duel?matches=1')sent.push(JSON.parse(options.body));
+     return {ok:answer===200,status:answer,json:async()=>({name:null})}
+   };
+   t.eval(script);return t
+ };
+ const online=title('https://duel.invalid/'),by=id=>online.document.getElementById(id);
+ const submit=async()=>{by('noteForm').dispatchEvent(new online.Event('submit',{bubbles:true,cancelable:true}));await new Promise(done=>setTimeout(done))};
+ assert(!by('tellUs').hidden);by('tellUs').click();
+ assert.equal(by('noteText').maxLength,500);assert.equal(online.document.activeElement,by('noteText'));
+ by('noteText').value='  ';await submit();assert.deepEqual(sent,[]);
+ // A failed try keeps the text. The next one sends it with the version and nothing else.
+ by('noteText').value='Sword is fun';await submit();
+ assert(by('noteError').textContent&&by('noteText').value==='Sword is fun'&&!by('noteForm').querySelector('.action').disabled);
+ answer=200;await submit();
+ assert.deepEqual(sent.at(-1),{op:'note',release:online.document.querySelector('footer>small').textContent,text:'Sword is fun'});assert.equal(sent.length,2);
+ assert(by('shade').hidden&&!by('notice').hidden);
+ // The downloaded game has nowhere to send it.
+ const offline=title('file:///game.html');
+ assert(offline.document.getElementById('tellUs').hidden);
+ offline.close();online.close();assert.deepEqual(errors,[]);
+ console.log('PASS The feedback link sends one text with the version')
 }
 run().then(testMark).finally(()=>w.close());
