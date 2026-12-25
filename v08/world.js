@@ -444,7 +444,7 @@ function makeWorld(canvas,looks=[]){
    const reach=type==='solar'?(paired?.reach??3.9)*.59:type==='phantom'?(paired?.reach??3.45)*.6:type==='frost'?.53:0;
    const x=e.x-reach*sin(yaw),z=e.z-reach*cos(yaw),y=smoke||snare||rush||type==='solar'?.23:(e.y??1.15);
    if(damage&&elapsed<.09&&!reduceMotion?.matches){
-     const amount=e.heavy?.123:type==='hit'?.046:.064;
+     const amount=e.heavy?.165:type==='hit'?.055:.085;
      if(kick.age>.115||amount>=kick.amount){kick.age=elapsed;kick.amount=amount;kick.yaw=yaw}
    }
    if(rush&&elapsed<.05)dust(e.x,e.z,5,.9,random);
@@ -1356,6 +1356,14 @@ function makeWorld(canvas,looks=[]){
     env.render(time,0,camera);renderer.render(scene,camera)
  }
  let curtain=false;
+ // What the poses need to know about a blow: when this fighter was last hit, and whether their own strike has connected.
+ // Read from the events, so a paused replay shows the same picture and guests see what the host sees.
+ function blows(q,events){
+   const last=events?.findLast(e=>e.i===q.i&&(e.type==='cut'||e.type==='hit'||e.type==='block')&&e.at<=clock);
+   const own=q.action==='swing'&&events?.findLast(e=>e.i===q.i&&e.type==='trace'&&e.at<=clock&&e.at>=clock-(q.elapsed||0)-1e-6);
+   return {struck:last&&clock-last.at<.8?{at:last.at,heavy:last.heavy,arrow:last.type==='hit',blocked:last.type==='block',attackYaw:last.attackYaw}:null,
+     landed:own&&['hit','heavy','block'].includes(own.outcome)?own.outcome:''}
+ }
  function draw(state,me,dt,reset,exhibit,index=0){
     env.select(index);resize();
     // Panoramas and introductions bring their own lens.
@@ -1439,7 +1447,7 @@ function makeWorld(canvas,looks=[]){
        f.composure=restart?goal:f.composure+max(-step,min(step,goal-f.composure));
        const gaze=short(q.yaw+PI,Math.atan2(camera.position.x-q.x,camera.position.z-q.z));
        const cheer=!celebrating&&state.stage==='result'&&state.winner===(team?q.i>>1:q.i)&&state.count<2.4?2.4-state.count:undefined;
-       if(!cameraOnly)f.pose({...q,gaze,cheer,salute:celebrating?state.celebration:undefined},clock,restart?0:dt*knockoutPace(state),f.composure);
+       if(!cameraOnly)f.pose({...q,...blows(q,state.fx),gaze,cheer,salute:celebrating?state.celebration:undefined},clock,restart?0:dt*knockoutPace(state),f.composure);
        if(celebrating){victoryEffects(q,f,state.celebration);continue}
        if(f.cue.dust){
          const down=q.action==='dead'?.4:0;

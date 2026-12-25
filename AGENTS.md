@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.10.7](docs/v0.8.md) · **Network protocol** 14 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.10.8](docs/v0.8.md) · **Network protocol** 14 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.

@@ -2,7 +2,7 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.10.7**
+**Current release · v0.10.8**
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
@@ -58,7 +58,8 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
-| v0.10.7 | One more fighter: Sanjar with Fair Trade, Horon and Done Properly. Protocol 14 | [Fighters](v0.8.md#fighters) |
+| v0.10.8 | One more fighter: Sanjar with Fair Trade, Horon and Done Properly. Protocol 14 | [Fighters](v0.8.md#fighters) |
+| v0.10.7 | Heavier strikes and stronger hit reactions for all fighters, with timing and damage unchanged | [Poses](architecture.md) |
 | v0.10.6 | A weapon, stance, strikes and counter of their own for all ten fighters, new winning animations beside the results, and a market with 85 looks for coins | [Fighters](v0.8.md#fighters), [Winning animations](victories.md), [Market](v0.8.md#market) |
 | v0.10.5 | An introduction film for every fighter | [Introductions](v0.8.md#introductions) |
 | v0.10.4 | A word, a color and a sound for every outcome of an exchange, a one-minute first lesson, new looks for Haluk and Arda, and faces that react to the fight | [Why an exchange ended](v0.8.md#why-an-exchange-ended), [Faces](architecture.md#faces) |

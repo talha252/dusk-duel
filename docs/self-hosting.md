@@ -2,7 +2,7 @@
 
 [Current release](v0.8.md) · [Victory animations](victories.md) · [Testing](../CONTRIBUTING.md) · [Roadmap](roadmap.md)
 
-**Upgrading to v0.10.7?** Protocol 14 changes the relay too. Deploy the page and all six relay modules together between matches, then restart the relay. Older tabs are asked to reload. Saved careers and fighter statistics stay valid: a newcomer starts at zero. Keep the profile database in place. Coming from v0.8.3 or older, check that the proxy forwards JSON requests to `/duel?matches=1` for the public lobby and live stats.
+**Upgrading to v0.10.8?** Protocol 14 changes the relay too. Deploy the page and all six relay modules together between matches, then restart the relay. Older tabs are asked to reload. Saved careers and fighter statistics stay valid: a newcomer starts at zero. Keep the profile database in place. Coming from v0.8.3 or older, check that the proxy forwards JSON requests to `/duel?matches=1` for the public lobby and live stats.
 
 | Goal | What you need |
 | --- | --- |

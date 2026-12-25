@@ -125,6 +125,15 @@ console.log('PASS a new fighter can borrow a body until it has its own');
   for(const name of Object.keys(FEELINGS)){m.feel(name,0);whole()}
   for(const t of [.2,1,2.5]){m.pose({...base,action:'idle',salute:t/2.6},t,1/60,0);whole()}
  }
+ // The studio in the admin panel draws its preview with these six parts of the page and nothing else.
+ const parts=page.split(/^\/\/ v\d\d\/(\w+)\.js$/m),part=name=>parts[parts.indexOf(name)+1].split('</script>')[0];
+ const studio=Function('THREE','const madeFighters=[];\n'+['roster','engine','people','fighters','software','victory'].map(part).join('\n')+
+  '\n;return {roster,madeFighter,createFighter,victoryPose,makeSoftwareRenderer,FACES}')(T);
+ for(const made of guests){
+  const hero=studio.roster.length;studio.roster[hero]=studio.madeFighter(structuredClone(made));
+  const m=studio.createFighter(hero,false,studio.victoryPose),p={hero,action:'idle',x:0,y:0,z:0,yaw:0,phase:0,gaze:0,hp:made.life};
+  m.pose(p,1,1/60,1);m.pose({...p,salute:.5,unarmed:false,boost:0},1.1,1/60,0);assert.ok(m.root.getObjectByName('Head'));studio.roster.pop()
+ }
 }
 console.log('PASS fighters from the admin panel have every list, lesson, slider and skill, and a body that holds together');
 {
