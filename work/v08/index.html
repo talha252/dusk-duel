@@ -1358,7 +1358,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 <script>
 'use strict';
 const gameVersion='v0.10.0';
-// v08/engine.js
+// v08/roster.js
 // Distances in metres. Only the host advances the 60 Hz simulation.
 // impact is a fraction of the animation. range is the starting distance in the demo.
 // amount is the main number of a skill without a blade: damage, healing or seconds.
@@ -1411,6 +1411,9 @@ for(const [style,name,title,finisher,life,skills,own] of [
    {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your blades. Guard, jump or dodge to escape.",cd:9,cost:24,amount:12,duration:.7,impact:.45,range:6.4}
  ]]
 ])roster.push({...roster[style],name,title,finisher,life,skills,...own});
+
+;
+// v08/engine.js
 const skillById=Object.fromEntries(roster.flatMap(r=>r.skills.map(s=>[s.id,s])));
 // Skills that travel. A snared fighter cannot start them.
 const mobility=['flash','veil','recoil','drift','ahead','zip'];
