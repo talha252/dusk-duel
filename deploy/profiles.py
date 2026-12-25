@@ -16,6 +16,8 @@ from aiohttp import web
 LIFETIME = 30 * 86400
 HANDLE = re.compile(r"[A-Za-z0-9_-]{3,24}")
 LIMIT = 999_999_999
+# Older and newer copies of the game share these saves, so never require an exact number of fighters.
+FEWEST, MOST = 8, 99
 
 
 def valid_save(save):
@@ -28,7 +30,7 @@ def valid_save(save):
     if not isinstance(save, dict) or set(save) != {"career", "lessons", "best"}:
         return False
     lessons = save["lessons"]
-    if not number(save["best"]) or not isinstance(lessons, list) or len(lessons) > 128:
+    if not number(save["best"]) or not isinstance(lessons, list) or len(lessons) > 512:
         return False
     if any(not isinstance(x, str) or not re.fullmatch("[a-z0-9-]{1,60}", x) for x in lessons):
         return False
@@ -36,8 +38,7 @@ def valid_save(save):
     if not isinstance(career, dict) or set(career) != {"v", "fighters"} or type(career["v"]) is not int or career["v"] != 1:
         return False
     fighters = career["fighters"]
-    # A save from before v0.11 has eight fighters. The game adds the newcomers when it loads one.
-    if not isinstance(fighters, list) or len(fighters) not in (8, 10):
+    if not isinstance(fighters, list) or not FEWEST <= len(fighters) <= MOST:
         return False
     for f in fighters:
         if not isinstance(f, dict) or set(f) != {"xp", "wins", "matches", "uses", "gear", "paths"}:
@@ -161,6 +162,9 @@ def handler(origin):
                 rev = data.get("revision")
                 if type(rev) is not int or not 0 < rev <= LIMIT:
                     return reply(400)
+                # A page from before a fighter joined does not know them. Keep their progress.
+                fighters = data["data"]["career"]["fighters"]
+                fighters += json.loads(user["data"])["career"]["fighters"][len(fighters):]
                 saved = db.execute("UPDATE players SET data=?,revision=revision+1 WHERE id=? AND revision=?",
                                    (json.dumps(data["data"]), user["id"], rev))
                 if saved.rowcount:

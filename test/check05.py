@@ -14,6 +14,7 @@ from aiohttp import web
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ("defense05.cjs", "flow05.cjs", "skills05.cjs", "direct05.cjs", "tour06.cjs", "teamlobby08.cjs", "lobby084.cjs", "usage086.cjs")
 sys.dont_write_bytecode = True
+os.environ.pop("STATE_DIRECTORY", None)  # Never add test matches to the totals of a real service.
 sys.path.insert(0, str(ROOT / "deploy"))
 from rooms import application, joins, ORIGIN
 

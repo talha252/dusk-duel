@@ -115,7 +115,7 @@ class Statistics(TeamRelay):
         self.file.write_text(json.dumps(saved))
         again = usage.Usage()
         self.assertEqual(again.rows["v0.8.6"]["0-classic-person-balanced"]["escapes"], 0)
-        # Totals from before v0.11 know eight fighters. The newcomers start at zero.
+        # Totals from before v0.10.1 know eight fighters. The newcomers start at zero.
         saved["v0.8.6"]["0-classic-person-balanced"]["rivals"] = [[n, n] for n in range(8)]
         self.file.write_text(json.dumps(saved))
         again = usage.Usage()
@@ -127,6 +127,28 @@ class Statistics(TeamRelay):
                         '{"v0.8.6":{"0-classic-person-balanced":{"rivals":[[1,1]]}}}', "[" * 100_000):
             self.file.write_text(damaged)
             self.assertEqual(usage.Usage().rows, {}, damaged[:60])
+
+    async def test_more_fighters(self):
+        await self.send(REPORT)
+        new = len(usage.FIGHTERS) + 3  # the last of four more
+        await self.send(dict(REPORT, fighter=new, rival=3), 400)
+        with patch.object(usage, "FIGHTERS", usage.FIGHTERS + ("A", "B", "C", "D")):
+            # An update restarts the relay, which reads the shorter rows back.
+            self.played.rows = {v: self.played.restored(rows) for v, rows in self.played.rows.items()}
+            await self.send(dict(REPORT, fighter=new, rival=3))
+            await self.send(dict(REPORT, rival=new))
+            rows = (await self.totals())["v0.8.6"]
+            self.assertEqual(rows[f"{new}-classic-person-balanced"]["rivals"][3], [1, 1])
+            self.assertEqual(rows["0-classic-person-balanced"]["rivals"], [[0, 0]] * 3 + [[1, 1]] + [[0, 0]] * (new - 4) + [[1, 1]])
+            for pair, fits in {"11-3": True, "1-11": True, "11-1": True, "11-11": False, "1-1": False, "100-1": False}.items():
+                self.assertEqual(bool(usage.PAIR.fullmatch(pair)), fits, pair)
+        # Going back to a version with fewer fighters keeps every row.
+        keep = usage.Usage()
+        self.assertEqual(keep.restored(rows), rows)
+        keep.rows = {"v0.8.6": keep.restored(rows)}
+        keep.save = lambda: None
+        keep.add({k: v for k, v in REPORT.items() if k != "op"})
+        self.assertEqual(keep.rows["v0.8.6"]["0-classic-person-balanced"]["rivals"][3], [2, 2])
 
     async def test_old_releases_make_room(self):
         for n in range(usage.RELEASES):

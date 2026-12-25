@@ -10,6 +10,7 @@ The host browser runs combat at 60 ticks per second. Guests send inputs and draw
 
 | Change | Start here |
 | --- | --- |
+| Fighters and their skills as values | [roster.js](../v08/roster.js) · Values only, no rules. Its place in the list is a fighter's number in saves, statistics and network messages, so add new fighters at the end. |
 | Damage, timing, movement, defense or bots | [engine.js](../v08/engine.js) · `createDuel(pair, builds, watch)` returns mutable state `g` and `tick(inputs)`. The optional `watch` hears every hit in `damage()` and the controls of every tick in `moves()`. |
 | Team setup, lobby and gameplay | [team.js](../v08/team.js), [team.css](../v08/team.css), [squad.js](../v08/squad.js) and [teams.py](../deploy/teams.py) |
 | Public rooms and live stats | [lobby.js](../v08/lobby.js), [lobby.css](../v08/lobby.css) and [directory.py](../deploy/directory.py) |
@@ -40,7 +41,7 @@ python3 v08/pack.py deploy/template.html work/v08/index.html
 
 ## Tutorial
 
-The main menu and `#tutorial` open the lesson picker. A fragment such as `#tutorial/breaker` selects a drill by ID and never starts it automatically. During a paused match, **How to play** opens the read-only reference. `handbook.js` stores reference text in roster, skill and venue order.
+The main menu and `#tutorial` open the lesson picker. A fragment such as `#tutorial/breaker` selects a drill by ID and never starts it automatically. During a paused match, **How to play** opens the read-only reference. A fighter's reference text is the `guide` in its block in `roster.js`. `handbook.js` keeps the rest in venue order.
 
 `drillList` defines 12 fundamentals and four drills per fighter. `createDrill(index)` starts a local `createDuel()` and supplies scripted rival inputs. A player must meet the objective in the simulated state or contact events. `drillExample(index, tick)` supplies player inputs for demonstrations and regression tests. Slow playback scales elapsed time by 0.35 in `main.js`. The engine still advances in 1/60 s steps.
 
@@ -52,7 +53,7 @@ Save only completed drill IDs. Keep IDs stable when reordering lessons and ignor
 
 For solo World Tour and Survival, `soloFormat()` owns progress between fights. `run.begin()` builds a fresh duel with the player in slot 0 and the current rival in slot 1. Its tick wrapper lets the result animation finish, then ends the duel after one round. Early rivals occasionally receive `STILL()` while idle. The pauses shorten with each win and disappear after four wins.
 
-`runResult()` asks `run.resolve()` whether to continue, retry or finish. A draw repeats the same stop. A win increments the run's win count, which selects the next arena and rival. The rival list starts at the chosen opponent, wraps in roster order and skips the player. Tour restores full health and ends at five wins. Survival carries over the winner's HP plus 20, capped at maximum health. It repeats the arenas after five wins and the rivals after seven. The current run lives in memory. `bestWave()` saves the best Survival streak to the active profile.
+`runResult()` asks `run.resolve()` whether to continue, retry or finish. A draw repeats the same stop. A win increments the run's win count, which selects the next arena and rival. The rival list starts at the chosen opponent, wraps in roster order and skips the player. Tour restores full health and ends at five wins. Survival carries over the winner's HP plus 20, capped at maximum health. It repeats the arenas after five wins and the rivals once everyone has had a turn. The current run lives in memory. `bestWave()` saves the best Survival streak to the active profile.
 
 ### Team combat
 
@@ -124,35 +125,32 @@ Host and guest draw motion from the same state. Poses and effects stay out of th
 
 The roster index identifies the fighter. `style` selects the inherited strike chain, movement and weapons. Each fighter has independent maximum HP. Merve and Ferit share Yura’s style, Talha, Ahmet Hakan and Arda share Ren’s, and Enes and Haluk share Kaien’s. Use the hero ID for skill lookup, pose, UI, clothing and effects. Combat seats are independent of hero ID.
 
-[people.js](../v07/people.js) builds the faces, hair, hands and outfits. The seven guests start from their own proportions, while Kaien and Yura share an averaged face and Ren wears a mask. [fighters.js](../v07/fighters.js) attaches them to the animated skeleton. `portraits()` creates ten picker images from the same models, or one larger picture for a fighter card.
+[people.js](../v07/people.js) builds the faces, hair, hands and outfits. The seven guests start from their own proportions, while Kaien and Yura share an averaged face and Ren wears a mask. [fighters.js](../v07/fighters.js) attaches them to the animated skeleton. `portraits()` creates the picker images from the same models, or one larger picture for a fighter card.
 
 `livingMaterial()` in `fighters.js` shades skin, cloth, hair and metal in one draw call. Each vertex carries its shine and material in `aux`. The CPU renderer keeps plain Lambert and gets lighter meshes. In `world.js`, `follow()` moves one small shadow map along with the fighters and turns it off for the rest of the visit when frames stay above 31 ms. Beyond 2.9 m a head draws about half of its hair. The face layout notice ships in [MEDIAPIPE.txt](../v07/MEDIAPIPE.txt) and in the generated client. See [v0.7](v0.7.md) for the matchups and test seeds.
 
-## Adding a fighter
+## Add a fighter
 
-Haluk and Arda arrived with v0.11.0. A fighter is an entry at the end of `roster`, so every list that follows the roster needs one more row.
+Any number of fighters works. Menus, lessons, Survival, saves and statistics follow `roster`.
 
-| What | Where |
-| --- | --- |
-| Name, title, health, three skills, finisher, computer player | `roster`, `cuts`, `cast()`, `technique()` and `bot()` in [engine.js](../v08/engine.js) |
-| Face, hair, beard, clothes | `who`, `FACES`, `wear` and the lists by fighter in [people.js](../v07/people.js) |
-| Colours, build, skill poses | [fighters.js](../v07/fighters.js) |
-| Portrait framing, effects, victory | [world.js](../v08/world.js), [victory.js](../v08/victory.js) |
-| Icons, counter name, finisher text | [showcase.js](../v08/showcase.js) |
-| Sounds and floating words | [main.js](../v08/main.js) |
-| Reference page and four lessons | [handbook.js](../v08/handbook.js), [drills.js](../v07/drills.js) |
-| Card values | Run `node test/cards087.cjs` and copy its rows into [cards.js](../v08/cards.js) |
-| Relay | `FIGHTERS` in [usage.py](../deploy/usage.py) and the save sizes in [profiles.py](../deploy/profiles.py). Bump the protocol |
+1. Append the fighter's block to [roster.js](../v08/roster.js), after everyone else. Saves and statistics use the position, so never insert, reorder or remove one. Then run `node test/roster093.cjs` and work through the list it prints: names, colors, texts, icons, the card row in `cards.js`, the finisher lesson and the test sliders.
+2. Append the same name to `FIGHTERS` in [reconnect.py](../deploy/reconnect.py). The relay refuses fighters it does not know.
+3. Each skill needs its own ID, icon, effects and coaching line. See [Add a move](#add-a-move).
+4. Set `look` in the roster entry to borrow another fighter's body. Remove it once `people.js` and `fighters.js` have a body for the new position: a row in `who`, `FACES`, `wear` and the lists by fighter in [people.js](../v07/people.js), and colours, build and skill poses in [fighters.js](../v07/fighters.js). Haluk and Arda of v0.10.1 have theirs.
 
-A face is 468 points in the layout of MediaPipe Face Mesh and two iris centres, in the frame of the others: chin at y −0.068, 0.2435 wide, the rim at z −0.004. Each point has a tone, as a factor on the skin colour, and a share of beard. The two faces of v0.11.0 were measured from one photo each and moved 15% to 40% towards the average face, to take the expression out. Ask everyone for their consent before their face goes into the game.
+A face is 468 points in the layout of MediaPipe Face Mesh and two iris centres, in the frame of the others: chin at y −0.068, 0.2435 wide, the rim at z −0.004. Each point has a tone, as a factor on the skin colour, and a share of beard. The two faces of v0.10.1 were measured from one photo each and moved 15% to 40% towards the average face, to take the expression out. Ask everyone for their consent before their face goes into the game.
 
 A skill that stores something on a fighter must leave the others unchanged, or `node tools/same.cjs --base main` reports every old fight as different. Arda’s `encore` exists only on a fighter who has an Encore.
+
+[cast094.cjs](../test/cast094.cjs) checks the relay's list and plays the game with 9, 12 and 20 fighters. Its `--page` option writes such a page, to look at the menus.
+
+An open tab or an undone release may know fewer fighters than a save holds. Pages and the account service both keep the extra ones.
 
 ## Add a move
 
 Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
-1. Define the skill in `roster` and its combat data in `moveTable`. `moveSpec(p)` exposes duration in seconds, normalized `hits` (0.30 and 0.65 for Twin Fangs), reach in metres and cone half-angle in degrees. `range` sets the preview's starting distance. Only `reach` sets the melee distance limit.
+1. Define the skill in its fighter's block in [roster.js](../v08/roster.js), with `reach`, `cone`, `damage` and `hits` for a blade. Run `node test/roster093.cjs`. It lists what the skill still lacks: icon, lesson, handbook text, pose, and a rule that makes it do something. `moveTable` in `engine.js` builds the moves from the block. `moveSpec(p)` exposes duration in seconds, normalized `hits` (0.30 and 0.65 for Twin Fangs), reach in metres and cone half-angle in degrees. `range` sets the preview's starting distance. Only `reach` sets the melee distance limit.
 2. Set commitment in `cast()` and movement in `technique()`. Melee skills with `damage` use the shared contact path. Projectiles and traps have separate branches in `resolve()`.
 3. Pose the move using the shared hit phases. Add any world effects and sound, then update the glyph and demo inputs in `showcase.js`. A fourth skill slot also needs changes to cooldown arrays, controls, preview slot numbers, career saves, profile migration and network validation.
 4. Update the reference, lesson cue, objective and `drillExample()` inputs. Check both a successful attempt and a failed one against the new contact timing.

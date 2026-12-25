@@ -1,7 +1,7 @@
 'use strict';
 // node test/bowplan.cjs [survival runs] [rounds per pairing]
 // Compares the bow and sword rules of v0.8 with today's: arrows in Survival, sword against bow and fighter balance.
-// A report for people, not a pass/fail test. To try other values, change them in v08/engine.js and run it again.
+// A report for people, not a pass/fail test. To try other values, change them in v08/engine.js or v08/roster.js and run it again.
 const oldRules=require('./oldrules.cjs');
 const read=file=>require('../tools/source.cjs')('v08/'+file);
 const [runs,rounds]=[+process.argv[2]||100,+process.argv[3]||40],CAP=30;

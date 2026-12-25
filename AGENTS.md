@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.11.0](docs/v0.8.md) · **Network protocol** 13 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.10.1](docs/v0.8.md) · **Network protocol** 13 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
@@ -10,6 +10,8 @@
 
 | Goal | Source | Focused verification |
 | --- | --- | --- |
+| Fighter and skill values: health, speed, damage, reach, cooldown, stamina, colors, names and texts | `v08/roster.js`, one block per fighter | `node test/roster093.cjs`, `node test/cards087.cjs`, `node tools/lab.cjs --base main` |
+| A new fighter or skill | Add the block at the end of `v08/roster.js`, then follow the list that `node test/roster093.cjs` prints | `node test/roster093.cjs`, then [add a move](docs/architecture.md#add-a-move) |
 | Combat, bot decisions or tuning | `v08/engine.js` | `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs`. For bow and sword also `node test/bowplan.cjs`. For balance `node tools/lab.cjs --base main` |
 | Team lobby, targeting or relay | `v08/team.js`, `v08/team.css`, `v08/squad.js`, `deploy/teams.py` | `python3 test/teamnet08.py` and a four-seat match |
 | Public lobby and live stats | `v08/lobby.js`, `v08/lobby.css`, `deploy/directory.py` | `python3 test/directory084.py` and `python3 test/check05.py lobby084.cjs` |
@@ -23,6 +25,7 @@
 | Poses, movement or contact | `v07/fighters.js`, `v08/world.js` | `node test/poses05.cjs` and inspect the move viewer |
 | Victory animations | `v08/victory.js`, `v08/world.js`, `v07/fighters.js`, `v08/showcase.js` | `node test/victory083.cjs` and [visual checks](docs/victories.md) |
 | Lessons and reference | `v07/drills.js`, `v08/handbook.js`, `v07/tutorial.js`, `v07/tutorial.css`, `v08/main.js` | `node test/drills07.cjs`, then `node test/tutorial07.cjs` on the rebuilt page |
+| A new fighter | [Steps](docs/architecture.md#add-a-fighter), `deploy/reconnect.py` | `node test/cast094.cjs` |
 | Routes, solo progress or health | `v08/modes.js`, `v08/menu.js`, `v08/main.js` | `node test/modes06.cjs` and `python3 test/check05.py tour06.cjs` |
 | Location, camera or CPU rendering | `v06/arena.js`, [nine scene modules](docs/architecture.md#arenas), `v08/world.js`, `v06/software.js` | Compare panoramas and fights in WebGL and fallback at desktop and phone sizes |
 | Menus, controls and layout | `v08/menu.js`, `v08/main.js`, `v08/edition.css`, `v07/journey.css`, `v07/extras.css` | `python3 test/check05.py defense05.cjs`, `node test/hud082.cjs` |
@@ -41,7 +44,6 @@
 ## Preserve game behavior
 
 - **Combat.** The host simulates 60 ticks per second. Resolve simultaneous contacts before applying reactions. Test both slot orders. Missing input invokes a bot. Use `STILL()` for an inactive opponent. Limits for plain arrows live in `BOW`. Arrows from skills ignore them. Pass new blows through `deliver()` so [remote players](docs/architecture.md#latency-compensation) can defend by what they see.
-- **Fighters.** A new fighter touches many files. Follow [the list](docs/architecture.md#adding-a-fighter) and keep `FIGHTERS` in `deploy/usage.py` at the size of `roster`.
 - **Visuals.** Use shared moves and events. Choose celebrations by fighter ID, independent of seat or weapon style. Keep animation from changing combat, saves or network messages.
 - **Controls.** Only a fresh Guard press during the first ordinary strike can feint. Guard + Dodge during hitstun breaks a combo. Touch buttons fade when `unavailable()` rules a move out, so keep it in step with `player()`. Check keyboard, touch and guest inputs.
 - **Arenas.** Keep mode rules outside the shared engine. All arenas share bounds and combat rules. Use `stageKit` for scenery randomness. Match sky, scene and music to the `venues` order in `v08/modes.js`, and `VENUES` in `deploy/directory.py` to their number. Draw scenery with the vertex-coloured meshes of `stageKit`, since the CPU renderer skips shaders.

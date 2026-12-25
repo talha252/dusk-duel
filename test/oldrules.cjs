@@ -21,7 +21,7 @@ const changes=[
  ['power:18,arrow:33','power:18,arrow:31']
 ];
 const restore=rules=>source=>rules.reduce((text,[now,before])=>{
- if(text.split(now).length!==2)throw Error('Update test/oldrules.cjs to match engine.js: '+now);
+ if(text.split(now).length!==2)throw Error('Update test/oldrules.cjs to match engine.js and roster.js: '+now);
  return text.replace(now,()=>before)
 },source);
 module.exports=restore([...changes,...legacyDodge]);

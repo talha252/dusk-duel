@@ -1,5 +1,6 @@
-const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought","Switchback","Sea Legs","Told You So","Offbeat"];
-const tones=['#ff9864','#79e3fc','#d5a2ff','#ff9db8','#ffdb5e','#97e27d','#ff8f56','#74b2ff','#b8c95a','#5fd8c0'];
+// Each fighter's names, colors and texts live in roster.js.
+const counterNames=roster.map(r=>r.counter);
+const tones=roster.map(r=>r.tone);
 const glyphs={
  called:'M16 4a12 12 0 1 0 .01 0M16 10a6 6 0 1 0 .01 0M16 15a1 1 0 1 0 .01 0M24 8l5-5M25 3h4v4',
  nap:'M3 24h26M5 24v-6h14a5 5 0 0 1 5 5M5 18a3 3 0 1 1 6 0M17 4h6l-6 7h6M25 11h4l-4 5h4',
@@ -55,18 +56,7 @@ function chooser(cb){
    roster.forEach((_,k)=>$('pick'+k).setAttribute('aria-pressed',String(k===j)));cb()
  }));cb()
 }
-const finals=[
- ['solar','Split a guard with a flaming overhead slash.'],
- ['frost','Leap back and fire an enchanted ice arrow.'],
- ['phantom','Cross both blades in a double shadow strike.'],
- ['checkmate','Leap back and end the game with one golden arrow.'],
- ['send','Cross both blades and hold nothing back.'],
- ['eureka','Split a guard with one bright idea from above.'],
- ['flare','Leap back and fire a distress flare that bursts on the rival.'],
- ['storm','Two crossing cuts call down the lightning.'],
- ['planned','One slow overhead cut. He told you three moves ago.'],
- ['chord','Two crossing cuts ring out like the last chord of the night.']
-].map(([icon,desc],h)=>({...moveTable[h].chain[3],icon,desc}));
+const finals=roster.map((r,h)=>({...moveTable[h].chain[3],icon:r.finisherIcon,desc:r.finisherText}));
 function chainMove(hero){
  const a=finals[hero],chain=moveTable[hero].chain;
  const lead=chain.slice(1,3).reduce((sum,v)=>sum+Math.ceil(v.duration/STEP)*STEP,0);

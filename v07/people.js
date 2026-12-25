@@ -12,6 +12,8 @@ function createPerson(index,mat,lite=false){
   const few=lite?.3:1,thick=lite?1.75:1;
   // Piecewise curve through [x, value] pairs
   const curve=(x,q)=>{let k=1;while(k<q.length-1&&q[k][0]<x)k++;return mix(q[k-1][1],q[k][1],sat((x-q[k-1][0])/(q[k][0]-q[k-1][0])))};
+  // The faces were measured before the first three got theirs. Later ones follow in order.
+  const face=index<3?index+5:index<8?index-3:index;
   const who=[
     {skin:0xe9b592,flush:0xdd8f72,shade:0x9c5f45,lip:0xc67c6a,brow:0x432b1c,iris:[0x8a7348,0x46341f],
       hair:0x321e13,lock:0x74492c,tip:0xbb8857,lash:.0078,ear:.94},
@@ -32,7 +34,7 @@ function createPerson(index,mat,lite=false){
       hair:0x432c1e,lock:0x6b4a30,tip:0x9a7450,beard:[0x8a4a2a,0xa8623a,0xcf9060],lash:.0036,ear:1.02},
     {skin:0xdca585,flush:0xcf8068,shade:0x8a5440,lip:0xb86a62,brow:0x1c1512,iris:[0x4a3020,0x1c100a],
       hair:0x1c1a1b,lock:0x3d3b3c,tip:0x959292,lash:.0036,ear:1}
-  ][index>7?index:(index+5)%8],twin=index===4||index===7||index===9,jacket=index>5,hoodie=index===4,sailor=index===7;
+  ][face],twin=index===4||index===7||index===9,jacket=index>5,hoodie=index===4,sailor=index===7;
   const skin=C(who.skin),flush=C(who.flush),shade=C(who.shade),lip=C(who.lip),white=C(0xffffff);
   const blend=(a,b,t)=>a.clone().lerp(b,sat(t)),vary=(c,k)=>c.clone().multiplyScalar(1+rand(-k,k));
 
@@ -92,7 +94,7 @@ function createPerson(index,mat,lite=false){
   const spline=(q,n)=>new T.CatmullRomCurve3(q.map(p=>p.isVector3?p:V(...p)),false,'centripetal').getPoints(n);
 
   function head(parent){
-    const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),read=s=>new Int16Array(bytes(s).buffer),list=read(FACES.tris),k0=index>7?index:(index+5)%8,mine=index>7?index-3:k0;
+    const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),read=s=>new Int16Array(bytes(s).buffer),list=read(FACES.tris),k0=face,mine=index>7?index-3:k0;
     // A face of nobody in particular: everyone, weighted
     const share=[[0,.25,.25,.25,.25],[.28,.12,.2,.2,.2]][index],pool=(q,f)=>share?f(q[0]).map((_,i)=>share.reduce((t,w,j)=>t+w*f(q[j])[i],0)):f(q[mine]);
     const once=f=>{const seen=new Map();return x=>seen.get(x)||(seen.set(x,f(x)),seen.get(x))};
@@ -610,7 +612,7 @@ function createPerson(index,mat,lite=false){
     const glove=index<3&&C([0x3a2a26,0x3b3350,0x2c1c38][index]),skin0=glove||skin,flush0=glove?glove.clone().multiplyScalar(1.5):flush,shade0=glove?glove.clone().multiplyScalar(.4):shade;
     finish(glove?.34:.24,glove?.05:1);
     // Hand: back of the palm, four curled fingers, thumb over the grip
-    const k=[.88,1,1.08,1.05,1.05,1.06,.96,1][(index+5)%8],h=(x,y,z)=>V(x*k,y*k,z*k*d);
+    const k=[.88,1,1.08,1.05,1.05,1.06,.96,1][face]??1,h=(x,y,z)=>V(x*k,y*k,z*k*d);
     sheet(16,8,(u,v)=>{
       const a=TAU*u,y=mix(.066,-.03,v),w=mix(.036,.054,ease(v*1.25)),t=mix(.032,.02,v),c=mix(.004,.034,ease(v));return h(w*sin(a),y,c+t*cos(a)*(cos(a)<0?.8:1))
     },(u,v)=>blend(skin0,v>.8?flush0:shade0,v>.8?.35:.12*abs(sin(TAU*u*2))));

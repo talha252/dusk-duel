@@ -1,18 +1,8 @@
 // A match already has a 3.2 s result. Leave one second for the deciding hit.
 // The clip is sampled from that clock, so a pause or resume cannot restart it.
 const victoryDuration=2.2;
-const victoryMoves=[
- {name:'Sunset Oath',desc:'Kaien sweeps his blade aside and bows beneath the sun.'},
- {name:'North Star',desc:'Yura raises a frost star above her open hand.'},
- {name:'Violet Eclipse',desc:'Ren springs into a turning leap and lands with crossed blades.'},
- {name:'Coronation',desc:'Merve lifts her crown and opens her arms to the crowd.'},
- {name:'Encore',desc:'Talha conducts two beats and lifts his blades to the final chord.'},
- {name:'Last Move',desc:'Enes touches his temple, then places the winning move.'},
- {name:'Beacon',desc:'Ferit gathers a spark and throws it skyward.'},
- {name:'High Tide',desc:'Ahmet Hakan pulls a wave to his feet and parts it with both blades.'},
- {name:'Slow Clap',desc:'Haluk yawns behind his hand, then claps three slow times for the loser.'},
- {name:'Curtain Call',desc:'Arda plays a last bar on an air guitar and takes a small bow.'}
-];
+// Names and texts live in roster.js.
+const victoryMoves=roster.map(({victory:{name,desc}})=>({name,desc}));
 
 function victoryProgress(g,run,training){
  if(training||g.stage!=='result'||g.winner<0||g.count>victoryDuration)return null;
@@ -29,7 +19,7 @@ function victoryFrame(g,progress){
    const hidden=(team?i>>1:i)!==g.winner,side=team?(i%2?1:-1):0;
    return {hero,i,hidden,x:side*1.09,y:0,z:0,yaw:Math.PI-side*.13,
      hp:1,action:'idle',phase:0,moveX:0,moveZ:0,vy:0,hit:0,reactTime:0,
-     counter:0,boost:hero===3&&t>.32?1:0,unarmed:[3,5,6,8,9].includes(hero),salute:t}
+     counter:0,boost:roster[hero].victory.crown&&t>.32?1:0,unarmed:!!roster[hero].victory.unarmed,salute:t}
  });
  return {players,stage:'result',winner:g.winner,score:g.score.slice(),celebration:t,
    t:2+t*victoryDuration,round:g.round,count:0,arrows:[],traps:[],fx:[]}

@@ -139,7 +139,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 .roster button{min-width:0;justify-content:start;gap:3px;font-size:clamp(14px,2.7vw,18px);padding:0 0 9px;line-height:1.22;overflow:hidden}
 .roster button span{font-size:clamp(11px,2.1vw,14px);color:#bdcace}
 .roster button[aria-pressed=true]{color:var(--tone);border-color:var(--tone);background:color-mix(in srgb,var(--tone) 9%,#08141d);box-shadow:inset 0 -3px var(--tone)}
-.dojo .roster{gap:8px;grid-template-columns:repeat(8,minmax(0,1fr))}
+.dojo .roster{gap:8px;grid-template-columns:repeat(var(--cast,8),minmax(0,1fr))}
 .dojo .roster button{align-items:center;gap:4px;padding:0 0 9px}
 .dojo .roster button span{font-size:14px}
 .dojo .roster img{aspect-ratio:1.55}
@@ -497,7 +497,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 .tControls{margin-bottom:6px;gap:6px 9px}
 #tBody .tControls strong{margin:0 auto 0 0}
 .tControls small{color:#f2cb91;font-size:14px}
-.tFaces{display:grid;gap:8px;grid-template-columns:repeat(8,minmax(0,1fr));margin-bottom:18px}
+.tFaces{display:grid;gap:8px;grid-template-columns:repeat(var(--cast,8),minmax(0,1fr));margin-bottom:18px}
 .tFaces button{font-size:16px;font-weight:700;flex-direction:column;justify-content:start;gap:3px;padding-bottom:7px;overflow:hidden;border:1px solid #ffe9be41;border-radius:4px;background:#091620}
 .tFaces img{width:100%;aspect-ratio:1.65;object-fit:cover;object-position:center 32%}
 .tFaces button[aria-pressed=true],.tFaces button:hover{color:var(--tone);border-color:var(--tone);box-shadow:inset 0 -3px var(--tone)}
@@ -706,7 +706,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 #cRecord .cMeter{flex:1;margin:0 7px}
 #careerView{display:grid;grid-template-columns:minmax(190px,1fr) minmax(0,3fr);align-items:start;gap:clamp(15px,2.25vw,28px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ac9366 #07111c}
 #careerView button:focus-visible,#careerAccount:focus-visible{outline-offset:-2px}
-#cRoster{display:grid;grid-template-rows:repeat(8,1fr);gap:5px}
+#cRoster{display:grid;grid-auto-rows:1fr;gap:5px}
 #cRoster button{
  display:grid;grid-template-columns:35% 1fr;gap:10px;text-align:left;height:clamp(47px,7vh,61px);
  border:1px solid #dbe7de28;border-radius:3px;overflow:hidden;background:#07131d8f;font-weight:bold;font-size:15px
@@ -765,7 +765,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #panel:has(#careerView){--pad:14px;gap:9px}
  #cRecord{padding-bottom:8px;font-size:13px}
  #careerView{grid-template-columns:minmax(0,1fr);gap:10px}
- #cRoster{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:auto;gap:4px}
+ #cRoster{grid-template-columns:repeat(var(--cast,8),minmax(0,1fr));grid-auto-rows:auto;gap:4px}
  #cRoster button{grid-template-columns:auto;grid-template-rows:44px 1fr;height:auto;gap:4px;justify-content:stretch;font-size:12px;text-align:center}
  #cRoster button[aria-pressed=true]{box-shadow:inset 0 -2px var(--tone)}
  #cRoster small{display:none}
@@ -809,7 +809,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
  #panel:has(#careerView){--pad:8px;gap:5px}
  #panel:has(#careerView) #paneltitle{font-size:21px}
  #cRecord{padding:0 0 4px}
- #cRoster{grid-template-columns:repeat(8,minmax(0,1fr))}
+ #cRoster{grid-template-columns:repeat(var(--cast,8),minmax(0,1fr))}
  #cRoster button{grid-template-rows:42px}
  #cRoster span{display:none}
  #careerView{gap:8px}
@@ -1318,7 +1318,7 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 </div>
 <footer>
 <nav><button id="how"><svg><use href="#book"/></svg>Tutorial</button><i></i><button id="select"><svg><use href="#mask"/></svg>Fighters &amp; moves</button><i></i><button id="cards"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m12 6 13-3 4 20-13 3zM12 6 3 10l7 18 7-2.5M20 9l2 3-1 3-3-2z"/></svg>Cards</button></nav>
-<small><svg><use href="#flower"/></svg>v0.11.0</small>
+<small><svg><use href="#flower"/></svg>v0.10.1</small>
 </footer>
 </main>
 <div id="tools">
@@ -1357,73 +1357,191 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script>
 <script>
 'use strict';
-const gameVersion='v0.11.0';
-// v08/engine.js
-// Distances in metres. Only the host advances the 60 Hz simulation.
-// impact is a fraction of the animation. range is the starting distance in the demo.
-// amount is the main number of a skill without a blade: damage, healing or seconds.
+const gameVersion='v0.10.1';
+// v08/roster.js
+// The fighters and their skills, one block each. Values only: no rules, nothing a data file could not hold.
+// A fighter's place in this list is its number in saves, statistics and network messages. Add new ones at the end.
+// Distances in metres, times in seconds. Only the host advances the 60 Hz simulation.
+// style picks the weapon, moves, finisher and bot: 0 heavy, 1 ranged, 2 fast. The first three fighters set the speed, power,
+// arrow, draw and reach of their style. A later fighter takes them from there and names only what differs.
+// tone colors the menus. tint, light and flair color the fighter's effects. portrait is the height and distance of the camera.
+// victory.unarmed puts the weapons away for the celebration, victory.crown brings the crown. guide is the handbook's text.
+// A skill: impact is a fraction of the animation, range the starting distance in the demo. amount is the main number of a
+// skill without a blade: damage, healing or seconds. hits are all contacts as fractions, if there are several.
+// A blade has reach, cone in degrees to each side, damage, push (8 if left out) and breaker. mobile skills travel, and a snare stops them.
 const roster=[
- {name:"Kaien",style:0,finisher:"Solar Rift",title:"The Ronin",life:115,speed:5.4,power:23,arrow:25,draw:1.05,reach:3.1,skills:[
-   {id:"mirror",name:"Mirror Edge",desc:"Reflect incoming arrows back at the shooter for 1.2 seconds.",cd:6,cost:16,duration:1.2,impact:.5,range:7},
-   {id:"flash",name:"Flash Cut",desc:"Dash forward and draw your sword in one swift cut.",cd:5,cost:24,duration:.7,impact:.56,range:6},
-   {id:"cleave",name:"Mountain Cleave",desc:"Break through a guard with a heavy overhead strike.",cd:8,cost:32,duration:1.1,impact:.62,range:2.7}
- ]},
- {name:"Yura",style:1,finisher:"Frostfall",title:"The Huntress",life:100,speed:6.1,power:18,arrow:33,draw:.78,reach:2.9,skills:[
-   {id:"fan",name:"Fan Volley",desc:"Loose three arrows in a spread to catch a sidestep.",cd:5,cost:23,amount:20,duration:.8,impact:.46,range:7.5},
-   {id:"recoil",name:"Recoil Shot",desc:"Leap backward and shoot from the top of the jump.",cd:6,cost:25,amount:23,duration:.96,impact:.45,range:4.5,
-    arc:{begin:.13,end:.78,top:1.43}},
-   {id:"snare",name:"Snare",desc:"Set a trap ahead. It arms in 0.38 seconds and roots a rival for 1.6 seconds.",cd:8,cost:19,amount:1.6,duration:.74,impact:.46,range:2.3}
- ]},
- {name:"Ren",style:2,finisher:"Phantom Cross",title:"The Shinobi",life:95,speed:6.7,power:17,arrow:22,draw:.92,reach:2.75,skills:[
-   {id:"fangs",name:"Twin Fangs",desc:"Strike twice in quick succession with paired blades.",cd:4,cost:20,duration:.7,impact:.30,range:2.4},
-   {id:"veil",name:"Veil Step",desc:"Vanish into smoke and slip sideways through incoming attacks.",cd:5,cost:18,duration:.44,impact:.5,range:3},
-   {id:"dance",name:"Blade Dance",desc:"Spin through three cuts that sweep all around you.",cd:8,cost:30,duration:1.12,impact:.26,range:2.6}
- ]}
+ {name:"Kaien",title:"The Ronin",style:0,life:115,speed:5.4,power:23,arrow:25,draw:1.05,reach:3.1,
+  finisher:"Solar Rift",finisherIcon:"solar",finisherText:"Split a guard with a flaming overhead slash.",
+  counter:"Dawn Cut",tone:"#ff9864",tint:0xff893d,light:0xffe5a1,flair:0x000000,portrait:[0.065,2.08],
+  victory:{name:"Sunset Oath",desc:"Kaien sweeps his blade aside and bows beneath the sun."},
+  guide:{plan:"Reflect a shot, then close the gap with Flash Cut. Save Mountain Cleave for a rival who keeps blocking.",
+   defend:"Hold your shot until Mirror Edge fades. Dodge sideways when Kaien raises his sword overhead.",
+   finish:"A flaming overhead cut breaks through Guard. Stay close until the blade falls.",
+   skills:[
+    "Send incoming arrows back at the shooter for 1.2 seconds.",
+    "Dash straight ahead and slash. Start when your rival is moving toward you.",
+    "Bring the blade down for 34 damage. Even a timed parry fails against this blow."]},
+  skills:[
+   {id:"mirror",name:"Mirror Edge",desc:"Reflect incoming arrows back at the shooter for 1.2 seconds.",cd:6,cost:16,duration:1.2,impact:0.5,range:7},
+   {id:"flash",name:"Flash Cut",desc:"Dash forward and draw your sword in one swift cut.",cd:5,cost:24,duration:0.7,impact:0.56,range:6,reach:2.95,cone:31,damage:25,mobile:true},
+   {id:"cleave",name:"Mountain Cleave",desc:"Break through a guard with a heavy overhead strike.",cd:8,cost:32,duration:1.1,impact:0.62,range:2.7,reach:3.35,cone:29,damage:34,push:12,breaker:true}
+  ]},
+ {name:"Yura",title:"The Huntress",style:1,life:100,speed:6.1,power:18,arrow:33,draw:0.78,reach:2.9,
+  finisher:"Frostfall",finisherIcon:"frost",finisherText:"Leap back and fire an enchanted ice arrow.",
+  counter:"Crescent Turn",tone:"#79e3fc",tint:0x5bebff,light:0xd1fcff,flair:0x000000,portrait:[0.115,2.05],
+  victory:{name:"North Star",desc:"Yura raises a frost star above her open hand."},
+  guide:{plan:"Set Snare on your retreat path. Draw your bow while your rival runs into the trap.",
+   defend:"Circle around the trap or jump over it. Sidestep once the arrow leaves the bow.",
+   finish:"Leap back and fire an ice arrow. Use the new distance to draw your bow again.",
+   skills:[
+    "Fire three arrows in a fan. The middle one hits hardest and the outer two cover sidesteps.",
+    "Leap back and shoot at the top of the jump. Leave room behind you.",
+    "Set a trap ahead. It arms after 0.38 seconds and holds a rival in place for 1.6 seconds."]},
+  skills:[
+   {id:"fan",name:"Fan Volley",desc:"Loose three arrows in a spread to catch a sidestep.",cd:5,cost:23,amount:20,duration:0.8,impact:0.46,range:7.5},
+   {id:"recoil",name:"Recoil Shot",desc:"Leap backward and shoot from the top of the jump.",cd:6,cost:25,amount:23,duration:0.96,impact:0.45,range:4.5,arc:{begin:0.13,end:0.78,top:1.43},mobile:true},
+   {id:"snare",name:"Snare",desc:"Set a trap ahead. It arms in 0.38 seconds and roots a rival for 1.6 seconds.",cd:8,cost:19,amount:1.6,duration:0.74,impact:0.46,range:2.3}
+  ]},
+ {name:"Ren",title:"The Shinobi",style:2,life:95,speed:6.7,power:17,arrow:22,draw:0.92,reach:2.75,
+  finisher:"Phantom Cross",finisherIcon:"phantom",finisherText:"Cross both blades in a double shadow strike.",
+  counter:"Shadow Fang",tone:"#d5a2ff",tint:0xbd80ff,light:0xf5deff,flair:0x000000,portrait:[0.15,2.15],
+  victory:{name:"Violet Eclipse",desc:"Ren springs into a turning leap and lands with crossed blades."},
+  guide:{plan:"Slip past a slow swing with Veil Step. Close in for Twin Fangs while the rival recovers.",
+   defend:"Back away when Ren starts spinning. If you stay close, guard through all three cuts.",
+   finish:"Cross your blades for two hits. A rival who drops Guard after the first can still take the second.",
+   skills:[
+    "Land two quick cuts at close range, each worth 13 damage.",
+    "Hold left or right to slip through attacks in a cloud of smoke for 0.44 seconds.",
+    "Spin through three cuts in all directions. Catch a rival circling behind you."]},
+  skills:[
+   {id:"fangs",name:"Twin Fangs",desc:"Strike twice in quick succession with paired blades.",cd:4,cost:20,duration:0.7,impact:0.3,range:2.4,hits:[0.3,0.65],reach:2.9,cone:37,damage:13,push:3},
+   {id:"veil",name:"Veil Step",desc:"Vanish into smoke and slip sideways through incoming attacks.",cd:5,cost:18,duration:0.44,impact:0.5,range:3,mobile:true},
+   {id:"dance",name:"Blade Dance",desc:"Spin through three cuts that sweep all around you.",cd:8,cost:30,duration:1.12,impact:0.26,range:2.6,hits:[0.26,0.52,0.78],reach:3.35,cone:180,damage:11,push:2.6}
+  ]},
+ {name:"Merve",title:"The Queen",style:1,life:100,
+  finisher:"Checkmate",finisherIcon:"checkmate",finisherText:"Leap back and end the game with one golden arrow.",
+  counter:"Overruled",tone:"#ff9db8",tint:0xff7fa6,light:0xffe0ea,flair:0xffc24a,portrait:[0.13,2],
+  victory:{name:"Coronation",desc:"Merve lifts her crown and opens her arms to the crowd.",unarmed:true,crown:true},
+  guide:{plan:"Use Promotion, then mark the ground with Deadline. Fire Quarterly Targets as your rival moves.",
+   defend:"Leave the marked circle immediately. Keep moving sideways until the fourth arrow passes.",
+   finish:"Jump back and fire a golden arrow. Finish the combo before Promotion wears off.",
+   skills:[
+    "Shoot four arrows in sequence. Each one takes aim again just before it flies.",
+    "Spend 10 stamina, then regain 20 when the crown appears. Deal 20% more damage for four seconds.",
+    "Mark the ground under a rival within 9 m. The blast comes 1.2 seconds later. A hit pins them for one second."]},
+  skills:[
+   {id:"quarters",name:"Quarterly Targets",desc:"Fire four arrows in a row. Each one takes aim again.",cd:7,cost:28,amount:7,duration:1.05,impact:0.3,range:7,hits:[0.3,0.45,0.6,0.75]},
+   {id:"promotion",name:"Promotion",desc:"Put on the crown. Recover stamina and hit 20% harder for four seconds.",cd:16,cost:10,amount:4,duration:0.7,impact:0.5,range:4.5},
+   {id:"deadline",name:"Deadline",desc:"Mark the ground under the rival. It goes off in 1.2 seconds and roots anyone still inside.",cd:10,cost:24,amount:16,duration:0.7,impact:0.46,range:4.5}
+  ]},
+ {name:"Talha",title:"The Maker",style:2,life:98,
+  finisher:"Full Send",finisherIcon:"send",finisherText:"Cross both blades and hold nothing back.",
+  counter:"Hotfix",tone:"#ffdb5e",tint:0xffcf3a,light:0xfff3c4,flair:0xffd23d,portrait:[0.08,1.74],
+  victory:{name:"Encore",desc:"Talha conducts two beats and lifts his blades to the final chord."},
+  guide:{plan:"Use Drift against a held Guard. Save Rollback for a big hit while your old position is still safe.",
+   defend:"Tap Guard less than 190 ms before Drift hits. Jump before Bass Drop lands. Watch where Talha stood two seconds ago.",
+   finish:"Slash twice with crossed blades. Start the third swing close enough to land both cuts.",
+   skills:[
+    "Steer left or right to circle past a held Guard. A well-timed parry can still stop you.",
+    "Return to your position two seconds ago. Escape a snare and recover up to 20 HP lost since then.",
+    "Leap and slam both blades into the ground. The shockwave reaches 4.3 m in every direction."]},
+  skills:[
+   {id:"drift",name:"Drift",desc:"Circle past a held guard. A timed parry stops the cut.",cd:6,cost:24,duration:0.8,impact:0.66,range:4,reach:3.05,cone:40,damage:20,push:6,mobile:true},
+   {id:"rollback",name:"Rollback",desc:"Return to where you stood two seconds ago and win back up to 20 lost health.",cd:10,cost:24,amount:20,duration:0.5,impact:0.4,range:4.6},
+   {id:"bass",name:"Bass Drop",desc:"Leap and slam both blades. The shockwave hits all around. Jump over it.",cd:9,cost:32,duration:1,impact:0.6,range:3.6,arc:{begin:0.08,end:0.6,top:1.5},reach:4.3,cone:180,damage:22,push:13}
+  ]},
+ {name:"Enes",title:"The Strategist",style:0,life:107,
+  finisher:"Eureka",finisherIcon:"eureka",finisherText:"Split a guard with one bright idea from above.",
+  counter:"Second Thought",tone:"#97e27d",tint:0x7fdc62,light:0xe2ffd4,flair:0xa4f26c,portrait:[0.116,1.99],
+  victory:{name:"Last Move",desc:"Enes touches his temple, then places the winning move.",unarmed:true},
+  guide:{plan:"Deflect a strike with Still Water and tap Strike to counter. Chase a retreat with Two Moves Ahead.",
+   defend:"Feint to draw out Still Water, then wait for it to end. Dodge or parry as Enes reappears.",
+   finish:"A heavy blow from above breaks Guard. Wait for your rival to spend their last dodge before committing.",
+   skills:[
+    "Deflect one attack, regain 15 stamina and open a brief chance to counter with Strike.",
+    "Teleport behind a rival within 7.5 m and cut. From farther away you only travel 5 m.",
+    "Cut from three angles in quick succession. Hold left or right to pick the starting side."]},
+  skills:[
+   {id:"calm",name:"Still Water",desc:"Stand calm for a moment. Turn the next attack aside and open a counter.",cd:10,cost:18,duration:0.9,impact:0.5,range:2.6},
+   {id:"ahead",name:"Two Moves Ahead",desc:"Vanish, appear behind the rival and cut.",cd:9,cost:28,duration:0.75,impact:0.62,range:6,reach:3.1,cone:36,damage:14,mobile:true},
+   {id:"ideas",name:"Chain of Ideas",desc:"Cut three times in a row, each from a new angle.",cd:9,cost:32,duration:1.05,impact:0.24,range:3.6,hits:[0.24,0.5,0.76],reach:3.05,cone:38,damage:7,push:3}
+  ]},
+ {name:"Ferit",title:"The Trailblazer",style:1,life:100,arrow:31,
+  finisher:"Signal Flare",finisherIcon:"flare",finisherText:"Leap back and fire a distress flare that bursts on the rival.",
+  counter:"Switchback",tone:"#ff8f56",tint:0xff7a3c,light:0xffdcc4,flair:0xff8a45,portrait:[0.085,1.78],
+  victory:{name:"Beacon",desc:"Ferit gathers a spark and throws it skyward.",unarmed:true},
+  guide:{plan:"Set fire to the ground behind your rival, then kick them back into it with Zip Line. Heal at Campfire while they keep away.",
+   defend:"Step out of the flames, because Guard does not stop them. Run at Campfire to stamp it out. Block or sidestep the kick.",
+   finish:"Leap back and fire a distress flare. Use the distance to set up Firestarter again.",
+   skills:[
+    "Shoot a burning arrow for 12 damage. The ground where it lands burns for 4 more every half second, for three seconds.",
+    "Light a fire just ahead of you. Stay within 2.2 m to regain 2 HP every half second, up to 20 in total.",
+    "Hook a rival within 8 m and swing in with both boots for 20 damage. You fly over low attacks on the way."]},
+  skills:[
+   {id:"ember",name:"Firestarter",desc:"Shoot a burning arrow. The ground stays on fire for three seconds where it lands.",cd:7,cost:24,amount:12,duration:0.78,impact:0.46,range:7},
+   {id:"camp",name:"Campfire",desc:"Light a fire and win back up to 20 health beside it. A rival can stamp it out.",cd:16,cost:18,amount:20,duration:0.8,impact:0.6,range:6.4},
+   {id:"zip",name:"Zip Line",desc:"Hook a rival up to 8 metres away and swing in feet first.",cd:8,cost:27,duration:0.9,impact:0.68,range:6.4,arc:{begin:0.28,end:0.76,top:1.05},reach:2.6,cone:40,damage:20,push:13,mobile:true}
+  ]},
+ {name:"Ahmet Hakan",title:"The Seafarer",style:2,life:104,
+  finisher:"Perfect Storm",finisherIcon:"storm",finisherText:"Two crossing cuts call down the lightning.",
+  counter:"Sea Legs",tone:"#74b2ff",tint:0x4d9bff,light:0xd3e6ff,flair:0x6cb0ff,portrait:[0.112,1.97],
+  victory:{name:"High Tide",desc:"Ahmet Hakan pulls a wave to his feet and parts it with both blades."},
+  guide:{plan:"Drag a rival in with Riptide and start your combo. Put up Unsinkable when they answer.",
+   defend:"Jump over the wave or step aside. Guard as the current turns. Back away from Unsinkable until it wears off.",
+   finish:"Cross both blades and call down lightning with each cut. Start close enough to land both.",
+   skills:[
+    "Send a wave straight ahead for 20 damage. It throws your rival about two metres back.",
+    "Take half damage, keep your footing and stay above zero health for three seconds. A broken guard still stuns you.",
+    "Pull a rival in from up to 8 m away for 12 damage. They land in sword range, still off balance."]},
+  skills:[
+   {id:"wave",name:"Rogue Wave",desc:"Send a wave rolling across the deck to throw a rival back. Jump it or dodge aside.",cd:7,cost:26,amount:20,duration:0.8,impact:0.45,range:6.4},
+   {id:"afloat",name:"Unsinkable",desc:"Take half damage, keep your footing and stay above zero health for three seconds.",cd:16,cost:22,amount:3,duration:0.5,impact:0.2,range:2.6},
+   {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your blades. Guard, jump or dodge to escape.",cd:9,cost:24,amount:12,duration:0.7,impact:0.45,range:6.4}
+  ]},
+ {name:"Haluk",title:"The Mastermind",style:0,life:112,
+  finisher:"As Planned",finisherIcon:"planned",finisherText:"One slow overhead cut. He told you three moves ago.",
+  counter:"Told You So",tone:"#b8c95a",tint:0xb5c94a,light:0xf2f8c8,flair:0xb5c94a,portrait:[0.1,1.9],
+  victory:{name:"Slow Clap",desc:"Haluk yawns behind his hand, then claps three slow times for the loser.",unarmed:true},
+  guide:{plan:"Let them come to you. Turn an attack aside with Called It, then hit harder while it lasts. Stick them to the floor with Secret Sauce and nap when they keep away.",
+   defend:"Do not swing into Called It. Walk around him until it ends. A hit or a full arrow wakes him from Power Nap. Dodge the low sweep, because Guard does not stop it.",
+   finish:"A slow blow from above that breaks Guard. Land it on a rival who is stuck in the sauce.",
+   skills:[
+    "Stand and wait for 0.7 seconds. Turn the next blade aside or send an arrow back, stun a swordsman and hit 20% harder for three seconds.",
+    "Sit down for almost two seconds and regain 4 HP four times. Anything that staggers you ends the nap.",
+    "Step in and sweep for 24 damage. It breaks Guard and holds a rival who is hit in place for 1.2 seconds."]},
+  skills:[
+   {id:"called",name:"Called It",desc:"Wait for the attack you saw coming. Turn it aside and hit 20% harder for three seconds.",cd:11,cost:18,amount:3,duration:0.8,impact:0.5,range:2.6},
+   {id:"nap",name:"Power Nap",desc:"Sit down in the middle of the fight and win back up to 16 health. A hit wakes you.",cd:18,cost:8,amount:16,duration:1.9,impact:0.3,range:8},
+   {id:"sauce",name:"Secret Sauce",desc:"Sweep through a guard. A rival who is hit sticks to the spot for 1.2 seconds.",cd:9,cost:30,amount:1.2,duration:1.05,impact:0.6,range:2.8,reach:3.3,cone:34,damage:24,push:5,breaker:true}
+  ]},
+ // rise multiplies the damage of each cut of a Crescendo.
+ {name:"Arda",title:"The Virtuoso",style:2,life:102,
+  finisher:"Final Chord",finisherIcon:"chord",finisherText:"Two crossing cuts ring out like the last chord of the night.",
+  counter:"Offbeat",tone:"#5fd8c0",tint:0x4fd6b8,light:0xd4fff4,flair:0x4fd6b8,portrait:[0.125,2.02],
+  victory:{name:"Curtain Call",desc:"Arda plays a last bar on an air guitar and takes a small bow.",unarmed:true},
+  guide:{plan:"Look harmless and stay close. Open with Crescendo, slip False Note past a guard, then play the better of the two again with Encore.",
+   defend:"Step out of Crescendo before the third cut, which hits hardest. Start Guard late against False Note. After an Encore he has little stamina left.",
+   finish:"Cross both blades for the last chord. Start close enough to land both cuts.",
+   skills:[
+    "Three cuts for 7, 11 and 18 damage. Stay close enough for the last one.",
+    "A fake, then a cut for 24 damage from the other side. For a moment during the fake nothing can hit you. A held guard does not stop the cut, a timed parry does.",
+    "Play Crescendo or False Note again, whichever you used last, even while it recharges. Before either, it plays Crescendo."]},
+  skills:[
+   {id:"crescendo",name:"Crescendo",desc:"Cut three times. Each cut hits harder than the last.",cd:5,cost:24,duration:0.95,impact:0.25,range:2.5,hits:[0.25,0.47,0.7],reach:3.1,cone:40,damage:7,push:3,rise:[1,1.5,2.5]},
+   {id:"note",name:"False Note",desc:"Fake a cut, then strike from the other side. It slips past a held guard. A timed parry stops it.",cd:7,cost:22,duration:0.85,impact:0.68,range:3.6,reach:3.1,cone:40,damage:24,push:6},
+   {id:"encore",name:"Encore",desc:"Play your last skill again at once, even while it recharges.",cd:10,cost:22,duration:0.95,impact:0.25,range:2.5}
+  ]}
 ];
-// style picks the weapon, moves, finisher and bot: 0 heavy, 1 ranged, 2 fast.
-// Guests inherit their style's movement and weapons, with independent health and skills. The last entry overrides more.
-for(const [style,name,title,finisher,life,skills,own] of [
- [1,"Merve","The Queen","Checkmate",100,[
-   {id:"quarters",name:"Quarterly Targets",desc:"Fire four arrows in a row. Each one takes aim again.",cd:7,cost:28,amount:7,duration:1.05,impact:.3,range:7},
-   {id:"promotion",name:"Promotion",desc:"Put on the crown. Recover stamina and hit 20% harder for four seconds.",cd:16,cost:10,amount:4,duration:.7,impact:.5,range:4.5},
-   {id:"deadline",name:"Deadline",desc:"Mark the ground under the rival. It goes off in 1.2 seconds and roots anyone still inside.",cd:10,cost:24,amount:16,duration:.7,impact:.46,range:4.5}
- ]],
- [2,"Talha","The Maker","Full Send",98,[
-   {id:"drift",name:"Drift",desc:"Circle past a held guard. A timed parry stops the cut.",cd:6,cost:24,duration:.8,impact:.66,range:4},
-   {id:"rollback",name:"Rollback",desc:"Return to where you stood two seconds ago and win back up to 20 lost health.",cd:10,cost:24,amount:20,duration:.5,impact:.4,range:4.6},
-   {id:"bass",name:"Bass Drop",desc:"Leap and slam both blades. The shockwave hits all around. Jump over it.",cd:9,cost:32,duration:1,impact:.6,range:3.6,
-    arc:{begin:.08,end:.6,top:1.5}}
- ]],
- [0,"Enes","The Strategist","Eureka",107,[
-   {id:"calm",name:"Still Water",desc:"Stand calm for a moment. Turn the next attack aside and open a counter.",cd:10,cost:18,duration:.9,impact:.5,range:2.6},
-   {id:"ahead",name:"Two Moves Ahead",desc:"Vanish, appear behind the rival and cut.",cd:9,cost:28,duration:.75,impact:.62,range:6},
-   {id:"ideas",name:"Chain of Ideas",desc:"Cut three times in a row, each from a new angle.",cd:9,cost:32,duration:1.05,impact:.24,range:3.6}
- ]],
- [1,"Ferit","The Trailblazer","Signal Flare",100,[
-   {id:"ember",name:"Firestarter",desc:"Shoot a burning arrow. The ground stays on fire for three seconds where it lands.",cd:7,cost:24,amount:12,duration:.78,impact:.46,range:7},
-   {id:"camp",name:"Campfire",desc:"Light a fire and win back up to 20 health beside it. A rival can stamp it out.",cd:16,cost:18,amount:20,duration:.8,impact:.6,range:6.4},
-   {id:"zip",name:"Zip Line",desc:"Hook a rival up to 8 metres away and swing in feet first.",cd:8,cost:27,duration:.9,impact:.68,range:6.4,
-    arc:{begin:.28,end:.76,top:1.05}}
- ],{arrow:31}],
- [2,"Ahmet Hakan","The Seafarer","Perfect Storm",104,[
-   {id:"wave",name:"Rogue Wave",desc:"Send a wave rolling across the deck to throw a rival back. Jump it or dodge aside.",cd:7,cost:26,amount:20,duration:.8,impact:.45,range:6.4},
-   {id:"afloat",name:"Unsinkable",desc:"Take half damage, keep your footing and stay above zero health for three seconds.",cd:16,cost:22,amount:3,duration:.5,impact:.2,range:2.6},
-   {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your blades. Guard, jump or dodge to escape.",cd:9,cost:24,amount:12,duration:.7,impact:.45,range:6.4}
- ]],
- [0,"Haluk","The Mastermind","As Planned",112,[
-   {id:"called",name:"Called It",desc:"Wait for the attack you saw coming. Turn it aside and hit 20% harder for three seconds.",cd:11,cost:18,amount:3,duration:.8,impact:.5,range:2.6},
-   {id:"nap",name:"Power Nap",desc:"Lie down in the middle of the fight and win back up to 16 health. A hit wakes you.",cd:18,cost:8,amount:16,duration:1.9,impact:.3,range:8},
-   {id:"sauce",name:"Secret Sauce",desc:"Sweep through a guard. A rival who is hit sticks to the spot for 1.2 seconds.",cd:9,cost:30,amount:1.2,duration:1.05,impact:.6,range:2.8}
- ]],
- [2,"Arda","The Virtuoso","Final Chord",102,[
-   {id:"crescendo",name:"Crescendo",desc:"Cut three times. Each cut hits harder than the last.",cd:5,cost:24,duration:.95,impact:.25,range:2.5},
-   {id:"note",name:"False Note",desc:"Fake a cut, then strike from the other side. It slips past a held guard. A timed parry stops it.",cd:7,cost:22,duration:.85,impact:.68,range:3.6},
-   {id:"encore",name:"Encore",desc:"Play your last skill again at once, even while it recharges.",cd:10,cost:22,duration:.95,impact:.25,range:2.5}
- ]]
-])roster.push({...roster[style],name,title,finisher,life,skills,...own});
+roster.forEach((fighter,i)=>{
+ const {speed,power,arrow,draw,reach}=roster[fighter.style];
+ roster[i]={speed,power,arrow,draw,reach,...fighter}
+});
+
+;
+// v08/engine.js
 const skillById=Object.fromEntries(roster.flatMap(r=>r.skills.map(s=>[s.id,s])));
 // Skills that travel. A snared fighter cannot start them.
-const mobility=['flash','veil','recoil','drift','ahead','zip'];
+const mobility=roster.flatMap(r=>r.skills).filter(s=>s.mobile).map(s=>s.id);
 const styleOf=p=>roster[p.hero].style;
 const clamp=(x,m,M)=>Math.max(m,Math.min(M,x)), len=(x,z)=>Math.hypot(x,z);
 const STILL=()=>({x:0,z:0,bow:false,guard:false,guardTap:false,atk:false,jump:false,dash:false,breaker:false,swap:false,skill:-1});
@@ -1437,14 +1555,10 @@ const moveTable=roster.map(r=>{
  const finisher=[melee('solar',.88,[.60],3.9,30,27,15,true),
    {id:'frost',duration:.90,hits:[.47],impact:.47,reach:11,cone:0,arc:{begin:.12,end:.80,top:1.45}},
    melee('phantom',.70,[.34,.62],3.45,40,14,3)][r.style];
- const cuts={flash:[2.95,31,25],cleave:[3.35,29,34,12,true],fangs:[2.90,37,13,3],dance:[3.35,180,11,2.6],
-   drift:[3.05,40,20,6],bass:[4.3,180,22,13],ahead:[3.1,36,14],ideas:[3.05,38,7,3],zip:[2.6,40,20,13],
-   sauce:[3.3,34,24,5,true],crescendo:[3.1,40,7,3],note:[3.1,40,24,6]};
+ // roster.js gives each blade its reach, cone, damage and push, and each skill its contacts.
  for(const skill of r.skills){
-   const {id,impact,duration}=skill,hits=[impact,...({fangs:[.65],dance:[.52,.78],ideas:[.5,.76],quarters:[.45,.6,.75],crescendo:[.47,.7]}[id]||[])];
-   Object.assign(skill,cuts[id]?melee(id,duration,hits,...cuts[id]):{hits,reach:0,cone:0});
-   // Each cut of a Crescendo multiplies the damage of the first.
-   if(id==='crescendo')skill.rise=[1,1.5,2.5]
+   const {id,duration,impact,reach,cone,damage,push,breaker}=skill,hits=skill.hits||[impact];
+   Object.assign(skill,damage?melee(id,duration,hits,reach,cone,damage,push,breaker):{hits,reach:0,cone:0})
  }
  return {chain:[null,opener,follow,finisher],counter:{...opener,duration:.38}}
 });
@@ -4963,6 +5077,8 @@ function createPerson(index,mat,lite=false){
   const few=lite?.3:1,thick=lite?1.75:1;
   // Piecewise curve through [x, value] pairs
   const curve=(x,q)=>{let k=1;while(k<q.length-1&&q[k][0]<x)k++;return mix(q[k-1][1],q[k][1],sat((x-q[k-1][0])/(q[k][0]-q[k-1][0])))};
+  // The faces were measured before the first three got theirs. Later ones follow in order.
+  const face=index<3?index+5:index<8?index-3:index;
   const who=[
     {skin:0xe9b592,flush:0xdd8f72,shade:0x9c5f45,lip:0xc67c6a,brow:0x432b1c,iris:[0x8a7348,0x46341f],
       hair:0x321e13,lock:0x74492c,tip:0xbb8857,lash:.0078,ear:.94},
@@ -4983,7 +5099,7 @@ function createPerson(index,mat,lite=false){
       hair:0x432c1e,lock:0x6b4a30,tip:0x9a7450,beard:[0x8a4a2a,0xa8623a,0xcf9060],lash:.0036,ear:1.02},
     {skin:0xdca585,flush:0xcf8068,shade:0x8a5440,lip:0xb86a62,brow:0x1c1512,iris:[0x4a3020,0x1c100a],
       hair:0x1c1a1b,lock:0x3d3b3c,tip:0x959292,lash:.0036,ear:1}
-  ][index>7?index:(index+5)%8],twin=index===4||index===7||index===9,jacket=index>5,hoodie=index===4,sailor=index===7;
+  ][face],twin=index===4||index===7||index===9,jacket=index>5,hoodie=index===4,sailor=index===7;
   const skin=C(who.skin),flush=C(who.flush),shade=C(who.shade),lip=C(who.lip),white=C(0xffffff);
   const blend=(a,b,t)=>a.clone().lerp(b,sat(t)),vary=(c,k)=>c.clone().multiplyScalar(1+rand(-k,k));
 
@@ -5043,7 +5159,7 @@ function createPerson(index,mat,lite=false){
   const spline=(q,n)=>new T.CatmullRomCurve3(q.map(p=>p.isVector3?p:V(...p)),false,'centripetal').getPoints(n);
 
   function head(parent){
-    const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),read=s=>new Int16Array(bytes(s).buffer),list=read(FACES.tris),k0=index>7?index:(index+5)%8,mine=index>7?index-3:k0;
+    const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),read=s=>new Int16Array(bytes(s).buffer),list=read(FACES.tris),k0=face,mine=index>7?index-3:k0;
     // A face of nobody in particular: everyone, weighted
     const share=[[0,.25,.25,.25,.25],[.28,.12,.2,.2,.2]][index],pool=(q,f)=>share?f(q[0]).map((_,i)=>share.reduce((t,w,j)=>t+w*f(q[j])[i],0)):f(q[mine]);
     const once=f=>{const seen=new Map();return x=>seen.get(x)||(seen.set(x,f(x)),seen.get(x))};
@@ -5561,7 +5677,7 @@ function createPerson(index,mat,lite=false){
     const glove=index<3&&C([0x3a2a26,0x3b3350,0x2c1c38][index]),skin0=glove||skin,flush0=glove?glove.clone().multiplyScalar(1.5):flush,shade0=glove?glove.clone().multiplyScalar(.4):shade;
     finish(glove?.34:.24,glove?.05:1);
     // Hand: back of the palm, four curled fingers, thumb over the grip
-    const k=[.88,1,1.08,1.05,1.05,1.06,.96,1][(index+5)%8],h=(x,y,z)=>V(x*k,y*k,z*k*d);
+    const k=[.88,1,1.08,1.05,1.05,1.06,.96,1][face]??1,h=(x,y,z)=>V(x*k,y*k,z*k*d);
     sheet(16,8,(u,v)=>{
       const a=TAU*u,y=mix(.066,-.03,v),w=mix(.036,.054,ease(v*1.25)),t=mix(.032,.02,v),c=mix(.004,.034,ease(v));return h(w*sin(a),y,c+t*cos(a)*(cos(a)<0?.8:1))
     },(u,v)=>blend(skin0,v>.8?flush0:shade0,v>.8?.35:.12*abs(sin(TAU*u*2))));
@@ -5750,12 +5866,14 @@ function livingMaterial(lite) {
   };
   return m
 }
-function createFighter(index,lite,celebrate) {
+function createFighter(hero,lite,celebrate) {
+  // A fighter without a body of their own yet borrows one: set look in the roster.
+  const index=roster[hero].look??hero;
   const T=THREE, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), PI=Math.PI, TAU=PI*2,
     {sin,cos,min,max}=Math, sat=x=>max(0,min(x,1)), mix=(a,b,t)=>a+(b-a)*t;
   const ease=x=>{x=sat(x);return x*x*(3-2*x)};
   // Style decides weapon and motion. Everything about the person follows index.
-  const {style}=roster[index],kaien=style===0,yura=style===1,ren=style===2,guest=index>2,
+  const {style}=roster[hero],kaien=style===0,yura=style===1,ren=style===2,guest=index>2,
     ink=0x111626, leather=0x37273a,wood=0x823f29;
   const [dark,mid,cloth,silk,shade,steel,trim,gold,ribbon,sun,shadow]=[
     [0x152835,0x20515a,0x26707a,0x4296a0,0x19444d,0x3b5463,0xf3ae53,0xffdc84,0xe02a16,0xff5c25,0x951827],
@@ -6292,18 +6410,19 @@ function createFighter(index,lite,celebrate) {
     lastTime=time;dt=max(0,min(.18,dt));clock+=dt;
     fell=p.action==='dead'?(p.phase<1?p.phase*.62:max(.62,fell+dt)):0;
     if(fell<.1)hard=p.react==='heavy';
-    const spec=typeof moveSpec==='function'?moveSpec(p.hero==null?{...p,hero:index}:p):null;
+    const spec=typeof moveSpec==='function'?moveSpec(p.hero==null?{...p,hero}:p):null;
     const raw=sat(p.phase||0), a=p.action, yaw=p.attackYaw??p.yaw??0,vx=p.moveX||0,vz=p.moveZ||0,
       speed=Math.hypot(vx,vz),dx=(cos(yaw)*vx-sin(yaw)*vz)/max(1,speed),dz=(sin(yaw)*vx+cos(yaw)*vz)/max(1,speed),
       skill=a==='skill'?p.skill:-1,
       chainHit=a==='swing'?(p.combo||1):0,second=chainHit===2,finisher=chainHit===3,
       solar=finisher&&kaien,frost=finisher&&yura,cross=finisher&&ren,
-      act=skill<0?'':roster[index].skills[skill].id,
+      act=skill<0?'':roster[hero].skills[skill].id,
       mirror=act==='mirror',flash=act==='flash'||act==='ahead',slam=act==='cleave',
       volley=act==='fan',recoil=act==='recoil'||frost,snare=act==='snare'||act==='deadline',
       twin=act==='fangs',veil=act==='veil',dance=act==='dance',
       quarters=act==='quarters',crown=act==='promotion',skid=act==='drift',undo=act==='rollback',
       bass=act==='bass',still=act==='calm'||act==='called',ideas=act==='ideas'||act==='crescendo',
+      // 'encore' needs no pose of its own: the engine plays the skill it repeats.
       nap=act==='nap',sweep=act==='sauce',fake=act==='note',
       surge=act==='wave',planted=act==='afloat',tow=act==='riptide',
       torch=act==='ember',camp=act==='camp',zip=act==='zip',
@@ -6757,7 +6876,7 @@ function createFighter(index,lite,celebrate) {
     const ceremony=celebrate&&Number.isFinite(p.salute);
     if(ceremony){
       // Give the same arm and leg solvers new targets, in metres about the hips.
-      ({pitch,twist,roll,lift,snap,spin,hop,stance,shift,drive}=celebrate(index,p.salute,
+      ({pitch,twist,roll,lift,snap,spin,hop,stance,shift,drive}=celebrate(hero,p.salute,
         {pitch,twist,roll,lift,snap,spin,hop,stance,shift,drive},aim,V))
     }else if(rest&&kaien){
       // Flick the blade clean, carry it across and slide it home.
@@ -7290,18 +7409,8 @@ function makeSoftwareRenderer(canvas) {
 // A match already has a 3.2 s result. Leave one second for the deciding hit.
 // The clip is sampled from that clock, so a pause or resume cannot restart it.
 const victoryDuration=2.2;
-const victoryMoves=[
- {name:'Sunset Oath',desc:'Kaien sweeps his blade aside and bows beneath the sun.'},
- {name:'North Star',desc:'Yura raises a frost star above her open hand.'},
- {name:'Violet Eclipse',desc:'Ren springs into a turning leap and lands with crossed blades.'},
- {name:'Coronation',desc:'Merve lifts her crown and opens her arms to the crowd.'},
- {name:'Encore',desc:'Talha conducts two beats and lifts his blades to the final chord.'},
- {name:'Last Move',desc:'Enes touches his temple, then places the winning move.'},
- {name:'Beacon',desc:'Ferit gathers a spark and throws it skyward.'},
- {name:'High Tide',desc:'Ahmet Hakan pulls a wave to his feet and parts it with both blades.'},
- {name:'Slow Clap',desc:'Haluk yawns behind his hand, then claps three slow times for the loser.'},
- {name:'Curtain Call',desc:'Arda plays a last bar on an air guitar and takes a small bow.'}
-];
+// Names and texts live in roster.js.
+const victoryMoves=roster.map(({victory:{name,desc}})=>({name,desc}));
 
 function victoryProgress(g,run,training){
  if(training||g.stage!=='result'||g.winner<0||g.count>victoryDuration)return null;
@@ -7318,7 +7427,7 @@ function victoryFrame(g,progress){
    const hidden=(team?i>>1:i)!==g.winner,side=team?(i%2?1:-1):0;
    return {hero,i,hidden,x:side*1.09,y:0,z:0,yaw:Math.PI-side*.13,
      hp:1,action:'idle',phase:0,moveX:0,moveZ:0,vy:0,hit:0,reactTime:0,
-     counter:0,boost:hero===3&&t>.32?1:0,unarmed:[3,5,6,8,9].includes(hero),salute:t}
+     counter:0,boost:roster[hero].victory.crown&&t>.32?1:0,unarmed:!!roster[hero].victory.unarmed,salute:t}
  });
  return {players,stage:'result',winner:g.winner,score:g.score.slice(),celebration:t,
    t:2+t*victoryDuration,round:g.round,count:0,arrows:[],traps:[],fx:[]}
@@ -7451,7 +7560,7 @@ function makeWorld(canvas){
  const {PI,sin,cos,max,min,abs}=Math, TAU=2*PI, up=V(0,1,0), tmp=V();
  const unit=x=>min(1,max(0,x)), eased=x=>{x=unit(x);return x*x*(3-2*x)}, envelope=(t,inTime=.14,outTime=.20)=>unit(t/inTime)*unit((1-t)/outTime);
  const short=(a,b)=>Math.atan2(sin(b-a),cos(b-a));
- const tint=[0xff893d,0x5bebff,0xbd80ff,0xff7fa6,0xffcf3a,0x7fdc62,0xff7a3c,0x4d9bff,0xb5c94a,0x4fd6b8],light=[0xffe5a1,0xd1fcff,0xf5deff,0xffe0ea,0xfff3c4,0xe2ffd4,0xffdcc4,0xd3e6ff,0xf2f8c8,0xd4fff4];
+ const tint=roster.map(r=>r.tint),light=roster.map(r=>r.light);
  const owner=[0,1],seats=[],which=q=>q.hero??q.i;
  // A committed strike can miss when its target sidesteps. Keep the camera
  // locked to the opponent while the weapon and its trails follow the strike.
@@ -7614,7 +7723,7 @@ function makeWorld(canvas){
  }
  const shield=shieldArc(.59),edge=shieldArc(.026);
  // Guests share the finisher effects of their style in a color of their own.
- const flair=[0,0,0,0xffc24a,0xffd23d,0xa4f26c,0xff8a45,0x6cb0ff];let paint=0;
+ const flair=roster.map(r=>r.flair);let paint=0;
  function repaint(c){
    const [r,g,b]=[c>>16,c>>8&255,c&255],v=max(r,g,b),keep=1-min(r,g,b)/(v||1);
    return [16,8,0].reduce((sum,k)=>sum+(Math.round(v*(1-keep+keep*(paint>>k&255)/255))<<k),0)
@@ -8638,7 +8747,7 @@ function makeWorld(canvas){
      studio.add(f.root);f.hairs?.geometry.setDrawRange(0,Infinity);
      f.root.visible=true;f.root.position.set(0,0,0);f.root.rotation.y=0;
      f.pose({hero,action:'idle',x:0,y:0,z:0,yaw:0,phase:0,gaze:-.3},0,0,hero>2&&roster[hero].style!==2?1:0);f.root.updateMatrixWorld(true);
-     const at=f.root.getObjectByName('Head').getWorldPosition(V()).add(V(0,[.065,.115,.15,.13,.08,.116,.085,.112,.1,.125][hero],0)),r=[2.08,2.05,2.15,2,1.74,1.99,1.78,1.97,1.9,2.02][hero];
+     const at=f.root.getObjectByName('Head').getWorldPosition(V()).add(V(0,roster[hero].portrait[0],0)),r=roster[hero].portrait[1];
      if(!soft){key.target.position.copy(at);key.position.set(2,3,-6).add(at);const c=key.shadow.camera;c.left=c.bottom=-.75;c.right=c.top=.75;c.near=1;c.far=14;c.updateProjectionMatrix()}
      const far=card?1.42*r:r;if(card)at.y-=.2;
      camera.position.set(at.x+.46*far,at.y+(hero?.05:-.2)*(card?.5:1)*far,at.z-.89*far); // look up under Kaien's hat
@@ -8656,8 +8765,9 @@ function makeWorld(canvas){
 
 ;
 // v08/showcase.js
-const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought","Switchback","Sea Legs","Told You So","Offbeat"];
-const tones=['#ff9864','#79e3fc','#d5a2ff','#ff9db8','#ffdb5e','#97e27d','#ff8f56','#74b2ff','#b8c95a','#5fd8c0'];
+// Each fighter's names, colors and texts live in roster.js.
+const counterNames=roster.map(r=>r.counter);
+const tones=roster.map(r=>r.tone);
 const glyphs={
  called:'M16 4a12 12 0 1 0 .01 0M16 10a6 6 0 1 0 .01 0M16 15a1 1 0 1 0 .01 0M24 8l5-5M25 3h4v4',
  nap:'M3 24h26M5 24v-6h14a5 5 0 0 1 5 5M5 18a3 3 0 1 1 6 0M17 4h6l-6 7h6M25 11h4l-4 5h4',
@@ -8713,18 +8823,7 @@ function chooser(cb){
    roster.forEach((_,k)=>$('pick'+k).setAttribute('aria-pressed',String(k===j)));cb()
  }));cb()
 }
-const finals=[
- ['solar','Split a guard with a flaming overhead slash.'],
- ['frost','Leap back and fire an enchanted ice arrow.'],
- ['phantom','Cross both blades in a double shadow strike.'],
- ['checkmate','Leap back and end the game with one golden arrow.'],
- ['send','Cross both blades and hold nothing back.'],
- ['eureka','Split a guard with one bright idea from above.'],
- ['flare','Leap back and fire a distress flare that bursts on the rival.'],
- ['storm','Two crossing cuts call down the lightning.'],
- ['planned','One slow overhead cut. He told you three moves ago.'],
- ['chord','Two crossing cuts ring out like the last chord of the night.']
-].map(([icon,desc],h)=>({...moveTable[h].chain[3],icon,desc}));
+const finals=roster.map((r,h)=>({...moveTable[h].chain[3],icon:r.finisherIcon,desc:r.finisherText}));
 function chainMove(hero){
  const a=finals[hero],chain=moveTable[hero].chain;
  const lead=chain.slice(1,3).reduce((sum,v)=>sum+Math.ceil(v.duration/STEP)*STEP,0);
@@ -8934,6 +9033,8 @@ function renderBreaker(p){
 
 ;
 // v08/menu.js
+// Up to eight portraits fit in one row. A larger cast shares the space over several.
+document.documentElement.style.setProperty('--cast',Math.ceil(roster.length/Math.ceil(roster.length/8)));
 // The same canvas is used by the panorama, move viewer and fight.
 let homeArena=0,guestArena=1,format='classic',route=[0],solo=null,pan=null;
 function currentVenue(){return coach?coach.venue:solo?solo.venue():route[((state?.round||1)-1)%route.length]}
@@ -9006,7 +9107,7 @@ function setup(kind,online=false,privateRoom=false,training=false){
  const tour=kind==='tour',survival=kind==='survival';
  const tabs=!survival;
  const note=training?'Unlimited time, no XP. Pause for slow motion or another fighter.':tour?'Beat five different rivals. Recover fully between stops and retry a lost stop.':
-   survival?'One life. Face all seven rivals in rotation and recover up to 20 HP per win.':
+   survival?'One life. Face every rival in rotation and recover up to 20 HP per win.':
    'Fight a computer rival in a first-to-two duel.';
  const right=(tabs?'<div class="switch"><button id="soloTab" aria-pressed="'+(!online&&!training)+'">Solo</button>'+(kind==='classic'?'<button id="trainingTab" aria-pressed="'+training+'">Training</button>':'')+'<button id="versusTab" aria-pressed="'+online+'">Online</button></div>':'')+
  '<div class="eyebrow">Your fighter</div>'+chooseMarkup()+'<div id="identity"></div>'+
@@ -9125,110 +9226,9 @@ function scoreMusic(index){
 
 ;
 // v08/handbook.js
-// Fighters, skills and arenas follow roster, roster[i].skills and venues respectively.
+// Each fighter's plan, defense and skill texts live in roster.js. Arenas follow venues.
 const handbook = {
-  fighters: [
-    { // Kaien
-      plan: 'Reflect a shot, then close the gap with Flash Cut. Save Mountain Cleave for a rival who keeps blocking.',
-      defend: 'Hold your shot until Mirror Edge fades. Dodge sideways when Kaien raises his sword overhead.',
-      skills: [
-        'Send incoming arrows back at the shooter for 1.2 seconds.',
-        'Dash straight ahead and slash. Start when your rival is moving toward you.',
-        'Bring the blade down for 34 damage. Even a timed parry fails against this blow.'
-      ],
-      finish: 'A flaming overhead cut breaks through Guard. Stay close until the blade falls.'
-    },
-    { // Yura
-      plan: 'Set Snare on your retreat path. Draw your bow while your rival runs into the trap.',
-      defend: 'Circle around the trap or jump over it. Sidestep once the arrow leaves the bow.',
-      skills: [
-        'Fire three arrows in a fan. The middle one hits hardest and the outer two cover sidesteps.',
-        'Leap back and shoot at the top of the jump. Leave room behind you.',
-        'Set a trap ahead. It arms after 0.38 seconds and holds a rival in place for 1.6 seconds.'
-      ],
-      finish: 'Leap back and fire an ice arrow. Use the new distance to draw your bow again.'
-    },
-    { // Ren
-      plan: 'Slip past a slow swing with Veil Step. Close in for Twin Fangs while the rival recovers.',
-      defend: 'Back away when Ren starts spinning. If you stay close, guard through all three cuts.',
-      skills: [
-        'Land two quick cuts at close range, each worth 13 damage.',
-        'Hold left or right to slip through attacks in a cloud of smoke for 0.44 seconds.',
-        'Spin through three cuts in all directions. Catch a rival circling behind you.'
-      ],
-      finish: 'Cross your blades for two hits. A rival who drops Guard after the first can still take the second.'
-    },
-    { // Merve
-      plan: 'Use Promotion, then mark the ground with Deadline. Fire Quarterly Targets as your rival moves.',
-      defend: 'Leave the marked circle immediately. Keep moving sideways until the fourth arrow passes.',
-      skills: [
-        'Shoot four arrows in sequence. Each one takes aim again just before it flies.',
-        'Spend 10 stamina, then regain 20 when the crown appears. Deal 20% more damage for four seconds.',
-        'Mark the ground under a rival within 9 m. The blast comes 1.2 seconds later. A hit pins them for one second.'
-      ],
-      finish: 'Jump back and fire a golden arrow. Finish the combo before Promotion wears off.'
-    },
-    { // Talha
-      plan: 'Use Drift against a held Guard. Save Rollback for a big hit while your old position is still safe.',
-      defend: 'Tap Guard less than 190 ms before Drift hits. Jump before Bass Drop lands. Watch where Talha stood two seconds ago.',
-      skills: [
-        'Steer left or right to circle past a held Guard. A well-timed parry can still stop you.',
-        'Return to your position two seconds ago. Escape a snare and recover up to 20 HP lost since then.',
-        'Leap and slam both blades into the ground. The shockwave reaches 4.3 m in every direction.'
-      ],
-      finish: 'Slash twice with crossed blades. Start the third swing close enough to land both cuts.'
-    },
-    { // Enes
-      plan: 'Deflect a strike with Still Water and tap Strike to counter. Chase a retreat with Two Moves Ahead.',
-      defend: 'Feint to draw out Still Water, then wait for it to end. Dodge or parry as Enes reappears.',
-      skills: [
-        'Deflect one attack, regain 15 stamina and open a brief chance to counter with Strike.',
-        'Teleport behind a rival within 7.5 m and cut. From farther away you only travel 5 m.',
-        'Cut from three angles in quick succession. Hold left or right to pick the starting side.'
-      ],
-      finish: 'A heavy blow from above breaks Guard. Wait for your rival to spend their last dodge before committing.'
-    },
-    { // Ferit
-      plan: 'Set fire to the ground behind your rival, then kick them back into it with Zip Line. Heal at Campfire while they keep away.',
-      defend: 'Step out of the flames, because Guard does not stop them. Run at Campfire to stamp it out. Block or sidestep the kick.',
-      skills: [
-        'Shoot a burning arrow for 12 damage. The ground where it lands burns for 4 more every half second, for three seconds.',
-        'Light a fire just ahead of you. Stay within 2.2 m to regain 2 HP every half second, up to 20 in total.',
-        'Hook a rival within 8 m and swing in with both boots for 20 damage. You fly over low attacks on the way.'
-      ],
-      finish: 'Leap back and fire a distress flare. Use the distance to set up Firestarter again.'
-    },
-    { // Ahmet Hakan
-      plan: 'Drag a rival in with Riptide and start your combo. Put up Unsinkable when they answer.',
-      defend: 'Jump over the wave or step aside. Guard as the current turns. Back away from Unsinkable until it wears off.',
-      skills: [
-        'Send a wave straight ahead for 20 damage. It throws your rival about two metres back.',
-        'Take half damage, keep your footing and stay above zero health for three seconds. A broken guard still stuns you.',
-        'Pull a rival in from up to 8 m away for 12 damage. They land in sword range, still off balance.'
-      ],
-      finish: 'Cross both blades and call down lightning with each cut. Start close enough to land both.'
-    },
-    { // Haluk
-      plan: 'Let them come to you. Turn an attack aside with Called It, then hit harder while it lasts. Stick them to the floor with Secret Sauce and nap when they keep away.',
-      defend: 'Do not swing into Called It. Walk around him until it ends. A hit or a full arrow wakes him from Power Nap. Dodge the low sweep, because Guard does not stop it.',
-      skills: [
-        'Stand and wait for 0.7 seconds. Turn the next blade or arrow aside, stun a swordsman and hit 20% harder for three seconds.',
-        'Lie down for almost two seconds and regain 4 HP four times. Anything that staggers you ends the nap.',
-        'Step in and sweep for 24 damage. It breaks Guard and holds a rival who is hit in place for 1.2 seconds.'
-      ],
-      finish: 'A slow blow from above that breaks Guard. Land it on a rival who is stuck in the sauce.'
-    },
-    { // Arda
-      plan: 'Look harmless and stay close. Open with Crescendo, slip False Note past a guard, then play the better of the two again with Encore.',
-      defend: 'Step out of Crescendo before the third cut, which hits hardest. Start Guard late against False Note. After an Encore he has little stamina left.',
-      skills: [
-        'Three cuts for 7, 11 and 18 damage. Stay close enough for the last one.',
-        'A fake, then a cut for 24 damage from the other side. For a moment during the fake nothing can hit you. A held guard does not stop the cut, a timed parry does.',
-        'Play Crescendo or False Note again, whichever you used last, even while it recharges. Before either, it plays Crescendo.'
-      ],
-      finish: 'Cross both blades for the last chord. Start close enough to land both cuts.'
-    }
-  ],
+  fighters: roster.map(r=>r.guide),
   controls: [
     {action:'Switch target',key:'T / Tab',touch:'Target',help:'In Team Duel, tap or click an enemy’s health bar to select them. Gold marks your target. Press Target to switch opponents. If your target falls, aim switches automatically.'},
     {action:'Move',key:'WASD / ↑ ← ↓ →',touch:'Stick',
@@ -9299,7 +9299,7 @@ const handbook = {
       {title:'World Tour',
        body:'Solo takes you through five of the nine arenas against five rivals. Win once per stop and start the next at full health. After a loss choose Retry this stop. A draw repeats the stop.'},
       {title:'Survival',
-       body:'Face all nine rivals in turn, again and again, in solo play. Keep your remaining health and regain up to 20 HP per win. One loss ends the run. Sign in to sync your best streak across devices.'},
+       body:'Face every rival in turn, again and again, in solo play. Keep your remaining health and regain up to 20 HP per win. One loss ends the run. Sign in to sync your best streak across devices.'},
       {title:'Pick your first rival',
        body:'Solo World Tour and Survival follow roster order, skipping your fighter. As Kaien, start with Merve to face Talha, Enes, Ferit and Ahmet Hakan next.'},
       {title:'Choose the scenery',
@@ -9961,11 +9961,12 @@ const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,op
    const gear=triple(raw?.gear,(v,i)=>Number.isInteger(v)&&inventory[i][v-1]?.level<=level?v:0);
    return {xp,matches,wins,uses,paths,gear}
  }
- let fighters=roster.map(()=>cleanFighter(null));
+ // Keep fighters from a newer version too, or an old tab would erase their progress.
+ const cast=input=>Array.from({length:Math.max(roster.length,Math.min(input.length,99))},(_,i)=>cleanFighter(input[i]));
+ let fighters=cast([]);
  const readCareer=()=>({v:1,fighters:fighters.map(cleanFighter)});
  function loadCareer(data){
-   const input=data?.v===1&&Array.isArray(data.fighters)?data.fighters:[];
-   fighters=roster.map((_,i)=>cleanFighter(input[i]))
+   fighters=cast(data?.v===1&&Array.isArray(data.fighters)?data.fighters:[])
  }
  function careerBuild(hero){
    const f=fighters[hero]||cleanFighter(null);
@@ -10180,11 +10181,14 @@ function keepPending(data){
    else localStorage.removeItem(pendingKey())
  }catch{}
 }
-function profileData(){return {career:readCareer(),lessons:[...completedDrills],best:bestRecord}}
+// Lessons this version does not have, from a newer one.
+let otherLessons=[];
+function profileData(){return {career:readCareer(),lessons:[...completedDrills,...otherLessons],best:bestRecord}}
 function restoreProfile(data){
  loadCareer(data?.career);
  completedDrills.clear();
  for(const lesson of drillList)if(data?.lessons?.includes(lesson.id))completedDrills.add(lesson.id);
+ otherLessons=(Array.isArray(data?.lessons)?data.lessons:[]).filter(id=>/^[a-z0-9-]{1,60}$/.test(id)&&!completedDrills.has(id)).slice(0,99);
  bestRecord=Number.isSafeInteger(data?.best)?clamp(data.best,0,999999999):0;
  refreshCareer()
 }
@@ -10205,7 +10209,7 @@ function saveCareer(){
    flushProfile();keepPending(profileData())
  }else try{
    localStorage.setItem(careerKey,JSON.stringify(readCareer()));
-   localStorage.setItem(lessonRecord,JSON.stringify([...completedDrills]));
+   localStorage.setItem(lessonRecord,JSON.stringify(profileData().lessons));
    localStorage.setItem(streakKey,String(bestRecord))
  }catch{toast('Storage unavailable. Guest progress will last for this tab only.')}
  refreshCareer()
@@ -10408,10 +10412,11 @@ function groupFighterStats(rows){
  const groups={};
  for(const [key,row] of Object.entries(rows)){
    const [hero,mode,rival,rules]=key.split('-');
+   if(!roster[hero])continue;
    const group=rival==='computer'?'cpu':rules==='upgraded'?'gear':mode==='team'?'team':'duel';
    const sum=(groups[group]??={})[hero]??={hero:Number(hero),rivals:roster.map(()=>[0,0])};
    for(const k in row)if(k!=='rivals')sum[k]=(sum[k]||0)+row[k];
-   row.rivals.forEach(([played,won],i)=>{sum.rivals[i][0]+=played;sum.rivals[i][1]+=won})
+   row.rivals.slice(0,roster.length).forEach(([played,won],i)=>{sum.rivals[i][0]+=played;sum.rivals[i][1]+=won})
  }
  for(const group in groups){
    groups[group]=Object.values(groups[group]).filter(s=>s.matches>=enoughMatches).sort((a,b)=>b.wins/b.matches-a.wins/a.matches);
@@ -11372,7 +11377,9 @@ async function showFeedback(){
  const data=await askStats({op:'votes'}).catch(()=>null),box=$('votes');
  if(!box)return;
  const rows=Object.entries(data?.votes||{}).flatMap(([release,pairs])=>Object.entries(pairs).map(([pair,n])=>{
-   const [hero,rival]=pair.split('-').map(Number),strong=strongMoves(rival);
+   const [hero,rival]=pair.split('-').map(Number);
+   if(!roster[hero]||!roster[rival])return [];
+   const strong=strongMoves(rival);
    const count=(good,bad)=>(n[good]||n[bad])?votes[good]+' '+(n[good]||0)+' of '+((n[good]||0)+(n[bad]||0)):'';
    const worst=Object.keys(strong).filter(k=>n[k]).sort((a,b)=>n[b]-n[a]).map(k=>strong[k]+' '+n[k]).join(', ');
    return '<p><b>'+roster[hero].name+' against '+roster[rival].name+'</b> '+release+'<br>'+[count('fair','unfair'),count('fun','dull'),worst&&'Too strong: '+worst].filter(Boolean).join(' · ')+'</p>'

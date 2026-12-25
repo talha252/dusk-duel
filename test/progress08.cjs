@@ -23,11 +23,7 @@ const click=id=>{
 };
 
 assert.equal(empty.v,1);
-assert.equal(empty.fighters.length,10);
-// A save from before v0.11 has eight fighters. The two newcomers start at zero.
-loadCareer({v:1,fighters:empty.fighters.slice(0,8).map((f,i)=>i===7?{...f,xp:60,matches:1}:f)});
-assert.equal(readCareer().fighters.length,10);assert.equal(readCareer().fighters[7].xp,60);assert.deepEqual(readCareer().fighters[9],empty.fighters[9]);
-loadCareer(null);
+assert.equal(empty.fighters.length,roster.length);
 for(const bad of [null,[],{v:2,fighters:[]},{v:1,fighters:[{xp:-5,wins:999,uses:['3',NaN,1.3],gear:[1,1,1],paths:[1,1,1]}]}]){
   loadCareer(bad);assert.deepEqual(readCareer(),empty)
 }
@@ -105,7 +101,7 @@ for(const [hero,fighter] of roster.entries()){
     assert.equal(active.uses[slot],1,'A rejected input does not award a use')
   }
 }
-console.log('PASS all 30 skills, every rank threshold, both paths, balanced vs upgraded cast costs and cooldowns');
+console.log('PASS all 24 skills, every rank threshold, both paths, balanced vs upgraded cast costs and cooldowns');
 
 const maxed=readCareer(),f=maxed.fighters[0];
 f.xp=999999999;

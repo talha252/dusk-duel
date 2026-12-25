@@ -8,6 +8,8 @@ import time
 
 VERSION = 13
 GRACE = 15
+# Everyone in the game, in the order of the game's roster. Append new fighters. Saves and statistics use the position.
+FIGHTERS = ("Kaien", "Yura", "Ren", "Merve", "Talha", "Enes", "Ferit", "Ahmet Hakan", "Haluk", "Arda")
 IDLE = 5
 # Keys are delivered only to their own socket, never in the shareable invitation.
 tickets = {}

@@ -22,10 +22,10 @@ assert(result.differences.includes('Kaien against Yura, step 1: players.0.hp was
 assert(result.differences.includes('Menu: sliders.0.base was 115 and is 114'),result.differences.join('\n'));
 console.log('PASS one point of health less shows in the first step of a fight and in the menu tables');
 
-result=same(gameSource,changed('v08/engine.js','flash:[2.95,31,25]','flash:[2.95,31,24]'),few);
+result=same(gameSource,changed('v08/engine.js','reach:2.95,cone:31,damage:25','reach:2.95,cone:31,damage:24'),few);
 assert(result.differences.some(d=>d.startsWith('Preview of Kaien, move 2, step ')),result.differences.join('\n'));
 console.log('PASS one point of damage less shows in the preview of that skill');
 
-result=same(gameSource,changed('v08/showcase.js','"Dawn Cut"','"Dawn Cat"'),few);
+result=same(gameSource,changed('v08/engine.js','"Dawn Cut"','"Dawn Cat"'),few);
 assert.deepEqual(result.differences,['Menu: counters.0 was "Dawn Cut" and is "Dawn Cat"']);
 console.log('PASS a changed name shows in the menu tables and nowhere else');

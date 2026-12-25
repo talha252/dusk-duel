@@ -1,3 +1,5 @@
+// Up to eight portraits fit in one row. A larger cast shares the space over several.
+document.documentElement.style.setProperty('--cast',Math.ceil(roster.length/Math.ceil(roster.length/8)));
 // The same canvas is used by the panorama, move viewer and fight.
 let homeArena=0,guestArena=1,format='classic',route=[0],solo=null,pan=null;
 function currentVenue(){return coach?coach.venue:solo?solo.venue():route[((state?.round||1)-1)%route.length]}
@@ -70,7 +72,7 @@ function setup(kind,online=false,privateRoom=false,training=false){
  const tour=kind==='tour',survival=kind==='survival';
  const tabs=!survival;
  const note=training?'Unlimited time, no XP. Pause for slow motion or another fighter.':tour?'Beat five different rivals. Recover fully between stops and retry a lost stop.':
-   survival?'One life. Face all seven rivals in rotation and recover up to 20 HP per win.':
+   survival?'One life. Face every rival in rotation and recover up to 20 HP per win.':
    'Fight a computer rival in a first-to-two duel.';
  const right=(tabs?'<div class="switch"><button id="soloTab" aria-pressed="'+(!online&&!training)+'">Solo</button>'+(kind==='classic'?'<button id="trainingTab" aria-pressed="'+training+'">Training</button>':'')+'<button id="versusTab" aria-pressed="'+online+'">Online</button></div>':'')+
  '<div class="eyebrow">Your fighter</div>'+chooseMarkup()+'<div id="identity"></div>'+
