@@ -2,18 +2,18 @@
 
 [Roadmap](roadmap.md) · [Next releases](next-releases.md) · [How the game works](architecture.md)
 
-The plan for making Dusk Duel competitive: a rating, a leaderboard and small tournaments. **Nothing on this page is in the game yet.**
+The plan for making Dusk Duel competitive: a rating, a leaderboard and small tournaments. **Step 1 is built in v0.13.0.** The [player guide](v0.8.md#ranked-duels) has its rules and the [architecture guide](architecture.md#ranked-duels) explains it. Nothing else on this page is in the game yet.
 
 | Step | What players get | Waits for | Size |
 | --- | --- | --- | --- |
 | [0. A cup by hand](#0--a-cup-by-hand) | A first tournament this week | Nothing, no code | – |
-| [1. Ranked duels](#1--ranked-duels) | A rating, a leaderboard and a **Ranked** button | Pull requests 41 and 44, which change the same files | Large |
+| [1. Ranked duels](#1--ranked-duels) | A rating, a leaderboard and a **Ranked** button | Built in v0.13.0 | Large |
 | [2. Cups](#2--cups) | A tournament from one link, with pairings and a table | Step 1 | Large |
 | [3. Seasons](#3--seasons) | A fresh start and a crown for the winner | A few weeks of ranked duels and a fairer Merve | Small |
 
-## What is missing today
+## What was missing before v0.13.0
 
-| Needed | True today |
+| Needed | True before |
 | --- | --- |
 | Know who plays | Accounts exist, but a match never learns which account sits where. The browser already sends the sign-in cookie to `/duel`, the address of the match, so the relay can look it up. Nobody has to sign in again. |
 | Know who won | The host's browser decides every hit and reports the score. Career wins are reported by each player's own browser and can be faked. Neither may feed a rating. |
@@ -34,6 +34,8 @@ Play one cup before building anything. It shows whether people enjoy the format,
 Afterwards ask: Was it too long? Did anyone wait too long? Which fighter did everyone want?
 
 ## 1 · Ranked duels
+
+**Built in v0.13.0.** Two things differ from the plan below. A private ranked room starts with **Ranked → Invite a friend** instead of a tick box. And a player whose rival has lost the connection may leave without a result, so nobody is punished for not waiting. Nobody has played it on two physical phones yet.
 
 ### The rules
 

@@ -1,8 +1,8 @@
 const inviteLife=15*60000;
 // Control messages stay on one reliable channel. High-rate updates can switch to WebRTC.
 class DuelLink {
- constructor(host,seat,key,listed=false){
-   this.listed=listed;this.host=host;this.seat=seat;this.key=key;this.closed=false;this.started=false;
+ constructor(host,seat,key,listed=false,points=false){
+   this.listed=listed;this.points=points;this.host=host;this.seat=seat;this.key=key;this.closed=false;this.started=false;
    this.seq=0;this.received=0;this.inbound=Promise.resolve();this.pending=[];this.lastrtc=-Infinity;
    this.dial()
  }
@@ -15,7 +15,7 @@ class DuelLink {
    via.onopen=()=>{
      const choice=host?{op:'host',seat,ticket,...(listed?{public:true,mode:format,venue:homeArena,upgraded}:{})}:
        {op:'join',...(listed?{id:key}:{key})};
-     this.relay({...choice,version:networkVersion})
+     this.relay({...choice,...this.points&&{ranked:true},version:networkVersion})
    };
    via.onmessage=e=>{if(this.closed)return;try{this.handle(JSON.parse(e.data))}catch{}};
    via.onclose=()=>this.lost(this.started?'Your opponent left or the connection ended. Host another duel to play again.':
@@ -39,6 +39,9 @@ class DuelLink {
     if(!m||typeof m!=='object')return;
     if(m.op==='error'){
       if(this.listed&&m.reason==='expired'){this.fail('This duel has filled up or closed. Choose another open match.');return}
+      if(m.reason==='ranked'){this.asked?.();return}
+      if(m.reason==='signin'){this.fail('Ranked duels need an account. Sign in and try again.');return}
+      if(m.reason==='self'){this.fail('Both players are signed in to the same account. Each needs their own.');return}
       if(m.reason==='expired'&&!this.host){this.until??=Date.now()+inviteLife;this.lost('This link has expired or someone already joined. Ask your friend to create a new link.');return}
       this.fail(m.reason==='version'?'Both players need Dusk Duel '+gameVersion+'. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
     }
@@ -49,12 +52,13 @@ class DuelLink {
     }
     if(m.op==='paired'&&!this.started&&[0,1].includes(m.seat)){
       // The public list shows a returning host again. Its guests pick from there.
-      clearTimeout(this.wait);this.started=true;this.seat=m.seat;if(!this.host&&!this.listed)this.until??=Date.now()+inviteLife;this.opened?.();
-      if(!this.listed&&!this.closed)this.tryDirect().catch(()=>this.dropRTC());return
+      clearTimeout(this.wait);this.started=true;this.seat=m.seat;this.rivals=m.ranked;if(!this.host&&!this.listed)this.until??=Date.now()+inviteLife;this.opened?.();
+      if(!this.listed&&!this.points&&!this.closed)this.tryDirect().catch(()=>this.dropRTC());return
     }
     if(!this.started)return;
+    if(m.op==='ranked'){this.scored?.(m);return}
     if(m.k==='sdp'||m.k==='ice'){
-      if(this.listed)return;
+      if(this.listed||this.points)return;
       this.inbound=this.inbound.then(()=>this.signal(m)).catch(()=>this.dropRTC());return
     }
     if(['world','ctrl'].includes(m.k)){this.playData(m);return}

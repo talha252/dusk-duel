@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.12.1](docs/v0.8.md) · **Network protocol** 15 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.14.0](docs/v0.8.md) · **Network protocol** 17 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
@@ -15,6 +15,7 @@
 | Combat, bot decisions or tuning | `v08/engine.js` | `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs`. For bow and sword also `node test/aim120.cjs` and `node test/bowplan.cjs`. For balance `node tools/lab.cjs --base main` |
 | Team lobby, targeting or relay | `v08/team.js`, `v08/team.css`, `v08/squad.js`, `deploy/teams.py` | `python3 test/teamnet08.py` and a four-seat match |
 | Public lobby and live stats | `v08/lobby.js`, `v08/lobby.css`, `deploy/directory.py` | `python3 test/directory084.py` and `python3 test/check05.py lobby084.cjs` |
+| Ranked duels, ratings and leaderboard | `v08/ranked.js`, `v08/ranked.css`, `deploy/ranked.py` | `python3 test/ranked130.py`, then [a duel with two accounts](docs/architecture.md#ranked-duels) |
 | Fighter statistics | `v08/usage.js`, `deploy/usage.py` | `python3 test/usage086.py` and `python3 test/check05.py usage086.cjs` |
 | Latency compensation | `v08/latency.js`, `v08/engine.js`, `v08/main.js`, `v08/squad.js` | `node test/delay084.cjs`, `node test/latency082.cjs` |
 | Career, equipment or accounts | `v08/progress.js`, `v08/progress.css`, `v08/cloud.js`, `deploy/profiles.py` | `node test/progress08.cjs`, `node test/saves083.cjs`, `node test/signup095.cjs`, `python3 test/profile08.py`, then check saves in separate profiles |

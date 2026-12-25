@@ -1,6 +1,6 @@
 // Each tab holds one private relay ticket in memory. Never put it in a link,
 // browser storage, a peer message or the shared world snapshot.
-const networkVersion=15;
+const networkVersion=17;
 let recovering=null;
 class MatchSocket {
  constructor(url){
@@ -39,7 +39,8 @@ class MatchSocket {
        this.onmessage?.({data:JSON.stringify(msg)});
        return
      }
-     if(!this.deadline)this.onmessage?.(e)
+     // A ranked duel can end while the rival is away.
+     if(!this.deadline||msg.op==='ranked')this.onmessage?.(e)
    };
    ws.onclose=e=>{
      if(this.closed||ws!==this.socket)return;
@@ -80,7 +81,7 @@ class MatchSocket {
    const card=document.createElement('section');
    card.id='reconnect';card.setAttribute('role','alertdialog');
    card.setAttribute('aria-labelledby','reconnectTitle');
-   card.innerHTML='<div><h2 id="reconnectTitle">Match paused</h2><p role="status" id="recoveryTime"></p><button class="second" id="recoveryQuit">Leave duel</button></div>';
+   card.innerHTML='<div><h2 id="reconnectTitle">Match paused</h2><p role="status" id="recoveryTime"></p><button class="second" id="recoveryQuit">'+(ranked?'Leave without a result':'Leave duel')+'</button></div>';
    document.body.append(card);
    on('recoveryQuit',menu);$('recoveryQuit').focus({preventScroll:true});
    const update=()=>{

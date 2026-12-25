@@ -1,6 +1,6 @@
 // The terrace below Sumela, a monastery built into a cliff above a misty spruce valley.
 function sumelaScenery(k){
-  const {T,frame,box,pole,tri,quad,shade,blend,batch,flames,rand,rnd,pick,point,PI,TAU,sin,cos,abs,min,max}=k;
+  const {frame,box,pole,tri,quad,shade,blend,batch,flames,rand,rnd,pick,point,PI,TAU,sin,cos,abs,min,max}=k;
   const face=(a,r)=>frame(sin(a)*r,cos(a)*r,a+PI);
   const plaster=0xd9c7a3,stone=0x9c8f7a,tile=0xa04c31,wood=0x5b3a27,dark=0x2a2322,lamp=0xffc46a,leaf=[0x2f5a3d,0x3b6b41,0x274e3a,0x4c7a45];
   const fires=[];

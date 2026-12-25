@@ -38,6 +38,19 @@ function makeWorld(canvas,looks=[]){
    models[hero]=Object.assign(createFighter(hero,soft,look),{shadow:old.shadow,path:[],ribbons:old.ribbons,composure:0});
    scene.add(models[hero].root);lastT=-1;return true
  }
+ // In a ranked duel both may choose the same fighter. The rival is then a second model, darker and with a red ring.
+ let twin=null;
+ const modelOf=q=>twin&&q.i===twin.seat&&which(q)===twin.hero?twin:models[which(q)];
+ function double(seat,hero,look){
+   if(twin){scene.remove(twin.root,twin.shadow);for(const r of twin.ribbons)scene.remove(r);
+     twin.root.traverse(o=>{o.geometry?.dispose();if(o.material!==glowing.mat)o.material?.dispose()});twin.shadow.material.dispose()}
+   twin=null;lastT=-1;if(hero===undefined)return;
+   twin=Object.assign(createFighter(hero,soft,look),{seat,hero,shadow:new T.Mesh(sg,models[hero].shadow.material.clone()),path:[],ribbons:[],composure:0});
+   twin.shadow.rotation.x=-PI/2;
+   const dyes=new Set();twin.root.traverse(o=>{if(o.material?.color&&o.material!==glowing.mat)dyes.add(o.material)});
+   for(const m of dyes)m.color.multiply(new T.Color(.9,.52,.5));
+   scene.add(twin.root,twin.shadow)
+ }
  // Geometry is shared between repeated effects. A mesh is checked out only
  // for the current frame, so a replay or roster swap cannot leave stale FX.
  const pools=[],byGeometry=new Map(),add=T.AdditiveBlending,over=T.NormalBlending;
@@ -1435,7 +1448,7 @@ function makeWorld(canvas,looks=[]){
     follow((p.x+o.x)/2,(p.z+o.z)/2,2+min(8,Math.hypot(p.x-o.x,p.z-o.z)/2),dt);
     for(const q of players){
        if(!q||q.hidden)continue;
-       const hero=which(q),f=models[hero];
+       const hero=which(q),f=modelOf(q);
        f.root.visible=f.shadow.visible=true;
        f.root.position.set(q.x,q.y,q.z);f.root.rotation.y=facing(q);
        f.shadow.position.set(q.x,.014,q.z);f.shadow.rotation.z=facing(q);f.shadow.material.opacity=unit(.95-q.y*.31)*(cast?.visible?.5:1);
@@ -1458,6 +1471,7 @@ function makeWorld(canvas,looks=[]){
          ground(ring,q.i<2?0x5acaff:0xff6551,.85,q.x,q.z,.62);
          if(q.i===p.target)ground(teeth,0xffdf86,.9,q.x,q.z,.81,clock*.75)
        }
+       if(f===twin&&state.stage==='fight')ground(ring,0xff6551,.85,q.x,q.z,.62);
        // Where your own shot will go when you aim by hand, with a mark as far away as the rival.
        // It shows through your fighter, who stands in the way of a shot to the left. The rival has to read it from the body.
        if(q.i===me&&q.action==='draw'&&q.attackYaw!=null){
@@ -1566,6 +1580,6 @@ function makeWorld(canvas,looks=[]){
  }
  // Where a fighter's head is in the last picture, for a close-up.
  const headOf=hero=>models[hero].root.getObjectByName('Head').getWorldPosition(V());
- return {draw,headOf,collision,place,portraits,picture,dress,soft,panorama,model:hero=>models[hero]};
+ return {draw,headOf,collision,place,portraits,picture,dress,soft,panorama,double,model:(hero,i)=>modelOf({hero,i})};
 }
 ;

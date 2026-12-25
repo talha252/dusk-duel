@@ -153,7 +153,7 @@ const T={},library=read('deploy/template.html').match(/<script>([\s\S]*?)<\/scri
 Function('module','exports',library)({exports:T},T);
 const gradient=()=>({addColorStop(){}});
 const context={createLinearGradient:gradient,createRadialGradient:gradient};
-for(const method of 'arc beginPath bezierCurveTo fill fillRect lineTo moveTo quadraticCurveTo restore rotate save scale stroke translate'.split(' ')){
+for(const method of 'arc beginPath bezierCurveTo clip fill fillRect lineTo moveTo quadraticCurveTo restore rotate save scale stroke strokeRect translate'.split(' ')){
   context[method]=()=>{};
 }
 const document={createElement:()=>({getContext:()=>context})};

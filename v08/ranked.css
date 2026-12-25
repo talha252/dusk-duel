@@ -1,0 +1,38 @@
+/* Ranked duels: rating, leaderboard and the last duels of a player. */
+.rankedSelf{display:grid;justify-items:center;gap:2px;margin:4px 0 14px;min-height:92px;align-content:center;color:#d2e0e4}
+.rankedSelf strong{font:700 44px/1 Dusk,Georgia,serif;color:#ffe4b4}
+.rankedSelf span{color:var(--gold);font-weight:700}
+.rankedSelf small,.rankedRules{color:#bccbd3;font-size:14px}
+.rankedRules{margin:8px 0 14px;padding-left:20px;line-height:1.45;text-align:left}
+.rankedRules li{margin:5px 0}
+.rankedPair{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0 12px}
+.rankedPair div{flex:1;min-width:0;display:grid;gap:2px;text-align:right}
+.rankedPair div:last-child{text-align:left}
+.rankedPair b{font:700 20px/1.2 Dusk,Georgia,serif;color:#fff4dd;overflow-wrap:anywhere}
+.rankedPair small,.rankedPair i{color:#bccbd3;font-size:13px}
+.rankedPair span{color:var(--gold);font-size:14px}
+.rankedNews{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 14px;border-left:2px solid #dcb26c;background:#061a24aa;padding:10px 14px;margin:12px 0}
+.rankedNews b{font:700 26px/1.1 DM,sans-serif;font-variant-numeric:tabular-nums}
+.rankedNews strong{color:#ffe4b4;font-size:18px}
+#panel .rankedNews p{flex-basis:100%;margin:2px 0 0;font-size:14px;text-align:center}
+.up>b,.rankedNews .up,.duelRow.up strong{color:#8de1c8}
+.down>b,.rankedNews .down,.duelRow.down strong{color:#ff9e91}
+.placeRow,.duelRow{display:grid;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 8px;border-bottom:1px solid #b7d9e01c;color:#e3edeb;font:14px/1.3 DM,sans-serif;text-align:left;font-variant-numeric:tabular-nums}
+.placeRow{grid-template-columns:26px 1.4fr 1fr auto 52px}
+.placeRow:hover,.placeRow:focus-visible{background:#f8d48811}
+.placeRow.mine{background:#dcb26c1c}
+.placeRow i{color:var(--gold);font-style:normal;font-weight:700;text-align:center}
+.placeRow b{font-size:16px;color:#fff4dd;overflow-wrap:anywhere}
+.placeRow small,.duelRow small{display:block;color:#bccbd3;font-size:12px}
+.placeRow strong,.duelRow strong{text-align:right;font-size:16px}
+.duelRow{grid-template-columns:86px 1fr auto 82px}
+.duelRow time{color:#bccbd3;font-size:13px}
+.roomInfo strong .pointsMark{color:#1a1206;background:var(--gold);border-radius:3px;padding:1px 6px;font-size:12px}
+@media(max-width:535px){
+ .placeRow{grid-template-columns:20px 1.3fr 1fr 48px;gap:8px}
+ .placeRow>span:nth-of-type(2){display:none}
+ .duelRow{grid-template-columns:78px 1fr auto;gap:8px}
+ .duelRow time{display:none}
+}
+/* An open group needs the room of this button on a phone held sideways. */
+@media(max-height:480px){.choices:has([aria-expanded=true]) #ranked{display:none}}
