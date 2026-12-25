@@ -127,7 +127,7 @@ def main():
     run("node", "test/same093.cjs")
     run("node", "test/roster093.cjs")
     if args.full:
-        for suite in ("picks082", "hud082", "latency082", "progress08", "cast094"):
+        for suite in ("picks082", "hud082", "latency082", "progress08", "cast094", "signup095"):
             run("node", f"test/{suite}.cjs")
         run(sys.executable, "test/directory084.py")
         run(sys.executable, "test/reconnect082.py")

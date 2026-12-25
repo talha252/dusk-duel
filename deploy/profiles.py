@@ -16,6 +16,7 @@ from aiohttp import web
 LIFETIME = 30 * 86400
 HANDLE = re.compile(r"[A-Za-z0-9_-]{3,24}")
 LIMIT = 999_999_999
+QUEUE = 8
 # Older and newer copies of the game share these saves, so never require an exact number of fighters.
 FEWEST, MOST = 8, 99
 
@@ -67,6 +68,8 @@ def handler(origin):
     limits = {}
     # Limit memory and CPU use on the shared play server. Never hash on the game loop.
     worker = asyncio.Semaphore(1)
+    # When a link is shared, many people sign up at once. A few wait in line instead of being sent away.
+    line = [0]
 
     def allowed(ip, auth):
         now = time.monotonic()
@@ -106,10 +109,10 @@ def handler(origin):
         except (ValueError, RecursionError, LookupError):
             return reply(400)
         op = data.get("op") if isinstance(data, dict) else None
-        if op not in ("state", "login", "register", "save", "logout"):
+        if op not in ("state", "login", "register", "save", "logout", "password"):
             return reply(400)
         auth = op in ("login", "register")
-        if not allowed(req.headers.get("X-Duel-IP", "local"), auth):
+        if not allowed(req.headers.get("X-Duel-IP", "local"), auth or op == "password"):
             return reply(429)
         if op in ("register", "save") and not valid_save(data.get("data")):
             return reply(400)
@@ -121,16 +124,23 @@ def handler(origin):
             if not (isinstance(name, str) and HANDLE.fullmatch(name) and isinstance(password, str)
                     and 10 <= len(password) <= 128 and password.isprintable()):
                 return reply(400)
-            if worker.locked():
+            if line[0] >= QUEUE:
                 return reply(503)
             with closing(connect()) as db:
                 user = db.execute("SELECT * FROM players WHERE name=?", (name,)).fetchone()
+            if user and op == "register":
+                return reply(409)
             salt = user["salt"] if user else secrets.token_bytes(16)
-            async with worker:
-                verifier = await asyncio.to_thread(password_hash, password, salt)
+            line[0] += 1
+            try:
+                async with worker:
+                    verifier = await asyncio.to_thread(password_hash, password, salt)
+            finally:
+                line[0] -= 1
             with closing(connect()) as db, db:
                 if op == "register":
-                    if user:
+                    # Somebody else in the line may have taken the name meanwhile.
+                    if db.execute("SELECT 1 FROM players WHERE name=?", (name,)).fetchone():
                         return reply(409)
                     db.execute("INSERT INTO players(name,salt,verifier,data) VALUES(?,?,?,?)",
                                (name, salt, verifier, json.dumps(data["data"])))
@@ -146,6 +156,38 @@ def handler(origin):
                 return response
         if not cookie and op == "state":
             return reply(name=None)
+        if op == "password":
+            # The signed-in player proves the current passphrase, then chooses a new one.
+            old, fresh = data.get("password"), data.get("fresh")
+            if not all(isinstance(p, str) and 10 <= len(p) <= 128 and p.isprintable() for p in (old, fresh)) or old == fresh:
+                return reply(400)
+            if line[0] >= QUEUE:
+                return reply(503)
+            who = """SELECT players.* FROM sessions JOIN players ON players.id=sessions.player
+                     WHERE sessions.id=? AND expires>?"""
+            with closing(connect()) as db:
+                user = db.execute(who, (token_id, now)).fetchone()
+            if not user:
+                return reply(401)
+            salt = secrets.token_bytes(16)
+            line[0] += 1
+            try:
+                async with worker:
+                    known = await asyncio.to_thread(password_hash, old, user["salt"])
+                    if not hmac.compare_digest(user["verifier"], known):
+                        return reply(403)
+                    verifier = await asyncio.to_thread(password_hash, fresh, salt)
+            finally:
+                line[0] -= 1
+            with closing(connect()) as db, db:
+                # Nothing may have changed while the line moved: same session, same passphrase.
+                still = db.execute(who, (token_id, int(time.time()))).fetchone()
+                if not still or still["verifier"] != user["verifier"]:
+                    return reply(401)
+                db.execute("UPDATE players SET salt=?,verifier=? WHERE id=?", (salt, verifier, user["id"]))
+                # Every other device signs in again with the new passphrase. The save is untouched.
+                db.execute("DELETE FROM sessions WHERE player=? AND id<>?", (user["id"], token_id))
+            return reply(name=user["name"])
         with closing(connect()) as db, db:
             if op == "logout":
                 db.execute("DELETE FROM sessions WHERE id=?", (token_id,))
