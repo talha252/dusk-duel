@@ -5,7 +5,7 @@ const glowing={}; // One unlit material for everything that shines by itself
 function workshop(mat,lite=false){
  const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),{PI,sin,cos,max,min,round}=Math;
  // Shine and kind of each stuff, see livingMaterial in fighters.js. glow needs no light.
- const stuffs={steel:[.55,-1],gold:[.72,-1],wood:[.34,.08],cloth:[.06,.2],leather:[.3,.04],gloss:[.85,.04],matt:[.1,.12],glow:null};
+ const stuffs={steel:[.55,-1],gold:[.72,-1],wood:[.34,.08],cloth:[.06,.2],leather:[.3,.04],gloss:[.85,.04],lacquer:[.4,.04],matt:[.1,.12],glow:null};
  const sets={lit:[[],[],[],[]],glow:[[],[],[],[]]},tone=new T.Color(),m=new T.Matrix4(),n3=new T.Matrix3(),q=new T.Quaternion(),e=new T.Euler();
  const few=n=>lite?max(3,round(n*.5)):n,centre=(p,i)=>V(p.getX(i)+p.getX(i+1)+p.getX(i+2),p.getY(i)+p.getY(i+1)+p.getY(i+2),p.getZ(i)+p.getZ(i+1)+p.getZ(i+2)).multiplyScalar(1/3);
  // A finished shape, moved into place. paint(point) can colour each vertex, or each triangle if flat.
@@ -62,6 +62,63 @@ function workshop(mat,lite=false){
    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();
    let i=0;put(g,0,stuff,{paint:()=>tint[i++]})
  }
+ // A bent surface: at(u,v) gives its points and paint(u,v,point) their colours.
+ function sheet(cols,rows,at,paint,stuff='gloss',rest={}){
+   const g=new T.BufferGeometry(),c=few(cols),r=few(rows),pos=[],tint=[],idx=[],w=c+1;
+   for(let j=0;j<=r;j++)for(let i=0;i<=c;i++){
+     const u=i/c,v=j/r,p=at(u,v),k=j*w+i;pos.push(p.x,p.y,p.z);tint.push(typeof paint==='function'?paint(u,v,p):paint);
+     if(i&&j)idx.push(k-w-1,k-1,k-w,k-w,k-1,k)
+   }
+   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+   // Where a surface closes, both sides of the seam share their light.
+   const n=g.attributes.normal,a=V(),b=V();
+   for(let j=0;j<=r;j++){const k=3*j*w,l=k+3*c;if(Math.hypot(pos[k]-pos[l],pos[k+1]-pos[l+1],pos[k+2]-pos[l+2])<1e-4){a.fromArray(n.array,k).add(b.fromArray(n.array,l)).normalize();a.toArray(n.array,k);a.toArray(n.array,l)}}
+   let i=0;put(g,0,stuff,{...rest,paint:()=>tint[idx[i++]]})
+ }
+ // Light that moves: soft diamonds and ribbons whose corners change with every frame.
+ function veil(parent,verts,idx){
+   const g=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(verts*3),3),rgba=new T.BufferAttribute(new Float32Array(verts*4),4);
+   g.setAttribute('position',pos);g.setAttribute('color',rgba);g.setIndex(idx);
+   const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}));
+   mesh.frustumCulled=false;parent.add(mesh);
+   return {set(i,p,c,a){pos.setXYZ(i,p.x,p.y,p.z);rgba.setXYZW(i,c.r,c.g,c.b,a)},done(){pos.needsUpdate=rgba.needsUpdate=true}}
+ }
+ // Flames, cold breath or souls that leave a thing at the points at(0) to at(1), a little to its sides. They rise in the world,
+ // however it is held.
+ function blaze(parent,at,{n=16,size=.08,rise=.24,speed=1.2,wild=.03,side=.03,colors=[0xfff6cc,0xffa62e,0xe23408]}={}){
+   n=few(n);
+   const idx=[],tones=colors.map(c=>new T.Color(c)),from=Array.from({length:n},(_,i)=>at((i+.5)/n).add(V(i%2?side:-side))),turn=new T.Quaternion(),[up,x,z,p,q]=[0,0,0,0,0].map(()=>V()),c=new T.Color();
+   for(let i=0;i<n;i++)for(const [l,r] of [[3,4],[5,6]])for(const f of [[0,1,l],[0,l,2],[0,2,r],[0,r,1]])idx.push(...f.map(k=>7*i+k));
+   const air=veil(parent,7*n,idx);
+   return t=>{
+     parent.getWorldQuaternion(turn).invert();up.set(0,1,0).applyQuaternion(turn);x.set(1,0,0).applyQuaternion(turn);z.set(0,0,1).applyQuaternion(turn);
+     for(let i=0;i<n;i++){
+       const s=(speed*t+i*.618)%1,w=size*(.75+.35*sin(i*5.1))*sin(PI*min(1,.16+s))**.8*(1-.35*s),a=min(1,s*9)*(1-s)**.7,l=s*(tones.length-1),k=Math.floor(l);
+       p.copy(from[i]).addScaledVector(up,rise*s).addScaledVector(x,wild*sin(7*t+i*2.4)*s).addScaledVector(z,wild*cos(6*t+i*3.1)*s);
+       c.copy(tones[k]).lerp(tones[k+1]||tones[k],l-k);
+       air.set(7*i,p,c,a);c.lerp(tones.at(-1),.6);
+       [[up,-.55],[up,1.5],[x,-.5],[x,.5],[z,-.5],[z,.5]].forEach(([v,d],j)=>air.set(7*i+1+j,q.copy(p).addScaledVector(v,d*w),c,0))
+     }
+     air.done()
+   }
+ }
+ // Lightning along a path of points. It finds a new way fifteen times a second.
+ function arcs(parent,path,{n=3,wild=.05,width=.012,color=0xd4ecff,edge:far=0x4f7dff}={}){
+   const m=path.length,idx=[],core=new T.Color(color),rim=new T.Color(far),p=V(),q=V(),rand=k=>{const v=Math.sin(k*127.1)*43758.5;return v-Math.floor(v)};
+   for(let i=0;i<n;i++)for(let j=1;j<m;j++)for(let k=1;k<5;k++){const a=5*(i*m+j-1),b=a+5;idx.push(a,a+k,b,b,a+k,b+k)}
+   const air=veil(parent,5*n*m,idx);
+   return t=>{
+     const beat=Math.floor(15*t);
+     for(let i=0;i<n;i++){
+       const on=rand(beat*3.7+i*11.3)>.3?1:.1;
+       path.forEach((at,j)=>{
+         const o=5*(i*m+j),r=k=>wild*(rand(beat+j*7.3+i*31.7+k)-.5)*2*min(1,3*j/(m-1),3*(1-j/(m-1)));p.copy(at);p.x+=r(1);p.y+=.4*r(2);p.z+=r(3);
+         air.set(o,p,core,on);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dz],k)=>{q.copy(p);q.x+=dx*width;q.z+=dz*width;air.set(o+1+k,q,rim,0)})
+       })
+     }
+     air.done()
+   }
+ }
  function bake(parent,name=''){
    let first=null;
    for(const kind of ['lit','glow']){
@@ -74,12 +131,13 @@ function workshop(mat,lite=false){
    }
    return first
  }
- return {T,V,PI,put,box,ball,rod,ring,lathe,slab,curve,tube,edge,bake,lite}
+ return {T,V,PI,put,box,ball,rod,ring,lathe,slab,curve,tube,edge,sheet,blaze,arcs,bake,lite}
 }
 
 // The weapon of each fighter, in roster order. long is the distance from the grip to the tip. trail says where along
-// the weapon its light begins (0 grip, 1 tip) and how wide it is. voice is the extra sound of a hit.
-// build() gets the workshop and a parent to add to. It may return flex(open) for moving parts.
+// the weapon its light begins (0 grip, 1 tip) and how wide it is, hue its colour (else the fighter's). voice is the extra
+// sound of a hit. build() gets the workshop and a parent to add to. It may return flex(open) for parts that open and close,
+// or a function of the time, like every other thing here.
 const arms=[
  {id:'katana',name:'Dawn Blade',long:1.374,tip:.094,trail:[.34,1],voice:'steel',build({V,rod,lathe,edge,box,bake},g){
    rod(.026,.026,.38,0x951827,'cloth',{at:[0,-.09,0]});

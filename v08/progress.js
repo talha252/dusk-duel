@@ -8,7 +8,7 @@ const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,ea
  const slots=['Weapon','Armor','Trinket'],stats=['Damage','Defense','Speed'];
  const symbols=['sword','guard','dash'];
  // Each row is one equipment slot. A pure item and two hybrids let a
- // player specialize without any combination exceeding the engine's 8% cap.
+ // player specialize without any combination exceeding the engine's 8% cap. Gear from the market comes on top, up to that cap.
  const inventory=[
    [{name:'Red Fang',level:2,stats:[4,0,0]},{name:'East Wind',level:6,stats:[3,0,2]},{name:'Iron Thorn',level:15,stats:[3,2,0]}],
    [{name:'Oak Guard',level:3,stats:[0,4,0]},{name:'Barbed Mail',level:8,stats:[2,3,0]},{name:'Silk Mantle',level:20,stats:[0,3,2]}],
@@ -40,7 +40,7 @@ const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,ea
  }
  function careerBuild(hero){
    const f=fighters[hero]||cleanFighter(null);
-   const [power,guard,speed]=stats.map((_,i)=>f.gear.reduce((sum,item,slot)=>sum+(inventory[slot][item-1]?.stats[i]||0),0));
+   const worn=gearBonus(hero),[power,guard,speed]=stats.map((_,i)=>Math.min(8,f.gear.reduce((sum,item,slot)=>sum+(inventory[slot][item-1]?.stats[i]||0),worn[i])));
    return {power,guard,speed,skills:f.uses.map(rank),paths:[...f.paths]}
  }
  const careerLevel=hero=>mastery(fighters[hero].xp).level;
@@ -107,7 +107,7 @@ const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,ea
        }).join('')}
      </section>`).join('')}</div>
      <div class="cStats">${stats.map((stat,i)=>`<span>${stat} <b>+${bonuses[i]}%</b></span>`).join('')}</div>
-     <div class="cTip">Equip one item per slot. Select an equipped item to remove it. Defense reduces damage taken.</div>`
+     <div class="cTip">Equip one item per slot. Select an equipped item to remove it. Defense reduces damage taken. Gear from the market is counted too, up to 8% each.</div>`
  }
  function openCareer(){
    if(!ensureWorld())return;

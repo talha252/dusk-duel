@@ -256,7 +256,13 @@ function createFighter(hero,lite,look={}) {
   bake(head)
   }
   // Goods for the head and the back. What a build returns moves its parts with the time.
-  const tools=workshop(mat,lite),alive=[],{core,size,eye}=looks.fit,headwear=hat&&group(head);
+  const tools=workshop(mat,lite),alive=[],headwear=hat&&group(head);
+  if(index===2&&worn('face')){
+    // Another mask takes the place of the fox. Behind it there are only two eyes.
+    looks.mask.visible=false;Object.assign(looks.fit,{eye:V(.0505,.122,-.076),nose:V(0,.072,-.165),lip:V(0,.03,-.145)});
+    for(const d of [-1,1])tools.ball(1,glow,'glow',{at:[d*.05,.122,-.128],size:[.02,.0085,.012],turn:[0,-d*.3,d*.3]});tools.bake(head)
+  }
+  const {core,size,eye}=looks.fit;
   if(hat){
     // Hats are made for one head size, with their origin where the brim sits.
     headwear.position.copy(core).add(V(0,.45*size.y+.6*looks.fit.tall,-.002));headwear.rotation.x=-.1;headwear.scale.set(size.x/.124,size.y/.155,1.28);
@@ -313,9 +319,11 @@ function createFighter(hero,lite,look={}) {
     foot.name=d>0?'Right sole':'Left sole';
     limbs.push({d,thigh,shin,foot,arm,fore,hand,pin:null})
   }
+  if(outfit?.build)alive.push(outfit.build(tools,{chest,skirt,arms:limbs.map(l=>l.arm),fores:limbs.map(l=>l.fore)}));
   // Weapons come from arms.js: the grip at the origin, the tip along local +Y, the edge towards -Z.
   const length=arm.long,[offhand,sword]=[pair,true].map(held=>held?group():null);
   const forged=[offhand,sword].map(g=>g&&arm.build(tools,g)),blade=sword.getObjectByName('Blade');
+  alive.push(...forged);
   // The box around a weapon keeps it above the deck, and centres it on the back while the hands are busy.
   const box=new T.Box3().setFromObject(sword),belt=box.getCenter(V());
   for(const g of [sword,offhand])if(g)hip.add(g);
@@ -443,7 +451,7 @@ function createFighter(hero,lite,look={}) {
   function sweep(side){
     const geo=new T.BufferGeometry(),steps=18,verts=(steps+1)*3;
     const pos=new T.BufferAttribute(new Float32Array(verts*3),3),tint=[],idx=[];
-    const hue=new T.Color(hues[index]);
+    const hue=new T.Color(arm.hue??hues[index]);
     for(let i=0;i<=steps;i++){
       const u=(i/steps)**.84;
       tint.push(hue.r,hue.g,hue.b,0,hue.r,hue.g,hue.b,u*.68,1,1,1,u);
@@ -1302,8 +1310,8 @@ function createFighter(hero,lite,look={}) {
     }
     if(regalia){
       // In the ceremony she lifts the crown herself: from her hands to her head
-      const held=ceremony?freed*(1-home):0;
-      regalia.visible=p.boost>0||rest>.4||ceremony&&freed>.5;regalia.position.copy(crownRest);regalia.scale.setScalar(held?ease(2*freed-1):1);
+      const crowning=ceremony&&(p.party||celebration).win===kit.win,held=crowning?freed*(1-home):0;
+      regalia.visible=p.boost>0||rest>.4||crowning&&freed>.5;regalia.position.copy(crownRest);regalia.scale.setScalar(held?ease(2*freed-1):1);
       if(held>.001){
         root.updateMatrixWorld(true);
         const between=lastHands[0].clone().add(lastHands[1]).multiplyScalar(.5);between.y+=.06;
@@ -1318,7 +1326,7 @@ function createFighter(hero,lite,look={}) {
       strings[i].quaternion.setFromUnitVectors(up,line.normalize())
     }
     if(headwear)headwear.visible=!regalia?.visible;
-    for(const move of alive)move?.(time);
+    for(const move of alive)if(typeof move==='function')move(time);
     drape(time,dt);
     if(!seekSample)looks.feel(feeling(p,act),cut?0:dt)
   }

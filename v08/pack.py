@@ -8,7 +8,7 @@ base = Path(__file__).resolve().parent
 prev = base.parent / 'v07'
 arenas = base.parent / 'v06'
 src, out = map(Path, sys.argv[1:])
-version = 'v0.14.0'  # The title screen and every message take it from here.
+version = 'v0.15.0'  # The title screen and every message take it from here.
 s = src.read_text()
 sys.path.insert(0, str(base.parent / 'deploy'))
 sys.dont_write_bytecode = True
@@ -21,7 +21,7 @@ made = json.dumps(guests.GUESTS, separators=(',', ':'))
 helpers = ('arms.js', 'moves.js', 'goods.js')
 modules = [
     base / 'roster.js', base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
-    *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura cappadocia egypt fjord rooftop sumela school'.split()),
+    *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura cappadocia egypt fjord rooftop sumela school'.split()), base / 'forge.js',
     prev / 'people.js', *(base / name for name in helpers), prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
     base / 'showcase.js', base / 'intro.js', base / 'menu.js', arenas / 'soundscape.js',
     base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress market cards cloud usage ranked lobby team latency squad tuning training testing main'.split())

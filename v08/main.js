@@ -36,12 +36,21 @@ const tunes={
  waterHit:[[330,92,.22,.22],[2800,260,.42,.4,0,'noise'],[900,1500,.09,.05,.1],[1100,1900,.08,.04,.17]],
  bonkHit:[[620,170,.2,.34],[930,300,.12,.16,0,'triangle'],[1500,1480,.26,.03,.02],[900,300,.08,.24,0,'noise']],
  chordHit:[[110,104,.55,.1,0,'sawtooth'],[165,160,.5,.07,0,'sawtooth'],[220,214,.5,.06,0,'sawtooth'],[330,322,.42,.04,.01,'sawtooth'],[3000,500,.16,.28,0,'noise']],
+ fireHit:[[140,44,.3,.24],[500,2600,.28,.42,0,'noise'],[2400,300,.42,.32,.06,'noise'],[90,40,.4,.2,0,'sawtooth']],
+ stormHit:[[120,40,.26,.26],[7000,900,.14,.5,0,'noise'],[90,58,.42,.12,0,'sawtooth'],[3400,300,.3,.24,.07,'noise'],[1800,120,.1,.1,.03,'square']],
+ soulHit:[[130,48,.34,.24],[420,196,.6,.09,0,'triangle'],[448,205,.62,.07,.02,'triangle'],[900,2400,.5,.2,0,'noise']],
+ ironHit:[[92,34,.42,.46],[310,96,.18,.26,0,'triangle'],[1240,1228,.55,.05],[1870,1850,.4,.035],[2200,300,.2,.42,0,'noise']],
  fanfare:[[392,392,.22,.1,0,'triangle'],[523,523,.22,.1,.13,'triangle'],[659,659,.22,.1,.26,'triangle'],[784,784,.75,.12,.39,'triangle'],[1047,1047,.75,.05,.39],[196,196,.8,.12,.39],[6000,3000,.7,.07,.39,'noise']],
  click:[[3200,1500,.05,.4,0,'noise'],[240,120,.09,.3,0,'triangle'],[1760,1740,.9,.03,.02]],
  beat:[[130,44,.2,.45],[2600,900,.05,.16,0,'noise']],
  tick:[[880,880,.1,.09,0,'triangle'],[1319,1319,.2,.09,.08,'triangle']],
  knock:[[420,150,.1,.4,0,'triangle'],[900,300,.06,.2,0,'noise']],
  yawn:[[210,330,.5,.07,0,'triangle'],[330,150,.7,.07,.5,'triangle']],
+ gong:[[98,96,2.6,.24],[147,145,2.1,.12],[233,230,1.7,.07],[311,306,1.2,.04],[466,460,.8,.025],[1400,300,.12,.16,0,'noise']],
+ roar:[[150,62,1.2,.16,0,'sawtooth'],[158,58,1.25,.13,.01,'sawtooth'],[226,84,.95,.08,0,'square'],[900,260,1.2,.36,0,'noise'],[70,36,1.1,.3]],
+ blast:[[74,26,1.1,.6],[1900,110,1,.75,0,'noise'],[420,60,.6,.4,.05,'noise'],[140,40,.5,.3,0,'triangle']],
+ flare:[[420,2600,.55,.5,0,'noise'],[2600,400,.8,.32,.35,'noise'],[88,40,.8,.36]],
+ thunder:[[8000,900,.12,.7,0,'noise'],[1700,90,1.4,.6,.03,'noise'],[64,28,1.5,.5,.04],[240,60,.9,.3,.2,'noise']],
  clap:[[1700,900,.1,.6,0,'noise'],[1500,800,.09,.3,.012,'noise']],
  riff:[0,3,5,7,10,12,10,7,12,15,17,19].map((n,i)=>[330*2**(n/12),330*2**(n/12),i===11?.7:.15,.055,i*.1,'sawtooth'])
 };
@@ -172,7 +181,7 @@ function menu(){
  if(recorder&&mode==='match')lastFight=recorder.save(state);
  trainingRun=replayRun=recorder=null;tune(myValues);
  teamDisconnect();teamMatch=null;picks=[preference,sparring];upgraded=false;duelBuilds=[null,null];
- showTeamBoard();refreshCareer();dressUp();
+ showTeamBoard();refreshCareer();dressUp();world?.double?.(); // The second model of a mirror duel leaves with it.
  clearCoach();
  stopScore();hideVictory();solo=null;format='classic';route=[homeArena];
  endQuick();endRanked();openGroup();

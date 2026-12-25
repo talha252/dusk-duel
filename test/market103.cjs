@@ -25,7 +25,7 @@ const page=read('work/v08/index.html');
  }
  const names=Object.groupBy(goods,g=>g.slot);
  assert.deepEqual(Object.keys(names).sort(),['back','face','hat','outfit','victory','weapon']);
- // A look is only paint: the simulation has never heard of it.
+ // The simulation has never heard of the market. All it gets is the build.
  assert.doesNotMatch(read('v08/engine.js'),/ware|look\b.*goods/);assert.ok(createDuel&&createPerson&&workshop);
  console.log('PASS '+goods.length+' goods, each worn, swung and danced')
 }
@@ -41,23 +41,30 @@ function open(store={}){
 }
 {
  const {w,run,plain,click,shelf,errors}=open();
- assert.ok(run("goods.every(g=>slots[g.slot]&&(g.slot!=='weapon'||tunes[g.voice+'Hit']))"),'A slot or a sound is missing');
+ assert.ok(run("goods.every(g=>slots[g.slot]&&(g.slot!=='weapon'||tunes[g.voice+'Hit'])&&!(g.win?.cues||[]).some(([,type])=>!tunes[type]&&typeof type!=='string'))"),'A slot or a sound is missing');
  assert.equal(run('coins()'),300);
- run("preference=4;openMarket()");shelf('fez');
- assert.deepEqual(plain('looks.owned'),[],'Trying on is free');assert.equal(run('dressed[4]'),'{"hat":"fez"}');
- click('mBuy');assert.equal(run('coins()'),180);assert.deepEqual(plain('myLook(4)'),{hat:'fez'});assert.deepEqual(plain('myLook(5)'),{});
- shelf('disco');assert.ok(w.document.getElementById('mBuy').disabled);assert.ok(!run("buy('disco')"));assert.ok(!run("buy('fez')"));assert.equal(run('coins()'),180);
- click('closePanel');assert.equal(run('dressed[4]'),'{"hat":"fez"}','A hat nobody paid for goes back on the shelf');
- run('earnCareer(4,true,[0,0,0])');assert.equal(run('coins()'),270,'A win brings as many coins as XP');
+ run("preference=4;openMarket('hat')");shelf('kasa');
+ assert.deepEqual(plain('looks.owned'),[],'Trying on is free');assert.equal(run('dressed[4]'),'{"hat":"kasa"}');
+ click('mBuy');assert.equal(run('coins()'),200);assert.deepEqual(plain('myLook(4)'),{hat:'kasa'});assert.deepEqual(plain('myLook(5)'),{});
+ shelf('dragonhelm');assert.ok(w.document.getElementById('mBuy').disabled);assert.ok(!run("buy('dragonhelm')"));assert.ok(!run("buy('kasa')"));assert.equal(run('coins()'),200);
+ click('closePanel');assert.equal(run('dressed[4]'),'{"hat":"kasa"}','A hat nobody paid for goes back on the shelf');
+ run('earnCareer(4,true,[0,0,0])');assert.equal(run('coins()'),290,'A win brings as many coins as XP');
  // The same after a reload, and for a fighter who takes it off
  const store=Object.fromEntries(['dusk.career.v1','dusk.looks.v1'].map(k=>[k,JSON.parse(w.localStorage.getItem(k))]));
- const again=open(store);assert.equal(again.run('coins()'),270);assert.deepEqual(again.plain('myLook(4)'),{hat:'fez'});
- again.run("preference=4;openMarket()");again.click('mBuy');assert.deepEqual(again.plain('looks'),{owned:['fez'],worn:[{},{},{},{},{}]});
+ const again=open(store);assert.equal(again.run('coins()'),290);assert.deepEqual(again.plain('myLook(4)'),{hat:'kasa'});
+ again.run("preference=4;openMarket('hat')");again.click('mBuy');assert.deepEqual(again.plain('looks'),{owned:['kasa'],worn:[{},{},{},{},{}]});
  assert.deepEqual([errors,again.errors],[[],[]]);
- // Goods of a newer version stay in the save and out of sight. Nobody wears what they do not own.
- const later=open({'dusk.looks.v1':{owned:['fez','hoverboard','<b>',7],worn:[{hat:'fez',feet:'hoverboard',face:'shades'},null,5]}});
- assert.deepEqual(later.plain('myLook(0)'),{hat:'fez'});later.run('saveCareer()');
- assert.deepEqual(JSON.parse(later.w.localStorage.getItem('dusk.looks.v1')),{owned:['fez','hoverboard'],worn:[{hat:'fez',feet:'hoverboard',face:'shades'},{},{}]});
+ // Gear counts a little with full upgrades, never above the engine's 8% together with the career, and never in balanced matches.
+ const set={weapon:'hellfire',face:'demonking',hat:'dragonhelm',outfit:'ronin',back:'warcape',victory:'warcry'},strong=open({'dusk.looks.v1':{owned:Object.values(set),worn:[set,{hat:'duck'},{hat:'oni'}]}});
+ assert.deepEqual([0,1,2].map(h=>strong.plain('gearBonus('+h+')')),[[4,3,1],[0,0,0],[0,0,0]]);
+ const build=()=>{const b=strong.plain('careerBuild(0)');return [b.power,b.guard,b.speed]};assert.deepEqual(build(),[4,3,1]);
+ strong.run("loadCareer({v:1,fighters:[{xp:99999,gear:[1,2,3]}]})");assert.deepEqual(build(),[8,6,4],'4+2+2+4 damage stops at 8');
+ const sent=full=>strong.plain("(()=>{link={host:true,send:m=>(window.sent=m,true),close(){}};me=0;picks=[0,1];upgraded="+full+";sendPick();return ['power','guard','speed'].map(k=>window.sent.build[k])})()");
+ assert.deepEqual([sent(false),sent(true)],[[0,0,0],[8,6,4]]);assert.deepEqual(strong.errors,[]);
+ // Goods of another version stay in the save and out of sight, and cost nothing here. Nobody wears what they do not own.
+ const later=open({'dusk.looks.v1':{owned:['kasa','hoverboard','<b>',7],worn:[{hat:'kasa',feet:'hoverboard',face:'tsuba'},null,5]}});
+ assert.deepEqual(later.plain('myLook(0)'),{hat:'kasa'});assert.equal(later.run('coins()'),200,'What the market no longer sells gives its coins back');later.run('saveCareer()');
+ assert.deepEqual(JSON.parse(later.w.localStorage.getItem('dusk.looks.v1')),{owned:['kasa','hoverboard'],worn:[{hat:'kasa',feet:'hoverboard',face:'tsuba'},{},{}]});
  // A save from before the market, or without anything bought, looks as it always did.
  const old=open();old.run("restoreProfile({career:readCareer(),lessons:[],best:0})");assert.deepEqual(Object.keys(old.plain('profileData()')),['career','lessons','best']);
  assert.deepEqual([...later.errors,...old.errors],[]);
@@ -67,12 +74,13 @@ function open(store={}){
  const {run,plain,errors}=open({'dusk.looks.v1':{owned:['duck'],worn:[{hat:'duck'}]}});
  run("window.sent=[];link={host:true,send:m=>(window.sent.push(m),true),close(){}};me=0;picks=[0,1];mode='lobby';confirmPick(-1)");
  assert.deepEqual(plain("window.sent[0].look"),{hat:'duck'});
- run("agree({k:'ready',n:-1,hero:3,version:networkVersion,cast:castMark,format:'classic',venue:0,upgraded:false,level:4,look:{hat:'halo',weapon:'fez',back:'<img>',shoes:'x',face:9}})");
- assert.deepEqual(plain('rivalLook'),{hat:'halo'},'Only known goods in their own slot');
- run('start(0)');assert.deepEqual([run('dressed[0]'),run('dressed[3]')],['{"hat":"duck"}','{"hat":"halo"}']);
- run('menu()');assert.equal(run('dressed[3]'),'{}','Back home everyone wears your own choice');
- run("teamLooks=[{face:'nose'},{},false,false];beginTeam({picks:[2,0,3,4],seat:1,venue:0,humans:[0,1],host:false,builds:[],send:()=>true})");
- assert.deepEqual([2,0,3].map(h=>run('dressed['+h+']')),['{"face":"nose"}','{"hat":"duck"}','{}']);
+ run("agree({k:'ready',n:-1,hero:3,version:networkVersion,cast:castMark,format:'classic',venue:0,upgraded:false,level:4,look:{hat:'crescent',weapon:'kasa',back:'<img>',shoes:'x',face:9}})");
+ assert.deepEqual(plain('rivalLook'),{hat:'crescent'},'Only known goods in their own slot');
+ run('start(0)');assert.deepEqual([run('dressed[0]'),run('dressed[3]')],['{"hat":"duck"}','{"hat":"crescent"}']);
+ run("world.double=(...a)=>window.doubled=a;window.doubled=[1]");run('menu()');assert.equal(run('dressed[3]'),'{}','Back home everyone wears your own choice');
+ assert.deepEqual(plain('window.doubled'),[],'The rival of a mirror duel must not stay in the menus');
+ run("teamLooks=[{face:'oni'},{},false,false];beginTeam({picks:[2,0,3,4],seat:1,venue:0,humans:[0,1],host:false,builds:[],send:()=>true})");
+ assert.deepEqual([2,0,3].map(h=>run('dressed['+h+']')),['{"face":"oni"}','{"hat":"duck"}','{}']);
  assert.deepEqual(errors,[]);
  console.log('PASS both players see each other in their own look, in duels and teams')
 }

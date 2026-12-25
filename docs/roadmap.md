@@ -2,7 +2,7 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.14.0**
+**Current release · v0.15.0**
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
@@ -41,7 +41,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 | Team Duel | A balanced [bot score](v0.8.md#reproducing-the-combat-checks) can hide problems when two players focus on one target. | Check target switching, escaped chains, spectator clarity and attack overlap with four people. |
 | New fighters | Haluk, Arda and Sanjar were measured with computer players only. Their faces come from one photo each, with hair, beards and clothes redrawn to stand apart. Nobody has heard their sounds. | Play both against people and compare with the [lab numbers](next-releases.md#v094--fine-tuning). Ask all three whether they recognise themselves. Check the nap, the slow clap, the glasses and the [changing faces](architecture.md#faces) on a physical phone. |
 | Aiming the bow | Simulated players and phone emulation cannot tell whether dragging feels right. | Ask players on their own phones whether 90 pixels of drag is too much or too little, whether they see the line past their own fighter, and whether archers win too often now. Compare a host and a guest. |
-| Weapons and market | The motions, sounds and goods of v0.10.6 were checked in desktop Chrome, in phone emulation and in the CPU renderer only. Nobody has heard the hits of the new weapons. Prices are a guess: about 100 coins per match against 28,000 for everything. | Ask players whether they still read a strike, a counter and a finisher at once, with their own weapon and with a bought one. Watch how a phone copes with the scene beside the results. After a week, ask what they bought first and whether coins come too fast or too slowly. |
+| Weapons and market | The motions and sounds of v0.10.6 and the gear of v0.15.0 were checked in desktop Chrome, in phone emulation and in the CPU renderer only. Nobody has heard the hits of the new weapons. Prices are a guess: about 100 coins per match against 55,720 for everything, and 10,500 for one legendary set. | Ask players whether they still read a strike, a counter and a finisher at once under flames, wings and armor. Watch how a phone copes with two fighters in legendary gear, and how long the forge takes to open. After a week, ask what they bought first and whether coins come too fast or too slowly. Compare wins with and without gear in rooms with Full upgrades. |
 | Introductions | The films were checked frame by frame in desktop Chrome and in phone emulation. | Watch them on a physical phone with sound. Ask whether each skill is clear after one viewing and whether half a minute is too long. |
 | New arenas | The four arenas of v0.10.0 were checked in desktop Chrome, in phone emulation and in the CPU renderer only. Nobody has heard their music yet. | Play each on a physical phone. Check that fighters and cues stay readable at night and in the rain, and listen to each theme. |
 | Motion and mobile play | Small screens and slow rendering can obscure cues. | Compare physical phones in both orientations, WebGL and software rendering, reduced motion, camera stability and the shortest victory poses. |
@@ -62,6 +62,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
+| v0.15.0 | A new market in a dark forge: 66 goods for a samurai legend instead of the funny ones, with rarities, moving flames and lightning, nine warrior celebrations, and up to 2% bonus per piece with Full upgrades | [Market](v0.8.md#market), [Winning animations](victories.md#for-sale-in-the-market) |
 | v0.14.0 | Two more arenas: Sumela Monastery and Science High School in Yomra. Protocol 17 | [Arenas](v0.8.md#arenas) |
 | v0.13.0 | Ranked duels with an Elo rating, a leaderboard and the same fighter for both players. Protocol 16 | [Ranked duels](v0.8.md#ranked-duels) |
 | v0.12.1 | A **Feedback** link on the title screen, the last step of First impressions | [Feedback](v0.8.md#feedback) |

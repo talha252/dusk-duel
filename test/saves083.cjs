@@ -82,9 +82,9 @@ function reset(){
   console.log('PASS a lost answer is not reported as a conflict');
 
   assert.equal('looks' in server.data,false,'Nothing bought, nothing new in the save');
-  const purse=game.coins();server.down=true;game.buy('fez');await settle();
+  const purse=game.coins();server.down=true;game.buy('kasa');await settle();
   server.down=false;game=await tab();
-  assert.deepEqual([game.wearing(),server.data.looks.owned,purse-game.coins()],[{hat:'fez'},['fez'],120]);
+  assert.deepEqual([game.wearing(),server.data.looks.owned,purse-game.coins()],[{hat:'kasa'},['kasa'],100]);
   console.log('PASS a hat bought while offline is still there, and paid for once');
 
   const other=copy(server.data);other.career.fighters[1].wins=other.career.fighters[1].matches=1;

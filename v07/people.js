@@ -22,6 +22,7 @@ const FEELINGS={
   joy:{inner:.95,outer:1.15,shut:.12,low:.52,jaw:.85,up:1.25,wide:1.15,sneer:.75,flush:.2},
   gloat:{inner:-1.05,outer:1.15,knit:1,slant:.45,shut:.05,low:.35,iris:.88,jaw:.3,up:1.3,wide:1.2,sneer:.85,drop:.5,flush:.3},
   yawn:{inner:1.1,outer:.6,shut:.62,low:.36,jaw:1.45,up:-.3,wide:-.3},
+  serene:{inner:.2,outer:.25,shut:.95,up:.3},
   sleep:{inner:.5,outer:-.1,shut:.8,low:.18,jaw:.28,up:.15,wide:-.2},
   out:{inner:[1.2,.3],outer:[-.4,.9],shut:[.75,-.7],low:[.2,-.4],iris:.55,jaw:.8,up:-.5,wide:.2,drop:.5,tongue:1}
 };

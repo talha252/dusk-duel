@@ -6,7 +6,7 @@ const {window}=new JSDOM('<section id="panel"></section>');
 const $=id=>window.document.getElementById(id);
 const on=(id,f)=>$(id).onclick=f;
 const modal=(title,body)=>$('panel').innerHTML='<h2>'+title+'</h2>'+body;
-const source=['engine','showcase','progress'].map(file=>
+const source=['engine','arms','moves','goods','showcase','progress','market'].map(file=>
   require('../tools/source.cjs')('v08/'+file+'.js')).join('\n;');
 let saves=0,back;
 const api=Function('$','on','modal','saveCareer','openAccount',source+`

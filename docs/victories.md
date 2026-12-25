@@ -20,7 +20,21 @@
 | Arda | Curtain Call | Leaps into a solo on his knees and takes a small bow. |
 | Sanjar | Clean Hands | Dusts off his hands, bows with one on his heart and dances the horon in front of the green hills of Trabzon. |
 
-The [market](v0.8.md#market) sells seven more dances that any fighter can use instead.
+## For sale in the market
+
+Any fighter can use these instead of their own. Buy them in the [market](v0.8.md#market).
+
+| Victory | What to watch for |
+| --- | --- |
+| Honor Bow | A deep bow, while one stroke of a brush closes the circle behind it. |
+| Blade Oath | Drives the weapon into the deck and kneels. The swords of the fallen rise around it. |
+| Backflip | Gone in smoke, back with a landing. |
+| War Cry | A roar that splits the deck, then fists on the chest. |
+| Never Look Back | Weapon on the shoulder, and something explodes behind it. |
+| Dragon Kata | Three punches, two kicks, and a dragon of light coils up around the winner. |
+| Fire Seal | Four signs of the hands, both palms on the ground, and a ring of fire. |
+| Floating Mind | Sits down, closes the eyes and rises over an opening lotus. |
+| Storm Caller | Holds the weapon into a dark cloud. The lightning takes the shortest way. |
 
 ## When a match ends
 

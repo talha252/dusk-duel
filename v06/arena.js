@@ -1,7 +1,7 @@
 // Each location has a seeded generator independent of combat and other arenas.
 function stageKit(scene,index){
   const T = THREE, {PI, sin, cos, sqrt, abs, min, max, floor, pow} = Math, TAU = PI*2;
-  let seed = 1070325 + 527*index;
+  let seed = 1070325 + 527*(index>=0?index:99);
   const rnd = () => ((seed = Math.imul(seed,1664525) + 1013904223 >>> 0) / 4294967296);
   const rand = (a,b) => a + (b-a)*rnd(), pick = a => a[floor(rnd()*a.length)];
   const clamp = t => min(1,max(0,t));
@@ -130,7 +130,7 @@ function paintSky(k,index){
     const r=140-28*j;
     let p,q;
     for(let i=0;i<=168;i++){
-      const a=TAU*i/168,scale=[.08,.035,.03,.11,.06,.05,.025,.03,.02,.02,.02][index];
+      const a=TAU*i/168,scale=[.08,.035,.03,.11,.06,.05,.025,.03,.02,.02,.02][index]??.02;
       const y=scale*(1.1+.4*cos(a*7)+.21*sin(a*21)+.19*rnd())-.023*j;
       const u=point(r,a,r*y),v=point(r,a,-12);
       const color=blend(s.haze,s.high,.26+.15*j+.06*sin(a*16));
@@ -158,7 +158,7 @@ function terrace(k,index){
     ['#5c6274','#343849','#16182c','#ff5fa8'],
     ['#a89c86','#6b6353','#5a2a24','#f0d08a'],
     ['#6d747c','#5a6068','#1b2f8f','#f7f5ee']
-  ][index];
+  ][index]??['#37323d','#17141b','#0c0a10','#ff8a3a'];
   c.fillStyle=grout;c.fillRect(0,0,N,N);
   const h=N/(wood?47:index===1?32:24);
   // The school yard is asphalt.
@@ -267,6 +267,10 @@ function terrace(k,index){
     c.fillStyle=ink;c.beginPath();for(const p of [[-.3,-1],[-.3,-.3],[-.95,.8],[.95,.8],[.3,-.3],[.3,-1]])c.lineTo(...p);c.fill();
     lines([[-.26,-1],[-.26,-.3],[-.92,.8],[.92,.8],[.26,-.3],[.26,-1]],.13);lines([[-.45,-1.04],[.45,-1.04]],.13);
     c.fillStyle='#ffd23f';c.beginPath();for(const p of [[-.52,.25],[-.78,.7],[.78,.7],[.52,.25]])c.lineTo(...p);c.fill()
+  }else if(index==='forge'){
+    // The seal of the smiths: blades around an eye
+    repeat(12,i=>{c.beginPath();c.moveTo(-.13,-.7);c.lineTo(0,i%2?-1.7:-2.28);c.lineTo(.13,-.7);c.lineTo(0,-.55);c.fillStyle=metal;c.fill()});
+    ring(.42,.07,metal);c.beginPath();c.ellipse(0,0,.1,.3,0,0,TAU);c.fillStyle=metal;c.fill()
   }else{
     // Helipad.
     ring(2.1,.16,metal);
@@ -294,9 +298,9 @@ function terrace(k,index){
 function drifting(k,index){
   const {T,rand,pick,tri,batch,cos,sin}=k;
   const colors=[[0xfce49f,0xf79e42],[0xffffff,0xd4e9ff],[0xffb248,0xe98c51],[0xffca56,0xffef98],[0xffc8d6,0xff94b5,0xffe6ec],
-    [0xffe9b8,0xf7c48a],[0xf0c98a,0xd9a05c,0xffe0a8],[0xffffff,0xcfe8ff],[0xff8fd0,0x8fe6ff],[0xffffff,0xe6efe4,0xc9d79a],[0xf0c23a,0xd98a3a,0x9fb84a]][index];
-  const specks=Array.from({length:[49,243,72,68,151,40,260,170,24,60,44][index]},()=>{
-    const r=rand(.45,1.26)*[.033,.044,.039,.049,.089,.03,.036,.04,.03,.034,.05][index],c=pick(colors);
+    [0xffe9b8,0xf7c48a],[0xf0c98a,0xd9a05c,0xffe0a8],[0xffffff,0xcfe8ff],[0xff8fd0,0x8fe6ff],[0xffffff,0xe6efe4,0xc9d79a],[0xf0c23a,0xd98a3a,0x9fb84a]][index]??[0x8a7672,0x5c4c4c];
+  const specks=Array.from({length:[49,243,72,68,151,40,260,170,24,60,44][index]??60},()=>{
+    const r=rand(.45,1.26)*([.033,.044,.039,.049,.089,.03,.036,.04,.03,.034,.05][index]??.02),c=pick(colors);
     tri([-r,0,0],[0,0,r*.5],[r,0,0],c);tri([-r,0,0],[0,0,-r*.56],[r,0,0],c);
     return {x:rand(0,36),z:rand(-18,18),y:rand(0,12),phase:rand(0,7),speed:rand(.7,1.54)}
   });
@@ -306,8 +310,8 @@ function drifting(k,index){
     let i=0;
     for(const l of specks){
       const t=time*l.speed+l.phase,u=sin(t),v=cos(t);
-      const x=(l.x+time*l.speed*[.68,.68,3,.68,.68,.4,4.2,1.1,.5,.8,1.4][index])%36-18+.63*u;
-      const y=12-(l.y+time*l.speed*[.65,1.35,.65,.65,.65,.2,.3,1.2,.4,.35,.5][index])%12;
+      const x=(l.x+time*l.speed*([.68,.68,3,.68,.68,.4,4.2,1.1,.5,.8,1.4][index]??.3))%36-18+.63*u;
+      const y=12-(l.y+time*l.speed*([.65,1.35,.65,.65,.65,.2,.3,1.2,.4,.35,.5][index]??.3))%12;
       for(let j=0;j<6;j++,i+=3){
         const a=base[i],b=base[i+2];
         attr.array[i]=x+a*u;attr.array[i+1]=y+(a*v+b)*sin(t*1.6);
@@ -338,7 +342,7 @@ function arenaManager(scene){
     group=new THREE.Group();scene.add(group);
     const k=stageKit(group,index);
     scene.background=new THREE.Color(skies[index].low);
-    scene.fog=new THREE.FogExp2(skies[index].haze,[.0078,.0078,.0078,.0105,.0078,.0066,.0112,.0062,.0085,.0068,.0052][index]);
+    scene.fog=new THREE.FogExp2(skies[index].haze,[.0078,.0078,.0078,.0105,.0078,.0066,.0112,.0062,.0085,.0068,.0052][index]??.012);
     scene.userData.sky=skies[index];
     sky=paintSky(k,index);
     animate=(sceneries[index]||[bosphorusScenery,winterScenery,frontierScenery,dragonScenery,sakuraScenery][index])(k);
