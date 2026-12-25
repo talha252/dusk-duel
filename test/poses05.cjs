@@ -4,7 +4,7 @@
 //                                      to tmp/ (requires @napi-rs/canvas)
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),read=require('../tools/source.cjs');
-const bundle=['work/v08/index.html','work/v04/index.html','deploy/template.html'].find(s=>fs.existsSync(path.join(root,s)));
+const bundle=['work/v08/index.html','deploy/template.html'].find(s=>fs.existsSync(path.join(root,s)));
 const library=read(bundle).match(/<script>([\s\S]*?)<\/script>/)[1], T={};
 Function('module','exports',library)({exports:T},T);
 const modules=['v08/engine','v07/people','v07/fighters','v06/arena','v06/software','v08/showcase']
