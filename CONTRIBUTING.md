@@ -106,6 +106,8 @@ node tools/same.cjs --base main
 
 It replays all 45 pairings in both seats, eight team fights and every move preview, once with the files of `main` and once with yours. All use fixed random numbers. It compares the whole match after each step and what the menus show, and names the first difference. Tests and tools read the game's files through `tools/source.cjs`, so a file that moves needs one change there.
 
+The [cleanup plan](docs/cleanup.md) lists what to split, in which order, and what to leave alone.
+
 ## Balance changes
 
 Start with the [balance lab](docs/development-mode.md#balance-lab). `node tools/lab.cjs --base main` compares your branch with main in every matchup and for several kinds of players. `--players computer` gives a first answer in seconds.
