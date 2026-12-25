@@ -7,8 +7,8 @@ Start with the [roadmap](docs/roadmap.md) to pick an improvement. Use the [sourc
 Use Python 3.12 and Node.js 24 from the repository root. No extra packages are needed for the core checks.
 
 1. Run `python3 tools/check.py` before editing. It verifies local documentation paths, packed pages, license notices and core gameplay.
-2. Edit the source. The [rebuild table](AGENTS.md#source-and-generated-files) lists every client that shares a file. For example, a change to `v07/fighters.js` requires both `v07` and `v08`.
-3. For the current client, build the page and repeat the checks.
+2. Edit the source. [Source and generated files](AGENTS.md#source-and-generated-files) explains the folders.
+3. Build the page and repeat the checks.
 
 ```sh
 python3 v08/pack.py deploy/template.html work/v08/index.html

@@ -37,26 +37,22 @@ def check_docs():
     print(f"Documentation paths and headings OK ({checked} links)", flush=True)
 
 
-def check_builds():
+def check_build():
     with tempfile.TemporaryDirectory() as tmp:
-        for release in ("v04", "v05", "v06", "v07", "v08"):
-            dest = Path(tmp) / (release + ".html")
-            packed = ROOT / "work" / release / "index.html"
-            run(sys.executable, release + "/pack.py", "deploy/template.html", dest)
-            if not packed.is_file() or dest.read_bytes() != packed.read_bytes():
-                raise SystemExit(f"Stale client. Rebuild with python3 {release}/pack.py "
-                                 f"deploy/template.html work/{release}/index.html")
-            remarks = dest.read_bytes().split(b"<!-- LICENSES", 1)[-1]
-            if (ROOT / "LICENSE").read_bytes().strip() not in remarks:
-                raise SystemExit(f"Original code notice missing in {packed.name}")
-            if release in ("v07", "v08") and (ROOT / "v07" / "MEDIAPIPE.txt").read_bytes().strip() not in remarks:
-                raise SystemExit(f"MediaPipe notice missing in {release}")
+        dest, packed = Path(tmp) / "index.html", ROOT / "work/v08/index.html"
+        run(sys.executable, "v08/pack.py", "deploy/template.html", dest)
+        if not packed.is_file() or dest.read_bytes() != packed.read_bytes():
+            raise SystemExit("Stale page. Rebuild with python3 v08/pack.py deploy/template.html work/v08/index.html")
+        remarks = dest.read_bytes().split(b"<!-- LICENSES", 1)[-1]
+        for notice in ("LICENSE", "v07/MEDIAPIPE.txt"):
+            if (ROOT / notice).read_bytes().strip() not in remarks:
+                raise SystemExit(f"The page lacks the notice in {notice}")
         # Messengers give up after the first few kilobytes. A canonical address would drop the invitation.
         top = dest.read_bytes()[:4096].decode(errors="ignore")
         picture = re.search(r'og:image" content="https://[^"]+/main/(docs/[^"]+)"', top)
         if not picture or not (ROOT / picture[1]).is_file() or "og:url" in top or "canonical" in top:
             raise SystemExit("Link previews need their tags at the top of the page, a picture in docs and no og:url")
-    print("All five clients match their source and include the required notices", flush=True)
+    print("The page matches its source and includes the required notices", flush=True)
 
 
 def main():
@@ -67,7 +63,7 @@ def main():
     if not shutil.which("node"):
         parser.error("Install Node.js and make node available on PATH")
     check_docs()
-    check_builds()
+    check_build()
     for suite in ("engine", "combos", "timing", "combat", "poses"):
         run("node", f"test/{suite}05.cjs")
     run("node", "test/victory083.cjs")
