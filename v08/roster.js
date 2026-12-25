@@ -136,6 +136,39 @@ const roster=[
    {id:"wave",name:"Rogue Wave",desc:"Send a wave rolling across the deck to throw a rival back. Jump it or dodge aside.",cd:7,cost:26,amount:20,duration:0.8,impact:0.45,range:6.4},
    {id:"afloat",name:"Unsinkable",desc:"Take half damage, keep your footing and stay above zero health for three seconds.",cd:16,cost:22,amount:3,duration:0.5,impact:0.2,range:2.6},
    {id:"riptide",name:"Riptide",desc:"Drag a rival up to 8 metres onto your blades. Guard, jump or dodge to escape.",cd:9,cost:24,amount:12,duration:0.7,impact:0.45,range:6.4}
+  ]},
+ {name:"Haluk",title:"The Mastermind",style:0,life:112,
+  finisher:"As Planned",finisherIcon:"planned",finisherText:"One slow overhead cut. He told you three moves ago.",
+  counter:"Told You So",tone:"#b8c95a",tint:0xb5c94a,light:0xf2f8c8,flair:0xb5c94a,portrait:[0.1,1.9],
+  victory:{name:"Slow Clap",desc:"Haluk yawns behind his hand, then claps three slow times for the loser.",unarmed:true},
+  guide:{plan:"Let them come to you. Turn an attack aside with Called It, then hit harder while it lasts. Stick them to the floor with Secret Sauce and nap when they keep away.",
+   defend:"Do not swing into Called It. Walk around him until it ends. A hit or a full arrow wakes him from Power Nap. Dodge the low sweep, because Guard does not stop it.",
+   finish:"A slow blow from above that breaks Guard. Land it on a rival who is stuck in the sauce.",
+   skills:[
+    "Stand and wait for 0.7 seconds. Turn the next blade aside or send an arrow back, stun a swordsman and hit 20% harder for three seconds.",
+    "Sit down for almost two seconds and regain 4 HP four times. Anything that staggers you ends the nap.",
+    "Step in and sweep for 24 damage. It breaks Guard and holds a rival who is hit in place for 1.2 seconds."]},
+  skills:[
+   {id:"called",name:"Called It",desc:"Wait for the attack you saw coming. Turn it aside and hit 20% harder for three seconds.",cd:11,cost:18,amount:3,duration:0.8,impact:0.5,range:2.6},
+   {id:"nap",name:"Power Nap",desc:"Sit down in the middle of the fight and win back up to 16 health. A hit wakes you.",cd:18,cost:8,amount:16,duration:1.9,impact:0.3,range:8},
+   {id:"sauce",name:"Secret Sauce",desc:"Sweep through a guard. A rival who is hit sticks to the spot for 1.2 seconds.",cd:9,cost:30,amount:1.2,duration:1.05,impact:0.6,range:2.8,reach:3.3,cone:34,damage:24,push:5,breaker:true}
+  ]},
+ // rise multiplies the damage of each cut of a Crescendo.
+ {name:"Arda",title:"The Virtuoso",style:2,life:102,
+  finisher:"Final Chord",finisherIcon:"chord",finisherText:"Two crossing cuts ring out like the last chord of the night.",
+  counter:"Offbeat",tone:"#5fd8c0",tint:0x4fd6b8,light:0xd4fff4,flair:0x4fd6b8,portrait:[0.125,2.02],
+  victory:{name:"Curtain Call",desc:"Arda plays a last bar on an air guitar and takes a small bow.",unarmed:true},
+  guide:{plan:"Look harmless and stay close. Open with Crescendo, slip False Note past a guard, then play the better of the two again with Encore.",
+   defend:"Step out of Crescendo before the third cut, which hits hardest. Start Guard late against False Note. After an Encore he has little stamina left.",
+   finish:"Cross both blades for the last chord. Start close enough to land both cuts.",
+   skills:[
+    "Three cuts for 7, 11 and 18 damage. Stay close enough for the last one.",
+    "A fake, then a cut for 24 damage from the other side. For a moment during the fake nothing can hit you. A held guard does not stop the cut, a timed parry does.",
+    "Play Crescendo or False Note again, whichever you used last, even while it recharges. Before either, it plays Crescendo."]},
+  skills:[
+   {id:"crescendo",name:"Crescendo",desc:"Cut three times. Each cut hits harder than the last.",cd:5,cost:24,duration:0.95,impact:0.25,range:2.5,hits:[0.25,0.47,0.7],reach:3.1,cone:40,damage:7,push:3,rise:[1,1.5,2.5]},
+   {id:"note",name:"False Note",desc:"Fake a cut, then strike from the other side. It slips past a held guard. A timed parry stops it.",cd:7,cost:22,duration:0.85,impact:0.68,range:3.6,reach:3.1,cone:40,damage:24,push:6},
+   {id:"encore",name:"Encore",desc:"Play your last skill again at once, even while it recharges.",cd:10,cost:22,duration:0.95,impact:0.25,range:2.5}
   ]}
 ];
 roster.forEach((fighter,i)=>{

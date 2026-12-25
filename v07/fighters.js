@@ -72,6 +72,8 @@ function createFighter(hero,lite,celebrate) {
     [0x2b2a22,0x4c4d39,0x666a4b,0x8f9269,0x393b2d,0x6d675a,0xbb8c50,0xf0cf8e,0x3da457,0x9de07c,0x17502c],
     [0x23222a,0x4a464e,0xc95a26,0xe98a4c,0x2c3a56,0x6c6a72,0xc98a4a,0xffd9a0,0xf0702c,0xffb070,0x8a3512],
     [0x1b2230,0x33445a,0x46607c,0x7e9ab8,0x202c3c,0x66707e,0xcaa257,0xffe3a4,0x2f7fe0,0x86c2ff,0x143f7d],
+    [0x25271c,0x4a4d36,0x6f7458,0x9a9f80,0x33352a,0x6a6c62,0xb9a05a,0xf0dc9a,0xa8bd3a,0xd9ec7a,0x55641a],
+    [0x161c2b,0x2a3852,0x33415c,0x6f86a8,0x1a2233,0x626c7c,0x9fb8c8,0xe4f4ff,0x2fbfa5,0x8ff0dc,0x136b5c]
   ][index];
   function group(parent,x=0,y=0,z=0){
     const g=new T.Group();g.position.set(x,y,z);if(parent)parent.add(g);return g
@@ -79,9 +81,9 @@ function createFighter(hero,lite,celebrate) {
   const root=group(), base=group(root), hip=group(base), chest=group(hip), head=group(chest,0,.748,0),
     pelvis=group(hip), skirt=group(pelvis);
   hip.name='Pelvis';chest.name='Torso';head.name='Head';
-  const frame=[null,[.914,.991,.952],[.89,.968,.915],[.895,.97,.93],[.95,.975,.95],[1.05,1.015,1.03],[1.02,1,1.02],[1.03,1.01,1.01]][index];
+  const frame=[null,[.914,.991,.952],[.89,.968,.915],[.895,.97,.93],[.95,.975,.95],[1.05,1.015,1.03],[1.02,1,1.02],[1.03,1.01,1.01],[1.04,1,1.03],[1.03,1,1.02]][index];
   if(frame)base.scale.set(...frame);
-  const mat=livingMaterial(lite),temper=[0x93b9d4,0x93b9d4,0xbc95ff,0xd8a0b6,0xe3bd55,0x93c79c,0xd99a6a,0x63bdf0][index];
+  const mat=livingMaterial(lite),temper=[0x93b9d4,0x93b9d4,0xbc95ff,0xd8a0b6,0xe3bd55,0x93c79c,0xd99a6a,0x63bdf0,0xb9c96a,0x6fd9c4][index];
   // What each colour is made of: shine and kind
   const make=new Map([[steel,[.5,-1]],[trim,[.55,-1]],[gold,[.7,-1]],[0xf9fcff,[.95,-1]],[temper,[.9,-1]],[leather,[.32,0]],[wood,[.4,0]],[ink,[.2,.05]],[dark,[.5,0]],[silk,[.22,.1]],[cloth,[.06,.16]],...[0xe9a649,0xd18a3a,0xe0a047,0xd9973c,0xffcd75].map(c=>[c,[.1,.34]])]);
   const colors=new Map(), up=V(0,1,0), down=V(0,-1,0);
@@ -427,7 +429,7 @@ function createFighter(hero,lite,celebrate) {
       pos.needsUpdate=true;if(nor)nor.needsUpdate=true
     }
   }
-  const hues=[0xff9f3c,0x57dcff,0xcc79ff,0xff7ba2,0xffcb3d,0x86e060,0xff8040,0x3fb4ff];
+  const hues=[0xff9f3c,0x57dcff,0xcc79ff,0xff7ba2,0xffcb3d,0x86e060,0xff8040,0x3fb4ff,0xb5c94a,0x4fd6b8];
   // Sweep the actual weapon through time. The narrow bright edge tapers
   // into a longer fading ribbon. Samples stay in root space while spinning.
   function sweep(side){
@@ -607,7 +609,9 @@ function createFighter(hero,lite,celebrate) {
       volley=act==='fan',recoil=act==='recoil'||frost,snare=act==='snare'||act==='deadline',
       twin=act==='fangs',veil=act==='veil',dance=act==='dance',
       quarters=act==='quarters',crown=act==='promotion',skid=act==='drift',undo=act==='rollback',
-      bass=act==='bass',still=act==='calm',ideas=act==='ideas',
+      bass=act==='bass',still=act==='calm'||act==='called',ideas=act==='ideas'||act==='crescendo',
+      // 'encore' needs no pose of its own: the engine plays the skill it repeats.
+      nap=act==='nap',sweep=act==='sauce',fake=act==='note',
       surge=act==='wave',planted=act==='afloat',tow=act==='riptide',
       torch=act==='ember',camp=act==='camp',zip=act==='zip',
       attack=chainHit>0&&!finisher,counter=attack&&p.counterStrike,feint=a==='feint',
@@ -787,7 +791,7 @@ function createFighter(hero,lite,celebrate) {
         pitch-=.408*w;lift-=.158*w+.073*tuck;drive-=.236*w*fwd;
         stance+=.129*w;strideBias-=.129*w
       }
-    }else if(attack||twin||flash||skid||ideas){
+    }else if(attack||twin||flash||skid||ideas||sweep||fake){
       const cut=(side,at,span)=>{
         const i=side>0?1:0,hand=ren?side:1;
         // A queued follow-up keeps the finish of this cut as its own wind-up.
@@ -828,6 +832,13 @@ function createFighter(hero,lite,celebrate) {
         // One blade, three quick changes of mind.
         let power=0;hits.forEach((at,k)=>{cut(k%2?-1:1,at,.105);power=max(power,trailsPower[1])});
         trailsPower[1]=power;lift-=.07*pulse(.02,.1,.82,1)
+      }else if(sweep){
+        // A long, low cut from the hip, as if it cost him nothing.
+        cut(-1,primary,.2);
+        const low=pulse(.1,.34,primary+.1,.95);lift-=.2*low;pitch-=.12*low;stance+=.1*low
+      }else if(fake){
+        // The first cut is a lie. It stops short and the other hand comes round.
+        cut(1,.2,.08);cut(-1,primary,.13);lift-=.08*pulse(.1,.3,primary,.95)
       }else if(flash){
         cut(-1,primary,.175);
         const tuck=pulse(.02,.19,.36,.53);pitch-=.302*tuck;lift-=.067*tuck;twist+=.52*tuck
@@ -902,6 +913,12 @@ function createFighter(hero,lite,celebrate) {
       const w=pulse(0,.16,.88,1);
       aim(1,V(.38,-.06,-.02),V(.3,-.82,.42),w);hands[0].lerp(V(-.03,.43,-.45),w);
       pitch=mix(pitch,.05,w);twist=mix(twist,.1,w);roll=mix(roll,0,w);lift+=.05*w;stance-=.05*w
+    }
+    if(nap){
+      // He sits down where he stands, chin on his chest. The shoulders rise with each snore.
+      const w=pulse(.02,.14,.9,1),snore=sin(time*2.4);
+      for(let i=0;i<2;i++)hands[i].lerp(V((2*i-1)*.2,-.02+.012*snore,-.24),w);
+      lift-=.5*w;pitch=mix(pitch,-.3+.03*snore,w);twist=mix(twist,0,w);roll=mix(roll,.08,w);snap+=.5*w;stance+=.1*w
     }
     if(crown){
       // Two hands set the crown, then the arms open for the room.
@@ -1245,7 +1262,7 @@ function createFighter(hero,lite,celebrate) {
       hand.position.copy(hands[i]);hand.quaternion.copy(fore.quaternion);
       const weapon=i?sword:offhand;
       if(weapon){
-        weapon.visible=!aiming&&!snare&&!crown&&!camp&&!zip&&!(ceremony&&p.unarmed);
+        weapon.visible=!aiming&&!snare&&!crown&&!camp&&!zip&&!nap&&!(ceremony&&p.unarmed);
         const power=trailsPower[i],radius=spec?.reach||length*(dance?2.86:ren?2.61:1.98);
         const times=hits.length?hits:[primary];
         let separation=Infinity;

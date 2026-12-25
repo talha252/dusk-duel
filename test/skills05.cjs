@@ -265,6 +265,7 @@ async function main() {
   await guests();
   await sea();
   await fire();
+  await newcomers();
 }
 // Invite, accept and pick, up to the first fight.
 async function meet(first,second) {
@@ -328,6 +329,34 @@ async function fire() {
   await advance('warmth on both screens',()=>same(0,p=>p.hp>hurt)&&both(g=>g.state.traps.some(t=>t.camp===true)),60);
   if (errors.length) throw errors[0];
   console.log('PASS Ferit online: Firestarter, Zip Line and Campfire mirrored');
+}
+// The newcomers: a nap, a sauce that sticks and a skill played twice.
+async function newcomers() {
+  const [haluk,ren]=await meet(8,2),{life}=ren.game.roster[8],foe=ren.game.roster[2].life;
+  await approach(ren,2.3);tap(ren,'KeyJ');
+  await advance('Haluk takes a hit',()=>same(0,p=>p.hp<life),20);await idle();
+  const hurt=haluk.game.state.players[0].hp;
+  tap(haluk,'KeyE');await checkCast(haluk,1,'Power Nap',18);
+  await advance('a nap on both screens',()=>same(0,p=>p.hp===Math.min(life,hurt+16)&&p.action!=='skill'),140);await idle();
+  tap(haluk,'KeyR');await checkCast(haluk,2,'Secret Sauce',9);
+  await advance('stuck on both screens',()=>same(1,p=>p.rooted>0&&p.hp===foe-24)&&both(g=>g.state.fx.some(f=>f.type==='stuck')),50);
+  if (errors.length) throw errors[0];
+  console.log('PASS Haluk online: Power Nap and Secret Sauce mirrored');
+  const [arda,kaien]=await meet(9,0),hp=kaien.game.roster[0].life;
+  await approach(arda,2.4);
+  tap(arda,'KeyQ');await checkCast(arda,0,'Crescendo',5);
+  await advance('rising cuts for both',()=>same(1,p=>p.hp<hp-7)&&same(0,p=>p.action!=='skill'),70);await idle();
+  const left=arda.game.state.players[1].hp;
+  tap(arda,'KeyR');
+  await advance('an encore on both screens',()=>same(0,p=>p.action==='skill'&&p.skill===0&&p.cool[2]>9)&&both(g=>g.state.fx.some(f=>f.type==='encore')),12);
+  await advance('the repeat ends for both',()=>same(0,p=>p.action!=='skill'),70);await idle();
+  await approach(arda,3.2);const before=arda.game.state.players[1].hp;assert.ok(before<=left);
+  kaien.key('keydown','KeyF');
+  tap(arda,'KeyE');await checkCast(arda,1,'False Note',7);
+  await advance('past the held guard for both',()=>same(1,p=>p.hp===before-24),50);
+  kaien.key('keyup','KeyF');
+  if (errors.length) throw errors[0];
+  console.log('PASS Arda online: Crescendo, Encore and False Note mirrored');
 }
 main().catch(error => {
   console.error(error.stack || error);
