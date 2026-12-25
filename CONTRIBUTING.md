@@ -40,6 +40,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `node test/teamcombat08.cjs` | All skills in teams, loadouts, targeting, knockouts, bots and neutral duel parity against v0.7 |
 | `node test/cards087.cjs` | Card attributes against every move in the engine. Prints new rows after a balance change. |
 | `node test/training08.cjs` | Training dummy: damage per move, combos, burns, graph and log limits |
+| `node test/roster093.cjs` | Every fighter and skill is complete: fields, icon, lesson, handbook text, pose, test sliders, a skill that does something, and the fighter count of the relay |
 | `node test/same093.cjs` | The [comparison tool](#move-code-without-changing-play) notices one point of health, one point of damage and a changed name |
 | `node test/lint.cjs` | ESLint on the built v0.8 page as one script, and on every test and tool, after npm installation |
 | `node test/lab091.cjs` | Changed values and their limits, exact replays, what the dummy does, and the balance lab with a player that learns |
