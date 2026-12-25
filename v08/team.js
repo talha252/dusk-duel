@@ -109,10 +109,11 @@ const teamLobby=(()=>{
  }
  function launch(c){
    c.playing=true;selectFighter(c.picks[c.seat]);homeArena=c.venue;
+   teamLooks=c.picks.map((_,i)=>c.humans.includes(i)&&cleanLook(c.looks?.[i]));
    const builds=c.picks.map((hero,i)=>cleanBuild(c.upgraded&&c.humans.includes(i)?
        (c.ws?c.builds[i]:careerBuild(hero)):null));
    beginTeam({listed:c.listed,picks:c.picks.slice(),seat:c.seat,host:c.seat===0,humans:c.humans.slice(),
-     venue:c.venue,upgraded:c.upgraded,builds,looks:c.picks.map((_,i)=>c.humans.includes(i)&&cleanLook(c.looks?.[i])),send:c.ws?msg=>send(c,msg):null})
+     venue:c.venue,upgraded:c.upgraded,builds,send:c.ws?msg=>send(c,msg):null})
  }
  function submit(c,msg){
    if(!send(c,msg))dropped(c,'Could not reach the team lobby. Please reconnect.')

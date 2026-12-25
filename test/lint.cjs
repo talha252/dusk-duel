@@ -19,7 +19,7 @@ const eslint=(sourceType,names)=>new ESLint({cwd:root,overrideConfigFile:true,
  const script=page.slice(page.lastIndexOf('<script>')+8,page.lastIndexOf('</script>')),from=[];
  let file='work/v08/index.html',start=0,modules=0;
  script.split('\n').forEach((line,i)=>{
-   const name=line.match(/^\/\/ (v\d\d\/[\w.-]+\.js)$/);
+   const name=line.match(/^\/\/ (v\d\d\/[\w.-]+\.js)( for fighters\.js)?$/);
    if(name){file=name[1];start=i+1;modules++}
    from.push(file+':'+(i+1-start))
  });

@@ -81,7 +81,8 @@ class TeamRoom:
                         humans=[i for i, peer in enumerate(self.seats) if peer is not None],
                         ready=self.ready, offers=self.offers)
         if self.started:
-            snapshot.update(builds=self.builds, looks=self.looks)
+            snapshot["looks"] = self.looks
+            snapshot["builds"] = self.builds
         await asyncio.wait_for(asyncio.gather(*(
             peer.send_json(dict(snapshot, seat=i,
                                 ticket=self.recovery.keys[i] if self.started else self.ticket if i == 0 else None,
