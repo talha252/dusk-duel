@@ -147,8 +147,8 @@ function trouble(msg){
  menu();modal(title,'<p id="ending"></p>'+action('back','Main menu'));$('ending').textContent=msg;on('back',hideModal)
 }
 function hostMenu(){setup('classic',true)}
-on('tour',()=>setup('tour'));
-on('survival',()=>setup('survival'));
+on('tour',()=>offerFirst(()=>setup('tour')));
+on('survival',()=>offerFirst(()=>setup('survival')));
 function ticket(v){
   const s=v.trim();
   const found=s.match(/^(?:https:\/\/[^/]+\/)?#?join=([a-zA-Z0-9_-]{32})$/);
@@ -168,7 +168,7 @@ function joinMenu(key=''){
  })
 }
 on('host',hostMenu);on('browse',()=>browseDuels());
-on('play',quickMatch);
+on('play',()=>offerFirst(quickMatch));
 // With friends and Solo each open a short list in place. Only one is open at a time.
 function openGroup(name){
  for(const id of ['friends','alone']){
@@ -351,7 +351,7 @@ function checkReady(){
 function practice(){
  if(ensureWorld())startSolo('classic')
 }
-on('practice',()=>setup('classic'));
+on('practice',()=>offerFirst(()=>setup('classic')));
 
 let trainingRun=null;
 function startTraining(instant,habit){
