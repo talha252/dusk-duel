@@ -55,6 +55,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `.venv/bin/python test/check05.py usage086.cjs` | Reports from hosts, guests and solo players against the pressed keys and the combat log, the notice, the switch and Live stats |
 | `node test/drills07.cjs` | Lesson objectives and demonstration inputs in the core suite |
 | `node test/tutorial07.cjs` | Packed tutorial, quick reference, progress, pause and solo modes after rebuilding and installing test dependencies |
+| `node test/first096.cjs` | The first lesson as a new player meets it: the offer, three steps with key presses, skipping, leaving and returning players |
 | `node test/modes06.cjs` | Solo progression, health carry-over, arena routes and animated geometry |
 | `.venv/bin/python test/check05.py tour06.cjs` | Two-client World Tour, arena agreement, draws and rematches |
 | `.venv/bin/python test/check05.py --all` | Duel and team suites against loopback relays |

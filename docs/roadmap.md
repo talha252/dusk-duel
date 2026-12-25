@@ -12,7 +12,7 @@ v0.9.0 separated dodging from stamina, weakened arrows and made sword strikes ch
 
 | Version | What players get | Status |
 | --- | --- | --- |
-| [v0.11.0](next-releases.md#v0110--first-impressions) | Hits and blocks that explain themselves, a one-minute first lesson, a feedback link | **Play**, the shorter title screen and its music shipped in v0.10.2. The rest comes next |
+| [v0.11.0](next-releases.md#v0110--first-impressions) | Hits and blocks that explain themselves, a one-minute first lesson, a feedback link | **Play**, the shorter title screen and its music shipped in v0.10.2. The first lesson is built. The rest comes next |
 | [v0.9.4](next-releases.md#v094--fine-tuning) | Fighters adjusted to real matches and the [balance lab](development-mode.md#balance-lab) | Needs enough [fighter statistics](v0.8.md#fighter-statistics) |
 
 [Testing a change](development-mode.md) shows the tools for that: values to change while you play, replays, feedback and simulations.

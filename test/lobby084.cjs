@@ -28,6 +28,7 @@ function client(url = origin, relay = loopback) {
   w.cancelAnimationFrame = id => frames.delete(id);
   w.performance.now = () => now;
   w.Element.prototype.animate = () => ({});
+  w.localStorage.setItem('dusk.first.v1', '1'); // Not a first visit. first096.cjs covers that.
   w.WebSocket = class extends WS {
     constructor(address) {
       const target = new URL(address);
