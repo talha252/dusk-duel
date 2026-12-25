@@ -1396,6 +1396,7 @@ const gameVersion='v0.10.2';
 // style picks the weapon, moves, finisher and bot: 0 heavy, 1 ranged, 2 fast. The first three fighters set the speed, power,
 // arrow, draw and reach of their style. A later fighter takes them from there and names only what differs.
 // tone colors the menus. tint, light and flair color the fighter's effects. portrait is the height and distance of the camera.
+// mood is the face a fighter falls back to and cheer the one for a victory, both from FEELINGS in people.js.
 // victory.unarmed puts the weapons away for the celebration, victory.crown brings the crown. guide is the handbook's text.
 // A skill: impact is a fraction of the animation, range the starting distance in the demo. amount is the main number of a
 // skill without a blade: damage, healing or seconds. hits are all contacts as fractions, if there are several.
@@ -1403,7 +1404,7 @@ const gameVersion='v0.10.2';
 const roster=[
  {name:"Kaien",title:"The Ronin",style:0,life:115,speed:5.4,power:23,arrow:25,draw:1.05,reach:3.1,
   finisher:"Solar Rift",finisherIcon:"solar",finisherText:"Split a guard with a flaming overhead slash.",
-  counter:"Dawn Cut",tone:"#ff9864",tint:0xff893d,light:0xffe5a1,flair:0x000000,portrait:[0.065,2.08],
+  counter:"Dawn Cut",tone:"#ff9864",tint:0xff893d,light:0xffe5a1,flair:0x000000,portrait:[0.065,2.08],mood:"stern",cheer:"grin",
   victory:{name:"Sunset Oath",desc:"Kaien sweeps his blade aside and bows beneath the sun."},
   guide:{plan:"Reflect a shot, then close the gap with Flash Cut. Save Mountain Cleave for a rival who keeps blocking.",
    defend:"Hold your shot until Mirror Edge fades. Dodge sideways when Kaien raises his sword overhead.",
@@ -1419,7 +1420,7 @@ const roster=[
   ]},
  {name:"Yura",title:"The Huntress",style:1,life:100,speed:6.1,power:18,arrow:33,draw:0.78,reach:2.9,
   finisher:"Frostfall",finisherIcon:"frost",finisherText:"Leap back and fire an enchanted ice arrow.",
-  counter:"Crescent Turn",tone:"#79e3fc",tint:0x5bebff,light:0xd1fcff,flair:0x000000,portrait:[0.115,2.05],
+  counter:"Crescent Turn",tone:"#79e3fc",tint:0x5bebff,light:0xd1fcff,flair:0x000000,portrait:[0.115,2.05],mood:"stern",cheer:"joy",
   victory:{name:"North Star",desc:"Yura raises a frost star above her open hand."},
   guide:{plan:"Set Snare on your retreat path. Draw your bow while your rival runs into the trap.",
    defend:"Circle around the trap or jump over it. Sidestep once the arrow leaves the bow.",
@@ -1435,7 +1436,7 @@ const roster=[
   ]},
  {name:"Ren",title:"The Shinobi",style:2,life:95,speed:6.7,power:17,arrow:22,draw:0.92,reach:2.75,
   finisher:"Phantom Cross",finisherIcon:"phantom",finisherText:"Cross both blades in a double shadow strike.",
-  counter:"Shadow Fang",tone:"#d5a2ff",tint:0xbd80ff,light:0xf5deff,flair:0x000000,portrait:[0.15,2.15],
+  counter:"Shadow Fang",tone:"#d5a2ff",tint:0xbd80ff,light:0xf5deff,flair:0x000000,portrait:[0.15,2.15],mood:"smug",cheer:"gloat",
   victory:{name:"Violet Eclipse",desc:"Ren springs into a turning leap and lands with crossed blades."},
   guide:{plan:"Slip past a slow swing with Veil Step. Close in for Twin Fangs while the rival recovers.",
    defend:"Back away when Ren starts spinning. If you stay close, guard through all three cuts.",
@@ -1451,7 +1452,7 @@ const roster=[
   ]},
  {name:"Merve",title:"The Queen",style:1,life:100,
   finisher:"Checkmate",finisherIcon:"checkmate",finisherText:"Leap back and end the game with one golden arrow.",
-  counter:"Overruled",tone:"#ff9db8",tint:0xff7fa6,light:0xffe0ea,flair:0xffc24a,portrait:[0.13,2],
+  counter:"Overruled",tone:"#ff9db8",tint:0xff7fa6,light:0xffe0ea,flair:0xffc24a,portrait:[0.13,2],mood:"proud",cheer:"joy",
   victory:{name:"Coronation",desc:"Merve lifts her crown and opens her arms to the crowd.",unarmed:true,crown:true},
   guide:{plan:"Use Promotion, then mark the ground with Deadline. Fire Quarterly Targets as your rival moves.",
    defend:"Leave the marked circle immediately. Keep moving sideways until the fourth arrow passes.",
@@ -1467,7 +1468,7 @@ const roster=[
   ]},
  {name:"Talha",title:"The Maker",style:2,life:98,
   finisher:"Full Send",finisherIcon:"send",finisherText:"Cross both blades and hold nothing back.",
-  counter:"Hotfix",tone:"#ffdb5e",tint:0xffcf3a,light:0xfff3c4,flair:0xffd23d,portrait:[0.08,1.74],
+  counter:"Hotfix",tone:"#ffdb5e",tint:0xffcf3a,light:0xfff3c4,flair:0xffd23d,portrait:[0.08,1.74],mood:"grin",cheer:"joy",
   victory:{name:"Encore",desc:"Talha conducts two beats and lifts his blades to the final chord."},
   guide:{plan:"Use Drift against a held Guard. Save Rollback for a big hit while your old position is still safe.",
    defend:"Tap Guard less than 190 ms before Drift hits. Jump before Bass Drop lands. Watch where Talha stood two seconds ago.",
@@ -1483,7 +1484,7 @@ const roster=[
   ]},
  {name:"Enes",title:"The Strategist",style:0,life:107,
   finisher:"Eureka",finisherIcon:"eureka",finisherText:"Split a guard with one bright idea from above.",
-  counter:"Second Thought",tone:"#97e27d",tint:0x7fdc62,light:0xe2ffd4,flair:0xa4f26c,portrait:[0.116,1.99],
+  counter:"Second Thought",tone:"#97e27d",tint:0x7fdc62,light:0xe2ffd4,flair:0xa4f26c,portrait:[0.116,1.99],mood:"smug",cheer:"gloat",
   victory:{name:"Last Move",desc:"Enes touches his temple, then places the winning move.",unarmed:true},
   guide:{plan:"Deflect a strike with Still Water and tap Strike to counter. Chase a retreat with Two Moves Ahead.",
    defend:"Feint to draw out Still Water, then wait for it to end. Dodge or parry as Enes reappears.",
@@ -1499,7 +1500,7 @@ const roster=[
   ]},
  {name:"Ferit",title:"The Trailblazer",style:1,life:100,arrow:31,
   finisher:"Signal Flare",finisherIcon:"flare",finisherText:"Leap back and fire a distress flare that bursts on the rival.",
-  counter:"Switchback",tone:"#ff8f56",tint:0xff7a3c,light:0xffdcc4,flair:0xff8a45,portrait:[0.085,1.78],
+  counter:"Switchback",tone:"#ff8f56",tint:0xff7a3c,light:0xffdcc4,flair:0xff8a45,portrait:[0.085,1.78],mood:"calm",cheer:"joy",
   victory:{name:"Beacon",desc:"Ferit gathers a spark and throws it skyward.",unarmed:true},
   guide:{plan:"Set fire to the ground behind your rival, then kick them back into it with Zip Line. Heal at Campfire while they keep away.",
    defend:"Step out of the flames, because Guard does not stop them. Run at Campfire to stamp it out. Block or sidestep the kick.",
@@ -1515,7 +1516,7 @@ const roster=[
   ]},
  {name:"Ahmet Hakan",title:"The Seafarer",style:2,life:104,
   finisher:"Perfect Storm",finisherIcon:"storm",finisherText:"Two crossing cuts call down the lightning.",
-  counter:"Sea Legs",tone:"#74b2ff",tint:0x4d9bff,light:0xd3e6ff,flair:0x6cb0ff,portrait:[0.112,1.97],
+  counter:"Sea Legs",tone:"#74b2ff",tint:0x4d9bff,light:0xd3e6ff,flair:0x6cb0ff,portrait:[0.112,1.97],mood:"stern",cheer:"joy",
   victory:{name:"High Tide",desc:"Ahmet Hakan pulls a wave to his feet and parts it with both blades."},
   guide:{plan:"Drag a rival in with Riptide and start your combo. Put up Unsinkable when they answer.",
    defend:"Jump over the wave or step aside. Guard as the current turns. Back away from Unsinkable until it wears off.",
@@ -1531,7 +1532,7 @@ const roster=[
   ]},
  {name:"Haluk",title:"The Mastermind",style:0,life:112,
   finisher:"As Planned",finisherIcon:"planned",finisherText:"One slow overhead cut. He told you three moves ago.",
-  counter:"Told You So",tone:"#b8c95a",tint:0xb5c94a,light:0xf2f8c8,flair:0xb5c94a,portrait:[0.1,1.9],
+  counter:"Told You So",tone:"#b8c95a",tint:0xb5c94a,light:0xf2f8c8,flair:0xb5c94a,portrait:[0.1,1.9],mood:"angry",cheer:"gloat",
   victory:{name:"Slow Clap",desc:"Haluk yawns behind his hand, then claps three slow times for the loser.",unarmed:true},
   guide:{plan:"Let them come to you. Turn an attack aside with Called It, then hit harder while it lasts. Stick them to the floor with Secret Sauce and nap when they keep away.",
    defend:"Do not swing into Called It. Walk around him until it ends. A hit or a full arrow wakes him from Power Nap. Dodge the low sweep, because Guard does not stop it.",
@@ -1548,7 +1549,7 @@ const roster=[
  // rise multiplies the damage of each cut of a Crescendo.
  {name:"Arda",title:"The Virtuoso",style:2,life:102,
   finisher:"Final Chord",finisherIcon:"chord",finisherText:"Two crossing cuts ring out like the last chord of the night.",
-  counter:"Offbeat",tone:"#5fd8c0",tint:0x4fd6b8,light:0xd4fff4,flair:0x4fd6b8,portrait:[0.125,2.02],
+  counter:"Offbeat",tone:"#5fd8c0",tint:0x4fd6b8,light:0xd4fff4,flair:0x4fd6b8,portrait:[0.125,2.02],mood:"smug",cheer:"joy",
   victory:{name:"Curtain Call",desc:"Arda plays a last bar on an air guitar and takes a small bow.",unarmed:true},
   guide:{plan:"Look harmless and stay close. Open with Crescendo, slip False Note past a guard, then play the better of the two again with Encore.",
    defend:"Step out of Crescendo before the third cut, which hits hardest. Start Guard late against False Note. After an Encore he has little stamina left.",
@@ -5098,6 +5099,29 @@ sceneries[8]=rooftopScenery;
    beards (FACES, below). Kaien and Yura wear a face averaged from all of them, and Ren wears a mask.
    Skin is one smooth mesh. Brows, lashes, beards and hair are drawn strand by
    strand, so the detail is geometry and both renderers show it. */
+// How far each part of a face moves, for every feeling. [a, b] sets the fighter's left and right side apart.
+// inner and outer lift the ends of the brows, knit draws them together. shut and low close the lids from above and
+// below (1 meets in the middle, less than 0 opens them wide), slant closes the inner corners first. iris scales the iris.
+// jaw opens the mouth, up and wide pull its corners, sneer and drop bare the upper and lower teeth.
+const FEELINGS={
+  calm:{},
+  stern:{inner:-.55,outer:.3,knit:.6,slant:.25,shut:.1,low:.1},
+  angry:{inner:-1.15,outer:.95,knit:1.2,slant:.45,shut:.08,low:.22,iris:.88,up:-1.05,wide:.4,sneer:.6,drop:.85,jaw:.05,flush:.45},
+  smug:{inner:[-.35,.75],outer:[-.1,1.35],shut:[.38,.02],low:.25,up:[.35,1.25],wide:[0,.6],sneer:[0,.35]},
+  proud:{inner:.35,outer:1.15,shut:.22,up:.75,wide:.3},
+  grin:{inner:.35,outer:.5,low:.35,up:1,wide:.75,jaw:.16,sneer:.35,drop:.15},
+  rage:{inner:-1.35,outer:1.2,knit:1.3,slant:.4,shut:-.35,low:-.1,iris:.72,jaw:.95,up:-.1,wide:.75,sneer:1.25,drop:1,flush:.75},
+  grit:{inner:-1,outer:.4,knit:1,slant:.25,shut:.2,low:.4,jaw:.12,up:-.25,wide:1.15,sneer:1.05,drop:1.15,flush:.3},
+  pain:{inner:[-.9,-.5],outer:[-.5,-.1],knit:1.2,shut:[.6,.42],low:[.4,.3],jaw:.6,up:-.7,wide:.8,sneer:1.1,drop:.9,flush:.35},
+  shock:{inner:1.5,outer:1.35,shut:-1.15,low:-.7,iris:.62,jaw:1.25,up:-.25,wide:-.75},
+  worry:{inner:1.35,outer:-.75,knit:.6,shut:-.35,slant:-.2,low:-.1,iris:.85,jaw:.12,up:-1,wide:.35,sneer:.1,drop:.6},
+  aim:{inner:[-.9,-.2],outer:[-.5,.8],knit:.6,shut:[.62,-.1],low:[.36,.15],up:[.5,-.1],wide:[.45,-.1],sneer:[.35,0]},
+  joy:{inner:.95,outer:1.15,shut:.12,low:.52,jaw:.85,up:1.25,wide:1.15,sneer:.75,flush:.2},
+  gloat:{inner:-1.05,outer:1.15,knit:1,slant:.45,shut:.05,low:.35,iris:.88,jaw:.3,up:1.3,wide:1.2,sneer:.85,drop:.5,flush:.3},
+  yawn:{inner:1.1,outer:.6,shut:.62,low:.36,jaw:1.45,up:-.3,wide:-.3},
+  sleep:{inner:.5,outer:-.1,shut:.8,low:.18,jaw:.28,up:.15,wide:-.2},
+  out:{inner:[1.2,.3],outer:[-.4,.9],shut:[.75,-.7],low:[.2,-.4],iris:.55,jaw:.8,up:-.5,wide:.2,drop:.5,tongue:1}
+};
 function createPerson(index,mat,lite=false){
   const T=THREE,{sin,cos,min,max,abs,sqrt,PI,exp,acos,atan2}=Math,TAU=PI*2,
     V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),C=h=>new T.Color(h),
@@ -5125,20 +5149,20 @@ function createPerson(index,mat,lite=false){
       hair:0x12100f,lock:0x2b2623,tip:0x77706a,lash:.0036,ear:1.04},
     {skin:0xc98563,flush:0xb9614c,shade:0x733e2e,lip:0xa95a52,brow:0x1c1210,iris:[0x86e6f7,0x1c7f9c],
       hair:0x15100f,lock:0x2f2420,tip:0x55453b,lash:.0088,ear:.9},{skin:0xc98563},
-    // Haluk: brown hair swept aside, a red beard. Arda: dark curls going grey, stubble.
-    {skin:0xeab596,flush:0xe0907a,shade:0x9f5f49,lip:0xc97a70,brow:0x4a3220,iris:[0x8499a8,0x3a4a58],
-      hair:0x432c1e,lock:0x6b4a30,tip:0x9a7450,beard:[0x8a4a2a,0xa8623a,0xcf9060],lash:.0036,ear:1.02},
-    {skin:0xdca585,flush:0xcf8068,shade:0x8a5440,lip:0xb86a62,brow:0x1c1512,iris:[0x4a3020,0x1c100a],
-      hair:0x1c1a1b,lock:0x3d3b3c,tip:0x959292,lash:.0036,ear:1}
+    // Haluk: a tall auburn sweep, heavy brows and a full red beard. Arda: loose dark curls shot with silver, stubble.
+    {skin:0xeab596,flush:0xe0907a,shade:0x9f5f49,lip:0xc97a70,brow:0x4a2413,iris:[0x8fb0c4,0x2f4658],bold:1.5,
+      hair:0x3f2014,lock:0x7a4022,tip:0xc07a40,beard:[0x7d3517,0xad5522,0xe09a55],lash:.0036,ear:1.02},
+    {skin:0xdca585,flush:0xcf8068,shade:0x8a5440,lip:0xb86a62,brow:0x1c1512,iris:[0x6a4426,0x24140b],bold:1.25,
+      hair:0x120f10,lock:0x2f2826,tip:0x5c5048,silver:0xc9c6c6,lash:.0036,ear:1}
   ][face],twin=index===4||index===7||index===9,jacket=index>5,hoodie=index===4,sailor=index===7;
   const skin=C(who.skin),flush=C(who.flush),shade=C(who.shade),lip=C(who.lip),white=C(0xffffff);
   const blend=(a,b,t)=>a.clone().lerp(b,sat(t)),vary=(c,k)=>c.clone().multiplyScalar(1+rand(-k,k));
 
   // One buffer for everything rigid. Skin gathers smooth normals, strands bring their own.
   // finish() sets the shine and kind of what is drawn next. See livingMaterial in fighters.js.
-  let pos=[],tint=[],norm=[],aux=[],idx=[],coat=[.05,.1],starts=[];
+  let pos=[],tint=[],norm=[],aux=[],idx=[],coat=[.05,.1],starts=[],kin=[],own=0,root=-1;
   const finish=(shine,kind)=>coat=[shine,kind];
-  const vert=(p,c,n)=>{pos.push(p.x,p.y,p.z);tint.push(c.r,c.g,c.b);norm.push(n?n.x:0,n?n.y:0,n?n.z:0);aux.push(...coat);return pos.length/3-1};
+  const vert=(p,c,n)=>{pos.push(p.x,p.y,p.z);tint.push(c.r,c.g,c.b);norm.push(n?n.x:0,n?n.y:0,n?n.z:0);aux.push(...coat);kin.push(own,root<0?pos.length/3-1:root,n?1:0);return pos.length/3-1};
   const u3=V(),v3=V(),w3=V();
   function tri(a,b,c){
     u3.fromArray(pos,3*a);v3.fromArray(pos,3*b).sub(u3);w3.fromArray(pos,3*c).sub(u3);v3.cross(w3);
@@ -5157,7 +5181,7 @@ function createPerson(index,mat,lite=false){
     g.setAttribute('aux',new T.Float32BufferAttribute(aux,2));
     g.setAttribute('normal',new T.Float32BufferAttribute(norm,3));g.normalizeNormals();
     g.setIndex(idx);pos=[];tint=[];norm=[];aux=[];idx=[];finish(.05,.1);
-    const m=new T.Mesh(g,mat);m.castShadow=m.receiveShadow=true;parent.add(m);return m
+    const m=new T.Mesh(g,mat);m.kin=kin;kin=[];m.castShadow=m.receiveShadow=true;parent.add(m);return m
   }
   // A smooth sheet. Closed sheets wrap around in the first direction.
   function sheet(cols,rows,at,tone,closed=true){
@@ -5178,10 +5202,10 @@ function createPerson(index,mat,lite=false){
   }
   // A flat hair that tapers to its tip and faces along out(point).
   function strand(path,width,tone,out){
-    const n=path.length-1,side=V();let l,r;starts.push(idx.length);
+    const n=path.length-1,side=V();let l,r;starts.push(idx.length);root=pos.length/3;
     path.forEach((p,k)=>{
       const o=out(p,k/n),c=tone.isColor?tone:tone(k/n);
-      if(k===n){idx.push(l,r,vert(p,c,o));return}
+      if(k===n){idx.push(l,r,vert(p,c,o));root=-1;return}
       side.copy(path[k+1]).sub(path[max(0,k-1)]).cross(o).setLength(width*thick*(1-(k/n)**3)/2);
       const a=vert(p.clone().sub(side),c,o),b=vert(p.clone().add(side),c,o);
       if(k)idx.push(l,r,b,l,b,a);l=a;r=b
@@ -5189,6 +5213,8 @@ function createPerson(index,mat,lite=false){
   }
   const spline=(q,n)=>new T.CatmullRomCurve3(q.map(p=>p.isVector3?p:V(...p)),false,'centripetal').getPoints(n);
 
+  // How a vertex follows the face: by its place, with one lip, with a lid, with the jaw, or not at all
+  const UPPER=1,LOWER=-1,LID=2,RIM=3,BALL=4,JAW=5,TONGUE=6,FIXED=7,TEETH=8;
   function head(parent){
     const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),read=s=>new Int16Array(bytes(s).buffer),list=read(FACES.tris),k0=face,mine=index>7?index-3:k0;
     // A face of nobody in particular: everyone, weighted
@@ -5239,7 +5265,7 @@ function createPerson(index,mat,lite=false){
     const veiled=index<2,hem=p=>.097-.42*max(0,abs(p.x)-.02)*(abs(p.x)<.09)-.029*(abs(p.x)>=.09),veil=p=>veiled?ease((hem(p)-p.y)/.007):0;
     const normals=()=>{const N=P.map(()=>V()),n=V(),m=V();for(const [a,b,c] of F){n.copy(P[b]).sub(P[a]).cross(m.copy(P[c]).sub(P[a]));N[a].add(n);N[b].add(n);N[c].add(n)}return N.map(q=>q.normalize())};
     let N=normals();
-    const bulk=[0,.0125,.0105,.004,.001,0,0,0,.006,.0015][k0],under=p=>ease((.022-p.y)/.07);
+    const bulk=[0,.0125,.0105,.004,.001,0,0,0,.0135,.0015][k0],under=p=>ease((.022-p.y)/.07);
     P.forEach((p,i)=>{if(p.b&&!p.lip){p.addScaledVector(N[i],bulk*p.b*(.45+.55*under(p)));p.y-=bulk*.35*p.b*under(p)}
       const w=veil(p);if(!w)return;
       // Stretched from the nose to the chin, so nothing of the mouth shows through
@@ -5248,12 +5274,17 @@ function createPerson(index,mat,lite=false){
       p.z-=.0042*w*max(0,sin(210*(p.y+.55*abs(p.x))+.8))*sat(abs(p.x)/.03)*sat((.14-abs(p.x))/.05)*sat((p.y+.01)/.03);
       // Below the scarf it only has to stay out of the way.
       const tuck=ease((.004-p.y)/.05);p.z+=.045*tuck*(p.z<0);p.x*=1-.16*tuck});N=normals();
+    // Which lip a point belongs to, from the inner rim of the mouth. Points between two of them follow both.
+    const rim=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95].map(i=>P[i]);
+    P.forEach(p=>p.side=0);rim.forEach((p,i)=>p.side=i%10?i<10?UPPER:LOWER:0);
+    const corner=V((P[78].x-P[308].x)/2,(P[78].y+P[308].y)/2,(P[78].z+P[308].z)/2),
+      line=[5,4,3,2,1,0].map(i=>[(abs(rim[i].x)+abs(rim[10-i].x))/2,(rim[i].y+rim[10-i].y+rim[(20-i)%20].y+rim[10+i].y)/4]),seam=x=>curve(abs(x),line);
     // One round of Phong tessellation rounds the measured mesh.
     const mids=new Map(),middle=(a,b)=>{
       const key=min(a,b)*4096+max(a,b);if(mids.has(key))return mids.get(key);
       const m=P[a].clone().add(P[b]).multiplyScalar(.5),q=m.clone();
       for(const k of [a,b])q.addScaledVector(N[k],.375*P[k].clone().sub(m).dot(N[k]));
-      q.lip=(P[a].lip+P[b].lip)/2;put(q,P[a].t.map((x,i)=>(x+P[b].t[i])/2),(P[a].b+P[b].b)/2);mids.set(key,P.length-1);return P.length-1
+      q.lip=(P[a].lip+P[b].lip)/2;q.side=Math.sign(P[a].side+P[b].side);put(q,P[a].t.map((x,i)=>(x+P[b].t[i])/2),(P[a].b+P[b].b)/2);mids.set(key,P.length-1);return P.length-1
     };
     if(!lite){
       const fine=F.flatMap(([a,b,c])=>{const x=middle(a,b),y=middle(b,c),z=middle(c,a);return [[a,x,z],[x,b,y],[z,y,c],[x,y,z]]});
@@ -5295,19 +5326,29 @@ function createPerson(index,mat,lite=false){
       const s=scalp(p);if(s>.01)c.lerp(index===4?blend(skin,C(0x6f5d55),.8):blend(C(who.hair),skin,index===5?.16*(1-ease((p.y-.17)/.08)):0),s);
       return c
     });
-    const id=P.map((p,i)=>{if(veil(p)>.5)finish(.03,.2);else finish(p.lip>.5?.5:mix(mix(.3,.42,exp(-((p.x/.035)**2))*sat((p.y+.01)/.04)),.1,max(p.b,scalp(p))),1);return vert(p,tones[i])});
+    const id=P.map((p,i)=>{if(veil(p)>.5)finish(.03,.2);else finish(p.lip>.5?.5:mix(mix(.3,.42,exp(-((p.x/.035)**2))*sat((p.y+.01)/.04)),.1,max(p.b,scalp(p))),1);own=p.side||0;return vert(p,tones[i])});own=0;
     for(const [a,b,c] of F)tri(id[a],id[b],id[c]);
 
-    // Mouth: a dark inside behind the lips
+    // Mouth: lips turn into a dark hollow with teeth and a tongue. At rest the lips hide them.
     finish(.3,.7);
-    if(!veiled){const rim=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95].map(i=>P[i]),
-      inside=vert(V(0,P[13].y*.6+P[14].y*.4,P[13].z+.016),C(0x3c1512)),edge=rim.map(p=>vert(p.clone().add(V(0,0,.004)),C(0x5a221d)));
-    edge.forEach((e,i)=>tri(e,inside,edge[(i+1)%20]))}
+    if(!veiled){
+      const rings=[.001,.015].map(z=>rim.map((p,i)=>{own=i%10?i<10?UPPER:LOWER:0;return vert(p.clone().add(V(0,0,z)),C(z<.01?0x5a221d:0x32100e))}));own=JAW;
+      const inside=vert(V(0,seam(0)-.004,P[13].z+.055),C(0x1c0706));own=0;
+      for(let i=0;i<20;i++){const k=(i+1)%20,[a,b]=rings;tri(a[i],b[i],b[k]);tri(a[i],b[k],a[k]);tri(b[i],inside,b[k])}
+      const lipZ=x=>curve(abs(x),rim.slice(0,6).reverse().map(p=>[abs(p.x),p.z])),wide=corner.x*.95,gum=C(0xa8433f),tooth=C(0xf4ead8);
+      finish(.75,.7);
+      for(const [kind,top,gap] of [[TEETH,.0145,.007],[JAW,-.0165,.0095]]){own=kind;
+        sheet(60,4,(u,v)=>{const x=wide*(2*u-1);return V(x,seam(0)+top*(1-(kind===JAW?1.5:1.75)*v),lipZ(x)+gap+.0015*sin(PI*v))},
+          (u,v)=>v<.3?gum:tooth.clone().multiplyScalar(.62+.38*sat(abs(sin(PI*(u*10+(kind===JAW?.5:0))))*3)),false)}
+      own=TONGUE;finish(.6,.7);
+      sheet(16,8,(u,v)=>V(.021*sin(PI*v)*cos(TAU*u),seam(0)-.021+.0065*sin(PI*v)*sin(TAU*u),P[13].z+.036-.021*cos(PI*v)),(u,v,p)=>blend(C(0xd96a68),C(0x8a2f33),abs(p.x)<.0025?.6:.1));
+      own=0
+    }
 
     // Ears: rim, groove, inner ridge, hollow
     const shell=[[0,.04],[.011,.053],[.026,.057],[.041,.05],[.049,.034],[.049,.014],[.042,-.006],[.03,-.024],[.019,-.04],[.006,-.044],[-.003,-.033],[.001,-.012],[.003,.014]],
       folds=[[.9,-.012,.2],[1.02,-.002,0],[1.01,.0075,0],[.91,.0095,.05],[.8,.0025,.5],[.66,.0062,.1],[.5,0,.55],[.28,-.0055,.85],[0,-.0065,1]],earY=[.083,.062,.083,.076,.071,.08,.08,0,.08,.08][k0];
-    finish(.22,1);
+    finish(.22,1);own=FIXED;
     for(const d of [1,-1])sheet(26,8,(u,v)=>{
       const q=u*13,i=q|0,f=q-i,[s,t]=[0,1].map(c=>mix(shell[i%13][c],shell[(i+1)%13][c],f)),[k,h]=folds[Math.round(v*8)];
       return V(d*(size.x-.0035+(h+(.004+(s-.012)*k)*.42)*who.ear),earY+(.006+(t-.006)*k)*who.ear*.86,.006+(.016+(s-.016)*k)*who.ear*.92)
@@ -5317,7 +5358,7 @@ function createPerson(index,mat,lite=false){
     for(const {d,upper,lower,lid,eye,front} of eyes){
       const rings=[0,.0043,.0047,.0075,.0099,.0109,.0119,.0165,.0208],lidY=x=>curve(d*x,[...upper].reverse().map(i=>[d*P[i].x,P[i].y]).sort((a,b)=>a[0]-b[0]));
       const [light,deep]=who.iris.map(C),pupil=C(0x080504),ball=C(0xebe1d9),wet=C(0xd5938a);
-      finish(.8,.7);
+      finish(.8,.7);own=BALL;
       sheet(32,8,(u,v)=>{
         const r=rings[Math.round(v*8)],wide=mix(1,1.24,sat((r-.0119)/.008)),x=eye.x+r*wide*cos(TAU*u),y=eye.y+r*sin(TAU*u);return V(x,y,front(x,y))
       },(u,v,p)=>{
@@ -5331,11 +5372,11 @@ function createPerson(index,mat,lite=false){
         for(let i=0;i<=8;i++){const e=vert(V(eye.x+x+r*cos(TAU*i/8),eye.y+y+r*sin(TAU*i/8),front(eye.x+x,eye.y+y,.0009)),white,V(0,.3,-1));if(i)idx.push(m,last,e);last=e}
       }
       // Lash line, lashes, the wet lower rim and the fold above the lid
-      const line=C(0x24140f),out=V(0,.2,-1).normalize(),female=index===3||index===1,heavy=female?1:.6;
+      own=LID;const line=C(0x24140f),out=V(0,.2,-1).normalize(),female=index===3||index===1,heavy=female?1:.6;
       sheet(16,1,(u,v)=>{const p=at(upper,u);return V(p.x+d*.003*v*(1-u)**4*heavy,p.y+(.0008+.0027*heavy*sin(PI*min(1,u*.8+.16)))*v-.0006,p.z-.0009)},line,false);
-      finish(.7,1);
+      finish(.7,1);own=RIM;
       sheet(16,1,(u,v)=>{const p=at(lower,u);return V(p.x,p.y+mix(.0012,-.0006,v),p.z-.0004)},(u,v)=>blend(blend(skin,wet,.7),shade,v*.35),false);
-      finish(.2,1);
+      finish(.2,1);own=LID;
       const shut=u=>.52+.12*sin(PI*u);
       sheet(18,3,(u,v)=>{const a=at(upper,u),b=at(lid,u),p=a.clone().lerp(b,shut(u)+(v-.5)*.34*sin(PI*min(1,u*1.05+.02)));p.z-=.0011*(v===1||v===0?.3:1);return p},(u,v)=>{
         return blend(toned(P[lid[4]]),shade,(v>.2&&v<.8?.62:.06)*sin(PI*mix(.1,.9,u))**.5)},false);
@@ -5346,12 +5387,14 @@ function createPerson(index,mat,lite=false){
       }
     }
 
+    own=0;
     // Brows: centre line, half width and density come from the photos, seven steps from tail to nose.
-    finish(.14,.6);
+    finish(.14,.6);const browLine=[];
     for(const [low,high] of [[[46,53,52,65,55],[70,63,105,66,107]],[[276,283,282,295,285],[300,293,334,296,336]]]){
       const six=(q,t)=>{const x=sat(t)*6,i=min(5,x|0);return mix(q[i],q[i+1],x-i)};
-      const spot=(t,s,lift)=>{const a=at(low,t),b=at(high,t),n=V(a.x*3,.3,-1).normalize(),w=six(brow[1],t)*(1-.55*ease((t-.86)/.14)-.35*ease((.12-t)/.12));return [a.lerp(b,six(brow[0],t)+w*s).addScaledVector(n,lift),n]};
+      const spot=(t,s,lift)=>{const a=at(low,t),b=at(high,t),n=V(a.x*3,.3,-1).normalize(),w=six(brow[1],t)*(who.bold||1)*(1-.55*ease((t-.86)/.14)-.35*ease((.12-t)/.12));return [a.lerp(b,six(brow[0],t)+w*s).addScaledVector(n,lift),n]};
       sheet(16,4,(u,v)=>spot(mix(.02,.97,u),mix(-.95,.95,v),.0009+.0014*sin(PI*v))[0],(u,v)=>blend(skin,C(who.brow),.72*sin(PI*v)*six(brow[2],mix(.02,.97,u))),false);
+      browLine.push(Array.from({length:7},(_,i)=>{const p=spot(1-i/6,0,0)[0];return [abs(p.x),p.y]}));
       for(let i=0;i<900*few;i++){
         const t=rnd()**.92,s=(rnd()+rnd()-1)*1.12;if(rnd()>six(brow[2],t)+.1)continue;
         const [p,n]=spot(t,s,.0014),l=rand(.008,.0145)*(1-.25*t)*(1-.4*s*s),along=spot(t-.12,s*.6,0)[0].sub(spot(t+.1,s,0)[0]).normalize();
@@ -5365,7 +5408,7 @@ function createPerson(index,mat,lite=false){
       const near=(x,y)=>P.reduce((b,p)=>p.z<-.06&&Math.hypot(p.x-x,p.y-y)<Math.hypot(b.x-x,b.y-y)?p:b),line=[[-.077,.196],[-.071,.176],[-.065,.157],[-.0595,.139]],lower=[[-.0475,.101],[-.045,.093],[-.0425,.084]];
       finish(.42,1);for(const q of [line,lower])strand(spline(q.map(([x,y])=>{const p=near(x,y);return V(x,y,p.z-.0026)}),6),.0046,u=>C(0xe0a282),()=>V(-.3,.1,-1).normalize())
     }
-    bake(parent);
+    const flesh=bake(parent);
 
     // Scatter short hairs over the skin, weighted by a growth map.
     function grow(count,growth,hair){
@@ -5381,10 +5424,10 @@ function createPerson(index,mat,lite=false){
     if(index>3){
       // [hairs, cheek length, chin length, moustache length, width, share of light hairs]
       const [count,cheek,chin,tash,wide,grey]={4:[13500,.0125,.022,.0165,.0011,.13],5:[13000,.0112,.0235,.0155,.0011,.1],6:[10500,.0042,.012,.0115,.0011,.06],7:[15000,.004,.005,.0062,.0011,.02],
-        8:[13500,.0068,.012,.0098,.0011,.03],9:[14000,.0036,.0052,.0056,.0011,.1]}[index];
+        8:[17000,.0135,.031,.0185,.00115,.12],9:[14000,.0036,.0052,.0056,.0011,.1]}[index];
       const coat=(who.beard||[who.hair,who.lock,who.tip]).map(C),tache=p=>p.y>.012&&abs(p.x)<.062;
       finish(.16,.6);
-      grow(count,p=>p.lip?0:p.b**1.35*(tache(p)?1.7:1),(p,n)=>{
+      grow(count,p=>p.lip?0:p.b**(index===8?.75:1.35)*(tache(p)?1.7:1),(p,n)=>{
         const g=sat(p.b*1.15),low=under(p),mouth=tache(p),l=(mouth?tash:mix(cheek,chin,low))*rand(.72,1.12)*mix(.45,1,g);
         const flow=mouth?V(Math.sign(p.x)*(.35+abs(p.x)*17),-1,-.12):V(p.x*mix(1.4,3.2,low)+rand(-.24,.24),-1,-.28-.2*low);
         flow.addScaledVector(n,-flow.dot(n)*.9).normalize();
@@ -5395,10 +5438,11 @@ function createPerson(index,mat,lite=false){
       })
     }
     finish(.13,.6);
-    ({0:tied,1:framed,3:longHair,4:shaved,5:ruffled,6:buzz,7:swept,8:swept,9:ruffled})[index]();
+    ({0:tied,1:framed,3:longHair,4:shaved,5:ruffled,6:buzz,7:swept,8:swept,9:curls})[index]();
     const hairs=bake(parent,true);
     if(index===9){headset();bake(parent)}
-    if(index!==3)return {hairs};
+    const feel=expressive([flesh,hairs]);
+    if(index!==3)return {hairs,feel};
     // The queen's crown: five points, pearls on the tips, stones around the band.
     const gold=C(0xffc648),deep=C(0x9a6114),peak=u=>abs(cos(2.5*TAU*u))**1.4,at3=(u,v,lift=0)=>{
       const a=TAU*u,r=.097+.016*v+lift;return V(r*sin(a),mix(.266,.306+.07*peak(u)*(.8+.2*cos(a)),v)-.012*cos(a),.004-r*1.14*cos(a))};
@@ -5408,7 +5452,120 @@ function createPerson(index,mat,lite=false){
     for(let i=0;i<5;i++)for(const [u,v,s,c] of [[i/5,1,.0085,0xfff8ee],[i/5,.32,.0075,0xe0486e],[(i+.5)/5,.28,.0055,0x7fd8ff]]){
       const q=at3(u,v,v===1?0:.006);sheet(8,5,(a,b)=>V(s*sin(PI*b)*sin(TAU*a),s*cos(PI*b)*(v===1?1:1.35),s*sin(PI*b)*cos(TAU*a)).add(q),C(c))
     }
-    return {hairs,crown:bake(parent)};
+    return {hairs,feel,crown:bake(parent)};
+
+    // The face follows a feeling: every vertex slides over the skull by where it sits. Hairs move with their roots.
+    function expressive(meshes){
+      const lids=eyes.map(({d,upper,lower})=>[upper,lower].map(q=>q.map(i=>[d*P[i].x,P[i].y]).sort((a,b)=>a[0]-b[0])));
+      const bell=(x,w)=>exp(-((x/w)**2));
+      function slide(p,k,f){
+        const q=p.clone(),x=abs(p.x),d=p.x<0?-1:1,blur=ease(.5+p.x/.036);
+        const get=n=>{const v=f[n]||0;return v.length?mix(v[1],v[0],blur):v},jaw=(f.jaw||0)*.044;
+        if(k===FIXED)return q;
+        if(k===TEETH||k===JAW){
+          // Both rows bend with a smile, so they fill it to the corners
+          const c=bell(max(0,corner.x-x),.034);q.y+=c*.016*get('up');q.x+=d*c*.013*get('wide');q.z+=.006*c*max(0,get('wide'));if(k===TEETH)return q
+        }
+        if(k===JAW||k===TONGUE){q.y-=jaw;q.z+=jaw*.2;if(k===TONGUE&&f.tongue){const s=sat((P[13].z+.057-p.z)/.042);q.z-=.056*s*f.tongue;q.y+=(.025-.042*s**3)*f.tongue}return q}
+        const j=d>0?0:1,{eye,front}=eyes[j],[over,below]=lids[j],inEye=((p.x-eye.x)/.0265)**2;
+        if(k===BALL){
+          const r=Math.hypot(p.x-eye.x,p.y-eye.y),s=1+((f.iris||1)-1)*(1-ease((r-.0119)/.007));
+          q.x=eye.x+(p.x-eye.x)*s;q.y=eye.y+(p.y-eye.y)*s;q.z+=front(q.x,q.y)-front(p.x,p.y);return q
+        }
+        const top=curve(x,over),low=curve(x,below),ahead=ease((-p.z-.025)/.045);
+        // Brows, and the forehead and lids they drag along
+        const line=browLine[j],tail=line.at(-1)[0],by=curve(x,line),along=sat((x-line[0][0])/(tail-line[0][0]));
+        const w=ahead*bell(p.y-by,p.y>by?.034:.02)*(1-ease((x-tail)/.03))*(k===LID||k===RIM?0:ease((p.y-top)/.011));
+        const lift=mix(get('inner'),get('outer'),ease(along*1.15-.1)),knit=get('knit');
+        q.y+=.0175*lift*w;q.x-=d*.0075*w*knit*(1-along)*ease(x/.014);q.z-=w*(.004*knit*(1-along)+.0025*max(0,-lift));
+        q.z+=.0055*knit*ahead*bell(x-.0085,.004)*bell(p.y-line[0][1],.016);
+        // Lids slide over the eyeball
+        const u=sat((x-over[0][0])/(over.at(-1)[0]-over[0][0])),gap=max(0,top-low),above=k===LID||k!==RIM&&p.y>(top+low)/2;
+        // but never past the white of the eye
+        const rim=.0172*sqrt(max(0,1-((x-abs(eye.x))/.0262)**2)),wish=above?-gap*(get('shut')+get('slant')*(1-2*u)):gap*get('low');
+        const go=above?min(wish,max(0,eye.y+rim-top))*(1-ease((p.y-top)/.032)):max(wish,min(0,eye.y-rim-low))*(1-ease((low-p.y)/.03));
+        if(go&&ahead){
+          const y=p.y+go;q.y+=go;if(inEye<1)q.z+=front(p.x,y)-front(p.x,p.y);
+          if(!k&&inEye<1)q.z=min(q.z,front(p.x,q.y)-.0012)
+        }
+        // Cheeks rise with a smile or a sneer
+        const up=get('up'),cheek=ahead*bell(x-.064,.03)*bell(p.y-.074,.026),puff=max(0,up)+.4*get('sneer');
+        q.y+=.009*cheek*puff;q.z-=.0075*cheek*puff;
+        if(veiled){q.y-=jaw*.42*ease((.085-p.y)/.13)*ahead;return q}
+        // Mouth: corners, then the jaw, then each lip
+        const cy=corner.y,cx=corner.x,r=Math.hypot(x-cx,p.y-cy),c=ahead*bell(r,.034),part=1-bell(r,.012);
+        const upper=k===UPPER||k!==LOWER&&p.y>seam(x),wide=get('wide');
+        q.x+=d*c*.0165*wide;q.y+=c*.021*up;q.z+=c*(.01*max(0,wide)-.004*max(0,-wide));
+        const edge=.42*bell(r,.03),down=upper&&x<cx||p.y>=cy&&x>=cx?0:ease(max(0,atan2(cy-p.y,x-cx))/(PI*.5))*ease(r/(.75*cx));
+        const drop=jaw*(edge+(1-edge)*(x<cx&&!upper?ease(r/(.75*cx)):down))*ease((-p.z+.012)/.07);
+        q.y-=drop;q.z+=drop*.2;
+        const show=ahead*part*bell(max(0,x-.012),.03);
+        if(upper)q.y+=.0125*get('sneer')*show*bell(p.y-seam(x),.03);
+        else q.y-=.0115*get('drop')*show*bell(p.y-seam(x),.022);
+        return q
+      }
+      const parts=meshes.map(m=>{
+        const g=m.geometry,kin=m.kin,[at,normal,color]=['position','normal','color'].map(n=>g.attributes[n]),list=[],roots=[],number=new Map(),bare=[],index=g.index.array;
+        // Only what can move is worth the work: the front of the head, up to the hairline
+        for(let i=0;i<at.count;i++){
+          const o=kin[3*i+1],y=at.array[3*o+1];if(kin[3*o]===FIXED||at.array[3*o+2]>0||y>.235)continue;
+          if(!number.has(o)){number.set(o,roots.length);roots.push(o)}
+          list.push(i,number.get(o));if(!kin[3*i+2])bare.push(i)
+        }
+        return {at,normal,color,rest:[at,normal,color].map(a=>a.array.slice()),now:new Float32Array(3*roots.length),faces:index.filter((_,i)=>!kin[3*index[i-i%3]+2]),kin,list,roots,bare}
+      });
+      // Where one feeling takes the face. It pauses often, so a game can prepare it over many frames.
+      const goals={},heat=C(0xd8452e);
+      function* prepare(name){
+        const f=FEELINGS[name],out=[];
+        for(const {rest:[pos,nor,col],kin,list,roots,bare,faces} of parts){
+          const move=new Float32Array(3*roots.length),p=V(),n=V(),a=V(),b=V(),c=C(0);
+          for(let i=0;i<roots.length;i++){
+            const o=roots[i];p.fromArray(pos,3*o);slide(p,kin[3*o],f).sub(p).toArray(move,3*i);if(i%900===899)yield
+          }
+          if(!bare.length){out.push({move});continue}
+          yield;
+          const xyz=pos.slice(),sum=new Float32Array(pos.length),shine=new Float32Array(3*bare.length),blush=new Float32Array(3*bare.length);
+          for(let i=0;i<list.length;i+=2)for(let e=0;e<3;e++)xyz[3*list[i]+e]+=move[3*list[i+1]+e];
+          for(let i=0;i<faces.length;i+=3){
+            n.fromArray(xyz,3*faces[i]);a.fromArray(xyz,3*faces[i+1]).sub(n);b.fromArray(xyz,3*faces[i+2]).sub(n);a.cross(b);
+            for(let e=0;e<3;e++){const k=3*faces[i+e];sum[k]+=a.x;sum[k+1]+=a.y;sum[k+2]+=a.z}
+          }
+          yield;
+          bare.forEach((i,j)=>{
+            const k=3*i,l=Math.hypot(sum[k],sum[k+1],sum[k+2]);for(let e=0;e<3;e++)shine[3*j+e]=l?sum[k+e]/l:nor[k+e];
+            // Blood rises into bare skin: cheeks, nose and forehead
+            c.fromArray(col,k);p.fromArray(pos,k);
+            if(f.flush&&!veiled&&!kin[k])c.lerp(heat,f.flush*.55*max(bell(abs(p.x)-.062,.034)*bell(p.y-.078,.03),bell(p.x,.022)*bell(p.y-.085,.03),.7*bell(p.x,.07)*bell(p.y-.205,.03))*sat((-p.z-.04)/.04));
+            c.toArray(blush,3*j)
+          });
+          out.push({move,shine,blush})
+        }
+        goals[name]=out
+      }
+      const waiting=Object.keys(FEELINGS);
+      let shown='',left=0,work=null;
+      return (name,dt=0)=>{
+        if(!FEELINGS[name])name='calm';
+        if(dt>0&&(work||waiting.length)){
+          if(!work){const next=waiting.shift();if(!goals[next])work=prepare(next)}
+          if(work?.next().done)work=null
+        }
+        if(name!==shown){shown=name;left=.22}
+        if(left<=0)return;
+        if(!goals[name]){const all=prepare(name);while(!all.next().done);}
+        left=dt>0?left-dt:0;const k=left<=0?1:1-exp(-20*dt);
+        parts.forEach(({at,normal,color,rest,now,list,bare},n)=>{
+          const {move,shine,blush}=goals[name][n],xyz=at.array,pos=rest[0];
+          for(let i=0;i<now.length;i++)now[i]+=(move[i]-now[i])*k;
+          for(let i=0;i<list.length;i+=2){const v=3*list[i],o=3*list[i+1];xyz[v]=pos[v]+now[o];xyz[v+1]=pos[v+1]+now[o+1];xyz[v+2]=pos[v+2]+now[o+2]}
+          at.needsUpdate=true;if(!shine)return;
+          for(const [a,to] of [[normal,shine],[color,blush]]){
+            const v=a.array;bare.forEach((i,j)=>{for(let e=0;e<3;e++)v[3*i+e]+=(to[3*j+e]-v[3*i+e])*k});a.needsUpdate=true
+          }
+        })
+      }
+    }
 
     // Arda keeps his round glasses and his studio headphones on.
     function headset(){
@@ -5421,7 +5578,7 @@ function createPerson(index,mat,lite=false){
         tube([c.clone().add(V(d*r,.008,.001)),V(d*(size.x-.004),c.y+.012,-.07),V(d*(size.x+.002),earY+.034,.0)],.002,frame,5);
         return c
       });
-      tube([rims[0].clone().add(V(-.034,.012,.004)),V(0,rims[0].y+.017,rims[0].z-.004),rims[1].clone().add(V(.034,.012,.004))],.0026,frame,6);
+      tube([rims[0].clone().add(V(-.034,.012,.002)),V(0,rims[0].y+.017,rims[0].z-.012),rims[1].clone().add(V(.034,.012,.002))],.0026,frame,6);
       // Open-backed cups with velour pads, and a band over the curls.
       for(const d of [1,-1]){
         sheet(28,5,(u,v)=>{
@@ -5489,11 +5646,28 @@ function createPerson(index,mat,lite=false){
       crop(1700,fringe,[.016,.03],[.0009,.0016],p=>V(p.x*.9,1,.3),root,mid,.55);
       roots(190,.101,(t,x,z,p)=>{
         // It parts softly left of the middle, stands up, then folds over to both sides and back.
-        const side=abs(x)/.101,way=mix(-.052,.06,ease((x+.03)/.07))*rand(.55,1.3),curly=index===9,h=mix(.074,.026,t**.75)*(1-.5*side**2.2)*rand(.78,1.16)*(curly?1.22:1),back=mix(.034,.058,t)*rand(.8,1.25),wild=rand(-.01,.01)*(curly?1.8:1);
+        const side=abs(x)/.101,way=mix(-.052,.06,ease((x+.03)/.07))*rand(.55,1.3),h=mix(.074,.026,t**.75)*(1-.5*side**2.2)*rand(.78,1.16),back=mix(.034,.058,t)*rand(.8,1.25),wild=rand(-.01,.01);
         const path=[[0,0,0],[.06,.5,-.012*(1-t)],[.26,.93,-.004*(1-t)],[.58,1.1,back*.42],[.88,.98,back*.85],[1.1,.72,back*1.25]].map(([a,b,c],j)=>{
           const q=p.clone().add(V(way*a*(1-.45*side*side)+wild*j*.3,h*b,c)),past=max(0,abs(q.x)-.112);q.y-=past*1.2;q.x-=Math.sign(q.x)*past*.5;return q});
-        clump(path,{count:15,spread:curly?.015:.0128,gather:.3,width:.0029,steps:curly?11:8,wave:curly?.0125:.0062,from:curly?.08:.18,turn:curly?15:8.5,ragged:.38,out,tone:u=>u<.4?blend(root,mid,u*1.8):blend(mid,tip,(u-.4)*1.25)})
+        clump(path,{count:15,spread:.0128,gather:.3,width:.0029,steps:8,wave:.0062,from:.18,turn:8.5,ragged:.38,out,tone:u=>u<.4?blend(root,mid,u*1.8):blend(mid,tip,(u-.4)*1.25)})
       })
+    }
+    // Loose curls: every lock leaves the scalp, winds round itself and tumbles over its neighbours
+    function curls(){
+      const root=C(who.hair),mid=C(who.lock),tip=C(who.tip),silver=C(who.silver),out=p=>p.clone().sub(core).add(V(0,.02,0)).normalize();
+      crop(6400,p=>scalp(p)*(1-ease((p.y-.255)/.03))*ease((angle(p)-36)/14),[.012,.024],[.0012,.0022],p=>V(p.x*1.1,-1,.95),blend(root,silver,.12),blend(mid,silver,.35),.4);
+      crop(1700,fringe,[.016,.03],[.0009,.0016],p=>V(p.x*.9,1,.3),root,mid,.55);
+      const lock=(p,n,long,drop,pale)=>{
+        const x=V(-n.z,.2,n.x).normalize(),y=V().crossVectors(n,x).normalize(),a0=rand(0,TAU),spin=(rnd()<.5?-1:1)*rand(1.3,1.9)*TAU,r=rand(.0085,.0145);
+        const path=Array.from({length:lite?7:13},(_,k)=>{
+          const u=k/(lite?6:12),a=a0+spin*u,q=p.clone().addScaledVector(n,long*sin(PI*.62*u)),wide=r*ease(u*3);
+          q.addScaledVector(x,wide*cos(a)).addScaledVector(y,wide*sin(a));q.x+=p.x*.2*u;q.y-=drop*u*u;const past=max(0,abs(q.x)-.112);q.x-=Math.sign(q.x)*past*.6;q.y-=past*.8;return q});
+        clump(path,{count:17,spread:.0058,gather:.3,width:.0023,steps:14,wave:0,ragged:.12,out:q=>q.clone().sub(p.clone().addScaledVector(n,long*.45)).addScaledVector(n,.012).normalize(),
+          tone:u=>blend(blend(root,mid,u*1.5),pale?silver:tip,pale?.15+.5*u:.6*sin(PI*u))})
+      };
+      roots(230,.101,(t,x,z,p)=>{const n=out(p),s=abs(x)/.101;n.x*=1-.45*s;n.normalize();lock(p,n,mix(.078,.05,t)*(1-.5*s*s)*rand(.75,1.25),mix(.014,.04,s)*rand(.6,1.3),rnd()<.05+.22*s)});
+      // A few fall onto the forehead.
+      for(let i=0;i<9;i++){const x=mix(-.07,.07,(i+.5)/9)+rand(-.006,.006),z=-.104+abs(x)*.4;lock(V(x,crown(x,z)-.002,z),V(x*3,.35,-1).normalize(),rand(.03,.042),rand(.024,.05),i===2)}
     }
     // Thick black lengths that rise off the forehead, roll over to one side and rest on the temples
     function swept(){
@@ -5501,14 +5675,14 @@ function createPerson(index,mat,lite=false){
       crop(5800,p=>scalp(p)*(1-ease((p.y-.255)/.03))*ease((angle(p)-40)/14),[.013,.03],[.0014,.0026],p=>V(p.x*.7,-1,.8),root,mid,.4);
       crop(1700,fringe,[.018,.032],[.0009,.0016],p=>V(.6,1,.25),root,mid,.55);
       roots(180,.103,(t,x,z,p)=>{
-        const fall=ease((-.062-x)/.03),h=mix(.056,.022,t**.8)*(1-.2*(x/.103)**2)*rand(.86,1.1),far=mix(.098,.055,t)*rand(.84,1.14);
+        const fall=ease((-.062-x)/.03),h=mix(.056,.022,t**.8)*(1-.2*(x/.103)**2)*rand(.86,1.1)*(index===8?1.75:1),far=mix(.098,.055,t)*rand(.84,1.14);
         const side=[[0,0,0],[-.012,.024,-.008*(1-t)],[-.03,.02,.006],[-.043,-.01,.016],[-.045,-.048,.024],[-.038,-.082,.028]],
           roll=[0,.12,.32,.58,.82,1].map((k,j)=>{
             const X=x+far*k,w=z+mix(.045,.06,t)*k-.015*(1-t)*sin(PI*min(1,k*2)),past=max(0,X-.1);
             return [min(X,.1)+past*.55-x,crown(min(X,.104)*.96,min(.13,w+.01))+h*[-.05,.64,1,.98,.8,.5][j]-past*1.1-p.y,w-z]
           });
         clump(roll.map((q,j)=>p.clone().add(V(...q.map((v,c)=>mix(v,side[j][c],fall))))),{count:15,spread:.0125,gather:.32,width:.0031,steps:8,wave:.003,from:.2,turn:7,ragged:.2,out,
-          tone:u=>blend(blend(root,mid,.1+.8*sin(PI*u)),tip,.42*exp(-(((u-.42)/.13)**2)))})
+          tone:u=>blend(blend(root,mid,.1+.8*sin(PI*u)),tip,(index===8?.7:.42)*exp(-(((u-.42)/.13)**2)))})
       })
     }
 
@@ -5537,7 +5711,8 @@ function createPerson(index,mat,lite=false){
   }
   // Clothes from the photos: a white tee, a grey hoodie, a dark button-up shirt, a striped knit under
   // a hooded jacket, a navy coat over a black tee, here with brass buttons, rope and an anchor,
-  // an olive fleece over a black tee, and a navy zip jacket over a grey-green tee.
+  // a green shearling coat over a brick red knit with a bottle of the Secret Sauce, and a midnight jacket
+  // lined in teal over a black tee with an equaliser and a golden note.
   const wear=[
     {cloth:0xd9d2c8,fold:0x8f8583,light:0xf0ebe3,neck:.063,arm:.8,guard:0x6d2f42,band:0xe3b56c,pants:0x6e3044,plate:0xd8c9b8,boot:0x43202b,loose:.35,
       rows:[[.02,.186,.138],[.1,.192,.146],[.18,.192,.146],[.28,.203,.15],[.37,.216,.172],[.45,.224,.166],[.52,.229,.146],[.57,.212,.133],[.61,.166,.12],[.64,.126,.108],[.655,.112,.1]],dip:.062},
@@ -5551,17 +5726,17 @@ function createPerson(index,mat,lite=false){
     {cloth:0x2c3a4c,fold:0x111924,light:0x4d6076,neck:.083,arm:1.08,guard:0x2c2019,band:0xcaa257,pants:0x23262e,plate:0x3d5670,boot:0x1e1c20,loose:.55,
       lining:0x1c2634,knit:[[-1,0x17161a]],
       rows:[[.02,.204,.154],[.09,.218,.168],[.17,.228,.175],[.27,.236,.176],[.37,.25,.181],[.46,.263,.177],[.53,.267,.162],[.575,.253,.149],[.61,.204,.134],[.64,.144,.118],[.66,.116,.106]],dip:.018},
-    {cloth:0x6f7458,fold:0x3a3d2c,light:0x9a9f80,neck:.085,arm:1.1,guard:0x2e2a22,band:0xb8c95a,pants:0x34352f,plate:0x565a40,boot:0x26221d,loose:.85,
-      lining:0x55593f,knit:[[-1,0x18181a]],
+    {cloth:0x4a6238,fold:0x1f2c17,light:0x7d9a5c,lapel:0xf0e2c2,badge:'sauce',neck:.085,arm:1.1,guard:0x2e2a22,band:0xb8c95a,pants:0x34352f,plate:0x565a40,boot:0x26221d,loose:.85,
+      lining:0x55593f,knit:[[-1,0x9c3420]],
       rows:[[.02,.208,.16],[.09,.224,.176],[.17,.234,.184],[.27,.24,.182],[.37,.252,.184],[.46,.264,.178],[.53,.268,.163],[.575,.254,.15],[.61,.205,.135],[.64,.146,.119],[.66,.117,.106]],dip:.014},
-    {cloth:0x1f2a40,fold:0x0e1420,light:0x3a4a68,neck:.084,arm:1.06,guard:0x1c1a1e,band:0x5fd8c0,pants:0x2a2c33,plate:0x33415c,boot:0x1c1b1f,loose:.6,
-      lining:0x141b2a,knit:[[-1,0x8c9788]],
+    {cloth:0x232c52,fold:0x0d1124,light:0x4a5a92,lapel:0x1fa891,badge:'note',neck:.084,arm:1.06,guard:0x1c1a1e,band:0x5fd8c0,pants:0x2a2c33,plate:0x33415c,boot:0x1c1b1f,loose:.6,
+      lining:0x141b2a,knit:[[-1,0x1c1b20]],
       rows:[[.02,.204,.154],[.09,.218,.168],[.17,.228,.175],[.27,.236,.176],[.37,.25,.181],[.46,.262,.176],[.53,.266,.161],[.575,.252,.148],[.61,.204,.134],[.64,.144,.118],[.66,.116,.106]],dip:.016}
   ][index-3]||{cloth:0,fold:0,light:0,arm:1,guard:0,band:0xd9b062,pants:0,plate:0,boot:[0x0f1c24,0x24233a,0x1d1228][index]};
   const cloth=C(wear.cloth),crease=C(wear.fold),sheen=C(wear.light);
   // Fabric gathers in ridges with a lit crest and a dark valley.
   const ridge=x=>(1-abs(sin(x)))**1.6,fabric=f=>{finish(.03,hoodie?.32:.14);return f<.5?blend(crease,cloth,f*2):blend(cloth,sheen,f*2-1)};
-  const hide=(f)=>{finish(.3,.04);return blend(C(0x5b3a28),C(0x2b1912),f)},gild=(c,f=0)=>{finish(.62,-1);return blend(C(c),C(0x3a2413),f)};
+  const hide=(f)=>{finish(.3,.04);return blend(C(0x5b3a28),C(0x2b1912),f)},turned=c=>wear.lapel?(finish(.02,index===8?.4:.12),blend(C(wear.lapel).multiplyScalar(.35+.5*c.g/cloth.g),C(wear.lapel),.45)):c,gild=(c,f=0)=>{finish(.62,-1);return blend(C(c),C(0x3a2413),f)};
   function torso(parent){
     const {rows,dip,loose}=wear,shirt=index===5;
     const fold=(a,y)=>{
@@ -5628,7 +5803,7 @@ function createPerson(index,mat,lite=false){
       for(const d of [1,-1]){
         // Lapel turned out over the shell, then the metal zip along the edge
         const at=(v,s)=>{const y=mix(.03,high,v),wide=(hood?.05+.2*ease((v-.45)/.5):.05+.26*ease((v-.58)/.3))*s;return skinAt(d*(part(y)+wide),y,lift(y)+.004+.008*sin(PI*s))};
-        sheet(6,26,(u,v)=>at(v,u),(u,v)=>{const c=fabric(u===0?.15:sailor?(u===1?.95:.66):.62);return hood&&v>.42?blend(lining,crease,u===0?.5:.3*ridge(30*v+6*u)):c},false);
+        sheet(6,26,(u,v)=>at(v,u),(u,v)=>{const c=fabric(u===0?.15:sailor?(u===1?.95:.66):.62);return hood&&v>.42?blend(lining,crease,u===0?.5:.3*ridge(30*v+6*u)):turned(c)},false);
         tube(Array.from({length:22},(_,i)=>at(i/21,0).add(V(0,0,-.002))),.0042,(u,v)=>{if(!hood)return fabric(.2);finish(.5,-1);return C(Math.round(v*21)%2?0x4a464e:0x7d7883)},5);
         // Two rows of brass buttons
         if(sailor)for(const y of [.1,.185,.27,.355]){
@@ -5645,7 +5820,7 @@ function createPerson(index,mat,lite=false){
       else for(const d of [1,-1])sheet(20,6,(u,v)=>{
         const k=Math.round(v*6),point=(1-u)**4,a=d*(mix(.72,PI,u)+(k>3?.2*point*(k-3)/3:0)),y=mix(.65,.7,ease(u*1.7));
         const r=[.112,.117,.121,.13,.148,.168,.188][k],fall=[-.02,.012,.033,.036,.014,-.014,-.042][k]-(k>3?.04*point*(k-3)/3:0);return V(r*sin(a),y+fall,.012-r*.95*cos(a))
-      },(u,v)=>fabric([.1,.2,.55,.95,.68,.55,.2][Math.round(v*6)]),false)
+      },(u,v)=>turned(fabric([.1,.2,.55,.95,.68,.55,.2][Math.round(v*6)])),false)
     }
     // Harness for the quiver or the twin sheaths: a straight line over the cloth, from shoulder to waist
     const strap=(x0,x1,back,w)=>{
@@ -5673,6 +5848,20 @@ function createPerson(index,mat,lite=false){
       finish(.8,.04);sheet(26,1,dial(.0305,-.0065),()=>C(0xf4efe2));
       for(const [d,c] of [[1,0xe0402a],[-1,0x2b3a4c]])sheet(2,1,(u,v)=>b.clone().add(V(.0052*(1-v)*(2*u-1)+d*.013*v,d*.0235*v,-.0085)),()=>C(c),false);
       gild(0xf0c46a);sheet(8,1,dial(.0042,-.0095),()=>gild(0xf0c46a))
+    }else if(wear.badge==='sauce'){
+      // The Secret Sauce travels on the strap: a red bottle with a cream label and a pointed cap
+      const shape=[[0,-.062],[.019,-.062],[.0215,-.05],[.0215,.022],[.017,.034],[.0125,.038]],cap=[[.015,.036],[.015,.048],[.006,.058],[.0035,.076],[0,.077]],hang=(q,tone)=>sheet(18,q.length-1,(u,v)=>{const [r,y]=q[Math.round(v*(q.length-1))];return b.clone().add(V(r*sin(TAU*u)-.12*y,y,-.02-r*cos(TAU*u)))},tone);
+      hang(shape,()=>(finish(.75,.04),C(0xd3230f)));hang(cap,()=>(finish(.6,.04),C(0xf6c12e)));
+      hang([[.0222,-.036],[.0225,-.035],[.0225,.008],[.0222,.009]],()=>(finish(.1,.1),C(0xf7ecd2)));
+      hang([[.0229,-.022],[.0231,-.021],[.0231,-.006],[.0229,-.005]],(u)=>C(abs(u-.5)>.36?0x3f6b2a:0xf7ecd2));
+      hang([[.0224,.013],[.026,.017],[.0224,.021]],()=>gild(wear.band,.2))
+    }else if(wear.badge==='note'){
+      // The beat across the chest and a golden pair of notes where the straps cross
+      const beat=[.45,.8,.55,1,.7,.9,.5,.75,.4];
+      beat.forEach((k,i)=>{const a=(i-4)*.105;for(let j=0;j<Math.round(k*7);j++)sheet(3,1,(u,v)=>skinAt(a+(u-.5)*.075,.405+.017*j+.0115*v,.004),()=>(finish(.5,.7),blend(C(0x23cdb0),C(0xd8fff4),j/7)),false)});
+      const rope=(q,r)=>tube(q.map(([x,y])=>b.clone().add(V(x,y,-.012))),r,()=>gild(0xffd166),8);
+      rope([[.024,-.026],[.024,.04]],.0046);rope([[-.022,-.036],[-.022,.03]],.0046);rope([[-.024,.028],[.026,.039]],.0075);
+      for(const [x,y] of [[.0325,-.028],[-.0135,-.038]])sheet(14,8,(u,v)=>b.clone().add(V(x+.0155*sin(PI*v)*sin(TAU*u),y+.0115*cos(PI*v)+.004*sin(PI*v)*sin(TAU*u),-.012-.009*sin(PI*v)*cos(TAU*u))),()=>gild(0xffd166))
     }else sheet(4,2,(u,v)=>{const a=TAU*(u+.125),r=[.036,.036,.022][Math.round(v*2)];return b.clone().add(V(r*sin(a)*.9,r*cos(a),[.006,-.004,-.002][Math.round(v*2)]))},(u,v)=>gild(wear.band,v===1?.6:0));
     return bake(parent)
   }
@@ -5779,7 +5968,7 @@ function createPerson(index,mat,lite=false){
     sheet(72,20,(u,v)=>at(...point(TAU*u-PI,v**.9)),(u,v,p)=>blend(blend(pearl,C(0xb9a4b4),sat(3.4*(v-.72))*.55),C(0x8f7690),.55*peak(abs(p.x),p.y,.088,.123,.05,.018)));
     finish(.7,-1);tube(Array.from({length:73},(_,i)=>{const [x,y]=point(TAU*i/72-PI,1);return at(x,y,.002)}),.0048,gold,6);
     // A stroke of the brush lies on the shell: points, width along it, paint
-    const stroke=(q,w,c,shine=.5,lift=.0016)=>{finish(shine,.04);const l=spline(q.map(([x,y])=>[x,y,0]),18);sheet(18,3,(u,v)=>{const i=Math.round(u*18),a=l[max(0,i-1)],b=l[min(18,i+1)],n=V(b.y-a.y,a.x-b.x,0).normalize(),h=w(u)*(v-.5);return at(l[i].x+n.x*h,l[i].y+n.y*h,lift+.0006*sin(PI*v))},(u,v)=>c.isColor?c:c(u,v),false)},leaf=(k,p=1)=>u=>k*sin(PI*min(1,u**p))**.8;
+    const painted=[],stroke=(q,w,c,shine=.5,lift=.0016)=>{finish(shine,.04);const from=pos.length;const l=spline(q.map(([x,y])=>[x,y,0]),18);sheet(18,3,(u,v)=>{const i=Math.round(u*18),a=l[max(0,i-1)],b=l[min(18,i+1)],n=V(b.y-a.y,a.x-b.x,0).normalize(),h=w(u)*(v-.5);return at(l[i].x+n.x*h,l[i].y+n.y*h,lift+.0006*sin(PI*v))},(u,v)=>c.isColor?c:c(u,v),false);painted.push([from,pos.length])},leaf=(k,p=1)=>u=>k*sin(PI*min(1,u**p))**.8;
     for(const d of [1,-1]){
       stroke([[d*.028,.098],[d*.06,.116],[d*.1,.138],[d*.15,.176]],leaf(.036,.8),black,.7);
       stroke([[d*.05,.111],[d*.075,.123],[d*.105,.14]],leaf(.0135),glow,0,.0032);
@@ -5795,7 +5984,26 @@ function createPerson(index,mat,lite=false){
     }
     stroke([[0,.232],[0,.2],[0,.166]],leaf(.03),blush);stroke([[0,.215],[0,.2],[0,.184]],leaf(.012),pearl);
     finish(.8,.04);sheet(16,8,(u,v)=>{const a=TAU*u,b=PI*v,p=at(0,.034);return V(.0155*sin(b)*sin(a),.036+.0105*cos(b),p.z+.002-.011*sin(b)*abs(cos(a)))},()=>black);
-    return {crown:null,mask:bake(parent)}
+    // A porcelain face cannot move, but its paint can: eyes, brow strokes and the thin mouth.
+    const mask=bake(parent),paint=mask.geometry.attributes.position,calm=paint.array.slice();
+    let shown='',left=0;
+    const feel=(name,dt=0)=>{
+      if(!FEELINGS[name])name='calm';
+      if(name!==shown){shown=name;left=.22}
+      if(left<=0)return;
+      left=dt>0?left-dt:0;const k=left<=0?1:1-exp(-20*dt),f=FEELINGS[name],get=(n,d)=>{const v=f[n]||0;return v.length?v[d>0?0:1]:v};
+      for(const [from,to] of painted)for(let i=from;i<to;i+=3){
+        const x=calm[i],y=calm[i+1],u=abs(x),d=x<0?-1:1,line=.098+.6*(u-.028),eye=u>.02&&u<.156&&y>.085&&abs(y-line)<.034,top=y>.118&&!eye;
+        let to=y;
+        if(eye)to=line+(y-line)*max(.12,1-.95*get('shut',d)-.4*get('low',d))+.012*get('inner',d)*(1-u/.15);
+        else if(top)to+=.022*mix(get('inner',d),get('outer',d),ease((u-.02)/.14))*(get('inner',d)>0?.35:1);
+        else if(y<.02&&u<.06)to+=.02*get('up',d)*ease(u/.055)-.012*(f.jaw||0)*(1-u/.06);
+        const goal=[x,to,calm[i+2]+at(x,to).z-at(x,y).z-(name==='calm'?0:.003)];
+        for(let c=0;c<3;c++)paint.array[i+c]+=(goal[c]-paint.array[i+c])*k
+      }
+      paint.needsUpdate=true
+    };
+    return {crown:null,mask,feel}
   }
   // Yura's hood: one soft shell from the edge around her face to the back of the head, open over the collar
   function hood(parent){
@@ -6417,7 +6625,22 @@ function createFighter(hero,lite,celebrate) {
   let gait=0,motion=0,headingX=0,headingZ=0,land=0,airborne=false,clock=0,previous='',blend=1,from=null,lastTime=-1,previousPhase=-1,
     rush=0,flow=0,fell=0,hard=false,tumble=0,flipping=0;
   const lastHands=[V(),V()],lastDir=[V(),V()],turn=new T.Matrix4();
+  // What the face says about the fight. Each fighter falls back to a mood and a cheer of their own from the roster.
+  function feeling(p,act){
+    const {mood='stern',cheer='joy'}=roster[hero],a=p.action,t=p.phase||0;
+    if(p.salute!=null)return hero===8&&p.salute>.04&&p.salute<.4?'yawn':cheer;
+    if(a==='dead')return t<.35&&!(p.hit<.2)?'pain':'out';
+    if(a==='stun')return p.react==='heavy'||!p.hitStun&&t<.7?'shock':'pain';
+    if(p.hit>.25)return 'pain';
+    if(act==='nap')return t>.12&&t<.92?'sleep':mood;
+    if(act==='called'||act==='calm')return 'smug';
+    if(a==='swing'||a==='skill'||a==='feint')return t<.86?'rage':mood;
+    if(a==='draw'||a==='shoot')return 'aim';
+    if(a==='guard'||a==='dash')return 'grit';
+    return p.hp<roster[hero].life*.25?'worry':mood
+  }
   function pose(p,time,dt=.016,composure=0,seekSample=false){
+    const cut=dt===0||time<lastTime-.13;
     if(!seekSample&&(dt===0||time<lastTime-.13)){
       // The move viewer can scrub to arbitrary frames in either direction.
       // Rebuild a short sweep from authored poses, never from a future frame.
@@ -7146,10 +7369,11 @@ function createFighter(hero,lite,celebrate) {
       const line=nock.clone().sub(ends[i]);strings[i].scale.y=line.length();
       strings[i].quaternion.setFromUnitVectors(up,line.normalize())
     }
-    drape(time,dt)
+    drape(time,dt);
+    if(!seekSample)looks.feel(feeling(p,act),cut?0:dt)
   }
   pose({action:'idle'},0,0);
-  return {hairs:looks.hairs,root,pose,cue}
+  return {hairs:looks.hairs,feel:looks.feel,root,pose,cue}
 }
 ;
 
