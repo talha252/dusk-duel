@@ -110,6 +110,8 @@ async def duel(req):
                 player = req.app[LADDER].who(req)
                 if not player:
                     return await refuse(ws, "signin")
+                if not req.app[LADDER].judge.ready():
+                    return await refuse(ws, "unavailable")
             ticket,key=reconnect.invitation(hello)
             room=Room(hello["seat"],ws,key)
             room.ranked = player
@@ -160,11 +162,11 @@ async def duel(req):
         msgs=size=0
         kinds={'ready','pause','ping','pong','bye','start' if host else 'ctrl'}
         if room.ranked:
-            kinds.add('result')
-        elif not room.listing:
-            kinds.update(('ice','path','sdp'))
-        if host:
+            kinds.add('ctrl')
+        elif host:
             kinds.add('world')
+        if not room.ranked and not room.listing:
+            kinds.update(('ice','path','sdp'))
         while not room.done and not ws.closed:
             if time.monotonic() > room.expires:
                 lost = blame = False
@@ -198,11 +200,6 @@ async def duel(req):
                 continue
             if not isinstance(data,dict) or data.get("k") not in kinds or "op" in data:
                 return await refuse(ws,"invalid")
-            if data["k"] == "result":
-                lost = True
-                if room.contest and not host:
-                    await room.contest.confirm(data)
-                continue
             if data["k"]=='bye':
                 break
             lost = True
@@ -222,9 +219,17 @@ async def duel(req):
                 target = room.recovery.peers[int(host)]
             else:
                 target=room.guest if host else room.host
-            if room.contest and not room.contest.hear(int(not host), data):
-                lost = False
-                return await refuse(ws, "invalid")
+            if room.contest:
+                if data["k"] == "ping":
+                    # The server decides, so what counts is the way to the server.
+                    await ws.send_json({"k":"pong","v":data.get("v")})
+                    continue
+                heard = room.contest.hear(int(not host), data)
+                if heard is False:
+                    lost = False
+                    return await refuse(ws, "invalid")
+                if heard is None:
+                    continue
             if target is not None and not target.closed:
                 try:
                     await asyncio.wait_for(target.send_str(msg.data), timeout=3)
@@ -257,9 +262,10 @@ def application():
     app=web.Application(client_max_size=32768)
     board = app[BOARD] = directory.Directory(reconnect.VERSION)
     app.on_cleanup.append(board.totals.close)
+    ladder = app[LADDER] = ranked.Ladder()
+    app.on_cleanup.append(ladder.judge.close)
     played, records = usage.Usage(), matchlog.MatchLog()
     app.on_cleanup.append(played.close)
-    ladder = app[LADDER] = ranked.Ladder()
     profile = profiles.handler(lambda: ORIGIN)
 
     async def post(req):

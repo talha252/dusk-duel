@@ -78,7 +78,7 @@ class Statistics(TeamRelay):
         self.assertEqual(await self.totals(), before, "Asking for totals never counts a match")
         # The lobby answers on the same address, and its polls do not use up anyone's reports.
         for _ in range(100):
-            self.assertIn("waiting", await self.send(dict(op="browse", version=17)))
+            self.assertIn("waiting", await self.send(dict(op="browse", version=18)))
         self.assertLess(sum(self.played.visits.values()), 100)
 
     async def test_limit(self):

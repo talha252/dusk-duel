@@ -11,7 +11,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 src = root / 'src'
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist/index.html'
-version = 'v0.16.2'  # The title screen and every message take it from here.
+version = 'v0.17.0'  # The title screen and every message take it from here.
 s = (src / 'template.html').read_text()
 sys.path.insert(0, str(root / 'deploy'))
 sys.dont_write_bytecode = True
@@ -31,7 +31,7 @@ fighters/people fighters/arms fighters/moves fighters/goods fighters/fighters sc
 scene/world scene/showcase scene/intro menus/menu scene/soundscape
 lessons/handbook lessons/drills lessons/tutorial
 menus/progress menus/market menus/cards menus/cloud reports/usage reports/matchlog online/ranked online/lobby online/team
-online/latency online/squad reports/tuning lessons/training reports/testing main
+online/latency online/squad reports/tuning online/referee lessons/training reports/testing main
 """.split()]
 styles = [src / (name + '.css') for name in """
 menus/extras menus/journey lessons/tutorial online/team menus/progress menus/edition online/reconnect fighters/victory

@@ -21,11 +21,11 @@ function addRow(list,row){if(record&&record.data[list].length<mostRecordRows)rec
 function openRecord(builds){
  sendRecords();
  if(coach||trainingRun||replayRun||!canSync())return;
- const online=!!(link||teamMatch?.send),deciding=!online||!!(link||teamMatch).host;
+ const online=!!(link||teamMatch?.send),host=online&&!!(link||teamMatch).host,deciding=!online||!!(teamMatch?host:decides(link));
  // Both browsers of an online match note the same number, which the host passes on with the fight.
  if(deciding)state.match=recordId();
  record={online,deciding,round:0,quiet:null,frames:0,data:{id:recordId(),match:'',release:gameVersion,mode:format,venue:currentVenue(),
-   role:online?(deciding?'host':'guest'):'solo',ranked,upgraded:!!(teamMatch?teamMatch.upgraded:!link||upgraded),
+   role:online?(host?'host':'guest'):'solo',ranked,upgraded:!!(teamMatch?teamMatch.upgraded:!link||upgraded),
    seat:me,heroes:[...picks],builds:builds.map(b=>b||null),wave:solo?solo.wins+1:0,
    score:[0,0],result:'open',ended:'',seconds:0,rounds:[],hits:[],waits:[],slow:[],errors:[]}}
 }

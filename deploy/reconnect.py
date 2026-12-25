@@ -11,7 +11,7 @@ try:
 except ImportError:
     import guests
 
-VERSION = 17
+VERSION = 18
 GRACE = 15
 # Everyone in the game, in the order of the game's roster. Append new fighters. Saves and statistics use the position.
 FIGHTERS = ("Kaien", "Yura", "Ren", "Merve", "Talha", "Enes", "Ferit", "Ahmet Hakan", "Haluk", "Arda", "Sanjar")
@@ -56,6 +56,9 @@ class Seats:
         await asyncio.gather(*(asyncio.wait_for(ws.send_json(msg), timeout=1)
                                for ws in self.peers if ws is not None and not ws.closed),
                              return_exceptions=True)
+        contest = getattr(self.room, "contest", None)
+        if contest:
+            contest.freeze()
 
     async def lost(self, ws):
         async with self.lock:

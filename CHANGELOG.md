@@ -4,6 +4,11 @@ What changed for players in each version, newest first. Version numbers without 
 
 Players with different network protocols cannot meet online. Reload older tabs after an update.
 
+## v0.17.0
+
+- The server now runs [ranked duels](docs/player-guide.md#ranked-duels). A changed page can no longer win one, and hosting brings no advantage
+- Network protocol 18
+
 ## v0.16.0
 
 - Add a [record of every match](docs/player-guide.md#match-records) for the developers while the game is in development, with a notice and a switch to turn it off

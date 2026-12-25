@@ -17,7 +17,7 @@ The game version is in `tools/pack.py`. The network protocol is `VERSION` in `de
 | Combat, bot decisions or tuning | `src/combat/engine.js` | `node test/engine05.cjs`, `node test/combos05.cjs`, `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs`. For bow and sword also `node test/aim120.cjs` and `node test/bowplan.cjs`. For balance `node tools/lab.cjs --base main` |
 | Team lobby, targeting or relay | `src/online/team.js`, `src/online/team.css`, `src/online/squad.js`, `deploy/teams.py` | `python3 test/teamnet08.py`, `python3 test/check05.py teamlobby08.cjs` and a four-seat match |
 | Public lobby and live stats | `src/online/lobby.js`, `src/online/lobby.css`, `deploy/directory.py` | `python3 test/directory084.py` and `python3 test/check05.py lobby084.cjs` |
-| Ranked duels, ratings and leaderboard | `src/online/ranked.js`, `src/online/ranked.css`, `deploy/ranked.py` | `python3 test/ranked130.py`, then [a duel with two accounts](docs/architecture.md#ranked-duels) |
+| Ranked duels, ratings and leaderboard | `src/online/ranked.js`, `src/online/ranked.css`, `src/online/referee.js`, `deploy/ranked.py`, `deploy/judge.py` | `node test/referee170.cjs`, `python3 test/ranked130.py`, then [a duel with two accounts](docs/architecture.md#ranked-duels) |
 | Fighter statistics | `src/reports/usage.js`, `deploy/usage.py` | `python3 test/usage086.py` and `python3 test/check05.py usage086.cjs` |
 | Match records | `src/reports/matchlog.js`, `deploy/matchlog.py` | `python3 test/matchlog160.py` and `python3 test/check05.py usage086.cjs` |
 | Latency compensation | `src/online/latency.js`, `src/combat/engine.js`, `src/main.js`, `src/online/squad.js` | `node test/delay084.cjs`, `node test/latency082.cjs` |
@@ -63,7 +63,7 @@ The game version is in `tools/pack.py`. The network protocol is `VERSION` in `de
 
 ## Preserve game behavior
 
-- **Combat.** The host simulates 60 ticks per second. Resolve simultaneous contacts before applying reactions. Test both slot orders. Missing input invokes a bot. Use `STILL()` for an inactive opponent. Limits for plain arrows live in `BOW`. Arrows from skills ignore them. Pass new blows through `deliver()` so [remote players](docs/architecture.md#latency-compensation) can defend by what they see.
+- **Combat.** The host simulates 60 ticks per second. In ranked duels the server does, with the engine from the same page, and no browser may decide there. Resolve simultaneous contacts before applying reactions. Test both slot orders. Missing input invokes a bot. Use `STILL()` for an inactive opponent. Limits for plain arrows live in `BOW`. Arrows from skills ignore them. Pass new blows through `deliver()` so [remote players](docs/architecture.md#latency-compensation) can defend by what they see.
 - **Visuals.** Use shared moves and events. Choose celebrations by fighter ID or by the one they bought, independent of seat or weapon style. Keep animation from changing combat, saves or network messages. The engine never reads a good: a weapon's `long` and `trail` are looks, reach and damage stay in `roster.js`.
 - **Controls.** Only a fresh Guard press during the first ordinary strike can feint. Guard + Dodge during hitstun breaks a combo. Touch buttons fade when `unavailable()` rules a move out, so keep it in step with `player()`. Check keyboard, touch and guest inputs.
 - **Aim.** `aim` 0 means the game aims. That shot must stay as good as it is, since new players rely on it.
@@ -97,7 +97,7 @@ Each fact has one place. Link to it instead of repeating it.
 | [Roadmap](docs/roadmap.md) | What comes next and open questions. Remove an entry when it ships |
 | [Architecture](docs/architecture.md) | How the code works and why |
 | [Balance and testing](docs/balance.md) | Test tools, targets and measured results |
-| [Cups and seasons](docs/competitive.md) and [Code cleanup](docs/cleanup.md) | Plans for larger work |
+| [Cups and seasons](docs/competitive.md), [Fair play](docs/fair-play.md) and [Code cleanup](docs/cleanup.md) | Plans for larger work |
 | [Self-hosting](docs/self-hosting.md) | Running a server, and what it stores |
 
 Write short, neutral sentences. The hosted game adds a paragraph of its own to `docs/architecture.md` and `docs/player-guide.md`. Renaming these files or rewriting the paragraphs around "Public rooms and live stats" and "Duel lobby and live stats" can stop the server's next update, so try the merge first.

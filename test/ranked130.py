@@ -14,26 +14,49 @@ from aiohttp import ClientSession, CookieJar, WSMsgType
 from aiohttp.test_utils import TestServer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from deploy import profiles, ranked, reconnect, rooms
+from deploy import judge, profiles, ranked, reconnect, rooms
 
 VERSION = reconnect.VERSION
 HOST = dict(op="host", version=VERSION, seat=1, ranked=True)
 SECRET = "a long passphrase"
 
 
-class Ranked(unittest.IsolatedAsyncioTestCase):
+class Script:
+    """Stands in for judge.py. The test says what happens in the fight."""
+
+    def __init__(self):
+        self.told = []
+
+    def ready(self):
+        return True
+
+    async def begin(self, contest, heroes, seat):
+        self.contest, self.order = contest, (heroes, seat)
+
+    def tell(self, op, contest, **data):
+        self.told.append((op, data))
+
+    async def close(self, app):
+        pass
+
+
+class Room(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         tmp = self.enterContext(tempfile.TemporaryDirectory())
         self.database = Path(tmp) / "profiles.sqlite3"
         self.enterContext(patch.dict(os.environ, {"STATE_DIRECTORY": tmp}))
         self.enterContext(patch.object(rooms, "ORIGIN", "https://duel.invalid"))
-        self.enterContext(patch.object(ranked, "SHORTEST", 0))
         # A cheap hash. These tests are not about passphrases.
         self.enterContext(patch.object(profiles, "password_hash", lambda word, salt: (word.encode() + salt)[:32]))
         rooms.joins.clear()
+        self.judge = self.referee()
+        self.enterContext(patch.object(ranked, "Judge", lambda: self.judge))
         self.app = rooms.application()
         self.server = await self.enterAsyncContext(TestServer(self.app))
         self.ada, self.bob = await self.player("Ada"), await self.player("Bob")
+
+    def referee(self):
+        return Script()
 
     async def device(self):
         rooms.joins.clear()
@@ -95,24 +118,31 @@ class Ranked(unittest.IsolatedAsyncioTestCase):
         while (await self.guest.receive_json(timeout=3)).get("k") != "start":
             pass
 
-    async def show(self, host, guest, stage="fight", n=0):
-        await self.host.send_json(dict(k="world", roundId=n, seq=1, g=dict(score=[guest, host], stage=stage)))
-        while (await self.guest.receive_json(timeout=3)).get("k") != "world":
+    async def world(self, ws):
+        while (data := await ws.receive_json(timeout=3)).get("k") != "world":
             pass
+        return data
 
-    async def play(self, n=0, won=True, seen=None):
-        """A whole duel, two to nothing. seen is the score the guest's page reports, or None for the real one."""
+    async def show(self, host, guest, stage="fight"):
+        self.judge.contest.picture(dict(g=dict(score=[guest, host], stage=stage), replay={}))
+        ours, theirs = [await self.world(ws) for ws in (self.host, self.guest)]
+        self.assertEqual(ours, theirs)
+        return ours
+
+    async def play(self, n=0, won=True):
+        """A whole duel, two to nothing."""
         await self.begin(n)
         for points in (0, 1, 2):
-            await self.show(*(points, 0)[::1 if won else -1], n=n)
-        await self.show(*(2, 0)[::1 if won else -1], stage="over", n=n)
-        await self.guest.send_json(dict(k="result", n=n, score=seen or ([0, 2] if won else [2, 0])))
+            await self.show(*(points, 0)[::1 if won else -1])
+        await self.show(*(2, 0)[::1 if won else -1], stage="over")
         return [await self.hear(ws, "ranked") for ws in (self.host, self.guest)]
 
     def rows(self):
         with closing(sqlite3.connect(self.database)) as db:
             return db.execute("SELECT host_fighter,guest_fighter,host_score,guest_score,winner,ended,state FROM ranked").fetchall()
 
+
+class Ranked(Room):
     async def test_who_may_play(self):
         stranger = await self.device()
         self.assertEqual((await self.hear(await self.open(stranger, **HOST), "error"))["reason"], "signin")
@@ -172,38 +202,70 @@ class Ranked(unittest.IsolatedAsyncioTestCase):
         with patch.object(ranked.time, "time", lambda: tomorrow):
             self.assertEqual((await self.play(6))[0]["state"], "ok")
 
-    async def test_disagreement(self):
+    async def test_an_old_dispute_can_be_settled(self):
+        """Before v0.17.0 two browsers could disagree about a result."""
         await self.pair()
-        ours, _ = await self.play(seen=[2, 0])
-        self.assertEqual((ours["state"], ours["before"], ours["after"]), ("disputed", 1000, 1000))
-        self.assertEqual(self.rows()[0][-1], "disputed")
-        self.assertEqual(await self.ask(op="ranking"), dict(players=[], new=[]))
-        # The owner lets it count.
-        with closing(sqlite3.connect(self.database)) as db, db:
-            db.execute("UPDATE ranked SET state='ok'")
-        self.app[rooms.LADDER].at = -100
-        self.assertEqual((await self.ask(op="ranking"))["new"][0]["name"], "Ada")
+        await self.play()
+        for state, expected in (("disputed", []), ("ok", ["Ada", "Bob"])):
+            with closing(sqlite3.connect(self.database)) as db, db:
+                db.execute("UPDATE ranked SET state=?", (state,))
+            self.app[rooms.LADDER].at = -100
+            self.assertEqual([p["name"] for p in (await self.ask(op="ranking"))["new"]], expected)
 
-    async def test_made_up_scores(self):
+    async def test_a_browser_cannot_send_a_fight(self):
+        for k in ("world", "result"):
+            await self.pair()
+            await self.begin()
+            await self.host.send_json(dict(k=k, roundId=0, n=0, seq=1, score=[0, 2], g=dict(score=[0, 2], stage="over")))
+            self.assertEqual((await self.hear(self.host, "error"))["reason"], "invalid")
+            # Whoever tries it breaks the rules, and that is leaving.
+            self.assertTrue((await self.hear(self.guest, "ranked"))["won"])
+
+    async def test_controls_go_to_the_judge_only(self):
         await self.pair()
         await self.begin()
-        await self.show(2, 0)
-        await self.show(2, 0, "over")
-        await self.guest.send_json(dict(k="result", n=0, score=[0, 2]))
-        self.assertEqual((await self.hear(self.host, "ranked"))["state"], "disputed")
-        with patch.object(ranked, "SHORTEST", 60):
-            self.assertEqual((await self.play(1))[0]["state"], "disputed")
+        self.assertEqual(self.judge.order, ([3, 3], 1))
+        for ws in (self.host, self.guest):
+            await ws.send_json(dict(k="ctrl", roundId=0, seq=1, a=dict(atk=True)))
+            await ws.send_json(dict(k="ctrl", roundId=1, seq=2, a=dict(atk=True)))
+            await ws.send_json(dict(k="ping", v=5))
+            while (answer := await ws.receive_json(timeout=3)).get("k") != "pong":
+                pass
+            self.assertEqual(answer["v"], 5)
+        self.assertEqual([data for op, data in self.judge.told if op == "controls"],
+                         [dict(seat=seat, a=dict(atk=True)) for seat in (1, 0)])
 
-    async def test_silent_guest(self):
+    async def test_pauses_and_lost_lines_stop_the_fight(self):
         await self.pair()
         await self.begin()
-        for score in ((1, 0), (2, 0)):
-            await self.show(*score)
-        await self.show(2, 0, "over")
-        self.assertEqual(self.rows(), [])
-        with patch.object(ranked, "ANSWER", 0):
-            await self.host.send_json(dict(k="ping", heartbeat=True))
-            self.assertEqual((await self.hear(self.host, "ranked"))["state"], "ok")
+
+        async def held(on):
+            for _ in range(100):
+                if self.judge.told and self.judge.told[-1] == ("hold", dict(on=on)):
+                    return
+                await asyncio.sleep(.02)
+            self.fail(self.judge.told)
+        await self.guest.send_json(dict(k="pause", v=True))
+        await held(True)
+        await self.guest.send_json(dict(k="pause", v=False))
+        await held(False)
+        seats = list(reconnect.tickets.values())[-1][0]
+        ticket = seats.keys[1]
+        await self.guest.close()
+        await held(True)
+        self.guest = await self.open(self.bob, op="resume", version=VERSION, ticket=ticket)
+        await self.hear(self.guest, "back")
+        await held(False)
+        # A line that broke at the last blow still gets the result.
+        await self.guest.close()
+        await self.hear(self.host, "hold")
+        self.judge.contest.picture(dict(g=dict(score=[0, 2], stage="over"), replay={}))
+        self.guest = await self.open(self.bob, op="resume", version=VERSION, ticket=ticket)
+        self.assertEqual((await self.world(self.guest))["g"]["stage"], "over")
+
+    async def test_no_judge(self):
+        with patch.object(self.judge, "ready", lambda: False):
+            self.assertEqual((await self.hear(await self.open(self.ada, **HOST), "error"))["reason"], "unavailable")
 
     async def test_leaving(self):
         for leaver in (0, 1):
@@ -273,12 +335,6 @@ class Ranked(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(.2)
             await self.guest.send_json(dict(k="ping", heartbeat=True))
             self.assertTrue((await self.hear(self.host, "ranked"))["won"])
-        await self.pair()
-        await self.begin()
-        with patch.object(ranked, "SILENCE", .1):
-            await asyncio.sleep(.2)
-            await self.guest.send_json(dict(k="ping", heartbeat=True))
-            self.assertTrue((await self.hear(self.guest, "ranked"))["won"])
 
     async def test_a_host_cannot_start_alone(self):
         for ready, pair in ((False, [3, 3]), (True, [4, 3])):
@@ -308,6 +364,74 @@ class Ranked(unittest.IsolatedAsyncioTestCase):
     def test_rating_steps(self):
         for gap, won in ((200, 24), (0, 16), (-200, 8)):
             self.assertEqual(round(32 * (1 - ranked.expected(1000, 1000 + gap))), won)
+
+
+@unittest.skipUnless(judge.Judge.ready(), "needs Node.js and the built page")
+class Referee(Room):
+    """The real engine in the real process. Both players send their controls and nothing else."""
+
+    def referee(self):
+        return judge.Judge()
+
+    async def fight(self, n=0):
+        """The host strikes and the guest stands still, until the duel is over."""
+        await self.begin(n, (0, 4))
+        seq, last, seen = 0, None, []
+
+        async def strike():
+            nonlocal seq
+            while True:
+                seq += 1
+                await self.host.send_json(dict(k="ctrl", roundId=n, seq=seq, a=dict(atk=seq % 2 == 0, z=1, skill=-1, seen=1e9)))
+                await self.guest.send_json(dict(k="ctrl", roundId=n, seq=seq, a=None if seq % 2 else dict(x="1", seen=[])))
+                await asyncio.sleep(.05)
+        striking = asyncio.create_task(strike())
+        try:
+            while not last or last["g"]["stage"] != "over":
+                last = await self.world(self.host)
+                seen.append((last["seq"], last["g"]["t"]))
+        finally:
+            striking.cancel()
+        self.assertEqual(seen, sorted(seen))
+        return last
+
+    async def test_a_whole_duel(self):
+        await self.pair()
+        last = await self.fight()
+        game = last["g"]
+        self.assertEqual((game["score"], [p["hero"] for p in game["players"]]), ([0, 2], [4, 0]))
+        self.assertRegex(game["match"], "^[0-9a-f]{20}$")
+        self.assertEqual((last["replay"]["score"], last["replay"]["seat"]), ([0, 2], 1))
+        self.assertTrue((await self.hear(self.host, "ranked"))["won"])
+        self.assertFalse((await self.hear(self.guest, "ranked"))["won"])
+        # The process ends with the last duel, and a rematch starts it again.
+        await asyncio.wait_for(self.judge.reader, 5)
+        self.assertIsNone(self.judge.process)
+        await self.begin(1)
+        self.assertEqual((await self.world(self.guest))["g"]["score"], [0, 0])
+
+    async def test_a_pause_stops_the_clock(self):
+        await self.pair()
+        await self.begin()
+        while (await self.world(self.host))["g"]["t"] < .3:
+            pass
+        await self.guest.send_json(dict(k="pause", v=True))
+        # Running, it would send some 30 pictures per second with a new time in each.
+        last = None
+        for _ in range(60):
+            before, last = last, (await self.world(self.host))["g"]["t"]
+            if before == last:
+                break
+        self.assertEqual(before, last)
+
+    async def test_a_broken_process_costs_nobody_points(self):
+        await self.pair()
+        await self.begin()
+        await self.world(self.host)
+        self.judge.process.kill()
+        await self.closed(self.host)
+        await self.closed(self.guest)
+        self.assertEqual((self.rows(), self.judge.duels), ([], {}))
 
 
 if __name__ == "__main__":

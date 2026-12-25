@@ -352,8 +352,8 @@ function agree(m){
  if(!link.host&&!paired&&m.n===-1)upgraded=m.upgraded===true;
  if(m.upgraded!==upgraded)return;
  rivalLevel=Number.isInteger(m.level)?clamp(m.level,0,30):0;rivalLook=cleanLook(m.look);
- // The host decides every hit, so the host's values count. The live address knows only the normal ones.
- if(!link.host)tune(testing?m.values:null);
+ // The host decides every hit, so the host's values count. The live address and the server know only the normal ones.
+ if(!link.host||ranked)tune(testing&&!ranked?m.values:null);
  if(m.n===-1&&mode==='lobby'&&!peerReady){
    if(link.host){
      if(!ranked&&m.hero===picks[me]||m.format!==format||(format==='tour'&&m.venue===homeArena))return;
@@ -458,7 +458,7 @@ function button(id,on){
      if((id==='guard'&&held.dash)||(id==='dash'&&held.guard)){
        pulses.breaker=true;countPress('breaker');
        const p=state.players[me];
-       if((link&&!link.host||teamMatch&&!teamMatch.host)&&canBreak(p)&&p.stunId)pulses.hitToken=p.stunId
+       if((link&&!decides(link)||teamMatch&&!teamMatch.host)&&canBreak(p)&&p.stunId)pulses.hitToken=p.stunId
      }
    }
    held[id]=true
@@ -472,17 +472,6 @@ function localInput(){
  const escape=!!pulses.breaker&&(state.players[me].action==='stun'||!!pulses.hitToken);
  const a={x:clamp(+heldOr('right')-heldOr('left')+stickX,-1,1),z:clamp(+heldOr('up')-heldOr('down')+stickZ,-1,1),
  swap:!!pulses.swap,aimAt:pulses.aimAt,skill:pulses.s0?0:pulses.s1?1:pulses.s2?2:-1,atk:!!pulses.atk,jump:!!pulses.jump,dash:!!pulses.dash&&!escape,breaker:!!pulses.breaker,hitToken:pulses.hitToken||0,bow:heldOr('bow'),guard:heldOr('guard'),guardTap:!!pulses.guard,aim,seen:shown};pulses={};return a
-}
-// The host reads a guest's controls. Presses stay until the next tick, with the moment they were
-// made even when several packets arrive together.
-function readInput(input,a){
- if(!(input.guardTap||input.dash||input.jump||input.skill>=0))input.seen=Number.isFinite(a.seen)?a.seen:undefined;
- if([0,1,2].includes(a.skill))input.skill=a.skill;
- for(const k of ['x','z','aim'])input[k]=Number.isFinite(a[k])?clamp(a[k],-1,1):0;
- for(const k of ['guardTap','atk','jump','dash','breaker','swap'])if(a[k]===true)input[k]=true;
- if(Number.isInteger(a.aimAt)&&a.aimAt>=0&&a.aimAt<4)input.aimAt=a.aimAt;
- if(a.breaker===true)input.hitToken=Number.isSafeInteger(a.hitToken)&&a.hitToken>0?a.hitToken:0;
- for(const k of ['bow','guard'])input[k]=a[k]===true
 }
 document.addEventListener('keydown',e=>{
  if(recovering)return;
@@ -624,8 +613,11 @@ function receive(m){
  if(m.k==='ping')link.send({k:'pong',v:m.v});
  if(m.k==='pong'&&m.v===pingAt)ping=Math.round(now-m.v);
  if(m.k==='pause'&&typeof m.v==='boolean'&&peerPause!==m.v){peerPause=m.v;clearControls();pauseMenu()}
- if(m.k==='ctrl'&&link.host&&m.a&&typeof m.a==='object')readInput(remote,m.a);
- if(m.k==='world'&&!link.host){takeSnapshot(m.g);if(state.stage==='over')finish()}
+ if(m.k==='ctrl'&&decides(link)&&m.a&&typeof m.a==='object')readInput(remote,m.a);
+ if(m.k==='world'&&!decides(link)){
+   // The server adds the controls of the whole duel to its last picture, for the match record.
+   if(link.host&&m.replay)recorder={save:()=>m.replay};
+   takeSnapshot(m.g);if(state.stage==='over')finish()}
 }
 function interp(dt){
  if(!previous||!buffer)return state;
@@ -680,7 +672,7 @@ function start(i){
  $('arena').focus({preventScroll:true});
  const builds=teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])];
  if(solo||link||teamMatch||coach)trainingRun=replayRun=null;
- recorder=!(coach||teamMatch||trainingRun||replayRun||link&&!link.host)?recordFight(picks,builds,me):null;
+ recorder=!(coach||teamMatch||trainingRun||replayRun||link&&!decides(link))?recordFight(picks,builds,me):null;
  const watch=watchFightFor(recorder);
  sim=replayRun||trainingRun||(coach?coach.run:solo?solo.begin(builds[0],watch):createDuel(picks,builds,watch));recorder?.begin(sim.g);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
  openRecord(builds);
@@ -703,8 +695,6 @@ function start(i){
 let cheered=-1;
 function finish(){
  if(mode!=='match')return;reportDuel(true);mode='over';
- // The relay compares what both browsers saw before it changes a rating.
- if(ranked&&link&&!link.host)link.relay({k:'result',n:nextGame,score:state.score});
  if(link)nextGame++;clearControls();
  const party=!$('victoryStage').hidden;hideVictory();
  stopScore();
@@ -753,7 +743,7 @@ function frame(now){
  if(link&&now-lastIn>20000){trouble('The connection stopped responding. Create a fresh match link to reconnect.');return}
  if(teamMatch){
    if(!teamStep(now,dt)){if(mode==='match')frameId=requestAnimationFrame(frame);return}
- }else if(link&&!link.host){
+ }else if(link&&!decides(link)){
    if(now-lastOut>26||Object.keys(pulses).length){
      const a=localInput();if(!link.send({k:'ctrl',a})){if(a.guardTap)pulses.guard=true;if(a.skill!==-1)pulses['s'+a.skill]=true;for(let k of ['atk','dash','jump','breaker','hitToken'])if(a[k])pulses[k]=a[k]}
      lastOut=now

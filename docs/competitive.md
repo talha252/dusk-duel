@@ -71,7 +71,6 @@ Test the pairings for every number from 4 to 16: nobody meets twice, no second f
 | --- | --- |
 | Ranked Team Duel | Needs four people at once and a second rating |
 | Matching by rating | With few people online it only makes everyone wait. Beating a weaker player already gives fewer points |
-| Coins as a prize | Coins follow from experience, which the browser reports. A mark given by the server cannot be faked |
+| Coins as a prize | Coins follow from experience, which the browser still reports. See [step 2 of fair play](fair-play.md#2-progress-and-goods) |
 | Banning fighters in cups | Try the same fighter for both first |
-| Replaying suspicious duels on the server | Possible, since the same controls give the same fight. Do not build it before somebody cheats |
-| Prizes of real value | Not while a player's browser decides the hits |
+| Prizes of real value | The server decides ranked duels since v0.17.0, but it cannot tell a program that presses the buttons from a good player |

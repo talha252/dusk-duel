@@ -121,6 +121,7 @@ def main():
     run("node", "test/teamcombat08.cjs")
     run("node", "test/saves083.cjs")
     run("node", "test/delay084.cjs")
+    run("node", "test/referee170.cjs")
     run("node", "test/cards087.cjs")
     run("node", "test/training08.cjs")
     run("node", "test/lab091.cjs")
