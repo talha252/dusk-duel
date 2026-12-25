@@ -178,7 +178,8 @@ function disconnect(){
  clearTimeout(timer);link?.close();link=null;paired=false;localPause=peerPause=localReady=peerReady=false;ping=pingAt=0;nextGame=0;
 }
 function menu(){
- if(recorder&&mode==='match')lastFight=recorder.save(state);
+ closeRecord('left');sendRecords();
+ if(testing&&recorder&&mode==='match')lastFight=recorder.save(state);
  trainingRun=replayRun=recorder=null;tune(myValues);
  teamDisconnect();teamMatch=null;picks=[preference,sparring];upgraded=false;duelBuilds=[null,null];
  showTeamBoard();refreshCareer();dressUp();world?.double?.(); // The second model of a mirror duel leaves with it.
@@ -188,6 +189,7 @@ function menu(){
  cancelAnimationFrame(frameId);disconnect();mode='home';clearControls();game.hidden=true;home.hidden=$('tools').hidden=false;$('notice').hidden=true;hideModal()
 }
 function trouble(msg){
+ noteError(msg);
  // Nothing has ended for a player who never got into a match.
  const title=['match','over'].includes(mode)?'Duel ended':'Could not start';
  const news=rankedNews;
@@ -542,7 +544,8 @@ game.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 function stickMove(e){
  if(e.pointerId!==stickID)return;const r=stick.getBoundingClientRect();
  let a=(e.clientX-r.x-r.width/2)/(r.width*.36),b=(r.y+r.height/2-e.clientY)/(r.height*.36),l=Math.max(1,len(a,b));
- stickX=a/l;stickZ=b/l;stick.firstChild.style.transform='translate('+stickX*80+'%,'+(-stickZ*80)+'%)'
+ // Two digits keep a match record short and still name every direction to within a degree.
+ stickX=Math.round(100*a/l)/100;stickZ=Math.round(100*b/l)/100;stick.firstChild.style.transform='translate('+stickX*80+'%,'+(-stickZ*80)+'%)'
 }
 stick.onpointerdown=e=>{stickID=e.pointerId;stick.setPointerCapture(stickID);stickMove(e)};
 stick.onpointermove=stickMove;
@@ -676,8 +679,10 @@ function start(i){
  $('arena').focus({preventScroll:true});
  const builds=teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])];
  if(solo||link||teamMatch||coach)trainingRun=replayRun=null;
- recorder=testing&&!(coach||teamMatch||trainingRun||replayRun||link&&!link.host)?recordFight(picks,builds,me):null;
- sim=replayRun||trainingRun||(coach?coach.run:solo?solo.begin(builds[0],recorder):createDuel(picks,builds,recorder));recorder?.begin(sim.g);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
+ recorder=!(coach||teamMatch||trainingRun||replayRun||link&&!link.host)?recordFight(picks,builds,me):null;
+ const watch=watchFightFor(recorder);
+ sim=replayRun||trainingRun||(coach?coach.run:solo?solo.begin(builds[0],watch):createDuel(picks,builds,watch));recorder?.begin(sim.g);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
+ openRecord(builds);
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
  showTeamBoard();
@@ -704,7 +709,8 @@ function finish(){
  stopScore();
  if(party)curtainCall(currentVenue());
  if(replayRun){replayOver();return}
- if(recorder)lastFight=recorder.save(state);
+ recordFrame(performance.now());closeRecord('done');
+ if(testing&&recorder)lastFight=recorder.save(state);
  const won=state.winner===(teamMatch?me>>1:me),decided=!coach&&state.winner!==-1,changed=rulesNote();
  rewards=!decided?'':changed||earnCareer(picks[me],won,state.players[me].uses)+countMatch(won);
  if(testing&&decided&&!teamMatch)rewards+=afterFight();
@@ -737,6 +743,7 @@ function showOutcome(kind,f){
 }
 function frame(now){
  if(mode!=='match')return;
+ recordFrame(now);
  if(recovering){frameId=requestAnimationFrame(frame);return}
  const dt=clamp((now-lastFrame)/1000,.001,.19)*(coach?.slow ? .35 : (replayRun||trainingRun)?.speed??1);lastFrame=now;
  if(link&&now-pingAt>1800){pingAt=now;link.send({k:'ping',v:now})}
@@ -769,7 +776,7 @@ function frame(now){
  }
  const pose=impactPose(state,lastFX,now);
  for(const f of state.fx)if(f.id>lastFX){
-   lastFX=f.id;world.collision(f);countEvent(f);
+   lastFX=f.id;world.collision(f);countEvent(f);recordEvent(f);
    eventSound(f,picks,state.fx);
    if(['solar','phantom','frost'].includes(f.type)){
       const burst=$('burst'),src=roster[picks[f.i]];

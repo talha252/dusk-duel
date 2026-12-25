@@ -11,7 +11,7 @@ function closeDirectory(){
 function privacyChoice(prefix){
  return '<div id="'+prefix+'Privacy" class="roomPrivacy"><label><input id="'+prefix+'Private" type="checkbox"> Private match</label>'+
    '<span id="'+prefix+'Visibility"></span>'+
-   (statsChoice==='off'?'':'<span class="statsHint">It still counts in the fighter statistics, without names.</span>')+'</div>'
+   (statsChoice==='off'?'':'<span class="statsHint">It is still recorded, so that the developers can find errors.</span>')+'</div>'
 }
 function bindPrivacy(prefix,button,privateLabel){
  const box=$(prefix+'Private');

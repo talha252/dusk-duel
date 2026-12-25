@@ -95,8 +95,8 @@ const handbook = {
        body:'Select Rematch to play again in the same room. Team Duel shows how many players are ready. Once everyone agrees, the score resets and you keep your fighters and sides. World Tour rotates the neutral arena.'},
       {title:'Reconnect',
        body:'Keep your tab open. A lost connection in a 1v1 or 2v2 match pauses play for up to 15 seconds. You rejoin automatically. Leaving or refreshing means you need a new invitation.'},
-      {title:'Fighter statistics',get body(){
-       return 'Finished matches add up to totals for each fighter: results, length, buttons used, hits and blocks. Solo and private matches count too. Names, accounts and single matches are never stored. See the totals in Duel lobby → Live stats.'+statsSwitch()}}
+      {title:'Match records',get body(){
+       return 'Finished matches add up to totals for each fighter: results, length, buttons used, hits and blocks. Solo and private matches count too. See the totals in Duel lobby → Live stats. They hold no names. While the game is being developed, the developers also keep a record of every match for up to 30 days: fighters, health, hits, controls, connection and errors, with your player name if you are signed in.'+statsSwitch()}}
     ]}
   ],
   arenas: [

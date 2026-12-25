@@ -1,8 +1,10 @@
 // Anonymous fighter statistics. Each browser reports its own player, once per finished match: fighter,
 // rival, result, length and how often each control was used. Never a name, account, room or date.
-const statsKey='dusk.statistics.v1';
+// The same switch also turns off the match records in matchlog.js. They came later and may name a player, so everybody
+// reads the new notice once. Who had said no before stays switched off.
+const statsKey='dusk.statistics.v2';
 let statsChoice='',tally=null;
-try{statsChoice=localStorage.getItem(statsKey)||''}catch{}
+try{statsChoice=localStorage.getItem(statsKey)||(localStorage.getItem('dusk.statistics.v1')==='off'?'off':'')}catch{}
 function chooseStats(on){
  statsChoice=on?'on':'off';
  try{localStorage.setItem(statsKey,statsChoice)}catch{}
@@ -34,7 +36,7 @@ function countMatch(won){
  if(!t||!canSync()||statsChoice==='off'||!teamMatch&&picks[0]===picks[1])return '';
  if(!statsChoice){
    chooseStats(true);
-   return '<div class="statsNotice"><div><strong>Fighter statistics</strong>'+statsSwitch()+'</div><p>From your next match on, the game counts your fighter, the result and the buttons you use. Solo and private matches count too. No names or accounts.</p></div>'
+   return '<div class="statsNotice"><div><strong>Match records</strong>'+statsSwitch()+'</div><p>Dusk Duel is still being developed. To find errors, it records every match you play: fighters, health, hits, controls and connection, with your player name if you are signed in. Solo and private matches count too. Only the developers see the records, for up to 30 days.</p></div>'
  }
  p.uses.forEach((n,i)=>{if(n)t.counts['skill'+(i+1)]=n});
  for(const k in t.counts)t.counts[k]=Math.min(5000,t.counts[k]);
@@ -106,7 +108,7 @@ function drawFighterStats(releases,release,group){
        (rivals.length?'<div class="lobbyFootnote">Won against '+rivals.join(', ')+'</div>':'')+'</details>'
    }).join('')+
    '<div class="lobbyFootnote">'+(rows.length?'Tap a fighter for details. With 100 matches, luck alone can move a win rate by 10 points. ':'')+
-   'A fighter appears after '+enoughMatches+' finished matches. Solo and private matches count too, without names or accounts.</div>'+statsSwitch();
+   'A fighter appears after '+enoughMatches+' finished matches. Solo and private matches count too. These totals hold no names or accounts.</div>'+statsSwitch();
  for(const id of ['statsKind','statsRelease'])if($(id))$(id).onchange=()=>{
    drawFighterStats(releases,$('statsRelease')?.value,$('statsKind').value);$(id)?.focus({preventScroll:true})
  }
