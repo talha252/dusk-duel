@@ -131,6 +131,14 @@ The roster index identifies the fighter. `style` selects the inherited strike ch
 
 `livingMaterial()` in `fighters.js` shades skin, cloth, hair and metal in one draw call. Each vertex carries its shine and material in `aux`. The CPU renderer keeps plain Lambert and gets lighter meshes. In `world.js`, `follow()` moves one small shadow map along with the fighters and turns it off for the rest of the visit when frames stay above 31 ms. Beyond 2.9 m a head draws about half of its hair. The face layout notice ships in [MEDIAPIPE.txt](../v07/MEDIAPIPE.txt) and in the generated client. See [v0.7](v0.7.md) for the matchups and test seeds.
 
+### Faces
+
+![Haluk and Arda angry, furious, hurt, shocked, winning and knocked out](faces.jpg)
+
+`FEELINGS` in [people.js](../v07/people.js) lists the faces a fighter can make as amounts for brows, lids, pupils, jaw, mouth corners, teeth and tongue. `expressive()` turns the amounts into movement. It finds its way by the numbered points of the face, so it fits any measured face, and hairs follow their roots. Ren's mask moves its paint, and the scarves of Kaien and Yura leave eyes and brows.
+
+`feeling()` in [fighters.js](../v07/fighters.js) picks the face from what the fighter is doing: rage in a strike, gritted teeth in Guard, one eye shut behind a bow, pain or shock after a hit, worry below a quarter of health. Between moves everyone falls back to `mood`, and winners wear `cheer`, both set in [roster.js](../v08/roster.js). Haluk's mood is `angry`. Faces are display only and never reach the engine or the network.
+
 ## Add a fighter
 
 Any number of fighters works. Menus, lessons, Survival, saves and statistics follow `roster`.
@@ -138,7 +146,7 @@ Any number of fighters works. Menus, lessons, Survival, saves and statistics fol
 1. Append the fighter's block to [roster.js](../v08/roster.js), after everyone else. Saves and statistics use the position, so never insert, reorder or remove one. Then run `node test/roster093.cjs` and work through the list it prints: names, colors, texts, icons, the card row in `cards.js`, the finisher lesson and the test sliders.
 2. Append the same name to `FIGHTERS` in [reconnect.py](../deploy/reconnect.py). The relay refuses fighters it does not know.
 3. Each skill needs its own ID, icon, effects and coaching line. See [Add a move](#add-a-move).
-4. Set `look` in the roster entry to borrow another fighter's body. Remove it once `people.js` and `fighters.js` have a body for the new position: a row in `who`, `FACES`, `wear` and the lists by fighter in [people.js](../v07/people.js), and colours, build and skill poses in [fighters.js](../v07/fighters.js). Haluk and Arda of v0.10.1 have theirs.
+4. Set `look` in the roster entry to borrow another fighter's body. Remove it once `people.js` and `fighters.js` have a body for the new position: a row in `who`, `FACES`, `wear` and the lists by fighter in [people.js](../v07/people.js), and colours, build and skill poses in [fighters.js](../v07/fighters.js). Haluk and Arda have theirs. Choose a `mood` and a `cheer` for the face.
 
 A face is 468 points in the layout of MediaPipe Face Mesh and two iris centres, in the frame of the others: chin at y −0.068, 0.2435 wide, the rim at z −0.004. Each point has a tone, as a factor on the skin colour, and a share of beard. The two faces of v0.10.1 were measured from one photo each and moved 15% to 40% towards the average face, to take the expression out. Ask everyone for their consent before their face goes into the game.
 

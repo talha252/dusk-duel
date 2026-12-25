@@ -3,9 +3,9 @@
 // Lists everything a fighter or a skill still lacks. Add the block to v08/roster.js, run this and work through the list.
 // It cannot judge looks or fairness: eyes and tools/lab.cjs do that.
 const gameSource=require('../tools/source.cjs');
-const files=['v08/engine.js','v08/modes.js','v08/victory.js','v08/showcase.js','v08/handbook.js','v07/drills.js','v08/tuning.js','v08/cards.js'];
-const {roster,createDuel,STILL,glyphs,drillList,tunables,handbook,victoryMoves,measured,finals}=Function('gameVersion',
- files.map(file=>gameSource(file)).join('\n;\n')+';return {roster,createDuel,STILL,glyphs,drillList,tunables,handbook,victoryMoves,measured,finals}')('v0');
+const files=['v08/engine.js','v08/modes.js','v08/victory.js','v08/showcase.js','v08/handbook.js','v07/drills.js','v08/tuning.js','v08/cards.js','v07/people.js'];
+const {roster,createDuel,STILL,glyphs,FEELINGS,drillList,tunables,handbook,victoryMoves,measured,finals}=Function('gameVersion',
+ files.map(file=>gameSource(file)).join('\n;\n')+';return {roster,createDuel,STILL,glyphs,FEELINGS,drillList,tunables,handbook,victoryMoves,measured,finals}')('v0');
 const gaps=[],poses=gameSource('v07/fighters.js');
 const text=v=>typeof v==='string'&&v.trim().length>0,number=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
 const color=v=>Number.isInteger(v)&&v>=0&&v<=0xffffff;
@@ -18,6 +18,7 @@ roster.forEach((r,hero)=>{
  lack(/^#[0-9a-f]{6}$/.test(r.tone),'tone must be a color like #ff9864');
  lack(color(r.tint)&&color(r.light)&&color(r.flair),'tint, light and flair must be colors like 0xff893d');
  lack(Array.isArray(r.portrait)&&number(r.portrait[0],0,.3)&&number(r.portrait[1],1,3),'portrait must be [height, distance]');
+ lack(FEELINGS[r.mood]&&FEELINGS[r.cheer],'mood and cheer must be feelings (FEELINGS in v07/people.js)');
  lack(text(glyphs[r.finisherIcon]),'no icon "'+r.finisherIcon+'" for the finisher (glyphs in v08/showcase.js)');
  lack(text(r.victory?.name)&&text(r.victory?.desc)&&victoryMoves[hero]?.name===r.victory?.name,'no victory name and text');
  lack(text(r.guide?.plan)&&text(r.guide?.defend)&&text(r.guide?.finish)&&handbook.fighters[hero]===r.guide,'no plan, defend or finish text in guide');
