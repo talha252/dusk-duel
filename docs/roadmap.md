@@ -13,6 +13,7 @@ v0.9.0 separated dodging from stamina, weakened arrows and made sword strikes ch
 | Version | What players get | Status |
 | --- | --- | --- |
 | [v0.11.0](next-releases.md#v0110--first-impressions) | A feedback link, the last step | **Play**, the shorter title screen and its music shipped in v0.10.2, the words that explain an exchange and the one-minute first lesson in v0.10.4. The feedback link comes next |
+| [v0.12.0](next-releases.md#v0120--aim-the-bow-yourself) | Hold **Bow** and drag to aim yourself, while a tap still aims for you | Planned after a player's request, with first measurements |
 | [v0.9.4](next-releases.md#v094--fine-tuning) | Fighters adjusted to real matches and the [balance lab](development-mode.md#balance-lab) | Needs enough [fighter statistics](v0.8.md#fighter-statistics) |
 
 [Testing a change](development-mode.md) shows the tools for that: values to change while you play, replays, feedback and simulations.

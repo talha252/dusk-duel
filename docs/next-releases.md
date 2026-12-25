@@ -7,6 +7,7 @@ What comes next, in which order, and how to build it. **Nothing on this page is 
 | Version | What players get | Waits for |
 | --- | --- | --- |
 | [v0.11.0](#v0110--first-impressions) | A first match that explains itself, one button to play, a livelier title screen | Nothing. Build it first |
+| [v0.12.0](#v0120--aim-the-bow-yourself) | Hold **Bow** and drag to aim yourself. A tap still aims for you | Nothing. Try it with a few players before publishing |
 | [v0.9.4](#v094--fine-tuning) | Fighters adjusted to real matches | Enough matches |
 
 ## v0.11.0 · First impressions
@@ -86,6 +87,78 @@ Source: `v08/edition.css`, `v07/journey.css`, `v06/soundscape.js`. Check sound a
 Source: `deploy/template.html`, `v08/testing.js`, `deploy/usage.py`. Check with `python3 test/usage086.py`.
 
 **Done when** a first-time player starts a fight within 30 seconds of opening the page, and can say after three rounds how to stop a sword strike. Ask the same friend again.
+
+## v0.12.0 · Aim the bow yourself
+
+A player asked in December 2026 for a bow that depends more on skill. The example was Brawl Stars. A plain tap aims for you. Holding the same button and dragging it sideways lets you aim yourself. Beginners can keep it simple, and experts can shoot where they see the rival running.
+
+| What was said | What is true today |
+| --- | --- |
+| Shooting should take more skill. | Hold and release is all there is. How long you draw is the only choice. |
+| "I see you run left and want to shoot there." | The arrow flies to where the rival stands at the moment of release. Nobody can shoot ahead of a runner, so a rival who keeps walking sideways is rarely hit. |
+| One button for beginners and experts. | The **Bow** button knows only pressed and released. It ignores the finger's movement. |
+
+**What a prototype showed.** Rounds with the rules of v0.10.5, where a rival walks sideways and sometimes turns. The shooter fires one arrow. Each value comes from 400 shots.
+
+| Arrows that hit | 4 m | 6 m | 8 m | 10 m |
+| --- | --- | --- | --- | --- |
+| Quick shot, aimed by the game | 9% | 6% | 8% | 9% |
+| Quick shot, aimed ahead by hand, up to 6° off | 84% | 74% | 59% | 44% |
+| Full draw, aimed by the game | 67% | 5% | 9% | 8% |
+| Full draw, aimed ahead by hand, up to 6° off | 94% | 71% | 59% | 49% |
+
+So aiming adds something real, and the simple shot has to stay useful against a rival who stands, runs in or swings. It did not make the bow too strong for the simple habits of `bowplan.cjs`: the sword still won 97% of the rounds against aimed quick shots and 93% against aimed full draws, compared with 97% and 89% today. In 100 Survival runs each with quick shots and full draws, nobody who aimed reached 30 wins. The computer probably turns and dodges too often for a shot that always leads. People will aim better than that, so these numbers show only that nothing breaks at once.
+
+**The rules**
+
+- **Tap, or hold without dragging:** exactly as today. The game aims.
+- **Hold and drag sideways:** the shot turns with the finger, up to 30° to each side. Drag back to the middle and the game aims again. Release to shoot.
+- **Mouse:** hold the right button and move sideways. **Keyboard:** **K** keeps the simple shot, since **A** and **D** already move the fighter.
+- Damage, drawing time, stamina and stun stay the same. The reward for aiming is that the arrow hits.
+- The shooter sees a line on the ground. The rival sees the fighter's body and bow turn, but no line. A shot you can read is a shot you can dodge.
+- The simple shot does not get weaker. New players should not pay for this.
+
+Build it in this order. Steps 1 and 2 ship together.
+
+### 1. An angle for the arrow
+
+- Add `aim` to the controls: the angle between the line to the rival and the shot, in radians. 0 is the simple shot. Keep it in `STILL()`, clamp it to ±0.52 in `player()` and pass it with the `bow` strike. `arrow()` already takes a `spread`, which is this angle.
+- While drawing and shooting, show the angle through `attackYaw`. Snapshots already carry it and the fighters already turn by it. `set()` clears it, so set it again for `shoot`, and do not add the angle twice in `arrow()`.
+- Check the number in `readInput()`. Keep it between packets next to `bow` in `v08/squad.js` and in the duel loop. The release must carry the last angle in the same packet.
+- An old host would ignore the angle, so raise `networkVersion`. If a new fighter ships in the same release, one step is enough for both.
+- Reflected arrows, finishers and skills stay as they are. In Team Duel the angle counts from the selected rival, and the arrow can hit either one, as today.
+
+Source: `v08/engine.js`, `v08/main.js`, `v08/squad.js`, `v08/reconnect.js`. Check that an angle of 0 changes nothing with `node tools/same.cjs --base main`. Add a test for the angle in both seats, its limits and a rival who walks sideways. Then `node test/delay084.cjs` and `python3 tools/check.py --full`.
+
+### 2. Drag, line and cue
+
+- Follow the pointer that pressed **Bow**. The button already captures it. The first fifth of the button's width does nothing, so a shaky thumb keeps the simple shot. One full width is 30°. Read the angle before `button('bow',false)` clears the press.
+- Draw the line in `v08/world.js` for the local player only, from the bow to the edge of the arena. Color it only while aiming by hand. It must work in the CPU renderer.
+- Show the angle on the button as well, because the thumb covers the arena on small phones.
+- Let `clearControls()` reset the angle.
+
+Source: `v08/main.js`, `v08/world.js`, `v08/edition.css`. Check with `node test/hud082.cjs`, `python3 test/check05.py defense05.cjs` and a phone in both orientations. Steer with the left thumb while the right one aims.
+
+### 3. A place to learn it
+
+- Add **Sidesteps** to the [training dummy](v0.8.md#training-dummy): it walks left and right and turns now and then.
+- Add one sentence to the bow lesson: "Drag to the side to shoot ahead of a runner." The lesson still passes with a simple shot, and its saved ID stays.
+- Update the touch controls and the bow section in the player guide.
+
+Source: `v08/modes.js`, `v07/drills.js`, `v08/handbook.js`. Check with `node test/training08.cjs` and `node test/drills07.cjs`.
+
+### 4. Measure the balance
+
+- Give the players of the [balance lab](development-mode.md#balance-lab) an aimed shot, and `bowplan.cjs` an archer who aims. The computer rival keeps the simple shot for now.
+- Watch **Yura**, **Merve** and **Ferit**, whose arrows hurt most, and pairings where the slower fighter has to run in.
+- Keep the [limits for the bow](#v094--fine-tuning). If aimed shots break them, lower the damage of distant arrows in `BOW` before touching the simple shot.
+- Compare a host and a guest who both aim. A guest sees the rival a moment late and has to aim further ahead.
+
+### Later: skills that shoot
+
+Fan Volley, Recoil Shot, Firestarter and Quarterly Targets could follow the same drag. Wait until players like it on the bow. Start with **Quarterly Targets**: in the lab, Merve's lead comes mostly from its four arrows, which each aim again by themselves. If the player had to aim them, the skill would take skill and Merve could become fairer in one change.
+
+**Done when** players who aim hit a sidestepping rival clearly more often than players who tap, a new player can ignore all of it and still enjoy the bow, and the limits above hold. Ask the player who suggested it to try it on a phone.
 
 ## v0.9.4 · Fine-tuning
 
