@@ -2,7 +2,7 @@
 // node test/cast094.cjs               the game with 1, 4 and 12 more fighters than it has. Pack v0.8 first
 // node test/cast094.cjs --page 4 F    write such a page to F, to look at the menus
 const assert=require('node:assert/strict');
-const fs=require('node:fs'),path=require('node:path');
+const fs=require('node:fs');
 const read=require('../tools/source.cjs');
 const page=read('work/v08/index.html');
 // A new fighter needs a line in each of these lists. Their colors in the arena follow from tones.
