@@ -75,6 +75,7 @@ function client(name, url, legacy = false) {
     get game() { return w.__tourTest(); },
     click(id) {
       const button = el(id);
+      button?.closest('.subMenu[hidden]')?.previousElementSibling.click();
       assert.ok(button && !button.disabled && !button.closest('[hidden]'), name + ' cannot click #' + id);
       button.click();
     },

@@ -141,6 +141,76 @@ function browseDuels(live=false,notice=''){
  visit.timer=setInterval(refresh,5000);refresh()
 }
 
+// One button to play. Join a public duel that waits, or post one for ten seconds, or fight the computer.
+// It uses the public rooms. Private rooms and Team Duel stay out of it.
+let quick=null,quickSeconds=10,quickPause=1400;
+function endQuick(){
+ if(!quick)return;
+ clearTimeout(quick.timer);clearTimeout(quick.peek);clearInterval(quick.clock);quick.controller?.abort();quick=null
+}
+// Balanced 1v1 rooms with a free seat. null if the lobby cannot be reached.
+async function openDuelRooms(q){
+ if(!['https:','http:'].includes(location.protocol))return null;
+ const ctl=q.controller=new AbortController(),timeout=setTimeout(()=>ctl.abort(),4000);
+ try{
+   const response=await fetch('/duel?matches=1',{method:'POST',credentials:'omit',cache:'no-store',
+     headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'browse',version:networkVersion}),signal:ctl.signal});
+   if(!response.ok)return null;
+   return (await response.json()).waiting.filter(r=>r?.mode==='classic'&&r.count===2&&r.filled===1&&r.upgraded===false&&
+     validVenue(r.venue)&&typeof r.id==='string'&&/^[A-Za-z0-9_-]{22}$/.test(r.id))
+ }catch{return null}
+ finally{clearTimeout(timeout);if(q.controller===ctl)q.controller=null}
+}
+// The room closes and a computer rival steps in. Such a fight is in no public list or count.
+function quickBot(){
+ menu();
+ const q=quick={};
+ modal('Play','<p id="quickNote" class="quickNote" role="status">Nobody online, playing the computer</p>',menu);
+ q.timer=setTimeout(()=>{
+   if(quick!==q)return;
+   quick=null;hideModal();
+   const others=roster.map((_,i)=>i).filter(i=>i!==preference),usual=sparring;
+   sparring=others[Math.floor(Math.random()*others.length)];
+   if(ensureWorld())startSolo('classic');
+   sparring=usual
+ },quickPause)
+}
+// Our room is listed. Count down, and look once more in case someone else posted at the same moment.
+function quickWait(){
+ const q=quick;
+ if(q.clock)return;
+ q.left=quickSeconds;
+ const show=()=>label($('quickNote'),'Looking for a rival · '+q.left);
+ modal('Play','<p id="quickNote" class="quickNote" role="status"></p><p class="sub">If nobody joins, you fight the computer.</p>',menu);show();
+ q.clock=setInterval(()=>{
+   if(quick!==q)return;
+   if(--q.left>0){if($('quickNote'))show();return}
+   clearInterval(q.clock);
+   if(!link?.started)quickBot()
+ },1000);
+ q.peek=setTimeout(async()=>{
+   const rooms=await openDuelRooms(q);
+   if(quick!==q||link?.started||!rooms||rooms.length<2)return;
+   // Two rooms wait for each other. Close ours and take a seat in the other.
+   clearInterval(q.clock);q.clock=0;disconnect();
+   const others=await openDuelRooms(q);
+   if(quick!==q)return;
+   if(others?.length)pair(false,others[0].id,true);else quickBot()
+ },1500+2500*Math.random())
+}
+async function quickMatch(){
+ endQuick();initSound();
+ const q=quick={};
+ modal('Play','<p id="quickNote" class="quickNote" role="status">Looking for a rival…</p>',menu);
+ const rooms=await openDuelRooms(q);
+ if(quick!==q)return;
+ if(!rooms){quickBot();return}
+ format='classic';upgraded=false;
+ if(rooms.length){pair(false,rooms[0].id,true);return}
+ guestArena=(homeArena+1)%venues.length;
+ pair(true,null,true)
+}
+
 // All players see the same public data. Only the host reports it, over the
 // existing relay connection. Never queue stats ahead of combat snapshots.
 function reportDuel(force=false){

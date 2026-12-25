@@ -23,6 +23,7 @@ const view = w.eval([...w.document.scripts].at(-1).textContent + `
 const el = id => w.document.getElementById(id);
 function click(id) {
   const b = el(id);
+  b?.closest('.subMenu[hidden]')?.previousElementSibling.click();
   assert.ok(b && !b.disabled && !b.closest('[hidden]'), 'Cannot click #' + id);
   b.click();
   if (errors.length) throw errors[0];

@@ -22,7 +22,7 @@ A friend played for the first time in December 2026 and wrote down what he notic
 | He expected music on the title screen. | Music starts with a fight and stops in the menu. |
 | A small feedback link, at the bottom or top right of the menu. | [Feedback](development-mode.md#test-tools) is three taps after a match. There is no place for a sentence. |
 
-Build it in this order. Each step ships by itself.
+Build it in this order. Each step ships by itself. Steps 3, 4 and 5 shipped in v0.10.2. Steps 1, 2 and 6 are open.
 
 ### 1. Say why an exchange ended as it did
 
@@ -44,6 +44,8 @@ Source: `v07/drills.js`, `v07/tutorial.js`, `v08/main.js`. Check with `node test
 
 ### 3. One button to play
 
+**Built in v0.10.2.** `quickMatch()` in `v08/lobby.js`. Two players who press at the same moment both host. One of them looks again after a few seconds and takes the other's seat.
+
 - **Play** becomes the first button on the title screen. It joins an open public duel if one waits. Otherwise it posts one and waits ten seconds. If nobody comes, the fight starts against the computer and the room closes.
 - Use the public rooms that exist. A new queue on the server is not needed while few people play at once.
 - Say which it is before the fight: **Rival found** or **Nobody online, playing the computer**. A bot match counts in no public statistics.
@@ -53,6 +55,8 @@ Source: `v08/lobby.js`, `v08/main.js`, `deploy/directory.py`. Check with `python
 
 ### 4. A shorter title screen
 
+**Built in v0.10.2.** `v08/pack.py` groups the six mode buttons. Their IDs did not change. Not yet tried on a physical phone.
+
 - Three choices at first sight: **Play**, **With friends** (host, join, Team Duel) and **Solo** (Practice, World Tour, Survival).
 - Career, Fighters, cards and How to play move to the small row at the bottom.
 - Invitation links and `#lobby` must open the same pages as before.
@@ -60,6 +64,8 @@ Source: `v08/lobby.js`, `v08/main.js`, `deploy/directory.py`. Check with `python
 Source: `deploy/template.html`, `v08/menu.js`, `v08/main.js`, `v08/edition.css`. Check with `python3 test/check05.py defense05.cjs`, then keyboard, touch and a physical phone in both orientations.
 
 ### 5. A title screen that answers
+
+**Built in v0.10.2.** The menu theme is the last row of `phrases` in `v06/soundscape.js`. Nobody has listened to it yet. Judge it by ear before publishing.
 
 - Every button gets a hover, a press and a focus state: a color shift, a slight scale and a click sound. CSS does the first three.
 - Add slow embers or a drifting dusk gradient behind the leaves. Stop them under reduced motion and in the CPU renderer if they cost frames.
