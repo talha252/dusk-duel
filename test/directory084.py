@@ -17,7 +17,7 @@ from teamnet08 import ORIGIN, PATH, TeamRelay, serve
 directory = serve.rooms.directory
 DUEL = "/duel"
 BOARD = "/duel?matches=1"
-HOST = dict(op="host", version=11, seat=1, public=True, mode="classic", venue=3, upgraded=False)
+HOST = dict(op="host", version=12, seat=1, public=True, mode="classic", venue=3, upgraded=False)
 STATS = dict(k="stats", matchNo=0, score=[0, 0], venue=3, round=1, latency=None,
              stage="ready", paused=False)
 OVER = dict(STATS, stage="over", score=[2, 1], round=3)
@@ -35,7 +35,7 @@ class Matches(TeamRelay):
 
     async def read(self):
         response = await self.client.post(BOARD, headers={"Origin": ORIGIN},
-                                          json={"op": "browse", "version": 11})
+                                          json={"op": "browse", "version": 12})
         self.assertEqual(response.status, 200)
         self.assertEqual(response.headers["Cache-Control"], "no-store")
         data = await response.json()
@@ -59,9 +59,9 @@ class Matches(TeamRelay):
         self.path = DUEL
         if options.get("public", True):
             item, = (await self.read())["waiting"]
-            self.join = dict(op="join", version=11, id=item["id"])
+            self.join = dict(op="join", version=12, id=item["id"])
         else:
-            self.join = dict(op="join", version=11, key=key)
+            self.join = dict(op="join", version=12, key=key)
         guest = await self.open(self.join, DUEL)
         self.players = [host, guest]
         for ws in self.players:
@@ -108,8 +108,8 @@ class Matches(TeamRelay):
         self.assertRegex(code, "^[a-zA-Z0-9_-]{22}$")
         self.assertEqual(listing, [dict(id=code, mode="classic", venue=3,
                                         count=2, filled=1, upgraded=False)])
-        join = dict(op="join", version=11, id=code)
-        await self.reject(dict(op="join", version=11, key=key), "expired", DUEL)
+        join = dict(op="join", version=12, id=code)
+        await self.reject(dict(op="join", version=12, key=key), "expired", DUEL)
         await self.reject(dict(join, key=key), "expired", DUEL)
         await self.reject(join, "expired", PATH)
         await self.reject(dict(join, version=10), "version", DUEL)
@@ -131,8 +131,8 @@ class Matches(TeamRelay):
         self.assertEqual((await again.receive_json(timeout=2))["ticket"], ticket)
         self.assertEqual((await host.receive(timeout=2)).type, WSMsgType.CLOSE)
         listing, = (await self.read())["waiting"]
-        await self.reject(dict(op="join", version=11, id=stale["id"]), "expired", DUEL)
-        guest = await self.open(dict(op="join", version=11, id=listing["id"]), DUEL)
+        await self.reject(dict(op="join", version=12, id=stale["id"]), "expired", DUEL)
+        guest = await self.open(dict(op="join", version=12, id=listing["id"]), DUEL)
         for ws in (guest, again):
             self.assertEqual((await ws.receive_json(timeout=2))["op"], "paired")
         # A rival who leaves before the match frees the place again.
@@ -147,7 +147,7 @@ class Matches(TeamRelay):
     async def test_private_wrong_version_preserves_invite(self):
         host = await self.open(dict(op="host", seat=0, version=10), DUEL)
         key = (await host.receive_json(timeout=2))["key"]
-        await self.reject(dict(op="join", key=key, version=11), "version", DUEL)
+        await self.reject(dict(op="join", key=key, version=12), "version", DUEL)
         guest = await self.open(dict(op="join", key=key, version=10), DUEL)
         for ws in (guest, host):
             self.assertEqual((await ws.receive_json(timeout=2))["op"], "paired")
@@ -167,16 +167,16 @@ class Matches(TeamRelay):
                         round=1, latency=None, paused=False)
         self.assertEqual(data["live"], [expected])
         self.assertEqual(await self.report(guest, OVER), data)
-        update = dict(STATS, score=[1, 0], round=2, latency=114, venue=1, stage="fight")
+        update = dict(STATS, score=[1, 0], round=2, latency=114, venue=8, stage="fight")
         data = await self.report(host, update, update, STATS)
-        expected.update(score=[1, 0], round=2, latency=114, venue=1)
+        expected.update(score=[1, 0], round=2, latency=114, venue=8)
         self.assertEqual(data["live"], [expected])
         self.assertEqual(data["days"][0]["started"], 1)
         await guest.close()
         self.assertEqual((await host.receive_json(timeout=2))["op"], "hold")
         self.assertEqual((await self.read())["live"], [dict(expected, paused=True)])
         await self.reject(self.join, "expired", DUEL)
-        guest = self.players[1] = await self.open(dict(op="resume", version=11, ticket=self.tickets[1]), DUEL)
+        guest = self.players[1] = await self.open(dict(op="resume", version=12, ticket=self.tickets[1]), DUEL)
         for ws in (guest, host):
             self.assertEqual((await ws.receive_json(timeout=2))["op"], "back")
         self.assertEqual((await self.read())["live"], [expected])
@@ -197,7 +197,7 @@ class Matches(TeamRelay):
         self.assertEqual(saved, {day["date"]: {k: day[k] for k in ("started", "completed")}
                                  for day in rematch["days"]})
         with patch.dict(os.environ, STATE_DIRECTORY=self.temp):
-            self.assertEqual(directory.Directory(11).snapshot()["days"], rematch["days"])
+            self.assertEqual(directory.Directory(12).snapshot()["days"], rematch["days"])
 
     async def test_team_capacity_refill_and_live(self):
         for size in (2, 4):
@@ -208,7 +208,7 @@ class Matches(TeamRelay):
             async def join(seat):
                 # The host still receives its own opaque private key in each
                 # snapshot. A listed room is entered by directory id alone.
-                self.join = dict(op="join", version=11, id=code)  # noqa: B023 (called before the loop moves on)
+                self.join = dict(op="join", version=12, id=code)  # noqa: B023 (called before the loop moves on)
                 await self.add(seat)
 
             for i in range(1, size):
@@ -223,7 +223,7 @@ class Matches(TeamRelay):
             await join(size-1)
             for seat in range(size):
                 await self.ready(seat, starts=seat == size-1)
-            await self.reject(dict(op="join", version=11, id=code), "expired")
+            await self.reject(dict(op="join", version=12, id=code), "expired")
             host = self.players[0]
             data = await self.report(host, dict(STATS, latency=75, paused=True))
             self.assertEqual(data["live"], [dict(mode="team", venue=3, count=size, upgraded=True,
@@ -237,7 +237,7 @@ class Matches(TeamRelay):
     async def test_terminal_world_and_team_rematch_deduplication(self):
         await self.create(count=2, public=True, venue=3)
         code = (await self.read())["waiting"][0]["id"]
-        self.join = dict(op="join", version=11, id=code)
+        self.join = dict(op="join", version=12, id=code)
         await self.add(1)
         await self.ready(0)
         await self.ready(1, starts=True)
@@ -260,6 +260,7 @@ class Matches(TeamRelay):
     async def test_validation_and_telemetry_isolation(self):
         await self.reject(dict(HOST, public=1), path=DUEL)
         await self.reject(dict(HOST, venue=True), path=DUEL)
+        await self.reject(dict(HOST, venue=9), path=DUEL)
         await self.reject(dict(HOST, version=10), "version", DUEL)
         await self.reject(dict(HOST, mode="unknown"), path=DUEL)
         host, guest = await self.duel()
@@ -283,17 +284,17 @@ class Matches(TeamRelay):
             row, = (await self.read())["waiting"]
             self.board.rooms[row["id"]].expires = 0
             self.assertEqual((await self.read())["waiting"], [])
-            await self.reject(dict(op="join", version=11, id=row["id"]), "expired", DUEL)
+            await self.reject(dict(op="join", version=12, id=row["id"]), "expired", DUEL)
             await host.close()
-        for origin, op, version, status in (("https://else.invalid", "browse", 11, 403),
-                                              (ORIGIN, "browse", 10, 409), (ORIGIN, "bogus", 11, 400)):
+        for origin, op, version, status in (("https://else.invalid", "browse", 12, 403),
+                                              (ORIGIN, "browse", 11, 409), (ORIGIN, "bogus", 12, 400)):
             res = await self.client.post(BOARD, headers={"Origin": origin},
                                          json=dict(op=op, version=version))
             self.assertEqual(res.status, status)
         self.board.polls.clear()
         with patch.object(self.board, "allowed", return_value=False):
             res = await self.client.post(BOARD, headers={"Origin": ORIGIN},
-                                         json=dict(op="browse", version=11))
+                                         json=dict(op="browse", version=12))
             self.assertEqual(res.status, 429)
         self.assertTrue(all(self.board.allowed("local") for _ in range(120)))
         self.assertFalse(self.board.allowed("local"))

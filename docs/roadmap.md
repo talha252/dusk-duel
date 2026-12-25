@@ -2,7 +2,7 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.9.3**
+**Current release · v0.10.0**
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
@@ -35,6 +35,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 | Escaping combos | Repeated strikes can feel inescapable. | Compare missed and successful escapes. Distinguish a late tap from low stamina, a snare or a cooldown. Verify the cue on a phone. |
 | Fighter balance | Bots flagged some uneven [pairings](v0.7.md#balance-results). | Read the [fighter statistics](v0.8.md#fighter-statistics) first. Swap players and hosts for Kaien vs Ren, Talha vs Kaien, Ren vs Enes, and Ahmet Hakan vs Ren or Talha. Record wins, time in stun and readable counters. |
 | Team Duel | A balanced [bot score](v0.8.md#reproducing-the-combat-checks) can hide problems when two players focus on one target. | Check target switching, escaped chains, spectator clarity and attack overlap with four people. |
+| New arenas | The four arenas of v0.10.0 were checked in desktop Chrome, in phone emulation and in the CPU renderer only. Nobody has heard their music yet. | Play each on a physical phone. Check that fighters and cues stay readable at night and in the rain, and listen to each theme. |
 | Motion and mobile play | Small screens and slow rendering can obscure cues. | Compare physical phones in both orientations, WebGL and software rendering, reduced motion, camera stability and the shortest victory poses. |
 | Connection recovery | Rejoining needs the original tab within 15 seconds. | Test a switch between Wi-Fi and mobile data on real phones. Host on an iPhone and on an Android phone, send the link from another app and return. Verify that the preview picture appears and that the friend joins without a new link. Repeat from the home screen icon. |
 | Progression and saves | Guest progress belongs to one browser. Accounts have no passphrase reset or automatic conflict merge. | Check whether new players understand rank 3 choices, gear effects, guest import and the two save-conflict options. |
@@ -52,6 +53,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
+| v0.10.0 | Four more arenas: Balloon Valley, Temple of the Sands, Aurora Fjord and Neon Rooftop. Protocol 12 | [Arenas](v0.8.md#arenas) |
 | v0.9.3 | Repairs for the test tools and the damage log, and simpler code behind them | [Testing a change](development-mode.md) |
 | v0.9.2 | A training dummy that guards, shoots, dodges or fights back, slow motion, and who acts first after a hit. For testers: values to change, replays, feedback and the balance lab | [Training dummy](v0.8.md#training-dummy), [Testing a change](development-mode.md) |
 | v0.9.1 | A training dummy with a damage log and a graph of the last 20 seconds | [Training dummy](v0.8.md#training-dummy) |

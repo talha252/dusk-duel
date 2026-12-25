@@ -6,7 +6,7 @@ import re
 import secrets
 import time
 
-VERSION = 11
+VERSION = 12
 GRACE = 15
 IDLE = 5
 # Keys are delivered only to their own socket, never in the shareable invitation.

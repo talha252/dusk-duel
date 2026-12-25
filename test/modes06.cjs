@@ -7,8 +7,8 @@ const {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFo
     '\n;return {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFormat}')();
 const ids=venues.map((_,i)=>i);
 assert.deepEqual(roster.map(r=>r.name),['Kaien','Yura','Ren','Merve','Talha','Enes','Ferit','Ahmet Hakan']);
-assert.deepEqual(venues.map(v=>v.country),['Türkiye','Russia','USA','China','Japan']);
-for(const bad of [-1,5,1.5,null,undefined,NaN,'0',false]){
+assert.deepEqual(venues.map(v=>v.country),['Türkiye','Russia','USA','China','Japan','Cappadocia','Egypt','Norway','Korea']);
+for(const bad of [-1,9,1.5,null,undefined,NaN,'0',false]){
   assert(!validVenue(bad));
   assert(!isRoute([bad],'classic',bad,1,0));
   assert(!isRoute([0],'classic',0,bad,0));
@@ -23,8 +23,8 @@ for(const host of ids)for(const guest of ids){
     assert(!isRoute(versusRoute('tour',host,guest,0),'tour',host,guest,0));
     continue;
   }
-  const neutral=[];
-  for(let match=0;match<6;match++){
+  const neutral=[],others=ids.length-2;
+  for(let match=0;match<2*others;match++){
     const route=versusRoute('tour',host,guest,match);
     assert.deepEqual(route.slice(0,2),[host,guest]);
     assert.deepEqual([...route].sort(),ids);
@@ -36,8 +36,8 @@ for(const host of ids)for(const guest of ids){
     }
     neutral.push(route[2]);
   }
-  assert.equal(new Set(neutral.slice(0,3)).size,3);
-  assert.deepEqual(neutral.slice(0,3),neutral.slice(3));
+  assert.equal(new Set(neutral.slice(0,others)).size,others);
+  assert.deepEqual(neutral.slice(0,others),neutral.slice(others));
 }
 console.log('PASS all arena pairs, route validation and neutral rematch rotation');
 
@@ -110,7 +110,7 @@ for(const kind of ['tour','survival']){
   assert.equal(run.resolve(duel.g),'next');
 
   for(const hero of roster.keys())for(const first of roster.keys())if(first!==hero){
-    const start=(hero+first)%5,life=roster[hero].life;
+    const start=(hero+first)%venues.length,life=roster[hero].life;
     const run=soloFormat(kind,start,hero,first),tour=kind==='tour';
     const order=[...roster.keys()].filter(i=>i!==hero);
     const offset=order.indexOf(first);
@@ -120,7 +120,7 @@ for(const kind of ['tour','survival']){
     function round(wins,expected){
       const duel=run.begin(),g=duel.g,[p,q]=g.players;
       assert.equal(run.wins,wins);
-      assert.equal(run.venue(),(start+wins)%5);
+      assert.equal(run.venue(),(start+wins)%venues.length);
       assert.equal(p.hero,hero);
       assert.notEqual(q.hero,hero);
       assert.equal(q.hero,order[(offset+wins)%order.length]);
@@ -157,7 +157,7 @@ for(const method of 'arc beginPath bezierCurveTo fill fillRect lineTo moveTo qua
   context[method]=()=>{};
 }
 const document={createElement:()=>({getContext:()=>context})};
-const modules=['arena','bosphorus','winter','frontier','dragon','sakura'].map(n=>read('v06/'+n+'.js'));
+const modules=['arena','bosphorus','winter','frontier','dragon','sakura','cappadocia','egypt','fjord','rooftop'].map(n=>read('v06/'+n+'.js'));
 const manager=Function('THREE','document',modules.join('\n;')+'\n;return arenaManager')(T,document);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(),arena=manager(scene);
 camera.position.set(1.2,2.45,10.8);
@@ -179,4 +179,4 @@ for(const index of ids){
     assert(meshes>0);
   }
 }
-console.log('PASS all five animated arenas have finite geometry and transforms');
+console.log('PASS all nine animated arenas have finite geometry and transforms');
