@@ -87,7 +87,8 @@ const skies=[
   {low:0xf7c98a,mid:0xdc8a52,high:0x8a4a4e,top:0x2e1f3d,haze:0xe2a66c,sun:0xffe2a0,light:0xffb060,fill:0xe9c3a0},
   {low:0x3b6f7a,mid:0x1d3f63,high:0x101f47,top:0x060b22,haze:0x27445c,sun:0xe8f1ff,light:0x9fd0ff,fill:0x6fa3c9},
   {low:0x4a3a6e,mid:0x2a2456,high:0x14143a,top:0x07081c,haze:0x3a2f5e,sun:0xcfd6ff,light:0xff6fb0,fill:0x5fd0ff},
-  {low:0xf3ead2,mid:0xc3d3d0,high:0x7f9fb4,top:0x3f6585,haze:0xbccdca,sun:0xfff6da,light:0xffe2ae,fill:0xcfe6e2}
+  {low:0xf3ead2,mid:0xc3d3d0,high:0x7f9fb4,top:0x3f6585,haze:0xbccdca,sun:0xfff6da,light:0xffe2ae,fill:0xcfe6e2},
+  {low:0xe6f3f3,mid:0xa6d3ed,high:0x559fdb,top:0x2465b0,haze:0xc3dde6,sun:0xfffbe6,light:0xffe9c0,fill:0xd5e9ff}
 ];
 const skyRGB=n=>[n>>16,(n>>8)&255,n&255];
 function paintSky(k,index){
@@ -129,7 +130,7 @@ function paintSky(k,index){
     const r=140-28*j;
     let p,q;
     for(let i=0;i<=168;i++){
-      const a=TAU*i/168,scale=[.08,.035,.03,.11,.06,.05,.025,.03,.02,.02][index];
+      const a=TAU*i/168,scale=[.08,.035,.03,.11,.06,.05,.025,.03,.02,.02,.02][index];
       const y=scale*(1.1+.4*cos(a*7)+.21*sin(a*21)+.19*rnd())-.023*j;
       const u=point(r,a,r*y),v=point(r,a,-12);
       const color=blend(s.haze,s.high,.26+.15*j+.06*sin(a*16));
@@ -155,11 +156,14 @@ function terrace(k,index){
     ['#d2a468','#8a6238','#1f4a55','#ffd76a'],
     ['#6f5a4c','#33282a','#1c3044','#bfe9d8'],
     ['#5c6274','#343849','#16182c','#ff5fa8'],
-    ['#a89c86','#6b6353','#5a2a24','#f0d08a']
+    ['#a89c86','#6b6353','#5a2a24','#f0d08a'],
+    ['#6d747c','#5a6068','#1b2f8f','#f7f5ee']
   ][index];
   c.fillStyle=grout;c.fillRect(0,0,N,N);
   const h=N/(wood?47:index===1?32:24);
-  for(let row=0;row*h<N;row++){
+  // The school yard is asphalt.
+  if(index===10){c.fillStyle=stone;c.fillRect(0,0,N,N)}
+  else for(let row=0;row*h<N;row++){
     const y=row*h;
     for(let x=rand(-220,0);x<N;){
       const w=wood?rand(267,502):Math.round(rand(1.2,2.45)*h);
@@ -198,7 +202,20 @@ function terrace(k,index){
     lines([[-w,13.83],[0,13.83-w],[w,13.83],[0,13.83+w],[-w,13.83]],.033);
     if(i%4===0){c.fillStyle=metal;c.fillRect(-.08,13.75,.16,.16)}
   });
-  c.globalAlpha=.47;c.fillStyle=ink;c.beginPath();c.arc(0,0,2.54,0,TAU);c.fill();
+  if(index===10){
+    // A basketball court. The hoops stand past both ends.
+    c.save();c.beginPath();c.arc(0,0,13.1,0,TAU);c.clip();c.globalAlpha=.8;
+    c.fillStyle='#b4573c';c.fillRect(-14,-7,28,14);c.fillStyle='#2f62a8';
+    for(const e of [-1,1])c.fillRect(e>0?7.4:-13.2,-2.4,5.8,4.8);
+    c.strokeStyle=metal;c.lineWidth=.11;c.strokeRect(-12.9,-7,25.8,14);lines([[0,-7],[0,7]],.11);
+    for(const e of [-1,1]){
+      c.strokeRect(e>0?7.4:-13.2,-2.4,5.8,4.8);
+      c.beginPath();c.arc(e*7.4,0,1.8,0,TAU);c.stroke();
+      c.beginPath();c.arc(e*12.2,0,6.5,e>0?PI/2:-PI/2,e>0?PI*1.5:PI/2);c.stroke()
+    }
+    c.restore()
+  }
+  c.globalAlpha=index===10?.9:.47;c.fillStyle=ink;c.beginPath();c.arc(0,0,2.54,0,TAU);c.fill();
   ring(2.65,.055,ink);ring(2.4,.045,metal);ring(2.76,.027,metal);
   c.globalAlpha=.64;
   if(index===0){
@@ -243,7 +260,13 @@ function terrace(k,index){
     repeat(8,i=>{c.beginPath();c.arc(0,-1.58,.52,0,TAU);c.lineWidth=.09;c.strokeStyle=metal;c.stroke();
       c.beginPath();c.arc(0,-1.58,.27,0,TAU);c.fillStyle=i%2?metal:'#2f5470';c.fill()});
     c.beginPath();c.arc(0,0,.86,0,TAU);c.fillStyle=ink;c.fill();ring(.95,.1,metal);
-    repeat(4,()=>lines([[0,0],[-.2,-.68],[.2,-.68],[0,0]],.07))
+    repeat(8,()=>{c.beginPath();c.moveTo(0,-.16);c.quadraticCurveTo(-.24,-.46,0,-.76);c.quadraticCurveTo(.24,-.46,0,-.16);c.fillStyle=metal;c.fill()})
+  }else if(index===10){
+    // An Erlenmeyer flask inside an atom.
+    repeat(3,()=>{c.beginPath();for(let j=0;j<=40;j++)c.lineTo(.78*sin(TAU*j/40),2.12*cos(TAU*j/40));c.lineWidth=.07;c.strokeStyle='#7fb2ff';c.stroke()});
+    c.fillStyle=ink;c.beginPath();for(const p of [[-.3,-1],[-.3,-.3],[-.95,.8],[.95,.8],[.3,-.3],[.3,-1]])c.lineTo(...p);c.fill();
+    lines([[-.26,-1],[-.26,-.3],[-.92,.8],[.92,.8],[.26,-.3],[.26,-1]],.13);lines([[-.45,-1.04],[.45,-1.04]],.13);
+    c.fillStyle='#ffd23f';c.beginPath();for(const p of [[-.52,.25],[-.78,.7],[.78,.7],[.52,.25]])c.lineTo(...p);c.fill()
   }else{
     // Helipad.
     ring(2.1,.16,metal);
@@ -271,9 +294,9 @@ function terrace(k,index){
 function drifting(k,index){
   const {T,rand,pick,tri,batch,cos,sin}=k;
   const colors=[[0xfce49f,0xf79e42],[0xffffff,0xd4e9ff],[0xffb248,0xe98c51],[0xffca56,0xffef98],[0xffc8d6,0xff94b5,0xffe6ec],
-    [0xffe9b8,0xf7c48a],[0xf0c98a,0xd9a05c,0xffe0a8],[0xffffff,0xcfe8ff],[0xff8fd0,0x8fe6ff],[0xffffff,0xe6efe4,0xc9d79a]][index];
-  const specks=Array.from({length:[49,243,72,68,151,40,260,170,24,60][index]},()=>{
-    const r=rand(.45,1.26)*[.033,.044,.039,.049,.089,.03,.036,.04,.03,.034][index],c=pick(colors);
+    [0xffe9b8,0xf7c48a],[0xf0c98a,0xd9a05c,0xffe0a8],[0xffffff,0xcfe8ff],[0xff8fd0,0x8fe6ff],[0xffffff,0xe6efe4,0xc9d79a],[0xf0c23a,0xd98a3a,0x9fb84a]][index];
+  const specks=Array.from({length:[49,243,72,68,151,40,260,170,24,60,44][index]},()=>{
+    const r=rand(.45,1.26)*[.033,.044,.039,.049,.089,.03,.036,.04,.03,.034,.05][index],c=pick(colors);
     tri([-r,0,0],[0,0,r*.5],[r,0,0],c);tri([-r,0,0],[0,0,-r*.56],[r,0,0],c);
     return {x:rand(0,36),z:rand(-18,18),y:rand(0,12),phase:rand(0,7),speed:rand(.7,1.54)}
   });
@@ -283,8 +306,8 @@ function drifting(k,index){
     let i=0;
     for(const l of specks){
       const t=time*l.speed+l.phase,u=sin(t),v=cos(t);
-      const x=(l.x+time*l.speed*[.68,.68,3,.68,.68,.4,4.2,1.1,.5,.8][index])%36-18+.63*u;
-      const y=12-(l.y+time*l.speed*[.65,1.35,.65,.65,.65,.2,.3,1.2,.4,.35][index])%12;
+      const x=(l.x+time*l.speed*[.68,.68,3,.68,.68,.4,4.2,1.1,.5,.8,1.4][index])%36-18+.63*u;
+      const y=12-(l.y+time*l.speed*[.65,1.35,.65,.65,.65,.2,.3,1.2,.4,.35,.5][index])%12;
       for(let j=0;j<6;j++,i+=3){
         const a=base[i],b=base[i+2];
         attr.array[i]=x+a*u;attr.array[i+1]=y+(a*v+b)*sin(t*1.6);
@@ -315,7 +338,7 @@ function arenaManager(scene){
     group=new THREE.Group();scene.add(group);
     const k=stageKit(group,index);
     scene.background=new THREE.Color(skies[index].low);
-    scene.fog=new THREE.FogExp2(skies[index].haze,[.0078,.0078,.0078,.0105,.0078,.0066,.0112,.0062,.0085,.0068][index]);
+    scene.fog=new THREE.FogExp2(skies[index].haze,[.0078,.0078,.0078,.0105,.0078,.0066,.0112,.0062,.0085,.0068,.0052][index]);
     scene.userData.sky=skies[index];
     sky=paintSky(k,index);
     animate=(sceneries[index]||[bosphorusScenery,winterScenery,frontierScenery,dragonScenery,sakuraScenery][index])(k);

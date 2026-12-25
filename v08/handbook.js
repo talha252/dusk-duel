@@ -70,13 +70,13 @@ const handbook = {
       {title:'Classic Duel',
        body:'Choose Practice for a computer rival or Host duel for a friend. Stay in one arena. Win two rounds to take the match.'},
       {title:'World Tour',
-       body:'Solo takes you through five of the nine arenas against five rivals. Win once per stop and start the next at full health. After a loss choose Retry this stop. A draw repeats the stop.'},
+       body:'Solo takes you through five of the eleven arenas against five rivals. Win once per stop and start the next at full health. After a loss choose Retry this stop. A draw repeats the stop.'},
       {title:'Survival',
        body:'Face every rival in turn, again and again, in solo play. Keep your remaining health and regain up to 20 HP per win. One loss ends the run. Sign in to sync your best streak across devices.'},
       {title:'Pick your first rival',
        body:'Solo World Tour and Survival follow roster order, skipping your fighter. As Kaien, start with Merve to face Talha, Enes, Ferit and Ahmet Hakan next.'},
       {title:'Choose the scenery',
-       body:'Choose a country and drag the preview to look around. Solo routes wrap from Korea to Türkiye. Scenery and music change, but all nine arenas share the same boundaries and rules.'}
+       body:'Choose a country and drag the preview to look around. Solo routes wrap from Yomra to Türkiye. Scenery and music change, but all eleven arenas share the same boundaries and rules.'}
     ]},
     {title:'Play online',rows:[
       {title:'1 · Find a match',

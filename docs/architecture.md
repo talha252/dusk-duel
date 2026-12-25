@@ -106,8 +106,10 @@ The array index in `venues` is the venue ID used by both clients. Keep this orde
 | 6 | Temple of the Sands | [egypt.js](../v06/egypt.js) |
 | 7 | Aurora Fjord | [fjord.js](../v06/fjord.js) |
 | 8 | Neon Rooftop | [rooftop.js](../v06/rooftop.js) |
+| 9 | Sumela Monastery | [sumela.js](../v06/sumela.js) |
+| 10 | Science High School, Yomra | [school.js](../v06/school.js) |
 
-Arenas 5 to 8 arrived with v0.10.0. Each of their modules stores its builder in `sceneries` under its ID. The relay refuses a venue outside `VENUES` in `deploy/directory.py`. A solo World Tour takes the first five stops of the route. Survival and online routes use all nine.
+Arenas 5 to 8 arrived with v0.10.0, arenas 9 and 10 with v0.14.0. Each of their modules stores its builder in `sceneries` under its ID. The relay refuses a venue outside `VENUES` in `deploy/directory.py`. A solo World Tour takes the first five stops of the route. Survival and online routes use all eleven.
 
 `showVenues()` moves the game canvas into the draggable panorama. `stopPan()` cancels its animation frame and returns the canvas. Both `world.panorama()` and `world.draw()` call `arenaManager.select()`. On a change it disposes the old environment's graphics resources and builds the new sky, scenery, deck and particles. Fighter meshes stay in the world.
 

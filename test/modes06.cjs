@@ -7,8 +7,8 @@ const {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFo
     '\n;return {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFormat}')();
 const ids=venues.map((_,i)=>i);
 assert.deepEqual(roster.map(r=>r.name),['Kaien','Yura','Ren','Merve','Talha','Enes','Ferit','Ahmet Hakan','Haluk','Arda','Sanjar']);
-assert.deepEqual(venues.map(v=>v.country),['Türkiye','Russia','USA','China','Japan','Cappadocia','Egypt','Norway','Korea']);
-for(const bad of [-1,9,1.5,null,undefined,NaN,'0',false]){
+assert.deepEqual(venues.map(v=>v.country),['Türkiye','Russia','USA','China','Japan','Cappadocia','Egypt','Norway','Korea','Trabzon','Yomra']);
+for(const bad of [-1,11,1.5,null,undefined,NaN,'0',false]){
   assert(!validVenue(bad));
   assert(!isRoute([bad],'classic',bad,1,0));
   assert(!isRoute([0],'classic',0,bad,0));
@@ -27,7 +27,7 @@ for(const host of ids)for(const guest of ids){
   for(let match=0;match<2*others;match++){
     const route=versusRoute('tour',host,guest,match);
     assert.deepEqual(route.slice(0,2),[host,guest]);
-    assert.deepEqual([...route].sort(),ids);
+    assert.deepEqual([...route].sort((a,b)=>a-b),ids);
     assert(isRoute(route,'tour',host,guest,match));
     assert(!isRoute(route,'tour',guest,host,match));
     assert(!isRoute(route,'tour',host,guest,match+1));
@@ -157,7 +157,7 @@ for(const method of 'arc beginPath bezierCurveTo fill fillRect lineTo moveTo qua
   context[method]=()=>{};
 }
 const document={createElement:()=>({getContext:()=>context})};
-const modules=['arena','bosphorus','winter','frontier','dragon','sakura','cappadocia','egypt','fjord','rooftop'].map(n=>read('v06/'+n+'.js'));
+const modules=['arena','bosphorus','winter','frontier','dragon','sakura','cappadocia','egypt','fjord','rooftop','sumela','school'].map(n=>read('v06/'+n+'.js'));
 const manager=Function('THREE','document',modules.join('\n;')+'\n;return arenaManager')(T,document);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(),arena=manager(scene);
 camera.position.set(1.2,2.45,10.8);
@@ -179,4 +179,4 @@ for(const index of ids){
     assert(meshes>0);
   }
 }
-console.log('PASS all nine animated arenas have finite geometry and transforms');
+console.log('PASS all eleven animated arenas have finite geometry and transforms');

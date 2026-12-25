@@ -2,7 +2,7 @@
 
 [**Play online**](https://duel.021c3e6c.nip.io/) · [Start the tutorial](https://duel.021c3e6c.nip.io/#tutorial) · [Download for offline play](https://github.com/talha252/dusk-duel/blob/main/work/v08/index.html) · [Player guide](docs/v0.8.md) · [Roadmap](docs/roadmap.md)
 
-Pick one of eleven fighters and duel in nine arenas. Play solo, challenge a friend or team up for 2v2 in this third-person browser game.
+Pick one of eleven fighters and duel in eleven arenas. Play solo, challenge a friend or team up for 2v2 in this third-person browser game.
 
 [![Ten of the fighters with their own weapons at Bosphorus Fortress](docs/fighters.jpg)](docs/v0.8.md#fighters)
 

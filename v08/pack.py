@@ -1,4 +1,4 @@
-"""Pack the offline v0.8 client with the nine arenas and protocol 15."""
+"""Pack the offline v0.8 client with the eleven arenas and protocol 15."""
 from base64 import b64encode
 from pathlib import Path
 import json
@@ -21,7 +21,7 @@ made = json.dumps(guests.GUESTS, separators=(',', ':'))
 helpers = ('arms.js', 'moves.js', 'goods.js')
 modules = [
     base / 'roster.js', base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
-    *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura cappadocia egypt fjord rooftop sumela'.split()),
+    *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura cappadocia egypt fjord rooftop sumela school'.split()),
     prev / 'people.js', *(base / name for name in helpers), prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
     base / 'showcase.js', base / 'intro.js', base / 'menu.js', arenas / 'soundscape.js',
     base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress market cards cloud usage lobby team latency squad tuning training testing main'.split())
