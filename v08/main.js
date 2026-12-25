@@ -10,6 +10,12 @@ for(let j=0;j<15;j++){
  el.style.cssText='--x:'+(23+Math.random()*94)+'%;--s:'+(5+Math.random()*13)+'px;--c:'+(j%2?'#da3d0bc9':'#a82a189e')+';--t:'+(13+Math.random()*14)+'s;--d:-'+Math.random()*25+'s';
  $('leaves').append(el)
 }
+// Embers rise behind the leaves. CSS moves them and stops them under reduced motion.
+for(let j=0;j<22;j++){
+ const el=document.createElement('b');
+ el.style.cssText='--x:'+(Math.random()*100)+'%;--s:'+(2+Math.random()*4)+'px;--t:'+(9+Math.random()*12)+'s;--d:-'+Math.random()*21+'s;--w:'+(Math.random()*12-6)+'vw';
+ $('embers').append(el)
+}
 function toast(text){clearTimeout(toastId);$('notice').textContent=text;$('notice').hidden=false;toastId=setTimeout(()=>$('notice').hidden=true,2700)}
 function initSound(){
  try{
@@ -85,6 +91,8 @@ function sound(type){
  }
 }
 document.addEventListener('pointerdown',e=>{initSound();if(e.target.closest('button')&&!e.target.closest('#touch'))sound('tap')},true);
+// A quiet theme while no fight is on. Browsers allow sound after the first tap, so the tap starts it.
+document.addEventListener('pointerdown',()=>setInterval(()=>{if(['home','lobby'].includes(mode)&&!document.hidden)scoreMusic(menuTheme)},60),{once:true});
 function toggleSound(){
  if(!muted)stopScore();
  muted=!muted;const title=muted?'Enable sound':'Mute sound';
@@ -128,6 +136,7 @@ function menu(){
  showTeamBoard();refreshCareer();
  clearCoach();
  stopScore();solo=null;format='classic';route=[homeArena];
+ endQuick();openGroup();
  cancelAnimationFrame(frameId);disconnect();mode='home';clearControls();game.hidden=true;home.hidden=$('tools').hidden=false;$('notice').hidden=true;hideModal()
 }
 function trouble(msg){
@@ -157,16 +166,28 @@ function joinMenu(key=''){
  })
 }
 on('host',hostMenu);on('browse',()=>browseDuels());
+on('play',quickMatch);
+// With friends and Solo each open a short list in place. Only one is open at a time.
+function openGroup(name){
+ for(const id of ['friends','alone']){
+   const show=id===name&&$(id).getAttribute('aria-expanded')!=='true';
+   $(id).setAttribute('aria-expanded',String(show));$(id+'Menu').hidden=!show
+ }
+}
+on('friends',()=>openGroup('friends'));on('alone',()=>openGroup('alone'));
 function working(btn,text){btn.disabled=true;btn.textContent=text}
 function pair(host,key,listed=false){
  solo=null;
- initSound();modal(host?'Host duel':'Join duel','<p role="status">Connecting to the arena…</p>',menu);
+ initSound();
+ if(quick)modal('Play','<p id="quickNote" class="quickNote" role="status">Looking for a rival…</p>',menu);
+ else modal(host?'Host duel':'Join duel','<p role="status">Connecting to the arena…</p>',menu);
  let peer;
  try{peer=link=new DuelLink(host,preference===1?1:0,key,listed)}
  catch{trouble('Connection unavailable. Open the game in a full browser and try again.');return}
  const waiting='Waiting for a friend · Expires in 15 minutes';
  peer.invited=url=>{
    if(peer!==link)return;
+   if(quick){quickWait();return}
    if(listed){
      modal('Waiting for a rival','<div class="postedGame"><span>Listed in Duel lobby</span><strong>'+modeNames[format]+'</strong>'+
        '<div>'+venueName(homeArena)+' · '+(upgraded?'Full upgrades':'Balanced')+'</div></div>'+
@@ -188,6 +209,7 @@ function pair(host,key,listed=false){
  peer.searching=()=>{
    if(peer!==link)return;
    mode='home';clearTimeout(timer);
+   if(quick)return;
    if($('waiting'))label($('waiting'),'Reconnecting…');
    else if(host)modal(listed?'Waiting for a rival':'Invite your rival','<p id="waiting" role="status">'+(listed?'Your rival left or lost the connection. Listing your match again…':'Your friend left or lost the connection. Reopening your link…')+'</p>',menu);
    else if(!$('searching'))modal('Waiting for your friend','<p id="searching" role="status">Nobody is waiting behind this link right now. Your friend may still be in the app they sent it from.</p><p class="sub">Keep this open. You join as soon as they return. If nothing happens, ask for a new link.</p>',menu)
@@ -203,7 +225,8 @@ function pair(host,key,listed=false){
  };
  peer.failed=msg=>{
    if(peer!==link)return;
-   if(listed&&!peer.started){menu();browseDuels(false,msg)}else trouble(msg)
+   if(quick&&!['match','over'].includes(mode))quickBot();
+   else if(listed&&!peer.started){menu();browseDuels(false,msg)}else trouble(msg)
  };
  peer.message=msg=>{if(peer===link)receive(msg)}
 }
@@ -286,7 +309,7 @@ function agree(m){
  }
 }
 function readyScreen(rematch){
- const title=rematch?(state.winner===me?'Victory':'Defeat'):(link.host?'Duel ready':'Choose your fighter');
+ const title=rematch?(state.winner===me?'Victory':'Defeat'):quick?'Rival found':(link.host?'Duel ready':'Choose your fighter');
  const result=rematch?'<p class="title">'+state.score[me]+' – '+state.score[1-me]+'</p>':'';
  const selecting=!rematch&&!link.host,chooseHome=selecting&&format==='tour';
  const ready=action('ready',rematch?'Rematch':'Ready to fight');
@@ -301,6 +324,8 @@ function readyScreen(rematch){
     if(!sendPick(nextGame))return;
     localReady=true;panel.querySelectorAll('.roster button,#countries button').forEach(b=>b.disabled=true);checkReady()
  });
+ // Whoever pressed Play wants to fight, not to confirm. A fighter can still be changed in that moment.
+ if(quick&&!rematch){const q=quick;clearInterval(q.clock);clearTimeout(q.peek);q.timer=setTimeout(()=>{if(quick===q&&mode==='lobby'&&!localReady)$('ready')?.click()},quickPause)}
  if(selecting)chooser(()=>{picks[me]=preference;quickProfile();if(sendPick())checkReady()});
  else checkReady()
 }
