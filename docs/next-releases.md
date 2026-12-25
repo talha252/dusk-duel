@@ -6,7 +6,76 @@ What comes next, in which order, and how to build it. **Nothing on this page is 
 
 | Version | What players get | Waits for |
 | --- | --- | --- |
+| [v0.11.0](#v0110--first-impressions) | A first match that explains itself, one button to play, a livelier title screen | Nothing. Build it first |
 | [v0.9.4](#v094--fine-tuning) | Fighters adjusted to real matches | Enough matches |
+
+## v0.11.0 · First impressions
+
+A friend played for the first time in December 2026 and wrote down what he noticed. He liked the game and called it fun. His notes, most important first:
+
+| What he said | What is true today |
+| --- | --- |
+| Sword and block are hard to understand. Fights felt random. He wanted the tutorial to teach what the game expects. | The [lessons](v0.7.md) cover Guard, parry and counter, but a new player has to find **How to play** first. In a fight, a block, a parry and a guard break differ mostly by the color of their sparks. No word says why an exchange was won or lost. |
+| He wanted to press one button and fight someone at once: a person, or the computer if nobody is there. | **Host duel** opens the [lobby](v0.8.md#duel-lobby-and-live-stats). A player has to post a room or pick one. |
+| The main menu is crowded. Too many choices for a start. | The title screen offers about ten things to open. |
+| Buttons do not react. The menu feels like looking at a picture. He asked for color changes and particles. | Title buttons have few hover and press states. Only the leaves move. |
+| He expected music on the title screen. | Music starts with a fight and stops in the menu. |
+| A small feedback link, at the bottom or top right of the menu. | [Feedback](development-mode.md#test-tools) is three taps after a match. There is no place for a sentence. |
+
+Build it in this order. Each step ships by itself.
+
+### 1. Say why an exchange ended as it did
+
+This comes first. A player who cannot read a fight will not stay for the rest.
+
+- Show a short word at the fighter for every outcome: **Blocked**, **Parried**, **Guard broken**, **Dodged**, **Countered**. Give each a color and a sound of its own. Reuse the events the lessons already listen to.
+- Keep it visual only. It must not change combat, saves or network messages. Guests must see the same word as the host.
+- First check the claim itself. The rules have no dice. Only the computer rival chooses by chance, so "random" means unreadable. Watch a new player's [replay](development-mode.md#test-tools) and note which exchanges surprised them.
+
+Source: `v08/world.js`, `v08/main.js`, `v06/soundscape.js`. Check with `node test/hud082.cjs` and a duel on two devices.
+
+### 2. A first lesson that nobody has to look for
+
+- On the first visit, offer **Learn in one minute** before the first match. It can be declined and is never asked twice.
+- Use three of the existing drills in a row: strike, hold Guard, parry and counter. The player must do each to continue. Preserve the saved lesson IDs.
+- End with one sentence that states the rule: Guard stops a strike, a late Guard parries it, a feint or a skill opens a Guard.
+
+Source: `v07/drills.js`, `v07/tutorial.js`, `v08/main.js`. Check with `node test/drills07.cjs` and `node test/tutorial07.cjs`.
+
+### 3. One button to play
+
+- **Play** becomes the first button on the title screen. It joins an open public duel if one waits. Otherwise it posts one and waits ten seconds. If nobody comes, the fight starts against the computer and the room closes.
+- Use the public rooms that exist. A new queue on the server is not needed while few people play at once.
+- Say which it is before the fight: **Rival found** or **Nobody online, playing the computer**. A bot match counts in no public statistics.
+- Private rooms stay out of it.
+
+Source: `v08/lobby.js`, `v08/main.js`, `deploy/directory.py`. Check with `python3 test/directory084.py`, `python3 test/check05.py lobby084.cjs` and two browsers that press **Play** at the same time.
+
+### 4. A shorter title screen
+
+- Three choices at first sight: **Play**, **With friends** (host, join, Team Duel) and **Solo** (Practice, World Tour, Survival).
+- Career, Fighters, cards and How to play move to the small row at the bottom.
+- Invitation links and `#lobby` must open the same pages as before.
+
+Source: `deploy/template.html`, `v08/menu.js`, `v08/main.js`, `v08/edition.css`. Check with `python3 test/check05.py defense05.cjs`, then keyboard, touch and a physical phone in both orientations.
+
+### 5. A title screen that answers
+
+- Every button gets a hover, a press and a focus state: a color shift, a slight scale and a click sound. CSS does the first three.
+- Add slow embers or a drifting dusk gradient behind the leaves. Stop them under reduced motion and in the CPU renderer if they cost frames.
+- Play a quiet menu theme. Browsers allow sound only after a tap, so start it with the first one. The mute button must silence it, and it must stop when a fight begins.
+
+Source: `v08/edition.css`, `v07/journey.css`, `v06/soundscape.js`. Check sound and mute in a browser and with `node test/picks082.cjs`.
+
+### 6. A feedback link
+
+- Small text in the footer of the title screen: **Feedback**. It opens one text field of at most 500 characters and a **Send** button.
+- Store the text with the version only. No name, no account, no address. Limit how often one visitor can send, and show the texts in the admin tools only, never in the game.
+- This is a new kind of stored data. Describe it next to the [fighter statistics](v0.8.md#fighter-statistics) notice.
+
+Source: `deploy/template.html`, `v08/testing.js`, `deploy/usage.py`. Check with `python3 test/usage086.py`.
+
+**Done when** a first-time player starts a fight within 30 seconds of opening the page, and can say after three rounds how to stop a sword strike. Ask the same friend again.
 
 ## v0.9.4 · Fine-tuning
 
