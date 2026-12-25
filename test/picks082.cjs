@@ -87,7 +87,7 @@ async function run() {
   state.winner = 0;
   state.score = [2, 0];
   finish();
-  assert.deepEqual(Array.from(view().career.fighters, f => f.matches), [0,0,0,0,0,0,0,1,0,0]);
+  assert.deepEqual(Array.from(view().career.fighters, f => f.matches), Array.from(view().roster, (_, hero) => +(hero === 7)));
   click('swap');
   match(6, 7);
   leave();
@@ -106,6 +106,6 @@ async function run() {
     leave();
   }
   assert.deepEqual(errors, []);
-  console.log('PASS team to practice, tour, survival and viewer, all ten rival collisions, skill labels, XP and swaps');
+  console.log('PASS team to practice, tour, survival and viewer, every rival collision, skill labels, XP and swaps');
 }
 run().finally(() => w.close()).catch(e => { console.error(e); process.exitCode = 1; });

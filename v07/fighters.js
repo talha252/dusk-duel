@@ -578,7 +578,7 @@ function createFighter(hero,lite,celebrate) {
   // What the face says about the fight. Each fighter falls back to a mood and a cheer of their own from the roster.
   function feeling(p,act){
     const {mood='stern',cheer='joy'}=roster[hero],a=p.action,t=p.phase||0;
-    if(p.salute!=null)return hero===8&&p.salute>.04&&p.salute<.4?'yawn':cheer;
+    if(p.salute!=null)return roster[hero].like===8&&p.salute>.04&&p.salute<.4?'yawn':cheer;
     if(a==='dead')return t<.35&&!(p.hit<.2)?'pain':'out';
     if(a==='stun')return p.react==='heavy'||!p.hitStun&&t<.7?'shock':'pain';
     if(p.hit>.25)return 'pain';

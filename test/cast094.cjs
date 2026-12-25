@@ -19,13 +19,16 @@ const crowd=(html,more)=>after(html,roster,guests(more))
 if(process.argv[2]==='--page'){fs.writeFileSync(process.argv[4],crowd(page,+process.argv[3]));return}
 
 // The relay keeps its own list. It decides which fighters a room accepts and names them in reports.
-const served=[...read('deploy/reconnect.py').match(/^FIGHTERS = \((.*)\)$/m)[1].matchAll(/"([^"]+)"/g)].map(m=>m[1]);
+const served=[...read('deploy/reconnect.py').match(/^FIGHTERS = \((.*)\)$/m)[1].matchAll(/"([^"]+)"/g)].map(m=>m[1]),written=served.length;
+// The server's copy also holds fighters from its admin panel.
+const held=JSON.parse(read('deploy/guests.py').match(/^GUESTS = json\.loads\(r'''(.*?)'''\)$/ms)[1]);
+for(const m of held)served.splice(m.at,0,m.name);
 const {JSDOM,VirtualConsole}=require('jsdom');
 const fighter=xp=>({xp,matches:3,wins:2,uses:[3,0,0],paths:[0,0,0],gear:[0,0,0]});
-function open(more,saved){
+function open(more,saved,change=html=>html){
  const errors=[],log=new VirtualConsole();
  log.on('jsdomError',e=>errors.push(e.detail||e));log.on('error',e=>errors.push(e));
- const html=(more?crowd(page,more):page).replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'')
+ const html=change(more?crowd(page,more):page).replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'')
   .replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/,'').replace(/src="data:image\/[^"]+"/gi,'src=""');
  const {window:w}=new JSDOM(html,{url:'http://duel.invalid/',pretendToBeVisual:true,runScripts:'outside-only',virtualConsole:log});
  w.requestAnimationFrame=()=>0;w.Element.prototype.animate=()=>({});
@@ -37,8 +40,8 @@ function open(more,saved){
  const {run}=open(0),n=run('roster.length');
  assert.deepEqual(served,Array.from(run('roster.map(r=>r.name)')),'Add the fighter to FIGHTERS in deploy/reconnect.py');
  for(const list of lists)assert.equal(run(list+'.length'),n,'One entry per fighter in '+list);
- const ids=Array.from(run('roster.flatMap(r=>r.skills.map(s=>s.id))'));
- assert.equal(new Set(ids).size,3*n,'Every skill needs its own ID');
+ const ids=Array.from(run('roster.filter(r=>!r.made).flatMap(r=>r.skills.map(s=>s.id))'));
+ assert.equal(new Set(ids).size,3*written,'Every skill needs its own ID');
  for(const id of ids)assert.ok(run('glyphs')[id],'No icon for '+id);
  console.log('PASS every list covers all '+n+' fighters, also on the relay')
 }
@@ -50,7 +53,7 @@ for(const more of [1,4,12]){
  assert.equal(all('.roster [aria-pressed=true]').length,1);
  run('selectFighter('+last+');openCards()');assert.equal(all('#cardAlbum .fCard').length,n);
  run('openCareer()');assert.equal(all('#cRoster button').length,n);
- w.document.getElementById('cFighter'+last).click();assert.match(all('.cName span')[0].textContent,new RegExp('Guest '+n));
+ w.document.getElementById('cFighter'+last).click();assert.match(all('.cName span')[0].textContent,new RegExp('Guest '+(written+more)));
  run('teamMenu()');assert.equal(all('#teamDesk .roster button').length,n);
  run("openTutorial('roster')");assert.equal(all('.tFaces button').length,n);
  // Survival meets everyone else once before anyone returns.
@@ -72,7 +75,7 @@ console.log('PASS menus, cards, career, teams, Survival and fights with '+[1,4,1
  const {createFighter,cast}=Function('THREE',[after(read('v08/engine.js'),roster,guests(8)),read('v07/people.js'),read('v07/fighters.js')].join('\n;\n')+
   ';return {createFighter,cast:roster}')(T);
  const count=m=>{let n=0;m.root.traverse(o=>{if(o.isMesh)n+=o.geometry.attributes.position.count});return n};
- const base=served.length;
+ const base=written;
  for(const [hero,lite] of [[base,false],[base+3,true],[base+7,false]]){
   const m=createFighter(hero,lite);assert.equal(count(m),count(createFighter(hero-base,lite)));
   for(const action of ['idle','swing','skill'])m.pose({hero,action,combo:1,skill:0,hp:cast[hero].life,x:0,y:0,z:0,yaw:0,phase:.4},.1,1/60,0);
@@ -80,6 +83,47 @@ console.log('PASS menus, cards, career, teams, Survival and fights with '+[1,4,1
  }
 }
 console.log('PASS a new fighter can borrow a body until it has its own');
+{
+ // Fighters from the admin panel, one per style, join a page like any other. One has a face of its own: here an existing one.
+ const colours={skin:0xd9a07c,hairTone:0x5a3018,beardTone:0x6a3a20,brow:0x241a15,iris:0x4a7030,lip:0xb87468,cloth:0x7a2f3a},first=served.length;
+ const file=(i,name,like,skills,look)=>({id:'abc'[i].repeat(12),at:first+i,name,title:'The Tester',life:100,tone:'#12ab9f',mood:'grin',like,skills,
+  look:{lashes:false,glasses:false,phones:false,...colours,...look}});
+ const guests=[file(0,'Mia',0,['called','nap','ideas'],{hair:3,beard:0,wear:5,lashes:true,glasses:true}),
+  file(1,'Ozan',3,['fan','promotion','zip'],{hair:9,beard:5,wear:6,phones:true}),
+  file(2,'Çınar',9,['crescendo','note','encore'],{hair:4,beard:8,wear:3})];
+ const FACES=Function(read('v07/people.js')+';return FACES')();
+ Object.assign(guests[1].look,{points:FACES.points[1],tones:FACES.tones[1]});
+ const all=JSON.stringify([...held,...guests]);
+ const {w,run,errors}=open(0,null,html=>html.replace(/madeFighters=\[.*\];$/m,()=>'madeFighters='+all+';'));
+ const n=first+3;
+ assert.equal(run('roster.length'),n);
+ assert.deepEqual(Array.from(run(`roster.slice(0,${first}).map(r=>r.name)`)),served);
+ for(const list of lists)assert.equal(run(list+'.length'),n,'One entry per made fighter in '+list);
+ for(let hero=first;hero<n;hero++){
+  const own=run(`drillList.filter(d=>d.hero===${hero}).map(d=>d.id)`);
+  assert.equal(new Set(own).size,own.length);assert.ok(own.length>=4,'Lessons for '+hero);
+  assert.ok(run(`tunables.has(roster[${hero}].name.toLowerCase()+roster[${hero}].skills[0].id+'.cooldown')`),'Test sliders for '+hero);
+  // Their skills work in a fight, against each other and against everyone's favourite.
+  for(let slot=0;slot<3;slot++)assert.ok(run(`(()=>{const {g,tick}=createDuel([${hero},0]);g.stage='fight';for(let i=0;i<30;i++){const a=STILL();if(!i)a.skill=${slot};tick([a,STILL()]);if(g.players[0].action==='skill')return true}})()`),'Skill '+slot+' of '+hero);
+  run(`teamMatch=null;solo=null;picks=[${hero},${hero===first?0:hero-1}];start(0);state.stage='fight';for(let i=0;i<900;i++)sim.tick();hud()`);run('menu()')
+ }
+ run('openCards()');run('openCareer()');run("openTutorial('roster')");
+ assert.deepEqual(errors,[]);w.close();
+ // Their bodies hold together in every action and feeling.
+ const library=page.match(/<script>([\s\S]*?)<\/script>/)[1],T={};Function('module','exports',library)({exports:T},T);
+ const {createFighter,roster,FEELINGS}=Function('THREE','const madeFighters='+all+';\n'+[read('v08/engine.js'),read('v07/people.js'),read('v07/fighters.js'),read('v08/victory.js')].join('\n;\n')+
+  ';return {createFighter,roster,FEELINGS}')(T);
+ for(let hero=first;hero<n;hero++)for(const lite of [false,true]){
+  const m=createFighter(hero,lite),whole=()=>{m.root.updateMatrixWorld();m.root.traverse(o=>{
+   assert.ok(o.matrixWorld.elements.every(Number.isFinite));if(o.isMesh)assert.ok(o.geometry.attributes.position.array.every(Number.isFinite),roster[hero].name)})};
+  const base={hero,hp:100,x:0,y:0,z:0,yaw:0,combo:1,skill:0};
+  for(const action of ['idle','swing','guard','dash','draw','stun','dead'])m.pose({...base,action,phase:.4},.1,1/60,0);
+  for(let skill=0;skill<3;skill++){m.pose({...base,action:'skill',skill,phase:.5},.2,1/60,0);whole()}
+  for(const name of Object.keys(FEELINGS)){m.feel(name,0);whole()}
+  for(const t of [.2,1,2.5]){m.pose({...base,action:'idle',salute:t/2.6},t,1/60,0);whole()}
+ }
+}
+console.log('PASS fighters from the admin panel have every list, lesson, slider and skill, and a body that holds together');
 {
  // Progress outlives a visit to a version that does not know the newest fighters.
  const more=served.length+2,saved={v:1,fighters:Array.from({length:more},(_,i)=>fighter(60*i))};
