@@ -19,6 +19,8 @@ v0.9.0 separated dodging from stamina, weakened arrows and made sword strikes ch
 
 Removing stamina is [not planned](next-releases.md#not-planned). It would upset the balance between the fighters.
 
+[Ranked duels and cups](competitive.md) plans a rating, a leaderboard and small tournaments.
+
 ## Checks that need people and devices
 
 1. **Play on separate devices.** Swap hosts on two devices, then four. Compare Wi-Fi and mobile data. Record missed inputs and whether the outcome matched what players saw. Ask whether hits on a guest still feel crisp.
