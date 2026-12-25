@@ -52,22 +52,34 @@ def testing(origin):
     return host.startswith("test-") or host in ("localhost", "127.0.0.1")
 
 
-class Feedback(Totals):
-    """Sums of the testers' answers, one row per release and matchup. The live address has none."""
+class Sums(Totals):
+    """Saves like the daily totals, in a file of its own. restored() turns its content back into rows."""
 
-    def __init__(self):
+    def __init__(self, name):
         root = os.environ.get("STATE_DIRECTORY")
-        self.path = Path(root) / "duel-feedback.json" if root else None
+        self.path = Path(root) / name if root else None
         self.writer = None
         self.dirty = False
         self.rows = {}
         try:
-            saved = json.loads(self.path.read_bytes()) if self.path else {}
-            self.rows = {release: {pair: {k: n for k, n in row.items() if k in ANSWERS and number(n, 0, 10**12)}
-                                   for pair, row in rows.items() if PAIR.fullmatch(pair)}
-                         for release, rows in saved.items() if RELEASE.fullmatch(release)}
-        except (OSError, ValueError, TypeError, AttributeError, RecursionError):
+            if self.path:
+                self.rows = {release: self.restored(rows) for release, rows in json.loads(self.path.read_bytes()).items()
+                             if RELEASE.fullmatch(release)}
+        except (OSError, ValueError, TypeError, AttributeError, KeyError, RecursionError):
+            # An unreadable file must never prevent players connecting.
             pass
+
+
+class Feedback(Sums):
+    """Sums of the testers' answers, one row per release and matchup. The live address has none."""
+
+    def __init__(self):
+        super().__init__("duel-feedback.json")
+
+    @staticmethod
+    def restored(rows):
+        return {pair: {k: n for k, n in row.items() if k in ANSWERS and number(n, 0, 10**12)}
+                for pair, row in rows.items() if PAIR.fullmatch(pair)}
 
     def add(self, data):
         if (set(data) != {"release", "fighter", "rival", "answer"} or data["answer"] not in ANSWERS
@@ -83,24 +95,16 @@ class Feedback(Totals):
         return True
 
 
-class Usage(Totals):
-    """Saves like the daily totals, in a file of its own."""
+class Usage(Sums):
+    """Fighter statistics, and the testers' answers next to them."""
 
     def __init__(self):
-        root = os.environ.get("STATE_DIRECTORY")
-        self.path = Path(root) / "duel-usage.json" if root else None
-        self.writer = None
-        self.dirty = False
-        self.rows = {}
+        super().__init__("duel-usage.json")
         self.feedback = Feedback()
         self.since, self.visits = time.monotonic(), Counter()
-        try:
-            self.rows = {release: {key: self.row(saved) for key, saved in rows.items() if KEY.fullmatch(key)}
-                         for release, rows in json.loads(self.path.read_bytes()).items()
-                         if RELEASE.fullmatch(release)} if self.path else {}
-        except (OSError, ValueError, TypeError, AttributeError, KeyError, RecursionError):
-            # An unreadable file must never prevent players connecting.
-            pass
+
+    def restored(self, rows):
+        return {key: self.row(saved) for key, saved in rows.items() if KEY.fullmatch(key)}
 
     @staticmethod
     def row(saved=None):

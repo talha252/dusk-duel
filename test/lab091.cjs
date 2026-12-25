@@ -31,7 +31,9 @@ for(let k=0;k<16;k++){
  const replay=openReplay(file);while(replay.g.stage!=='over')replay.tick();
  assert(replay.exact(),'fight '+k);assert.deepEqual(changedValues(),file.values);
  assert.deepEqual(Object.keys(file).sort(),['builds','end','game','health','heroes','rows','score','seat','ticks','values','version'].sort());
- if(!k)for(const bad of [null,{},{...file,version:'<b>'},{...file,heroes:[0]},{...file,rows:[[1,0]]},{...file,ticks:'9'}])assert.throws(()=>openReplay(bad),/not a Dusk Duel replay/)
+ if(!k)for(const bad of [null,{},{...file,version:'<b>'},{...file,heroes:[0]},{...file,heroes:[99,0],values:{'drift.damage':25}},{...file,heroes:[1,1]},{...file,rows:[[1,0]]},{...file,ticks:'9'}]){
+   tune();assert.throws(()=>openReplay(bad),/not a Dusk Duel replay/);assert.deepEqual(changedValues(),{},'a refused file changes no rules')
+ }
 }
 tune();
 console.log('PASS sixteen fights replay exactly, and other files are refused');
@@ -54,6 +56,11 @@ assert(seen.shoot[0].has('shoot')&&seen.dodge[0].has('dash')&&seen.fight[0].has(
 const one=trainingDuel([4,0],null,true);
 for(let t=0;t<60;t++)one.tick([{...STILL(),atk:!t}]);
 assert.equal(one.hits,1);assert(Math.abs(one.lead*60+6)<=1,'lead of '+one.lead*60+' ticks');
+// A blocked strike does no damage, so it must not touch the lead of the move that hit before.
+const block=trainingDuel([4,0],null,true,'guard'),press=(input,at)=>{for(let t=0;t<120;t++)block.tick([{...STILL(),...(t===at&&input)}])};
+press({skill:0},5);const drift=block.sources.get('drift'),lead=drift.lead;
+block.g.players[0].x=0;block.g.players[0].z=2;press({atk:true},5);
+assert(Number.isFinite(lead)&&block.lead!==lead);assert.equal(drift.lead,lead);
 console.log('PASS the training dummy stands, guards, shoots, dodges and fights back');
 
 // A player that knows nothing learns to win, and the lab notices a weaker fighter.

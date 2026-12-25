@@ -15,11 +15,11 @@ Change a value, see what it does to every matchup, then feel it in a fight.
 
 Select **TEST** on the title screen. The button only exists on addresses that start with `test-` and on `localhost`. Players on the live address never see any of this.
 
-**Values.** Sliders set the health, speed, first strike and bow of every fighter, and the damage, cooldown and stamina of every skill. They go from half to one and a half times the normal value and count from the next fight. A friend you host gets the same values, and both of you see **Changed rules**. These fights give no XP and stay out of the statistics. Team Duels with more than one person use the normal values. **Copy for the lab** gives the command that tries the same values in the lab.
+**Values.** Sliders set the health, speed, first strike and bow of every fighter, and the damage, cooldown and stamina of every skill. They go from half to one and a half times the normal value and count from the next fight. A friend you host gets the same values, and both of you see **Changed rules**. These fights give no XP and stay out of the statistics and the feedback. Team Duels with more than one person use the normal values. **Copy for the lab** gives the command that tries the same values in the lab.
 
-**Replays.** Watch the last fight again, from both sides and in slow motion. Save it as a small file to show it to somebody or to keep a strange fight. The file holds the version, fighters, values and controls, but no names. It can only end the same way in the version it comes from.
+**Replays.** Watch the last fight again, right after a duel or later in the test tools, from both sides and in slow motion. Save it as a small file to show it to somebody or to keep a strange fight. The file holds the version, fighters, values and controls, but no names. It can only end the same way in the version it comes from.
 
-**Feedback.** After each match the game asks whether it was fair, whether it was fun and what felt too strong. One tap each, and nobody has to answer. **Feedback** shows the sums for every version and matchup.
+**Feedback.** After each match with normal values the game asks whether it was fair, whether it was fun and what felt too strong. One tap each, and nobody has to answer. **Feedback** shows the sums for every version and matchup.
 
 ## Balance lab
 

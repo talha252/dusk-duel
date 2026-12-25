@@ -2,7 +2,7 @@
 
 [Current release](v0.8.md) · [Victory animations](victories.md) · [Testing](../CONTRIBUTING.md) · [Roadmap](roadmap.md)
 
-**Upgrading to v0.9.2?** From v0.8.6 or newer, replace the built page and [usage.py](../deploy/usage.py), then restart the relay between matches. From older versions, deploy the page and all six relay modules together between matches. Keep the profile database in place. Coming from v0.8.3 or older, check that the proxy forwards JSON requests to `/duel?matches=1` for the public lobby and live stats.
+**Upgrading to v0.9.3?** From v0.8.6 or newer, replace the built page and [usage.py](../deploy/usage.py), then restart the relay between matches. From older versions, deploy the page and all six relay modules together between matches. Keep the profile database in place. Coming from v0.8.3 or older, check that the proxy forwards JSON requests to `/duel?matches=1` for the public lobby and live stats.
 
 | Goal | What you need |
 | --- | --- |
