@@ -118,6 +118,24 @@ function charges(){
  assert(w.validDodges(players));players[2].sp=21;hud();assert(meter.hidden&&faded()[3]);
  players[2].sp=22;hud();assert(!faded()[3])
 }
+function outcomes(){
+ // A word for each outcome, at the fighter it happened to. A sweep in Team Duel can counter two.
+ const {sim,paint}=w.testHud([0,1,2,3],0);sim.g.stage='fight';
+ let id=100;
+ const words=(...events)=>{
+   el('feedback').innerHTML='';
+   for(const [type,i,more] of events)sim.g.fx.push({type,id:++id,i,hero:i,x:0,y:1.2,z:0,amount:0,at:sim.g.t,...more});
+   paint();const seen=[...el('feedback').querySelectorAll('.defenseFX')].map(e=>e.dataset.seat+' '+e.textContent);
+   sim.g.fx.length=0;return seen
+ };
+ const cut=i=>['cut',i,{amount:9}],trace=(outcome,counter=true)=>['trace',0,{outcome,counter,move:'swing',part:0}];
+ assert.deepEqual(words(['block',2],['parry',3],['break',2],['perfect',3],['perfect',0]),
+   ['2 Blocked','3 Parried','2 Guard broken','3 Dodged','0 Dodged +12']);
+ assert.deepEqual(words(['counter',0],cut(2),trace('hit'),cut(3),trace('heavy')),['2 Countered','3 Countered']);
+ assert.deepEqual(words(['block',2],trace('block')),['2 Blocked']);
+ assert.deepEqual(words(['break',2],cut(2),trace('hit')),['2 Guard broken']);
+ assert.deepEqual(words(cut(2),trace('hit',false),trace('miss')),[])
+}
 function aiming(){
  // While drawing, the status line tells whether the arrow will arrive at full strength.
  for(const [heroes,near] of [[[0,1],4],[[1,0],8],[[2,1],4],[[6,0],8]])for(const seat of [0,1]){
@@ -160,9 +178,9 @@ async function run(){
  paint();assert.equal(el('feedback').textContent,'Promoted');
  assert.equal(el('announcer').textContent,'');
  assert(el('tag3').classList.contains('reporting'));
- charges();aiming();cards();
+ charges();outcomes();aiming();cards();
  assert.deepEqual(errors,[]);
- console.log('PASS Dodge cue and recovery across six seats, held guard, stamina, root, cooldown, queued roll, faded buttons, shooting distance, opening feedback and fighter cards')
+ console.log('PASS Dodge cue and recovery across six seats, held guard, stamina, root, cooldown, queued roll, faded buttons, shooting distance, opening feedback, a word for every outcome and fighter cards')
 }
 function testMark(){
  const open=(host,script)=>{
