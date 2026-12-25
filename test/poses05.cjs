@@ -138,6 +138,28 @@ for(const hero of roster.keys()){
   assert.deepEqual(seek(41),frozen,roster[hero].name+' changed after reverse seek')
 }
 console.log('PASS paused counter redraw and reverse seek for all fighters');
+// A blow that lands holds the weapon at its contact for a moment, and a struck body swings and comes to rest.
+for(const hero of roster.keys()){
+  const m=models[hero],torso=()=>part(m,'Torso').quaternion.clone(),apart=(a,b)=>a.angleTo(b);
+  for(const base of [strike(hero,1),strike(hero,2),strike(hero,1,{counterStrike:true})]){
+    const s=moveSpec(base),h=s.hits[0],p={...base,duration:s.duration};
+    const at=(since,landed)=>{draw(m,{...p,phase:h+since/s.duration,landed},9,0);return part(m,'Right hand').getWorldPosition(V())};
+    const start=at(0,''),free=at(.04,'').distanceTo(start),held=at(.04,'hit').distanceTo(start);
+    assert.ok(held<free*.35,roster[hero].name+' does not bite: '+held+' of '+free);
+    assert.ok(at(.3,'').distanceTo(at(.3,'hit'))<1e-6,'a held strike never catches up')
+  }
+  draw(m,pose(hero),1,0);const calm=torso();
+  for(const [turn,heavy] of [[Math.PI,false],[Math.PI,true],[0,true],[Math.PI/2,true]]){
+    const blow={...pose(hero),struck:{at:1,heavy,attackYaw:turn}};
+    draw(m,blow,1.08,0);const far=apart(calm,torso());
+    assert.ok(far>(heavy?.35:.25)&&far<1.2,roster[hero].name+' recoils by '+far);
+    if(turn!==Math.PI/2){const back=V(0,1,0).applyQuaternion(torso()).z;assert.equal(back>0,turn===Math.PI,'pushed the wrong way')}
+    draw(m,{...blow},1.08,0);assert.ok(Math.abs(apart(calm,torso())-far)<1e-6,'a paused recoil moves');
+    draw(m,pose(hero),1.9,0);const rest=torso();draw(m,blow,1.9,0);assert.ok(apart(rest,torso())<1e-6,'the recoil never ends')
+  }
+  for(let i=0;i<=54;i++){draw(m,{...pose(hero),action:i<15?'stun':'idle',phase:i<15?i/15:0,struck:{at:1,heavy:true,attackYaw:Math.PI}},1+i/60,i?1/60:0);checkBlades(m,hero)}
+}
+console.log('PASS strikes bite on contact, bodies recoil away from the blow and settle');
 
 function checkBlades(m,hero){
   let blades=0,low=Infinity;

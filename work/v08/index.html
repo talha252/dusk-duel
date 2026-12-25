@@ -7726,6 +7726,10 @@ function createFighter(hero,lite,look={}) {
     b.position.copy(joint);b.quaternion.setFromUnitVectors(down,end.clone().sub(joint).normalize());
     b.scale.y=joint.distanceTo(end)/m
   }
+  // How far the picture of a strike is behind, in seconds, some time after contact. It stops, then runs a little faster.
+  const bite=(since,hold)=>min(since,hold)*(1-ease((since-hold)/.17));
+  // How a body takes a blow: thrown back within three frames, then it swings past its balance and settles.
+  const jolt=since=>since<=0||since>.8?0:ease(since/.05)*Math.exp(-3.8*since)*cos(5.2*since)*(1-ease((since-.5)/.3));
   const smooth=(a,b,x)=>ease((x-a)/(b-a)),slide=(a,b,c,d,x)=>smooth(a,b,x)*(1-smooth(c,d,x));
   // Underdamped follower: weight arrives late and overshoots. Substeps keep slow frames stable.
   const follow=(o,target,dt,rate,damping)=>{
@@ -7745,7 +7749,7 @@ function createFighter(hero,lite,look={}) {
   const spring=()=>({x:0,v:0}),leanX=spring(),leanZ=spring(),flareX=spring(),flareZ=spring(),cue={dust:0};
   let gait=0,motion=0,headingX=0,headingZ=0,land=0,airborne=false,clock=0,previous='',blend=1,from=null,lastTime=-1,previousPhase=-1,
     rush=0,flow=0,fell=0,hard=false,tumble=0,flipping=0,lastSpin=0;
-  const lastHands=[V(),V()],lastDir=[V(),V()],turn=new T.Matrix4(),key=new Float64Array(channels);
+  const lastHands=[V(),V()],lastDir=[V(),V()],turn=new T.Matrix4(),key=new Float64Array(channels),ahead=new Float64Array(channels);
   // How far a celebration is, in tenths of a second. It goes round in its loop for as long as anyone looks.
   const partyTime=p=>{const {loop:[start,end]}=(p.party||celebration).win,now=p.salute*10;return now<end?now:start+(now-start)%(end-start)};
   // What the face says about the fight. Each fighter falls back to a mood and a cheer of their own from the roster.
@@ -7814,7 +7818,9 @@ function createFighter(hero,lite,look={}) {
     const contact=hits.find(h=>raw+1e-8>=h&&(
       (raw-h)*duration<1/60-1e-8||
       (kind===previous&&previousPhase<h-1e-8&&(raw-h)*duration<=min(.07,dt+.001))));
-    const t=contact??raw;
+    // A strike that connects bites: the blade stays in the blow for a moment, then catches up. Only the picture waits.
+    const bitten=a==='swing'&&p.landed?hits.findLast(h=>raw>=h):undefined;
+    const t=contact??(bitten===undefined?raw:raw-bite((raw-bitten)*duration,p.landed==='heavy'?.075:.05)/duration);
     previousPhase=raw;
     const primary=spec?.impact??.46;
     const ramp=(x,y)=>smooth(x,y,t), pulse=(x,y,z,w)=>slide(x,y,z,w,t),
@@ -7891,8 +7897,13 @@ function createFighter(hero,lite,look={}) {
       aim(1,v,d.normalize(),w);along=mix(along,offset,w);holds=mix(holds,1,w)
     };
     // Lay a motion from moves.js over the pose so far.
-    const perform=(m,at,w=1)=>{
+    // The body of a strike runs ahead of the arms by lead, so the hips pull the weapon through.
+    const perform=(m,at,w=1,lead=0,power=1)=>{
       const k=play(m,at,key);
+      if(lead){
+        const body=play(m,at+lead,ahead);
+        for(let c=6;c<12;c++)k[c]=body[c]*power
+      }
       if(m.arms){
         aim(1,V(k[0],k[1],k[2]),ray(k[3],k[4]),w);
         // Two weapons in a motion for one move side by side.
@@ -7958,7 +7969,15 @@ function createFighter(hero,lite,look={}) {
     // A queued follow-up keeps the finish of a strike as its own wind-up.
     const acting=script?(script.from?ramp(0,script.from):1)*(1-ramp(script.to,1.0001)*(1-(counter?0:flow))):0;
     if(script){
-      perform(script,t,acting);
+      perform(script,t,acting,attack?.028/duration:0,attack?1.35:1);
+      if(attack){
+        // The weight of the weapon carries the finish too far, then it comes back into the hands.
+        const past=(t-primary)*duration-.05,sweep=script.sweep??=Math.sign(play(script,script.times.findLast(x=>x<.6),ahead)[6]-play(script,primary,ahead)[6]);
+        if(past>0){
+          const over=sweep*.4*Math.exp(-8*past)*sin(15*past)*acting;
+          twist+=.7*over;roll-=.3*over;for(let i=0;i<2;i++)dirs[i].applyAxisAngle(up,over)
+        }
+      }
       if(script.arms&&spec.cone>0)hits.forEach((h,j)=>{
         const s=script.swing,who=script.hand[j%script.hand.length],power=pulse(h-s,h-.35*s,h+.6*s,h+1.8*s);
         for(const i of [0,1])if(who===i||who===2)trailsPower[i]=max(trailsPower[i],power)
@@ -8187,6 +8206,24 @@ function createFighter(hero,lite,look={}) {
         trailsPower[i]*=1-kick
       }
     }
+    // The rest of a blow. The engine's stun ends sooner, so this lies over whatever the fighter does next and never delays it.
+    const since=p.struck?time-p.struck.at+1/60:9;
+    if(since>0&&since<.8&&!fell&&!dash&&!ceremony){
+      const {heavy,blocked,attackYaw}=p.struck,turn=(attackYaw??yaw+PI)-yaw,
+        force=(blocked?.42:heavy?1.4:p.struck.arrow?.7:1)*(a==='swing'||a==='skill'?.4:1)*(1-.5*air),
+        now=jolt(since)*force,late=jolt(since-.045)*force,shake=.03*force*sin(130*since)*(1-ease(since/.11)),
+        // Where the blow pushes: across, and back (+1) or forward when it came from behind.
+        across=-sin(turn),away=-cos(turn);
+      drive+=.13*now*away;shift+=.13*now*across+shake;lift-=.13*max(0,late);
+      pitch+=.42*now*away;roll-=.3*now*across;twist+=side*.42*now;
+      snap+=.62*late*away-.3*max(0,now-late)*away;stance+=.05*max(0,now);
+      const loose=max(0,late)*(blocked?0:1);
+      for(let i=0;i<2;i++){
+        const d=2*i-1;
+        hands[i].x+=.13*d*loose;hands[i].y+=(.1+.12*(d===side))*loose;hands[i].z+=(blocked?.2:.1)*late
+      }
+      holds*=1-min(1,1.5*loose);pitch=min(pitch,.95)
+    }
     hip.position.set(shift,lift,drive);
     base.rotation.set(tumble+over,spin,flip,'YXZ');
     base.position.set(0,hop,0);
@@ -8253,7 +8290,7 @@ function createFighter(hero,lite,look={}) {
       }
       if(slam||script?.arms&&script.step){
         // Step into the blow. The other leg pushes from behind.
-        const far=script?script.step:1.3,stepIn=primary*(primary>.5?.703:.796),plant=pulse(.008,stepIn,primary>.5?.722:.618,.972);
+        const far=(script?script.step:1.3)*(attack?1.35:1),stepIn=primary*(primary>.5?.703:.796),plant=pulse(.008,stepIn,primary>.5?.722:.618,.972);
         if(i===(script?script.lead:1)){
           ankle.y+=(.163*pulse(.012,stepIn*.53,stepIn*.63,stepIn)+.082*pulse(.74,.809,.855,.965))*min(1.2,far);
           ankle.z-=plant*.178*far
@@ -9225,7 +9262,7 @@ function makeWorld(canvas,looks=[]){
    const reach=type==='solar'?(paired?.reach??3.9)*.59:type==='phantom'?(paired?.reach??3.45)*.6:type==='frost'?.53:0;
    const x=e.x-reach*sin(yaw),z=e.z-reach*cos(yaw),y=smoke||snare||rush||type==='solar'?.23:(e.y??1.15);
    if(damage&&elapsed<.09&&!reduceMotion?.matches){
-     const amount=e.heavy?.123:type==='hit'?.046:.064;
+     const amount=e.heavy?.165:type==='hit'?.055:.085;
      if(kick.age>.115||amount>=kick.amount){kick.age=elapsed;kick.amount=amount;kick.yaw=yaw}
    }
    if(rush&&elapsed<.05)dust(e.x,e.z,5,.9,random);
@@ -10117,6 +10154,14 @@ function makeWorld(canvas,looks=[]){
     env.render(time,0,camera);renderer.render(scene,camera)
  }
  let curtain=false;
+ // What the poses need to know about a blow: when this fighter was last hit, and whether their own strike has connected.
+ // Read from the events, so a paused replay shows the same picture and guests see what the host sees.
+ function blows(q,events){
+   const last=events?.findLast(e=>e.i===q.i&&(e.type==='cut'||e.type==='hit'||e.type==='block')&&e.at<=clock);
+   const own=q.action==='swing'&&events?.findLast(e=>e.i===q.i&&e.type==='trace'&&e.at<=clock&&e.at>=clock-(q.elapsed||0)-1e-6);
+   return {struck:last&&clock-last.at<.8?{at:last.at,heavy:last.heavy,arrow:last.type==='hit',blocked:last.type==='block',attackYaw:last.attackYaw}:null,
+     landed:own&&['hit','heavy','block'].includes(own.outcome)?own.outcome:''}
+ }
  function draw(state,me,dt,reset,exhibit,index=0){
     env.select(index);resize();
     // Panoramas and introductions bring their own lens.
@@ -10200,7 +10245,7 @@ function makeWorld(canvas,looks=[]){
        f.composure=restart?goal:f.composure+max(-step,min(step,goal-f.composure));
        const gaze=short(q.yaw+PI,Math.atan2(camera.position.x-q.x,camera.position.z-q.z));
        const cheer=!celebrating&&state.stage==='result'&&state.winner===(team?q.i>>1:q.i)&&state.count<2.4?2.4-state.count:undefined;
-       if(!cameraOnly)f.pose({...q,gaze,cheer,salute:celebrating?state.celebration:undefined},clock,restart?0:dt*knockoutPace(state),f.composure);
+       if(!cameraOnly)f.pose({...q,...blows(q,state.fx),gaze,cheer,salute:celebrating?state.celebration:undefined},clock,restart?0:dt*knockoutPace(state),f.composure);
        if(celebrating){victoryEffects(q,f,state.celebration);continue}
        if(f.cue.dust){
          const down=q.action==='dead'?.4:0;

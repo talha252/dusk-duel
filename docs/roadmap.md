@@ -61,6 +61,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 | Release | Main changes | Reference |
 | --- | --- | --- |
 | v0.12.0 | Hold **Bow** and drag to aim yourself, an aim line and a dummy that sidesteps. Protocol 15 | [Aim the bow yourself](v0.8.md#aim-the-bow-yourself) |
+| v0.10.7 | Heavier strikes and stronger hit reactions for all fighters, with timing and damage unchanged | [Poses](architecture.md) |
 | v0.10.6 | A weapon, stance, strikes and counter of their own for all ten fighters, new winning animations beside the results, and a market with 85 looks for coins | [Fighters](v0.8.md#fighters), [Winning animations](victories.md), [Market](v0.8.md#market) |
 | v0.10.5 | An introduction film for every fighter | [Introductions](v0.8.md#introductions) |
 | v0.10.4 | A word, a color and a sound for every outcome of an exchange, a one-minute first lesson, new looks for Haluk and Arda, and faces that react to the fight | [Why an exchange ended](v0.8.md#why-an-exchange-ended), [Faces](architecture.md#faces) |
