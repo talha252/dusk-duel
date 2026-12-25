@@ -126,7 +126,7 @@ The roster index identifies the fighter. `style` selects the inherited strike ch
 
 Any number of fighters works. Menus, lessons, Survival, saves and statistics follow `roster`.
 
-1. Append the fighter to `roster` in [engine.js](../v08/engine.js), after everyone else. Saves and statistics use the position, so never insert, reorder or remove one. Each skill needs its own ID, icon, effects and coaching line.
+1. Append the fighter to `roster`, after everyone else. Saves and statistics use the position, so never insert, reorder or remove one. Each skill needs its own ID, icon, effects and coaching line.
 2. Append the same name to `FIGHTERS` in [reconnect.py](../deploy/reconnect.py). The relay refuses fighters it does not know.
 3. Append one entry to `tones`, `counterNames` and `finals` in `showcase.js`, `victoryMoves` in `victory.js`, `measured` in `cards.js` and `fighters` in `handbook.js`.
 4. Set `look` in the roster entry to borrow another fighter's body. Remove it once `people.js` and `fighters.js` have a body for the new position.
