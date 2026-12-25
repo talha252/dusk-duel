@@ -375,7 +375,7 @@ function makeWorld(canvas,looks=[]){
  const finishTime={solar:.67,ice:.61,frost:.44,phantom:.37};
  const defenseTime={breaker:.47,perfect:.32,whiff:.3,feint:.216};
  const contactTime={touch:.2,hit:.178,cut:.181,block:.235,break:.32,parry:.29,reflect:.245};
- const burstTime={bass:.55,deadline:.5,crown:.75,undo:.42,splash:.5,afloat:.7,kindle:.5,burn:.42,douse:.6,warm:.75};
+ const burstTime={bass:.55,stamp:.4,paid:.55,deadline:.5,crown:.75,undo:.42,splash:.5,afloat:.7,kindle:.5,burn:.42,douse:.6,warm:.75};
  const kinds=new Set(['trace','wave','riptide',...Object.keys(burstTime),'dash','snare','smoke','rush',...Object.keys(contactTime),...Object.keys(finishTime),...Object.keys(defenseTime)]);
  function collision(e){if(kinds.has(e.type))pending.push(e)}
  function makeImpact(m){
@@ -425,6 +425,7 @@ function makeWorld(canvas,looks=[]){
    if(type==='wave'||type==='riptide')return;
    if(burstTime[type]){
      makeImpact({type,x:e.x,y:e.y,z:e.z,hero,age:elapsed,duration:burstTime[type]});
+     if(elapsed<.05&&type==='stamp')dust(e.x,e.z,9,2.4,random);
      if(elapsed<.05&&(type==='bass'||type==='deadline')){
        dust(e.x,e.z,type==='bass'?16:9,type==='bass'?3.6:2,random);
        if(!reduceMotion?.matches){kick.age=elapsed;kick.amount=.09;kick.yaw=yaw}
@@ -541,6 +542,13 @@ function makeWorld(canvas,looks=[]){
        const q=j*TAU/24,d=radius*unit(r*1.3),h=(.1+.62*abs(sin(j*2.4+9*t)))*a;
        shard(x+d*sin(q),h,z+d*cos(q),0,h,0,.055*a,j%3?color:shine,a);
      }
+   }else if(type==='stamp'){
+     // One ring for each stamp of the Horon, out to its real reach
+     const radius=roster[hero].skills.find(k=>k.id==='horon')?.reach;if(!radius)return;
+     for(let j=0;j<3;j++){const q=unit(r*1.3-j*.18);if(q>0)ground(j?fine:ring,[color,flair[hero],shine][j],a*(1-.2*j),x,z,radius*q,0,over,.05+.02*j)}
+   }else if(type==='paid'){
+     // The price comes off in coins.
+     for(let j=0;j<9;j++){const q=j*2.4,d=.3+.7*r,o=fx(gem,j%2?0xffd76a:0xf0a93a,a,x+d*sin(q),1.25+.9*sin(PI*min(1,t*.8+.1))-1.1*t+.06*(j%3),z+d*cos(q),1,over);o.scale.set(.055,.055,.018);o.rotation.y=9*t+j}
    }else if(type==='deadline'){
      ground(disk,color,a*.5,x,z,1.7*unit(r*1.5));ground(teeth,shine,a,x,z,1.7,t);
      for(let j=0;j<12;j++){const q=j*TAU/12,h=(.35+.5*r)*a;shard(x+1.55*sin(q),h,z+1.55*cos(q),.2*sin(q),h,.2*cos(q),.07*a,j%2?color:shine,a)}
@@ -1300,6 +1308,19 @@ function makeWorld(canvas,looks=[]){
       const wake=once(u,8.28,.5);if(wake)for(let j=0;j<7;j++){const b=j*TAU/7;shard(m.x+(.3+.25*wake)*cos(b),m.y+.12+(.3+.25*wake)*sin(b),m.z-.1,.07*cos(b),.07*sin(b),0,.02,0xffe07a,1-wake,over)}
     }
     ground(teeth,0xb5c94a,.8*since(t,.2,.6),x,0,1,.05*t)
+  },
+  'Clean Hands'(x,t,palm){
+    // The green hills above the Black Sea rise behind him. Dust first, then the dance.
+    const up=since(t,.7,1.8),off=once(t,1.25,1.1),dance=since(t,4.4,.5);
+    for(const [j,[dx,back,r,color]] of [[-.95,1.75,1.25,0x1d5a3a],[1.05,1.65,1.4,0x24704a],[.05,1.5,1.12,0x3a9a5c]].entries()){
+      const [u,v]=rear(x+dx,back);sigil(half,u,-.15-r*(1-since(t,.7+.25*j,1.2)),v,r,color,.95*up,0,over)
+    }
+    if(off)for(const i of [0,1]){const p=palm(i);for(let j=0;j<6;j++){const b=j*2.4+i,k=(off*3+j/6)%1;fx(puff,0xe6d9c4,.5*(1-k)*unit(4-4*off),p.x+.3*k*sin(b),p.y-.4*k*k+.08*k,p.z+.12+.16*k*cos(b),.03+.07*k,over)}}
+    ground(ring,tint[10],up,x,0,1.02);ground(fine,flair[10],up,x,0,1.18);
+    // Three quick stamps, one long one, and the tune of the kemençe
+    if(dance)for(const beat of [0,.25,.5,1]){const s=((t-4.6-beat)%1.5+1.5)%1.5/.45;if(s<1)ground(band,beat===1?flair[10]:tint[10],dance*(1-s),x,0,.3+1.25*s,0,over,.03)}
+    if(dance)drift(12,-.16,t,x,(u,v,z,a,j,b)=>sigil(note,u,v+.3,z,.1+.03*(j%3),j%2?0xff7a92:0x8cc4ff,a*dance,.3*sin(b),over));
+    drift(16,.1,t,x,(u,v,z,a,j,b)=>fx(leaf,[0x3fa45a,0x6fc46a,0x2c7d48][j%3],a*up,u,v,z,.05+.02*(j%3),over).rotation.set(b,.7*b,1.3*b))
   },
   'Curtain Call'(x,t){
     // A band of one, with the lights of a stadium

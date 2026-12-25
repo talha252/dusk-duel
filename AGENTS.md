@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.10.7](docs/v0.8.md) · **Network protocol** 13 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.10.8](docs/v0.8.md) · **Network protocol** 14 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
@@ -50,7 +50,7 @@
 - **Visuals.** Use shared moves and events. Choose celebrations by fighter ID or by the dance they bought, independent of seat or weapon style. Keep animation from changing combat, saves or network messages. Goods from the market change looks only, never a value the engine reads.
 - **Controls.** Only a fresh Guard press during the first ordinary strike can feint. Guard + Dodge during hitstun breaks a combo. Touch buttons fade when `unavailable()` rules a move out, so keep it in step with `player()`. Check keyboard, touch and guest inputs.
 - **Arenas.** Keep mode rules outside the shared engine. All arenas share bounds and combat rules. Use `stageKit` for scenery randomness. Match sky, scene and music to the `venues` order in `v08/modes.js`, and `VENUES` in `deploy/directory.py` to their number. Draw scenery with the vertex-coloured meshes of `stageKit`, since the CPU renderer skips shaders.
-- **Routes.** Both clients must agree on mode, homes and route through rematches. Solo starts at the chosen rival and skips the player in roster order. Tour ends after five wins. Survival cycles through nine rivals.
+- **Routes.** Both clients must agree on mode, homes and route through rematches. Solo starts at the chosen rival and skips the player in roster order. Tour ends after five wins. Survival cycles through all the others.
 - **Teams.** Use four distinct fighters. Blue occupies seats 0–1 and Red 2–3. Target living enemies only. Protect allies from damage and control effects. Score by team after elimination or timeout.
 - **Market.** Never reuse or remove the ID of a good, and leave prices alone once they are out. Only show goods of other players through `cleanLook()`.
 - **Progress.** Use base stats in Balanced, lessons and previews. Validate upgraded builds. Award XP once per decided result. Preserve guest saves and check cloud revisions.

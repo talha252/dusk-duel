@@ -8,6 +8,10 @@ const glyphs={
  crescendo:'M3 16 27 6M3 16l24 10M29 4v24M8 14v4M15 11v10M22 8v16',
  note:'M11 23a4 4 0 1 0 .01 0M15 23V5l11-2v6l-11 2M3 4l6 6M9 4l-6 6M23 19l6 6M29 19l-6 6',
  encore:'M26 16a10 10 0 1 1-4-8M22 3v6h6M13 12v8l7-4z',
+ deal:'M16 4v24M10 28h12M5 9h22M5 9 1 18h8zM27 9l-4 9h8zM1 18a4 4 0 0 0 8 0M23 18a4 4 0 0 0 8 0',
+ horon:'M8 9a2 2 0 1 0 .01 0M16 7a2 2 0 1 0 .01 0M24 9a2 2 0 1 0 .01 0M2 6l5 8 9-3 9 3 5-8M8 14v6l-3 6M8 20l4 5M16 11v8l-3 7M16 19l4 7M24 14v6l-4 5M24 20l3 6M3 30h26',
+ proper:'M4 26 20 10l3 3L7 29zM18 8l5-4 5 5-4 5M4 12a8 8 0 0 1 9-7M10 2l3 3-3 3',
+ signed:'M5 4h16l6 6v18H5zM21 4v6h6M10 15l4 4 8-8M10 24h12',
  planned:'M5 4h22v24H5zM9 10l2 2 4-4M9 17l2 2 4-4M9 24l2 2 4-4M19 11h5M19 18h5M19 25h5',
  chord:'M4 28 20 12M17 9l6 6M21 5a4 4 0 0 1 6 6l-3 3-6-6zM7 19l6 6M27 20v7M23 22v5M19 24v3',
  victory:'M8 4h16v6c0 6-4 10-8 10S8 16 8 10ZM8 7H3v2q0 7 7 7M24 7h5v2q0 7-7 7M16 20v5m-5 3h10m-8 0 3-3 3 3',
@@ -100,7 +104,8 @@ function sequence(hero,slot,rival){
    if(move.id==='cleave')b.guard=true;
    if(move.id==='veil')b.bow=i<at;
    // Show what each guest skill is for: a guard to pass, a hit to undo, a strike to answer.
-   if(id==='drift'||id==='sauce'||id==='note')b.guard=true;
+   if(id==='drift'||id==='sauce'||id==='note'||id==='proper')b.guard=true;
+   if(id==='deal')b.atk=[at+8,at+27].includes(i);
    if(id==='calm'||id==='called'){b.atk=i===at+6;a.atk=g.players[0].counter>0}
    if(id==='promotion'){a.z=+(i>at+42&&i<at+62);a.atk=i===at+62}
    if(id==='afloat'){b.atk=[24,62].includes(i-at);a.atk=i===at+66}
@@ -203,7 +208,7 @@ function fighters(){
      return
    }
    const t=(idx-d.at)/60,k=d.move,u=t/k.duration;
-   const last={mirror:.88,wave:.5,afloat:.9,riptide:.95,ember:.55,camp:.95,veil:.87,snare:.91,calm:.88,called:.88,nap:.95,deadline:.91}[k.id]||(k.combo?k.impact:k.hits?.at(-1))||k.impact;
+   const last={mirror:.88,wave:.5,afloat:.9,riptide:.95,ember:.55,camp:.95,veil:.87,snare:.91,calm:.88,called:.88,deal:.88,proper:.38,nap:.95,deadline:.91}[k.id]||(k.combo?k.impact:k.hits?.at(-1))||k.impact;
    const phase=t<0?'Ready':u<Math.min(.22,k.impact-.07)?'Wind-up':u<last+.09?'Active':u<1?'Recovery':'Reset';
    const actor=g.players[0];
    const contact=g.fx.find(e=>e.i===0&&e.type==='trace'&&g.t-e.at<.055);

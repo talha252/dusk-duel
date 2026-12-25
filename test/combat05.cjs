@@ -126,6 +126,9 @@ for(const hero of roster.keys())for(const rival of roster.keys())if(hero!==rival
  if(move.id==='crescendo')assert.equal(cuts('crescendo'),3);
  if(move.id==='note')assert(events.some(f=>f.move==='note'&&f.outcome==='hit'),'past the held guard');
  if(move.id==='encore')assert(shown('encore')&&cuts('crescendo')>3,'the repeat lands too');
+ if(move.id==='deal')assert(shown('paid')&&frames.at(-1).players[0].hp<roster[hero].life&&frames.at(-1).players[1].hp<roster[rival].life);
+ if(move.id==='horon')assert.equal(cuts('horon'),3);
+ if(move.id==='proper')assert(shown('break')&&cuts('proper')===1,'one good cut ends it');
  if(move.id==='drift')assert(events.some(f=>f.move==='drift'&&f.outcome==='hit'));
  if(move.id==='ember')assert(events.some(f=>f.type==='kindle')&&frames.some(g=>g.fx.some(f=>f.type==='burn'&&f.i===1)));
  if(move.id==='camp')assert(events.some(f=>f.type==='warm'&&f.amount>0));

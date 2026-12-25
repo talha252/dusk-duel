@@ -77,7 +77,8 @@ function createFighter(hero,lite,look={}) {
     [0x23222a,0x4a464e,0xc95a26,0xe98a4c,0x2c3a56,0x6c6a72,0xc98a4a,0xffd9a0,0xf0702c,0xffb070,0x8a3512],
     [0x1b2230,0x33445a,0x46607c,0x7e9ab8,0x202c3c,0x66707e,0xcaa257,0xffe3a4,0x2f7fe0,0x86c2ff,0x143f7d],
     [0x25271c,0x4a4d36,0x6f7458,0x9a9f80,0x33352a,0x6a6c62,0xb9a05a,0xf0dc9a,0xa8bd3a,0xd9ec7a,0x55641a],
-    [0x161c2b,0x2a3852,0x33415c,0x6f86a8,0x1a2233,0x626c7c,0x9fb8c8,0xe4f4ff,0x2fbfa5,0x8ff0dc,0x136b5c]
+    [0x161c2b,0x2a3852,0x33415c,0x6f86a8,0x1a2233,0x626c7c,0x9fb8c8,0xe4f4ff,0x2fbfa5,0x8ff0dc,0x136b5c],
+    [0x1c2420,0x2b4a3a,0x1f7a4c,0x5fc592,0x15352a,0x666a70,0xc9a05a,0xf3dca6,0x8f1f3f,0x3f8fe0,0x4f1024]
   ][index].map((c,i)=>made&&i>7?new T.Color(glow).lerp(new T.Color([0,0xffffff,0][i-8]),[.12,.4,.55][i-8]).getHex():c);
   function group(parent,x=0,y=0,z=0){
     const g=new T.Group();g.position.set(x,y,z);if(parent)parent.add(g);return g
@@ -85,9 +86,9 @@ function createFighter(hero,lite,look={}) {
   const root=group(), base=group(root), hip=group(base), chest=group(hip), head=group(chest,0,.748,0),
     pelvis=group(hip), skirt=group(pelvis);
   hip.name='Pelvis';chest.name='Torso';head.name='Head';
-  const frame=[null,[.914,.991,.952],[.89,.968,.915],[.895,.97,.93],[.95,.975,.95],[1.05,1.015,1.03],[1.02,1,1.02],[1.03,1.01,1.01],[1.04,1,1.03],[1.03,1,1.02]][index];
+  const frame=[null,[.914,.991,.952],[.89,.968,.915],[.895,.97,.93],[.95,.975,.95],[1.05,1.015,1.03],[1.02,1,1.02],[1.03,1.01,1.01],[1.04,1,1.03],[1.03,1,1.02],[1.06,.995,1.04]][index];
   if(frame)base.scale.set(...frame);
-  const mat=livingMaterial(lite),temper=[0x93b9d4,0x93b9d4,0xbc95ff,0xd8a0b6,0xe3bd55,0x93c79c,0xd99a6a,0x63bdf0,0xb9c96a,0x6fd9c4][index];
+  const mat=livingMaterial(lite),temper=[0x93b9d4,0x93b9d4,0xbc95ff,0xd8a0b6,0xe3bd55,0x93c79c,0xd99a6a,0x63bdf0,0xb9c96a,0x6fd9c4,0xd98a9c][index];
   // What each colour is made of: shine and kind
   const make=new Map([[steel,[.5,-1]],[trim,[.55,-1]],[gold,[.7,-1]],[0xf9fcff,[.95,-1]],[temper,[.9,-1]],[leather,[.32,0]],[wood,[.4,0]],[ink,[.2,.05]],[dark,[.5,0]],[silk,[.22,.1]],[cloth,[.06,.16]],...[0xe9a649,0xd18a3a,0xe0a047,0xd9973c,0xffcd75].map(c=>[c,[.1,.34]])]);
   const colors=new Map(), up=V(0,1,0), down=V(0,-1,0);
@@ -435,7 +436,7 @@ function createFighter(hero,lite,look={}) {
       pos.needsUpdate=true;if(nor)nor.needsUpdate=true
     }
   }
-  const hues=made?{[index]:glow}:[0xff9f3c,0x57dcff,0xcc79ff,0xff7ba2,0xffcb3d,0x86e060,0xff8040,0x3fb4ff,0xb5c94a,0x4fd6b8];
+  const hues=made?{[index]:glow}:[0xff9f3c,0x57dcff,0xcc79ff,0xff7ba2,0xffcb3d,0x86e060,0xff8040,0x3fb4ff,0xb5c94a,0x4fd6b8,0xe8405f];
   // Sweep the actual weapon through time. The narrow bright edge tapers
   // into a longer fading ribbon. Samples stay in root space while spinning.
   const [inner,broad]=arm.trail;
@@ -608,6 +609,8 @@ function createFighter(hero,lite,look={}) {
     if(p.hit>.25)return 'pain';
     if(act==='nap')return t>.12&&t<.92?'sleep':mood;
     if(act==='called'||act==='calm')return 'smug';
+    if(act==='deal')return 'proud';
+    if(act==='horon'&&t<.86)return 'joy';
     if(a==='swing'||a==='skill'||a==='feint')return t<.86?'rage':mood;
     if(a==='draw'||a==='shoot')return 'aim';
     if(a==='guard'||a==='dash')return 'grit';
@@ -649,7 +652,7 @@ function createFighter(hero,lite,look={}) {
       twin=act==='fangs',veil=act==='veil',dance=act==='dance',
       quarters=act==='quarters',crown=act==='promotion',skid=act==='drift',undo=act==='rollback',
       // 'encore' needs no pose of its own: the engine plays the skill it repeats.
-      bass=act==='bass',nap=act==='nap',torch=act==='ember',camp=act==='camp',zip=act==='zip',
+      bass=act==='bass',nap=act==='nap',deal=act==='deal',horon=act==='horon',proper=act==='proper',torch=act==='ember',camp=act==='camp',zip=act==='zip',
       attack=chainHit>0&&!finisher,counter=attack&&!!p.counterStrike,feint=a==='feint',
       // The fighter's own motion from moves.js. It covers strikes, counters, finishers and most skills of the friends.
       script=counter?kit.counter:chainHit?kit.strikes[chainHit-1]:skillMoves[act],
@@ -895,6 +898,28 @@ function createFighter(hero,lite,look={}) {
       const w=pulse(.02,.14,.9,1),snore=sin(time*2.4);
       for(let i=0;i<2;i++)hands[i].lerp(V((2*i-1)*.2,-.02+.012*snore,-.24),w);
       lift-=.5*w;pitch=mix(pitch,-.3+.03*snore,w);twist=mix(twist,0,w);roll=mix(roll,.08,w);snap+=.5*w;stance+=.1*w;holds*=1-w
+    }
+    if(deal){
+      // Chest out, blade down, the open hand held out: shake on it.
+      const w=pulse(0,.14,.88,1);
+      aim(1,V(.44,-.02,.02),V(.4,-.8,.3),w);hands[0].lerp(V(-.1,.3,-.6),w);
+      pitch=mix(pitch,.07,w);twist=mix(twist,.16,w);roll=mix(roll,0,w);lift-=.05*w;stance+=.11*w;snap+=.05*w
+    }
+    if(horon){
+      // Arms high, shoulders trembling, knees quick. The whole body drops into every stamp.
+      const w=pulse(.02,.16,.86,1),shake=sin(t*PI*26)*w,beat=max(...hits.map(h=>pulse(h-.03,h,h+.02,h+.13))),up=max(...hits.map(h=>pulse(h-.17,h-.07,h-.05,h)));
+      aim(1,V(.44+.018*shake,.78-.12*beat,-.16),V(.22,.95,-.2),w);hands[0].lerp(V(-.44+.018*shake,.8-.12*beat,-.16),w);
+      twist=mix(twist,.1*shake,w);roll+=.035*shake;pitch=mix(pitch,-.04-.16*beat,w);lift+=.03*up-.17*beat;snap+=.08*w;
+      trailsPower[1]=max(...hits.map(h=>pulse(h-.09,h-.02,h+.02,h+.09)))
+    }
+    if(proper){
+      // Measure, lift, cut. The second try starts from where the first one ended.
+      const redo=t>=.52,at=redo?.8:primary,start=redo?.52:0,u=(t-start)/(at-start),high=smooth(0,.56,u),fall=smooth(.64,1.04,u),
+        w=(redo?1:smooth(0,.3,u))*(1-ramp(.88,1)),up=redo?high:1,level=up*(1-fall),hard=redo?smooth(.8,1,u)*(1-ramp(.86,.98)):smooth(.8,1,u)*(1-ramp(.42,.53)),
+        angle=mix(-.741,2.22,level);
+      brace(V(.044+.174*level,mix(.321,.909,level),mix(-.688,-.196,level)),V(.081*level,sin(angle),-cos(angle)),w,-.194);
+      trailsPower[1]=pulse(at-.1,at-.04,at+.03,at+.1);
+      twist=mix(twist,-.119,w);lift-=.17*hard;pitch+=.1*w*level-.6*hard;drive-=.13*hard;stance+=.1*w;strideBias+=.1*w
     }
     if(crown){
       // Two hands set the crown, then the arms open for the room.
@@ -1148,6 +1173,7 @@ function createFighter(hero,lite,look={}) {
         ankle.y+=.123*pulse(.019,.227,.353,.729);ankle.z+=.178*pulse(.027,.38,.507,.949)
       }
       if(dance)ankle.y+=.077*max(0,d*sin(spin));
+      if(horon)hits.forEach((h,k)=>{if(k%2===i)ankle.y+=.24*pulse(h-.18,h-.08,h-.05,h)});
       if(zip){const k=pulse(.34,primary-.04,.75,.95);ankle.z-=(i?.88:.76)*k;ankle.y+=(i?.5:.37)*k;ankle.x*=1-.4*k}
       if(snare&&i===0)ankle.z+=.244*pulse(0,.26,.61,.928);
       if(fell){

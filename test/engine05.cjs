@@ -33,10 +33,10 @@ function reach(phase,opp={}){
 function check(desc,fn){
  try{fn();console.log('PASS',desc);n++}catch(e){console.error('FAIL',desc,e.stack);process.exitCode=1}
 }
-check('30 unique skills, safe roster selection and two seat identities',()=>{
- assert.deepEqual(roster.map(r=>r.life),[115,100,95,100,98,107,100,104,112,102],'maximum HP in roster order');
+check('33 unique skills, safe roster selection and two seat identities',()=>{
+ assert.deepEqual(roster.map(r=>r.life),[115,100,95,100,98,107,100,104,112,102,122],'maximum HP in roster order');
  assert.equal(new Set(roster.map(r=>r.name)).size,roster.length);
- assert.ok(roster.every(r=>[0,1,2].includes(r.style)));assert.equal(new Set(roster.flatMap(r=>r.skills.map(s=>s.id))).size,30);
+ assert.ok(roster.every(r=>[0,1,2].includes(r.style)));assert.equal(new Set(roster.flatMap(r=>r.skills.map(s=>s.id))).size,33);
  assert.equal(STILL().skill,-1);
  for(const hero of roster){assert.equal(hero.skills.length,3);for(const s of hero.skills){
   assert.ok(s.desc&&s.name&&s.cost>0&&s.cd>s.duration&&s.range>0&&s.impact>0&&s.impact<1)
@@ -346,15 +346,35 @@ for(const seat of [0,1]){
   assert.equal(p.skill,0);eq(p.sp,sp-c.cost);assert.ok(p.cool[2]>c.cd-.1);assert.ok(p.cool[0]<=cool);
   finish();assert.ok(q.hp<kaienHP);step(1,{skill:2});assert.equal(p.action,'idle','Encore itself recharges');
   face(9,0,3.6);use(1);finish();step(1,{skill:2});assert.equal(p.skill,1,'False Note after False Note')
+ });
+ check('Fair Trade halves a blow, keeps Sanjar on his feet and charges the rival in full'+on,()=>{
+  const sanjarHP=roster[10].life;
+  face(10,0,2.4);use(0);step(5);step(1,{},{atk:true});step(20);
+  assert.equal(p.action,'skill','still standing firm');assert.equal(p.hp,sanjarHP-12);assert.equal(q.hp,kaienHP-23);assert.ok(seen('paid',q.i));
+  face(10,1,9);step(47,{},{bow:true});use(0);step(60);
+  assert.ok(p.hp<sanjarHP&&q.hp<yuraHP,'an arrow is paid for too');assert.ok(yuraHP-q.hp>sanjarHP-p.hp);
+  face(10,0,2.4);use(0);finish();step(1,{},{atk:true});step(20);assert.equal(p.hp,sanjarHP-23);assert.equal(q.hp,kaienHP)
+ });
+ check('Horon stamps three times on every side. A jump clears a stamp, a guard blocks'+on,()=>{
+  const lost=(foe=()=>({}))=>{face(10,0,3.2);use(1);const cuts=[];let hp=q.hp,k=0;
+   while(p.action==='skill'&&k<200){step(1,{},foe(k++));if(q.hp<hp){cuts.push(hp-q.hp);hp=q.hp}}return cuts};
+  assert.deepEqual(lost(),[8,8,14]);assert.deepEqual(lost(()=>({guard:true})),[]);
+  assert.ok(lost(k=>({jump:k===12})).length<3)
+ });
+ check('Done Properly breaks a guard once. After a miss he does it again'+on,()=>{
+  face(10,0,2.7);const c=use(2,{guard:true});let k=0;while(p.action==='skill'&&k++<200)step(1,{},{guard:true});
+  assert.equal(q.hp,kaienHP-c.damage);assert.ok(seen('break',q.i));assert.ok(k<c.duration*.6*60,'finished early after '+k);
+  face(10,0,2.7);use(2);step(12);q.x+=5;step(22);assert.equal(q.hp,kaienHP);q.x-=5;finish();
+  assert.ok(seen('redo',p.i));assert.equal(q.hp,kaienHP-c.damage)
  })
 }
-check('All 90 ordered practice matchups beat an idle player',()=>{
+check('All 110 ordered practice matchups beat an idle player',()=>{
  for(const a of roster.keys())for(const b of roster.keys())if(a!==b){
   start(a,b);let steps=15000;while(g.stage!=='over'&&steps-->0)tick(1,null,{});
   assert.equal(g.stage,'over');assert.equal(g.winner,0);
  }
 });
-check('138 seeded bot duels finish within bounds and use every skill',()=>{
+check('158 seeded bot duels finish within bounds and use every skill',()=>{
  const skills=new Set(),wins=roster.map(()=>0);let maxBytes=0,frames=0;
  for(let run=0;run<9;run++)for(const a of roster.keys())for(const b of roster.keys())if(a!==b&&(run===8||Math.max(a,b)<3)){
   start(a,b);let steps=18500;
@@ -372,6 +392,6 @@ check('138 seeded bot duels finish within bounds and use every skill',()=>{
   }
   assert.equal(g.stage,'over');assert.equal(Math.max(...g.score),2);wins[g.players[g.winner].hero]++;
  }
- console.log({wins,skills:[...skills],frames,maxBytes});assert.equal(skills.size,30);assert.ok(maxBytes<32768)
+ console.log({wins,skills:[...skills],frames,maxBytes});assert.equal(skills.size,33);assert.ok(maxBytes<32768)
 });
 console.log(n+' checks passed.');
