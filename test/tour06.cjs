@@ -33,6 +33,7 @@ function client(name, url, legacy = false) {
     queueMicrotask(() => a.onfinish?.());
     return a;
   };
+  w.localStorage.setItem('dusk.first.v1', '1'); // Not a first visit. first096.cjs covers that.
   delete w.RTCPeerConnection;
   delete w.webkitRTCPeerConnection;
   Object.assign(w, {TextEncoder, TextDecoder});

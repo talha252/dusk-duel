@@ -85,9 +85,18 @@ const drillList=(()=>{
  return list
 })();
 
+// The first lesson plays three of these drills in a row. Its last step asks for a strike
+// after the parry, so it brings its own words. Each step still counts as its drill.
+const firstSteps=[
+ {id:'strike'},
+ {id:'guard'},
+ {id:'parry',riposte:true,title:'Parry and counter',keys:'F → J',touch:'Guard → Strike',
+  tip:'A late Guard parries. Wait through the turn, press Guard just before the cut. Then let go of Guard and strike while Talha is stunned.'}
+].map(step=>({...step,index:drillList.findIndex(d=>d.id===step.id)}));
+
 // Inputs are indexed from zero. Replays and tests use this same learner,
 // without setting positions or forcing any action once the duel has begun.
-function drillExample(index,t){
+function drillExample(index,t,riposte=false){
  const {id,slot}=drillList[index],a=STILL();
  switch(id){
    case 'move':a.z=+(t>=20);break;
@@ -97,7 +106,7 @@ function drillExample(index,t){
    case 'guard':a.guard=t>=60;a.guardTap=t===60;break;
    case 'dodge':a.dash=t===126;break;
    case 'jump':a.jump=t===112;break;
-   case 'parry':a.guard=t>=115;a.guardTap=t===115;break;
+   case 'parry':a.guard=t>=115&&!(riposte&&t>=135);a.guardTap=t===115;a.atk=riposte&&t===140;break;
    case 'feint':a.atk=t===20;a.guard=a.guardTap=t===28;break;
    case 'counter':a.z=+(t>=20&&t<=103);a.dash=t===103;a.atk=t===116;break;
    case 'buffer':a.dash=t===114;break;
@@ -114,7 +123,7 @@ function drillExample(index,t){
  return a
 }
 
-function createDrill(index){
+function createDrill(index,riposte=false){
  const {id,hero,rival,slot,range,go}=drillList[index],duel=createDuel([hero,rival]),g=duel.g;
  const [p,q]=g.players,skill=roster[hero].skills[slot];
  g.stage='fight';g.count=0;p.z=range/2;q.z=-range/2;
@@ -157,7 +166,7 @@ function createDrill(index){
      case 'guard':return 'Hold Guard';
      case 'dodge':return setup?'Stay clear':'Dodge out';
      case 'jump':return p.y>0?'Airborne':'Jump now';
-     case 'parry':return 'Hold Guard now';
+     case 'parry':return !setup?'Hold Guard now':p.action==='guard'?'Let go and strike':'Strike now';
      case 'feint':return canFeint(p)?'Guard now':'Strike first';
      case 'buffer':
        if(p.dodgeQueued)return 'Dodge queued';
@@ -183,6 +192,7 @@ function createDrill(index){
  }
  function retryHint(){
    if(id==='combo'||slot===3)return 'Release Strike between hits and tap again on the cue.';
+   if(setup&&id==='parry')return 'After the parry, let go of Guard and strike at once.';
    if(setup&&(id==='afloat'||id==='riptide'))return 'Strike straight after '+skill.name+'.';
    if(['counter','calm','called'].includes(id)&&setup)return 'Stay close and strike as soon as Counter lights up.';
    return {
@@ -251,7 +261,11 @@ function createDrill(index){
        late=!!incoming;
        win=late&&setup&&incoming.outcome==='miss'&&p.y>.45&&!p.inv&&distance()<=incoming.reach;
        break;
-     case 'parry':win=event('parry')&&p.action==='guard';late=!!incoming;break;
+     case 'parry':
+       if(event('parry')&&p.action==='guard')setup=true;
+       win=setup&&(!riposte||cut('swing'));
+       late=!setup?!!incoming:q.action!=='stun'&&p.action!=='swing';
+       break;
      case 'feint':
        win=event('feint');
        late=canFeint(p)&&p.elapsed+STEP+1e-9>=FEINT.window;

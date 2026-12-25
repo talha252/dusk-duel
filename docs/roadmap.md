@@ -2,7 +2,7 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.10.2**
+**Current release · v0.10.4**
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
@@ -12,7 +12,7 @@ v0.9.0 separated dodging from stamina, weakened arrows and made sword strikes ch
 
 | Version | What players get | Status |
 | --- | --- | --- |
-| [v0.11.0](next-releases.md#v0110--first-impressions) | Hits and blocks that explain themselves, a one-minute first lesson, a feedback link | **Play**, the shorter title screen and its music shipped in v0.10.2. The rest comes next |
+| [v0.11.0](next-releases.md#v0110--first-impressions) | A feedback link, the last step | **Play**, the shorter title screen and its music shipped in v0.10.2, the words that explain an exchange and the one-minute first lesson in v0.10.4. The feedback link comes next |
 | [v0.9.4](next-releases.md#v094--fine-tuning) | Fighters adjusted to real matches and the [balance lab](development-mode.md#balance-lab) | Needs enough [fighter statistics](v0.8.md#fighter-statistics) |
 
 [Testing a change](development-mode.md) shows the tools for that: values to change while you play, replays, feedback and simulations.
@@ -36,7 +36,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 | Escaping combos | Repeated strikes can feel inescapable. | Compare missed and successful escapes. Distinguish a late tap from low stamina, a snare or a cooldown. Verify the cue on a phone. |
 | Fighter balance | Bots flagged some uneven [pairings](v0.7.md#balance-results). | Read the [fighter statistics](v0.8.md#fighter-statistics) first. Swap players and hosts for Kaien vs Ren, Talha vs Kaien, Ren vs Enes, and Ahmet Hakan vs Ren or Talha. Record wins, time in stun and readable counters. |
 | Team Duel | A balanced [bot score](v0.8.md#reproducing-the-combat-checks) can hide problems when two players focus on one target. | Check target switching, escaped chains, spectator clarity and attack overlap with four people. |
-| New fighters | Haluk and Arda were measured with computer players only. Their faces come from one photo each. Nobody has heard their sounds. | Play both against people and compare with the [lab numbers](next-releases.md#v094--fine-tuning). Ask Haluk and Arda whether they recognise themselves. Check the nap, the slow clap and the glasses on a physical phone. |
+| New fighters | Haluk and Arda were measured with computer players only. Their faces come from one photo each, with hair, beards and clothes redrawn to stand apart. Nobody has heard their sounds. | Play both against people and compare with the [lab numbers](next-releases.md#v094--fine-tuning). Ask Haluk and Arda whether they recognise themselves. Check the nap, the slow clap, the glasses and the [changing faces](architecture.md#faces) on a physical phone. |
 | New arenas | The four arenas of v0.10.0 were checked in desktop Chrome, in phone emulation and in the CPU renderer only. Nobody has heard their music yet. | Play each on a physical phone. Check that fighters and cues stay readable at night and in the rain, and listen to each theme. |
 | Motion and mobile play | Small screens and slow rendering can obscure cues. | Compare physical phones in both orientations, WebGL and software rendering, reduced motion, camera stability and the shortest victory poses. |
 | Connection recovery | Rejoining needs the original tab within 15 seconds. | Test a switch between Wi-Fi and mobile data on real phones. Host on an iPhone and on an Android phone, send the link from another app and return. Verify that the preview picture appears and that the friend joins without a new link. Repeat from the home screen icon. |
@@ -56,6 +56,8 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
+| v0.10.4 | A word, a color and a sound for every outcome of an exchange, a one-minute first lesson, new looks for Haluk and Arda, and faces that react to the fight | [Why an exchange ended](v0.8.md#why-an-exchange-ended), [Faces](architecture.md#faces) |
+| v0.10.3 | A `#signup` link for new accounts, a line for many sign-ins at once, and **Change passphrase** | [Saves and devices](v0.8.md#saves-and-devices) |
 | v0.10.2 | One **Play** button with a computer fallback, a title screen with three choices, menu music, embers and button feedback | [Next releases](next-releases.md#3-one-button-to-play) |
 | v0.10.1 | Two more fighters: Haluk with Called It, Power Nap and Secret Sauce, and Arda with Crescendo, False Note and Encore. Protocol 13 | [Fighters](v0.8.md#fighters) |
 | v0.10.0 | Four more arenas: Balloon Valley, Temple of the Sands, Aurora Fjord and Neon Rooftop. Protocol 12 | [Arenas](v0.8.md#arenas) |

@@ -154,7 +154,7 @@
 #breaker.available{background:#b3ffe7;color:#073c32;box-shadow:0 0 16px #42d0b055}
 #breaker.available b{color:inherit;font-weight:bold;border-color:#137c68}
 #touch.canEscape .touchkeys button:nth-child(3),#touch.canEscape .touchkeys button:nth-child(4){background:#b3ffe7;color:#073c32;border-color:#e6fff5;box-shadow:0 0 0 2px #49cba3a8,0 0 16px #50efbd80;text-shadow:none}
-#feedback .defenseFX{font:700 clamp(14px,1.35vw,23px)/1.1 DM,sans-serif;letter-spacing:.03em;background:#071726dc;padding:.38em .7em;border:1px solid #b3ffe79c;border-radius:3px}
+#feedback .defenseFX{font:700 clamp(14px,1.35vw,23px)/1.1 DM,sans-serif;letter-spacing:.03em;background:#071726dc;padding:.38em .7em;border:1px solid color-mix(in srgb,currentColor 61%,transparent);border-radius:3px}
 @media(max-aspect-ratio:4/5){#breaker{left:3%;top:calc(3% + 62px);font-size:12px;padding:3px 6px}}
 @media(max-height:540px) and (orientation:landscape){#breaker{left:11.5%;top:calc(2% + 43px);font-size:11px;padding:2px 6px}}
 #lessons{display:flex;gap:8px;margin-top:12px}

@@ -113,7 +113,7 @@ function client(name, url) {
   w.eval(script.textContent + `
     // Use the real game loop and simulation. Observe inputs at the tick
     // boundary before the application clears the pending remote pulse.
-    const __ticks=[], __events=[];
+    const __ticks=[], __events=[], __words=[];
     const __newDuel=createDuel;
     createDuel=(...args)=>{
       const d=__newDuel(...args), tick=d.tick;
@@ -125,8 +125,8 @@ function client(name, url) {
       };
       return d;
     };
-    world = { draw(){}, collision(e){__events.push({...e})}, place(){} };
-    window.__testGame = () => ({mode, me, roster, state, ticks:__ticks, events:__events, localPause, peerPause, localReady, peerReady});
+    world = { draw(){}, collision(e){__events.push({...e})}, place(el){__words.push(el.textContent)} };
+    window.__testGame = () => ({mode, me, roster, state, ticks:__ticks, events:__events, words:__words, localPause, peerPause, localReady, peerReady});
   `);
   return c;
 }
@@ -458,6 +458,22 @@ async function contactOutcomes(){
   }
   console.log('PASS late guard rejected, mirrored hit, block and parry traces and reactions');
 }
+// Both screens name every outcome alike. Only the dodger also reads the stamina bonus.
+async function sameWords(){
+  const [host]=clients;
+  await nearby();
+  await advance('Mountain Cleave is ready',()=>same(0,p=>p.sp===100&&!p.cool[2]),900);
+  clients[1].key('keydown','KeyL');
+  await advance('settled guest guard',()=>same(1,p=>p.action==='guard'),6);
+  tap(host,'KeyR');
+  await advance('broken guard on both screens',()=>clients.every(c=>events(c,'break',1)),60);
+  clients[1].key('keyup','KeyL');
+  await frames(3);
+  const [seen,mirrored]=clients.map(c=>c.game.words.map(t=>t.replace(' +12','')).filter(t=>/^(Blocked|Parried|Guard broken|Dodged|Countered)$/.test(t)));
+  assert.equal(mirrored.join(),seen.join());
+  for(const word of ['Blocked','Parried','Guard broken','Dodged','Countered'])assert.ok(seen.includes(word),'Never saw '+word);
+  console.log('PASS both screens show',seen.join(', '));
+}
 
 const BREAK_COST=50,BREAK_CD=12;
 async function main(){
@@ -502,6 +518,7 @@ async function main(){
   await feint(0);
   await guestCounter();
   await contactOutcomes();
+  await sameWords();
   guest.click('pauseGame');
   await waitFor('host sees guest pause',()=>host.game.peerPause);
   guest.click('quit');

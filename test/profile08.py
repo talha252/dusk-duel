@@ -7,6 +7,7 @@ import secrets
 import sqlite3
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -133,6 +134,29 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
         await self.post(self.second, "login", 401, **self.user)
         self.assertEqual(await self.post(self.second, "login", name=NAME, password=fresh), original)
         self.assertEqual(await self.post(self.first, "save", name=NAME, revision=1, data=save()), {"revision": 2})
+
+    async def test_the_old_passphrase_fails_while_it_is_being_changed(self):
+        await self.post(self.first, "register", data=save(), **self.user)
+        fresh = "a brand new passphrase"
+        hashing, resume = threading.Event(), threading.Event()
+        real = profiles.password_hash
+
+        def held(*args):
+            hashing.set()
+            resume.wait(5)
+            return real(*args)
+
+        # The change is at work when a sign-in with the old passphrase joins the line behind it.
+        with patch.object(profiles, "password_hash", held):
+            change = asyncio.create_task(self.post(self.first, "password", password=self.user["password"], fresh=fresh))
+            self.assertTrue(await asyncio.to_thread(hashing.wait, 5))
+            late = asyncio.create_task(self.post(self.second, "login", 401, **self.user))
+            await asyncio.sleep(0.2)
+            resume.set()
+            await change
+            await late
+        self.assertEqual(await self.post(self.second, "state"), {"name": None})
+        await self.post(self.second, "login", name=NAME, password=fresh)
 
     async def test_invalid_saves_do_not_replace_progress(self):
         await self.post(self.first, "register", 400, data={}, **self.user)

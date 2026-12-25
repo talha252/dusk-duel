@@ -80,7 +80,9 @@ function sound(type){
  if(type==='swing'||type==='dash'||type==='jump')play(440,2400,.38,type==='jump'?.08:.26,0,'noise');
  if(type==='loose'){play(480,100,.19,.16,0,'triangle');play(4500,1400,.28,.25,0,'noise')}
  if(type==='draw')play(180,490,.74,.07,0,'triangle');
- if(type==='cut'||type==='hit'||type==='break'){play(165,42,.31,.32);play(4200,420,.3,.46,0,'noise')}
+ if(type==='break'){play(520,55,.46,.17,0,'sawtooth');for(const k of [0,.06,.13])play(2600,700,.09,.3,k,'noise')}
+ if(type==='countered')for(const [k,f] of [660,990].entries())play(f,f*1.01,.3,.085,k*.07,'triangle');
+ if(type==='cut'||type==='hit'){play(165,42,.31,.32);play(4200,420,.3,.46,0,'noise')}
  if(type==='touch')play(3600,1400,.07,.2,0,'noise');
  if(type==='block'){play(280,126,.17,.16,0,'triangle');play(1030,335,.15,.14,0,'noise')}
  if(type==='parry')for(const h of [980,1460,2430,3740])play(h,h*.985,.51,.072);
@@ -145,8 +147,8 @@ function trouble(msg){
  menu();modal(title,'<p id="ending"></p>'+action('back','Main menu'));$('ending').textContent=msg;on('back',hideModal)
 }
 function hostMenu(){setup('classic',true)}
-on('tour',()=>setup('tour'));
-on('survival',()=>setup('survival'));
+on('tour',()=>offerFirst(()=>setup('tour')));
+on('survival',()=>offerFirst(()=>setup('survival')));
 function ticket(v){
   const s=v.trim();
   const found=s.match(/^(?:https:\/\/[^/]+\/)?#?join=([a-zA-Z0-9_-]{32})$/);
@@ -166,7 +168,7 @@ function joinMenu(key=''){
  })
 }
 on('host',hostMenu);on('browse',()=>browseDuels());
-on('play',quickMatch);
+on('play',()=>offerFirst(quickMatch));
 // With friends and Solo each open a short list in place. Only one is open at a time.
 function openGroup(name){
  for(const id of ['friends','alone']){
@@ -349,7 +351,7 @@ function checkReady(){
 function practice(){
  if(ensureWorld())startSolo('classic')
 }
-on('practice',()=>setup('classic'));
+on('practice',()=>offerFirst(()=>setup('classic')));
 
 let trainingRun=null;
 function startTraining(instant,habit){
@@ -618,6 +620,25 @@ function finish(){
    on('again',practice);on('swap',()=>{[preference,sparring]=[sparring,preference];practice()});on('exit',menu)
  }
 }
+// Why an exchange ended, at the fighter who defended or was caught. Each has its own color here and its own sound in sound().
+const outcomes={block:['Blocked','#8fc8ff'],parry:['Parried','#ffe27a'],break:['Guard broken','#ffa14a'],perfect:['Dodged','#9effe5'],countered:['Countered','#ff9ad5']};
+// A counter that lands has no event of its own. Its trace follows the cut it made, so host and guest find the same one.
+// If it also broke a guard, that word says enough.
+function counteredCut(f,fx){
+ if(f.type!=='trace'||!f.counter||!['hit','heavy'].includes(f.outcome))return;
+ const now=fx.filter(q=>q.at===f.at&&q.id<f.id),cut=now.filter(q=>q.type==='cut').pop();
+ return now.some(q=>q.type==='break'&&q.i===cut?.i)?undefined:cut
+}
+function showOutcome(kind,f){
+ const [word,color]=outcomes[kind],el=document.createElement('span');
+ el.className='defenseFX';el.dataset.seat=f.i;el.style.color=color;
+ el.textContent=word+(kind==='perfect'&&me===f.i?' +12':'');
+ world.place(el,f.x,f.y+.91,f.z);$('feedback').append(el);
+ el.style.left=clamp(parseFloat(el.style.left)||innerWidth/2,Math.min(140,innerWidth/2),Math.max(innerWidth/2,innerWidth-140))+'px';
+ // These two share their point with the damage. Rise in step with the number, one line above it.
+ if(kind==='break'||kind==='countered')el.style.translate='0 -1.7em';
+ el.animate([{opacity:1,marginTop:'0'},{opacity:1,offset:.7},{opacity:0,marginTop:'-68px'}],{duration:870,easing:'ease-out',fill:'forwards'}).onfinish=()=>el.remove()
+}
 function frame(now){
  if(mode!=='match')return;
  if(recovering){frameId=requestAnimationFrame(frame);return}
@@ -665,24 +686,24 @@ function frame(now){
         }
       }
    }
-   if(['perfect','breaker','counter','whiff','feint'].includes(f.type)){
-     const msg={feint:'Feint',perfect:'Perfect dodge',breaker:'Combo break',counter:'Counter',whiff:'Miss'}[f.type];
+   const caught=counteredCut(f,state.fx);
+   if(caught){sound('countered');showOutcome('countered',caught)}
+   if(outcomes[f.type])showOutcome(f.type,f);
+   if(['breaker','whiff','feint'].includes(f.type)){
+     const msg={feint:'Feint',breaker:'Combo break',whiff:'Miss'}[f.type];
      const el=document.createElement('span');el.className='defenseFX';el.dataset.seat=f.i;
-     el.textContent=msg+(f.type==='perfect'&&me===f.i?' +12':'');
+     el.textContent=msg;
      el.style.color=f.type==='whiff'?'#ffe199':'#9effe5';
      world.place(el,f.x,f.y+.96,f.z);$('feedback').append(el);
      el.style.left=clamp(parseFloat(el.style.left)||innerWidth/2,Math.min(140,innerWidth/2),Math.max(innerWidth/2,innerWidth-140))+'px';
      el.animate([{opacity:1,marginTop:'0'},{opacity:1,marginTop:'-16px',offset:.59},{opacity:0,marginTop:'-40px'}],{duration:740,easing:'ease-out',fill:'forwards'}).onfinish=()=>el.remove()
    }
-   if(['cut','hit','burn','parry','block','break','reflect','snare','crown','deadline','afloat','called','nap','stuck','encore'].includes(f.type)||['undo','warm'].includes(f.type)&&f.amount){
+   if(['cut','hit','burn','reflect','snare','crown','deadline','afloat','called','nap','stuck','encore'].includes(f.type)||['undo','warm'].includes(f.type)&&f.amount){
       const el=document.createElement('span');el.dataset.seat=f.i;
       if(!f.amount)el.className='effectFX';
-      el.textContent=['undo','warm'].includes(f.type)?'+'+f.amount:f.amount?'−'+f.amount:({called:'Called it',nap:'Zzz',stuck:'Stuck',encore:'Encore',afloat:'Unsinkable',crown:'Promoted',deadline:'Time’s up',break:'Guard break',block:'Block',parry:'Parry',reflect:'Reflected',snare:'Snared'})[f.type];
+      el.textContent=['undo','warm'].includes(f.type)?'+'+f.amount:f.amount?'−'+f.amount:({called:'Called it',nap:'Zzz',stuck:'Stuck',encore:'Encore',afloat:'Unsinkable',crown:'Promoted',deadline:'Time’s up',reflect:'Reflected',snare:'Snared'})[f.type];
       el.style.color=['undo','warm'].includes(f.type)?'#9effe5':f.amount?(f.i===me?'#ff9171':'#fff3db'):'#ffe5a4';
-      // A guard break and its damage share one hit point. Stack the
-      // two readouts instead of drawing both lines on top of each other.
       world.place(el,f.x,f.y+.91,f.z);$('feedback').append(el);
-      if(f.type==='break')el.style.translate='0 -1.45em';
       el.animate([{opacity:1,marginTop:'0'},{opacity:0,marginTop:'-68px'}],{duration:870,easing:'ease-out',fill:'forwards'}).onfinish=()=>el.remove()
    }
  }
