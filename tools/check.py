@@ -135,6 +135,7 @@ def main():
         run(sys.executable, "test/profile08.py")
         run(sys.executable, "test/ranked130.py")
         run(sys.executable, "test/usage086.py")
+        run(sys.executable, "test/matchlog160.py")
         run(sys.executable, "test/teamnet08.py")
         run("node", "test/tutorial07.cjs")
         run("node", "test/first096.cjs")

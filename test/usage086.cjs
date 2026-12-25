@@ -21,9 +21,9 @@ function client(choice = 'on') {
   log.on('jsdomError', e => errors.push(e.detail || e));
   log.on('error', e => errors.push(e));
   const {window: w} = new JSDOM(html, {url:origin + '/', runScripts:'outside-only', pretendToBeVisual:true, virtualConsole:log});
-  const frames = new Map(), sent = [];
+  const frames = new Map(), sent = [], records = [];
   let id = 0;
-  if (choice) w.localStorage.setItem('dusk.statistics.v1', choice);
+  if (choice) w.localStorage.setItem('dusk.statistics.v2', choice);
   w.Math.random = random; // Bots and probes follow the same seed, so every run plays the same matches.
   w.requestAnimationFrame = fn => { frames.set(++id, fn); return id; };
   w.cancelAnimationFrame = key => frames.delete(key);
@@ -32,10 +32,13 @@ function client(choice = 'on') {
   w.fetch = (input, options) => {
     const {pathname, search} = new URL(input, origin);
     if (search === '?profile=1') return Promise.resolve(Response.json({name:null}));
-    assert.equal(pathname + search, '/duel?matches=1');
+    const recording = search === '?matches=1&record=1';
+    if (!recording) assert.equal(pathname + search, '/duel?matches=1');
     assert.equal(options.method, 'POST');
-    assert.equal(options.credentials, 'omit');
+    // Only a match record may carry the account.
+    assert.equal(options.credentials, recording ? 'same-origin' : 'omit');
     const body = JSON.parse(options.body);
+    if (recording) records.push(body);
     if (body.op === 'played') { assert.equal(options.keepalive, true); sent.push(body); }
     const job = fetch('http://127.0.0.1:' + port + pathname + search, {method:'POST', body:options.body,
       headers:{...options.headers, Origin:origin}}).then(r => { assert.equal(r.status, 200); return r; });
@@ -45,7 +48,7 @@ function client(choice = 'on') {
   w.eval([...w.document.scripts].at(-1).textContent +
     '\nworld={draw(){},place(){return true},collision(){},portraits:()=>[]};window.run=code=>eval(code);');
   const run = w.run, el = id => w.document.getElementById(id);
-  const c = {w, run, el, sent, pressed:{}, get state() { return run('state'); }, get mode() { return run('mode'); },
+  const c = {w, run, el, sent, records, pressed:{}, get state() { return run('state'); }, get mode() { return run('mode'); },
     frame() { for (const [key, fn] of [...frames]) { frames.delete(key); fn(now); } },
     // Log a press only if the player could see a fight and was still standing.
     note(name) {
@@ -72,6 +75,7 @@ const offsets = [0, 8, -6, 10, -8, -4];
 function connect(players) {
   const queues = players.map(() => []), seq = players.map((_, i) => i);
   return {
+    dead:false,
     send(from, packet) {
       const q = queues[from];
       q.push({due:Math.max(now + 30 + offsets[seq[from]++ % offsets.length], q.at(-1)?.due ?? 0), json:JSON.stringify(packet)});
@@ -80,7 +84,7 @@ function connect(players) {
     step() {
       now += 1000 / 60;
       queues.forEach((q, from) => {
-        while (q.length && q[0].due <= now) {
+        while (!this.dead && q.length && q[0].due <= now) {
           const packet = JSON.parse(q.shift().json);
           for (const to of from ? [players[0]] : players.slice(1)) {
             to.w.incoming = packet;
@@ -140,7 +144,7 @@ function match(players, {heroes, humans = heroes.map((_, i) => i), upgraded = fa
   const line = connect(players), team = heroes.length === 4;
   const seats = players.map((_, i) => team ? humans[i] : i ^ hostSeat);
   players.forEach((c, i) => {
-    c.pressed = {}; c.sent.length = 0; c.down = new Map();
+    c.pressed = {}; c.sent.length = c.records.length = 0; c.down = new Map();
     c.w.config = {heroes:heroes.slice(), seat:seats[i], humans, upgraded, host:i === 0, send:p => line.send(team ? seats[i] : i, p)};
     c.run(team ?
       'link=null;beginTeam({picks:config.heroes,seat:config.seat,host:config.host,humans:config.humans,venue:0,builds:config.heroes.map(()=>cleanBuild()),upgraded:config.upgraded,send:config.send})' :
@@ -172,7 +176,44 @@ function match(players, {heroes, humans = heroes.map((_, i) => i), upgraded = fa
     assert.ok(Math.abs(seconds - g.t) <= 1);
     for (const k in counts) seen[k] = (seen[k] || 0) + counts[k];
   });
+  // The records of all browsers name the same match and the same blows, and only the host saves the controls.
+  const [first, ...others] = players.map(c => { assert.equal(c.records.length, 1, 'One record per player and match'); return c.records[0]; });
+  const blows = r => r.hits.map(([round, t, target, , amount]) => [round, t, target, amount].join());
+  assert.match(first.match, /^[0-9a-f]{20}$/);
+  assert.ok(first.hits.length && first.hits.every(h => h[3]), 'The host names every move');
+  assert.equal(!!first.replay, !team);
+  assert.deepEqual([first.rounds.length, first.score, first.ended], [g.round, [...g.score], 'done']);
+  for (const r of others) {
+    assert.deepEqual([r.match, r.role, r.replay], [first.match, 'guest', null]);
+    assert.deepEqual(blows(r), blows(first));
+    assert.deepEqual(r.rounds.map(x => x[3]), first.rounds.map(x => x[3]));
+  }
+  players.forEach((c, i) => assert.equal(c.records[0].result, c.sent[0].won ? 'won' : 'lost', 'seat ' + i));
   return players.map(c => c.sent[0]);
+}
+
+// The line of the guest dies for three seconds while the host fights on.
+function silence(players) {
+  const line = connect(players);
+  players.forEach((c, i) => {
+    c.records.length = 0;
+    c.w.config = {seat:i, host:i === 0, send:p => line.send(i, p)};
+    c.run('teamMatch=null;solo=null;format="classic";upgraded=false;picks=[1,2];link={host:config.host,send:config.send,close(){}};duelBuilds=[0,1].map(()=>cleanBuild());start(config.seat)');
+  });
+  const [host, guest] = players;
+  while (host.state.stage !== 'fight' || guest.state.stage !== 'fight') line.step();
+  for (let i = 0; i < 30; i++) line.step();
+  line.dead = true;
+  for (let i = 0; i < 180; i++) { if (i === 90) host.state.players[1].hp = 40; line.step(); }
+  line.dead = false;
+  for (let i = 0; i < 30; i++) line.step();
+  guest.run('noteError("Broken <b>"+"x".repeat(400));menu()');
+  const [r] = guest.records, [wait] = r.waits;
+  assert.deepEqual([r.result, r.ended, r.waits.length, r.errors[0].length], ['open', 'left', 1, 300]);
+  assert.ok(wait[2] > 2800 && wait[2] < 3300, 'The wait lasts ' + wait[2]);
+  assert.deepEqual([wait[3][1], wait[4][1]], [95, 40], 'Health before and after the silence');
+  host.run('menu()');
+  console.log('PASS a record shows how long a guest saw nothing, and the health before and after');
 }
 
 async function online() {
@@ -196,6 +237,8 @@ async function online() {
   assert.equal(total('seconds'), reports.reduce((n, r) => n + r.seconds, 0));
   for (const k in seen) assert.equal(total(k), seen[k], k);
   console.log('PASS the relay stored exactly these totals');
+  silence(four.slice(0, 2));
+  await settled();
   four.forEach(c => c.close());
 }
 
@@ -216,9 +259,13 @@ async function alone() {
   assert.equal(c.mode, 'over');
   assert.deepEqual(c.sent, []);
   const notice = c.el('panel').querySelector('.statsNotice');
-  assert.match(notice.textContent, /From your next match on.*Solo and private matches count too\. No names or accounts\./);
+  assert.match(notice.textContent, /records every match you play.*your player name if you are signed in\. Solo and private matches count too\..*up to 30 days/);
+  assert.deepEqual(c.records, [], 'Nothing leaves before the notice was on the screen');
   assert.ok(notice.querySelector('.countMe').checked);
-  c.el('again').click(); knockOut(c, 0);
+  c.el('again').click(); await settled();
+  assert.deepEqual(c.records.map(r => [r.mode, r.role, r.result, r.ended]), [['classic', 'solo', 'won', 'done']], 'The first match follows once the next begins');
+  knockOut(c, 0); await settled();
+  assert.deepEqual([c.records.length, c.records[1].result], [2, 'lost']);
   assert.equal(c.sent.length, 1);
   assert.ok(!c.el('panel').querySelector('.statsNotice'), 'The notice shows once');
   const {mode, person, won, rival, touch} = c.sent[0];
@@ -232,7 +279,9 @@ async function alone() {
     assert.equal(c.sent.length, 2);
     assert.notEqual(c.sent[1].rival, c.sent[0].rival);
   }
-  // Draws, lessons, matches left early and a switched-off browser send nothing.
+  await settled();
+  assert.deepEqual(c.records.slice(-4).map(r => [r.mode, r.wave]), [['survival', 1], ['survival', 2], ['tour', 1], ['tour', 2]]);
+  // Draws, lessons, matches left early and a switched-off browser add nothing to the statistics.
   c.sent.length = 0;
   c.run('menu();setup("survival")'); c.el('playSolo').click();
   for (let n = 0; c.state.stage !== 'fight' && n < 900; n++) { now += 1000 / 60; c.frame(); }
@@ -240,18 +289,22 @@ async function alone() {
   const run = c.run('sim');
   for (let n = 0; c.run('sim') === run && n < 900; n++) { now += 1000 / 60; c.frame(); }
   assert.notEqual(c.run('sim'), run, 'A draw repeats the fight');
-  c.run('menu()');
+  c.run('menu()'); await settled(); c.records.length = 0;
   c.run('launchDrill(1)'); play(c, 400);
   c.run('menu();setup("classic")'); c.el('playSolo').click(); play(c, 400); c.run('menu()');
   assert.deepEqual(c.sent, []);
+  await settled();
+  assert.deepEqual(c.records.map(r => [r.result, r.ended]), [['open', 'left']], 'A match left early is recorded, a lesson is not');
+  c.records.length = 0;
   c.run('openTutorial("invite")');
   const box = c.el('panel').querySelector('.countMe');
   assert.ok(box.checked);
   box.click();
-  assert.equal(c.w.localStorage.getItem('dusk.statistics.v1'), 'off');
+  assert.equal(c.w.localStorage.getItem('dusk.statistics.v2'), 'off');
   c.run('menu();setup("classic")'); c.el('playSolo').click(); knockOut(c, 1);
   assert.equal(c.mode, 'over');
-  assert.deepEqual(c.sent, []);
+  await settled();
+  assert.deepEqual([c.sent, c.records], [[], []]);
   c.close();
   console.log('PASS notice before the first report, solo modes, and silence for draws, lessons, early exits and the switch');
 }

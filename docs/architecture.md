@@ -16,6 +16,7 @@ The host browser runs combat at 60 ticks per second. Guests send inputs and draw
 | Public rooms and live stats | [lobby.js](../v08/lobby.js), [lobby.css](../v08/lobby.css) and [directory.py](../deploy/directory.py) |
 | Ranked duels | [ranked.js](../v08/ranked.js) and [ranked.py](../deploy/ranked.py) |
 | Fighter statistics | [usage.js](../v08/usage.js) and [usage.py](../deploy/usage.py) |
+| Match records | [matchlog.js](../v08/matchlog.js) and [matchlog.py](../deploy/matchlog.py) |
 | Changed values, replays and [test tools](development-mode.md) | [tuning.js](../v08/tuning.js), [testing.js](../v08/testing.js) and [usage.py](../deploy/usage.py) |
 | Balance lab | [lab.cjs](../tools/lab.cjs) and [players.cjs](../tools/players.cjs). The game never loads them. |
 | Latency compensation | [latency.js](../v08/latency.js), [engine.js](../v08/engine.js), [main.js](../v08/main.js) and [squad.js](../v08/squad.js) |
@@ -250,6 +251,16 @@ Each browser reports its own player once, when a match is decided. [usage.js](..
 
 [usage.py](../deploy/usage.py) accepts only known fields within limits, up to 2 KB, and 240 requests per address and hour. Addresses stay in memory. It adds the numbers to one row per release, fighter, mode, kind of rival and upgrade rule, and keeps 12 releases. `{"op":"totals"}` returns all rows. Reports can be faked, so never use them for rankings or rewards.
 
+### Match records
+
+A total cannot explain one strange death, so [matchlog.js](../v08/matchlog.js) also records every single match while the game is in development. `openRecord()` starts one in `start()`, `recordFrame()` runs with every picture and `closeRecord()` ends it in `finish()` or `menu()`. Lessons, training and replays have none.
+
+- **Two sources.** The browser that decides the hits passes `watchFightFor()` to `createDuel()` and learns the name of every move. A guest reads hits from the events it was shown. The host puts a random number into `g.match`, so both records name the same match. Compare them to see what a guest missed.
+- **Waits.** When the other browser is silent for more than 0.4 seconds, `waits` keeps the length and the health on this screen before and after.
+- **Controls.** The host of a duel and a solo player add `recorder.save()`, the same file the [test tools](development-mode.md#test-tools) save and play. Touch controls send two decimals, so the file stays small.
+- **Sending.** `POST /duel?matches=1&record=1` carries the session cookie, and the relay adds the account name. Nothing leaves before the notice was on the screen or while **Count my matches** is off. A failed record waits in memory for the next match. A page that is put aside sends an unfinished record, which the finished one replaces.
+- **Storage.** [matchlog.py](../deploy/matchlog.py) checks every field and keeps the records in `duel-matches.sqlite3` for 30 days. No request returns them. A browser can send anything, so look for errors in them and never base a reward on them.
+
 ### Feedback link
 
 `#tellUs` in the footer opens one text field. [testing.js](../v08/testing.js) sends `{"op":"note","release":…,"text":…}` to the same address, without cookies. `Notes` in [usage.py](../deploy/usage.py) accepts 1 to 500 characters, drops invisible ones and allows five notes per address and hour. It keeps the newest 500 in `duel-notes.json` under their release. Nothing on the public address returns them.
@@ -307,6 +318,7 @@ Before the match, only the host has a ticket. The invitation link holds its dige
 | Team sessions | `python3 test/teamnet08.py` and `python3 test/check05.py teamlobby08.cjs` exercise the relay and bundled client. |
 | Lobby and stats | `python3 test/directory084.py` checks privacy and counts. `python3 test/check05.py lobby084.cjs` covers the packed client. |
 | Changed values, replays, training dummy and balance lab | `node test/lab091.cjs`. `node test/hud082.cjs` checks the test tools in the page and that the live address ignores changed values. `python3 test/usage086.py` checks the feedback. |
+| Match records | `python3 test/matchlog160.py` checks the relay. `python3 test/check05.py usage086.cjs` compares the records of host and guest, also after a silent line |
 | Fighter statistics | `python3 test/usage086.py` checks the relay. `python3 test/check05.py usage086.cjs` compares every report with the pressed keys and the host's combat events. |
 | Modes or routes | `node test/modes06.cjs` for solo rules and routes. Rebuild and run `python3 test/check05.py tour06.cjs` for online World Tour. |
 | Tutorial | `node test/drills07.cjs` exercises lesson goals. Rebuild, then run `node test/tutorial07.cjs` for the interface and saved progress. |

@@ -3,14 +3,14 @@ import asyncio, json, os, socket, time
 from collections import Counter
 from aiohttp import web, WSMsgType
 if __package__:
-    from . import teams, profiles, reconnect, directory, usage, ranked
+    from . import teams, profiles, reconnect, directory, usage, ranked, matchlog
 else:
     # The isolated systemd process (-I) omits the script directory.
     if __name__ == "__main__":
         import sys
         from pathlib import Path
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import teams, profiles, reconnect, directory, usage, ranked
+    import teams, profiles, reconnect, directory, usage, ranked, matchlog
 
 # A second copy, such as a test version, sets its own address.
 ORIGIN = os.environ.get("DUEL_ORIGIN") or "https://duel.021c3e6c.nip.io"
@@ -257,12 +257,14 @@ def application():
     app=web.Application(client_max_size=32768)
     board = app[BOARD] = directory.Directory(reconnect.VERSION)
     app.on_cleanup.append(board.totals.close)
-    played = usage.Usage()
+    played, records = usage.Usage(), matchlog.MatchLog()
     app.on_cleanup.append(played.close)
     ladder = app[LADDER] = ranked.Ladder()
     profile = profiles.handler(lambda: ORIGIN)
 
     async def post(req):
+        if req.query.get("record") == "1":
+            return await records.handle(req, ORIGIN)
         if req.query.get("matches") == "1":
             return (await played.handle(req, ORIGIN) or await ladder.handle(req, ORIGIN, board)
                     or await board.browse(req, ORIGIN))

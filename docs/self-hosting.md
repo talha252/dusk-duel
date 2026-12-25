@@ -56,6 +56,7 @@ Choose **Team Duel → Co-op** to face two computer rivals or **Four players** f
 | WebSocket `GET /duel` | One-on-one rooms, private signaling and relay traffic |
 | WebSocket `GET /duel?teams=1` | Team lobby and all 2v2 traffic |
 | JSON `POST /duel?matches=1` | Public waiting rooms, live stats, anonymous daily totals and fighter statistics |
+| JSON `POST /duel?matches=1&record=1` | [Match records](architecture.md#match-records) of up to 600 KB. If your proxy limits request bodies, allow that much |
 | JSON `POST /duel?profile=1` | Registration, sign-in, save, session check and sign-out |
 
 The visible lobby sends `{"op":"browse","version":17}` every five seconds with `Content-Type: application/json` and no cookies. Preserve `Cache-Control: no-store` on responses. The relay limits browsing to 120 requests per IP per minute, separately from joins and saves.
@@ -86,6 +87,7 @@ Give the second copy its own hostname, service, socket and `STATE_DIRECTORY`, an
 - **Backup.** Before an upgrade, use SQLite's backup facility or stop writes before copying the database. Keep the previous page and relay files available for rollback.
 - **Stats.** With `STATE_DIRECTORY` set, the relay writes only the dates and anonymous counts of public starts and finishes for seven UTC days to `duel-totals.json`. Otherwise totals reset on restart. Room details and live scores stay in memory. Private and solo games never enter these stats.
 - **Fighter statistics.** `duel-usage.json` in the same folder holds sums per release, fighter and kind of match, including solo and private ones. It never holds names, accounts, addresses, dates or single matches. Players can switch their reports off. Delete the file while the relay is stopped to start again from zero. If the page has an address that starts with `test-`, answers to [Help us test](development-mode.md#test-tools) go to `duel-feedback.json`, also as sums only.
+- **Match records.** `duel-matches.sqlite3` in the same folder holds one row per match and browser, with the account name of a signed-in player. Records leave after 30 days, or earlier once the file holds 300 MB. No request returns them. Keep the file as private as the saves. Delete it while the relay is stopped to remove all records.
 - **Ranked duels.** The table `ranked` in `profiles.sqlite3` holds every ranked result with both account numbers, fighters, score, host and time. Ratings are calculated from it. It stays when an account is deleted, without the name. A duel with the state `disputed` counts for nobody until you set `ok` or `dropped`.
 - **Feedback.** `duel-notes.json` in the same folder holds the newest 500 texts that players sent with the [Feedback](v0.8.md#feedback) link, each under its version. No request returns them, so read the file on the server. A player may write something personal, so keep it as private as the saves.
 - **Relay changes.** A restart closes all rooms. Refresh all tabs and issue new invitations. If versions differ, check proxy and browser caches.

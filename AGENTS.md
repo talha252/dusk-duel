@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.15.0](docs/v0.8.md) · **Network protocol** 17 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.16.0](docs/v0.8.md) · **Network protocol** 17 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
@@ -17,6 +17,7 @@
 | Public lobby and live stats | `v08/lobby.js`, `v08/lobby.css`, `deploy/directory.py` | `python3 test/directory084.py` and `python3 test/check05.py lobby084.cjs` |
 | Ranked duels, ratings and leaderboard | `v08/ranked.js`, `v08/ranked.css`, `deploy/ranked.py` | `python3 test/ranked130.py`, then [a duel with two accounts](docs/architecture.md#ranked-duels) |
 | Fighter statistics | `v08/usage.js`, `deploy/usage.py` | `python3 test/usage086.py` and `python3 test/check05.py usage086.cjs` |
+| Match records | `v08/matchlog.js`, `deploy/matchlog.py` | `python3 test/matchlog160.py` and `python3 test/check05.py usage086.cjs` |
 | Latency compensation | `v08/latency.js`, `v08/engine.js`, `v08/main.js`, `v08/squad.js` | `node test/delay084.cjs`, `node test/latency082.cjs` |
 | Career, equipment or accounts | `v08/progress.js`, `v08/progress.css`, `v08/cloud.js`, `deploy/profiles.py` | `node test/progress08.cjs`, `node test/saves083.cjs`, `node test/signup095.cjs`, `python3 test/profile08.py`, then check saves in separate profiles |
 | Fighter cards and attributes | `v08/cards.js`, `v08/cards.css` | `node test/cards087.cjs` after every balance change, `node test/hud082.cjs` |
@@ -58,7 +59,7 @@
 - **Progress.** Use base stats in Balanced, lessons and previews. Validate upgraded builds. Award XP once per decided result. Preserve guest saves and check cloud revisions.
 - **[Tutorial](docs/architecture.md#tutorial).** Keep drills local at 60 Hz and preserve saved IDs. Update `coaching`, contacts and `drillExample()` in `v07/drills.js` for new skills. Paused matches expose only the reference.
 - **[Network](CONTRIBUTING.md#pick-a-focused-test).** Update both ends, validation and tests together. Bump protocol for incompatible messages. Test rematches on WebRTC, relay and Team Duel. Preserve the shared 15-second window and keep private seat tickets in memory.
-- **[Public matches](docs/architecture.md#public-rooms-and-live-stats).** Use the relay and a separate public ID. Keep private rooms out of listings, live scores and daily counts. Persist only anonymous daily counts and [fighter statistics](docs/architecture.md#fighter-statistics). Texts from the feedback link stay in a file of their own, and no request returns them. Never add names, dates or single matches to them, and respect the player's switch.
+- **[Public matches](docs/architecture.md#public-rooms-and-live-stats).** Use the relay and a separate public ID. Keep private rooms out of listings, live scores and daily counts. Persist only anonymous daily counts and [fighter statistics](docs/architecture.md#fighter-statistics). Texts from the feedback link stay in a file of their own, and no request returns them. Never add names, dates or single matches to them. Those belong in the [match records](docs/architecture.md#match-records), which only the admin panel reads. Respect the player's switch for both, and keep the notice true when a record holds more.
 - **Distribution.** Preserve offline solo play, notices and [reserved assets](ASSETS.md). Keep credentials, cookies, account data and SQLite files out of logs, matches and source control. Exclude private links and machine paths from fixtures and reports.
 
 ## Before handing off
