@@ -90,7 +90,7 @@ The array index in `venues` is the venue ID used by both clients. Keep this orde
 | 7 | Aurora Fjord | [fjord.js](../v06/fjord.js) |
 | 8 | Neon Rooftop | [rooftop.js](../v06/rooftop.js) |
 
-Arenas 5 to 8 arrived with v0.10.0. Each of their modules stores its builder in `sceneries` under its ID. Clients before v0.8 pack `arena.js` without them. The relay refuses a venue outside `VENUES` in `deploy/directory.py`. A solo World Tour takes the first five stops of the route. Survival and online routes use all nine.
+Arenas 5 to 8 arrived with v0.10.0. Each of their modules stores its builder in `sceneries` under its ID. The relay refuses a venue outside `VENUES` in `deploy/directory.py`. A solo World Tour takes the first five stops of the route. Survival and online routes use all nine.
 
 `showVenues()` moves the game canvas into the draggable panorama. `stopPan()` cancels its animation frame and returns the canvas. Both `world.panorama()` and `world.draw()` call `arenaManager.select()`. On a change it disposes the old environment's graphics resources and builds the new sky, scenery, deck and particles. Fighter meshes stay in the world.
 
@@ -226,6 +226,7 @@ Before the match, only the host has a ticket. The invitation link holds its dige
 | Combat or timing | `node test/combat05.cjs` exercises both slots. It and `teamcombat08.cjs` compare whole fights with older engines. `test/oldrules.cjs` takes back the bow, sword and dodge rules of v0.9.0 for that, so any other difference fails. Add detailed cases to `engine05.cjs`, `timing05.cjs` or `combos05.cjs` under `test/`. Preserve `v04/engine.js` as the comparison baseline. |
 | Match victories | `node test/victory083.cjs` checks final results, winning sides, joint motion and preview rewind. |
 | Animation | `node test/poses05.cjs --render` samples 15, 30 and 60 fps and writes review boards under `tmp/`. Check contact at maximum reach and a miss 1 cm beyond it. It also covers jumps, falls, composed poses and scarf length. |
+| Moving or tidying code | `node tools/same.cjs --base main` replays every pairing, eight team fights and every move preview with your files and with those of `main`, and names the first step that differs. `node test/same093.cjs` checks the tool itself. |
 | Input or networking | Rebuild, then run `python3 test/check05.py --all`. This exercises online matches on a loopback relay with a stub renderer. Verify visual changes separately in the browser. |
 
 See [Contributing](../CONTRIBUTING.md) for dependencies, browser checks and seeded balance runs.

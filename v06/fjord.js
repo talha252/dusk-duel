@@ -169,14 +169,14 @@ function fjordScenery(k){
     const veil=batch(false),at=veil.geometry.attributes.position;
     veil.material.transparent=true;veil.material.blending=T.AdditiveBlending;veil.material.depthWrite=false;
     veil.frustumCulled=false;at.setUsage(T.DynamicDrawUsage);
-    veils.push({at,rest:at.array.slice(),r,low})
+    veils.push({at,rest:at.array.slice(),low})
   }
   const fire=flames(fires);
   return time=>{
     fleet.forEach((ship,i)=>{
       ship.position.y=-1.05+.1*sin(time*.9+i*2);ship.rotation.z=.035*sin(time*.7+i*1.7);ship.rotation.x=.03*sin(time*.53+i)
     });
-    for(const {at,rest,r,low} of veils){
+    for(const {at,rest,low} of veils){
       for(let i=0;i<at.count;i++){
         const x=rest[i*3],y=rest[i*3+1],z=rest[i*3+2],a=Math.atan2(x,z),top=y>low+1;
         const wave=sin(a*9+time*.35)+.6*sin(a*23-time*.5),f=1+.05*wave;

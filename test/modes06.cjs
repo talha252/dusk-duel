@@ -1,7 +1,7 @@
 'use strict';
 // node test/modes06.cjs — no browser, network, or npm packages required.
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const read=file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8');
+const assert=require('node:assert/strict');
+const read=require('../tools/source.cjs');
 const {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFormat}=
   Function(read('v08/engine.js')+'\n;'+read('v08/modes.js')+
     '\n;return {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFormat}')();

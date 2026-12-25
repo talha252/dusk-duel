@@ -135,7 +135,7 @@ on('tour',()=>setup('tour'));
 on('survival',()=>setup('survival'));
 function ticket(v){
   const s=v.trim();
-  const found=s.match(/^(?:https:\/\/[^\/]+\/)?#?join=([a-zA-Z0-9_-]{32})$/);
+  const found=s.match(/^(?:https:\/\/[^/]+\/)?#?join=([a-zA-Z0-9_-]{32})$/);
   return found?found[1]:(/^[a-zA-Z0-9_-]{32}$/.test(s)?s:'')
 }
 function joinMenu(key=''){

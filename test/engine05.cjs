@@ -1,6 +1,6 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const src=fs.readFileSync(path.join(__dirname,'../v08/engine.js'),'utf8');
+const assert=require('node:assert/strict');
+const src=require('../tools/source.cjs')('v08/engine.js');
 const math=Object.create(Math);
 let seed=0x89abcdef;
 math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
@@ -215,7 +215,7 @@ for(const seat of [0,1]){
   assert.equal(hit(),22);step(240);assert.equal(p.boost,0);assert.equal(hit(),18)
  });
  check('Deadline waits 1.2 s, roots anyone inside and spares a runner'+on,()=>{
-  face(3,0,5);const c=use(2);let k=0;while(!g.traps.length&&k++<60)step(1);
+  face(3,0,5);use(2);let k=0;while(!g.traps.length&&k++<60)step(1);
   assert.ok(g.traps[0].late);step(70);assert.equal(q.hp,kaienHP);step(4);
   assert.equal(q.hp,kaienHP-16);assert.ok(q.rooted>.9);assert.equal(g.traps.length,0);
   face(3,0,5);use(2);k=0;while(!g.traps.length&&k++<60)step(1);step(80,{},{x:1});assert.equal(q.hp,kaienHP);assert.equal(q.rooted,0)

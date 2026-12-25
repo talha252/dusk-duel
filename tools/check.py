@@ -1,5 +1,6 @@
 """Verify the repository from any working directory. Never contact a live room."""
 import argparse
+import importlib.util
 from pathlib import Path
 import re
 import shutil
@@ -17,7 +18,7 @@ def run(*args):
 
 def check_docs():
     headings = {}
-    checked = 0
+    checked = named = 0
     for doc in [*ROOT.glob("*.md"), *(ROOT / "docs").glob("*.md"), *(ROOT / ".github").glob("*.md")]:
         for link in re.findall(r'\]\(([^)]+)\)', doc.read_text(encoding="utf-8")):
             relative, _, anchor = link.partition("#")
@@ -34,40 +35,56 @@ def check_docs():
                 if anchor not in headings[target]:
                     raise SystemExit(f"Missing heading in {doc.name}: {link}")
             checked += 1
-    print(f"Documentation paths and headings OK ({checked} links)", flush=True)
+        # A file named in a guide has to exist, so that moving code cannot leave a stale path behind.
+        for quoted in re.findall(r"`([^`\n]+)`", doc.read_text(encoding="utf-8")):
+            for name in re.findall(r"(?:^|[\s(])((?:v0\d|test|tools|deploy|docs|work|next|\.github)/[\w./-]+\.\w+)", quoted):
+                if not (ROOT / name).exists():
+                    raise SystemExit(f"{doc.name} names a file that does not exist: {name}")
+                named += 1
+    print(f"Documentation paths and headings OK ({checked} links, {named} named files)", flush=True)
 
 
-def check_builds():
+def check_build():
     with tempfile.TemporaryDirectory() as tmp:
-        for release in ("v04", "v05", "v06", "v07", "v08"):
-            dest = Path(tmp) / (release + ".html")
-            packed = ROOT / "work" / release / "index.html"
-            run(sys.executable, release + "/pack.py", "deploy/template.html", dest)
-            if not packed.is_file() or dest.read_bytes() != packed.read_bytes():
-                raise SystemExit(f"Stale client. Rebuild with python3 {release}/pack.py "
-                                 f"deploy/template.html work/{release}/index.html")
-            remarks = dest.read_bytes().split(b"<!-- LICENSES", 1)[-1]
-            if (ROOT / "LICENSE").read_bytes().strip() not in remarks:
-                raise SystemExit(f"Original code notice missing in {packed.name}")
-            if release in ("v07", "v08") and (ROOT / "v07" / "MEDIAPIPE.txt").read_bytes().strip() not in remarks:
-                raise SystemExit(f"MediaPipe notice missing in {release}")
+        dest, packed = Path(tmp) / "index.html", ROOT / "work/v08/index.html"
+        run(sys.executable, "v08/pack.py", "deploy/template.html", dest)
+        if not packed.is_file() or dest.read_bytes() != packed.read_bytes():
+            raise SystemExit("Stale page. Rebuild with python3 v08/pack.py deploy/template.html work/v08/index.html")
+        remarks = dest.read_bytes().split(b"<!-- LICENSES", 1)[-1]
+        for notice in ("LICENSE", "v07/MEDIAPIPE.txt"):
+            if (ROOT / notice).read_bytes().strip() not in remarks:
+                raise SystemExit(f"The page lacks the notice in {notice}")
         # Messengers give up after the first few kilobytes. A canonical address would drop the invitation.
         top = dest.read_bytes()[:4096].decode(errors="ignore")
         picture = re.search(r'og:image" content="https://[^"]+/main/(docs/[^"]+)"', top)
         if not picture or not (ROOT / picture[1]).is_file() or "og:url" in top or "canonical" in top:
             raise SystemExit("Link previews need their tags at the top of the page, a picture in docs and no og:url")
-    print("All five clients match their source and include the required notices", flush=True)
+    print("The page matches its source and includes the required notices", flush=True)
+
+
+def check_lint():
+    """Mistakes that no run is needed to find. Not part of --full: a server that only plays the game has no Ruff."""
+    if not (ROOT / "test" / "node_modules" / "eslint").is_dir():
+        raise SystemExit("ESLint is missing. Run npm ci --prefix test")
+    if importlib.util.find_spec("ruff") is None:
+        raise SystemExit(f"Ruff is missing. Run {Path(sys.executable).name} -m pip install ruff")
+    run("node", "test/lint.cjs")
+    run(sys.executable, "-m", "ruff", "check", "--no-cache")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--full", action="store_true",
                         help="also run multiplayer and account tests with local test dependencies")
+    parser.add_argument("--lint", action="store_true",
+                        help="also look for mistakes with ESLint and Ruff")
     args = parser.parse_args()
     if not shutil.which("node"):
         parser.error("Install Node.js and make node available on PATH")
     check_docs()
-    check_builds()
+    check_build()
+    if args.lint:
+        check_lint()
     for suite in ("engine", "combos", "timing", "combat", "poses"):
         run("node", f"test/{suite}05.cjs")
     run("node", "test/victory083.cjs")
@@ -79,6 +96,7 @@ def main():
     run("node", "test/cards087.cjs")
     run("node", "test/training08.cjs")
     run("node", "test/lab091.cjs")
+    run("node", "test/same093.cjs")
     if args.full:
         for suite in ("picks082", "hud082", "latency082", "progress08"):
             run("node", f"test/{suite}.cjs")

@@ -34,6 +34,7 @@ class Seats:
         self.team = team
         self.lock = asyncio.Lock()
         self.deadline = self.timer = None
+        self.closing = set()
         self.keys = [secrets.token_urlsafe(32) for _ in peers]
         for seat, key in enumerate(self.keys):
             tickets[key] = (self, seat)
@@ -85,7 +86,10 @@ class Seats:
             # Replace its identity first, so late packets and cleanup are harmless.
             self.peers[seat] = ws
             if old is not None and not old.closed:
-                asyncio.create_task(old.close(code=4003))
+                # Python holds running tasks only weakly. Keep this one until the old socket has closed.
+                closing = asyncio.create_task(old.close(code=4003))
+                self.closing.add(closing)
+                closing.add_done_callback(self.closing.discard)
             if None in self.peers:
                 await self.notify("hold")
             else:

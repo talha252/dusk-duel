@@ -1,9 +1,8 @@
 'use strict';
 // A signed-in player keeps their progress through lost requests, lost answers and a closed tab.
 const assert=require('node:assert/strict');
-const fs=require('node:fs'),path=require('node:path');
 const source=['engine','showcase','progress','cloud'].map(file=>
-  fs.readFileSync(path.join(__dirname,'../v08',file+'.js'),'utf8')).join('\n;');
+  require('../tools/source.cjs')('v08/'+file+'.js')).join('\n;');
 const copy=value=>JSON.parse(JSON.stringify(value));
 const settle=async()=>{for(let i=0;i<20;i++)await new Promise(setImmediate)};
 let server,disk;

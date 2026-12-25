@@ -1,6 +1,6 @@
 // A helipad above a neon city in the rain.
 function rooftopScenery(k){
-  const {T,frame,box,pole,tri,quad,shade,blend,batch,rand,rnd,pick,PI,TAU,sin,cos,floor,min}=k;
+  const {T,frame,box,pole,tri,quad,shade,batch,rand,rnd,pick,PI,TAU,sin,cos,floor,min}=k;
   const face=(a,r)=>frame(sin(a)*r,cos(a)*r,a+PI);
   const neon=[0xff3fa4,0x34e5ff,0xffe14a,0x8a5bff,0x4dff9e],steel=0x3b4054,dark=0x171a2b,warm=0xffd9a0;
   frame();

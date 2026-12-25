@@ -21,7 +21,9 @@ names = [name for p in modules for name in re.findall(r'^(?:async )?function (\w
 twice = {name for name in names if names.count(name) > 1}
 assert not twice, f'Rename one of the functions that share a name: {twice}'
 a, b = s.index('// World units are metres.'), s.index('</script>\n<!-- LICENSES')
-s = s[:a] + f"const gameVersion='{version}';\n" + '\n;\n'.join(p.read_text() for p in modules) + '\n' + s[b:]
+# The name above each file's lines tells test/lint.cjs, and anyone who reads the page, where a line comes from.
+s = s[:a] + f"const gameVersion='{version}';\n" + '\n;\n'.join(
+    f'// {p.parent.name}/{p.name}\n{p.read_text()}' for p in modules) + '\n' + s[b:]
 
 def replace(old, new):
     global s

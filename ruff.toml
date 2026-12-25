@@ -1,0 +1,6 @@
+# Mistakes only, no style rules and no formatter. python3 tools/check.py --lint runs it.
+target-version = "py312"
+
+[lint]
+select = ["F", "E9", "B", "ASYNC", "RUF006"]
+ignore = ["B905"]  # zip() without strict=

@@ -1,6 +1,6 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const source=['engine','modes'].map(name=>fs.readFileSync(path.join(__dirname,'../v08',name+'.js'),'utf8')).join('\n;');
+const assert=require('node:assert/strict');
+const source=['engine','modes'].map(name=>require('../tools/source.cjs')('v08/'+name+'.js')).join('\n;');
 const {trainingDuel,roster,STILL}=Function(source+';return {trainingDuel,roster,STILL}')();
 function advance(run,n,input={}){
  for(let i=0;i<n;i++)run.tick([{...STILL(),...(i===0?input:{})}])

@@ -1358,6 +1358,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 <script>
 'use strict';
 const gameVersion='v0.10.0';
+// v08/engine.js
 // Distances in metres. Only the host advances the 60 Hz simulation.
 // impact is a fraction of the animation. range is the starting distance in the demo.
 // amount is the main number of a skill without a blade: damage, healing or seconds.
@@ -2230,6 +2231,7 @@ function createDuel(pair=[0,1],builds=[],watch=null){
 ;
 
 ;
+// v08/reconnect.js
 // Each tab holds one private relay ticket in memory. Never put it in a link,
 // browser storage, a peer message or the shared world snapshot.
 const networkVersion=12;
@@ -2386,6 +2388,7 @@ class MatchSocket {
 }
 
 ;
+// v08/online.js
 const inviteLife=15*60000;
 // Control messages stay on one reliable channel. High-rate updates can switch to WebRTC.
 class DuelLink {
@@ -2516,6 +2519,7 @@ class DuelLink {
 ;
 
 ;
+// v08/modes.js
 // Match formats sit outside combat. Team Duel runs in squad.js.
 const venues=[
  {country:'Türkiye',name:'Bosphorus Fortress',place:'Istanbul',setting:'Golden hour',glyph:'M2 23h28M6 22V8h3v14m14 0V8h3v14M2 12l4-3m3 0q7 11 14 0m3 0 4 3M2 19h28M13 14v5m6-5v5'},
@@ -2653,13 +2657,14 @@ function trainingDuel(pair,build,instant,habit='still'){
 }
 
 ;
+// v06/arena.js
 // Each location has a seeded generator independent of combat and other arenas.
 function stageKit(scene,index){
   const T = THREE, {PI, sin, cos, sqrt, abs, min, max, floor, pow} = Math, TAU = PI*2;
   let seed = 1070325 + 527*index;
   const rnd = () => ((seed = Math.imul(seed,1664525) + 1013904223 >>> 0) / 4294967296);
   const rand = (a,b) => a + (b-a)*rnd(), pick = a => a[floor(rnd()*a.length)];
-  const clamp = t => min(1,max(0,t)), mix = (a,b,t) => a+(b-a)*t;
+  const clamp = t => min(1,max(0,t));
   const col = hex => new T.Color(hex);
   const blend = (a,b,t) => col(a).lerp(col(b),clamp(t));
   const shade = (c,f) => col(c).multiplyScalar(f);
@@ -2941,7 +2946,7 @@ function drifting(k,index){
     attr.needsUpdate=true
   }
 }
-// Later scene modules add themselves here by venue ID, so older clients can pack this file without them.
+// Later scene modules add themselves here by venue ID, so tools can load this file without them.
 const sceneries=[];
 // One live environment at a time, including the setup screen. Fighter meshes and
 // combat FX remain owned by makeWorld and survive a venue change.
@@ -2976,6 +2981,7 @@ function arenaManager(scene){
 }
 
 ;
+// v06/bosphorus.js
 /* A courtyard on the strait. The two shores frame the long view down the
    channel. All moving objects share the match clock, including the ferries. */
 function bosphorusScenery(k){
@@ -3320,6 +3326,7 @@ function bosphorusScenery(k){
 }
 
 ;
+// v06/winter.js
 // Moscow at blue hour. A frozen square between the city walls and the river.
 function winterScenery(k){
   const {T,scene,frame,box,pole,tri,quad,shade,batch,rand,rnd,pick,point,PI,TAU,sin,cos}=k;
@@ -3554,6 +3561,7 @@ function winterScenery(k){
 }
 
 ;
+// v06/frontier.js
 // A frontier town ringed by eroded sandstone and the open desert.
 function frontierScenery(k){
   const {frame,box,pole,tri,quad,shade,batch,rand,rnd,pick,point,PI,TAU,sin,cos}=k;
@@ -3853,6 +3861,7 @@ function frontierScenery(k){
 }
 
 ;
+// v06/dragon.js
 // A limestone river valley. Everything beyond the deck is scenery.
 function dragonScenery(k){
   const {T,frame,box,pole,tri,quad,shade,blend,batch,rand,rnd,pick,PI,TAU,sin,cos,abs,sqrt,max}=k;
@@ -4083,9 +4092,10 @@ function dragonScenery(k){
 }
 
 ;
+// v06/sakura.js
 // A lakeside shrine beneath the flowering cherry trees.
 function sakuraScenery(k){
-  const {T,frame,box,pole,tri,quad,shade,blend,batch,rand,rnd,pick,PI,TAU,sin,cos,abs,pow}=k;
+  const {T,frame,box,pole,tri,quad,shade,blend,batch,rand,pick,PI,TAU,sin,cos,abs,pow}=k;
   const face=(a,r)=>frame(sin(a)*r,cos(a)*r,a+PI);
   const red=0xe54327,ink=0x24263b,gilt=0xeeb560,stone=0x726573;
   frame();
@@ -4333,6 +4343,7 @@ function sakuraScenery(k){
 }
 
 ;
+// v06/cappadocia.js
 // A valley of fairy chimneys with balloons rising into the sunrise.
 function cappadociaScenery(k){
   const {frame,box,pole,tri,quad,shade,blend,batch,rand,rnd,pick,point,PI,TAU,sin,cos}=k;
@@ -4450,9 +4461,10 @@ function cappadociaScenery(k){
 sceneries[5]=cappadociaScenery;
 
 ;
+// v06/egypt.js
 // A torch-lit temple court between the dunes, with the pyramids behind a veil of sand.
 function egyptScenery(k){
-  const {frame,box,pole,tri,quad,shade,blend,batch,flames,rand,rnd,pick,point,PI,TAU,sin,cos}=k;
+  const {frame,box,pole,tri,quad,shade,blend,batch,flames,rand,pick,point,PI,TAU,sin,cos}=k;
   const face=(a,r)=>frame(sin(a)*r,cos(a)*r,a+PI);
   const sand=0xd9aa68,stone=0xcfa06a,teal=0x2f8f8f,red=0xb8432f,gilt=0xffd76a,granite=0xb0705a,ink=0x3a2a30;
   const fires=[];
@@ -4583,6 +4595,7 @@ function egyptScenery(k){
 sceneries[6]=egyptScenery;
 
 ;
+// v06/fjord.js
 // A pier between snowbound cliffs, with longships at anchor under the northern lights.
 function fjordScenery(k){
   const {T,frame,box,pole,tri,quad,shade,blend,batch,flames,rand,rnd,pick,point,PI,TAU,sin,cos,abs,min,max}=k;
@@ -4754,14 +4767,14 @@ function fjordScenery(k){
     const veil=batch(false),at=veil.geometry.attributes.position;
     veil.material.transparent=true;veil.material.blending=T.AdditiveBlending;veil.material.depthWrite=false;
     veil.frustumCulled=false;at.setUsage(T.DynamicDrawUsage);
-    veils.push({at,rest:at.array.slice(),r,low})
+    veils.push({at,rest:at.array.slice(),low})
   }
   const fire=flames(fires);
   return time=>{
     fleet.forEach((ship,i)=>{
       ship.position.y=-1.05+.1*sin(time*.9+i*2);ship.rotation.z=.035*sin(time*.7+i*1.7);ship.rotation.x=.03*sin(time*.53+i)
     });
-    for(const {at,rest,r,low} of veils){
+    for(const {at,rest,low} of veils){
       for(let i=0;i<at.count;i++){
         const x=rest[i*3],y=rest[i*3+1],z=rest[i*3+2],a=Math.atan2(x,z),top=y>low+1;
         const wave=sin(a*9+time*.35)+.6*sin(a*23-time*.5),f=1+.05*wave;
@@ -4775,9 +4788,10 @@ function fjordScenery(k){
 sceneries[7]=fjordScenery;
 
 ;
+// v06/rooftop.js
 // A helipad above a neon city in the rain.
 function rooftopScenery(k){
-  const {T,frame,box,pole,tri,quad,shade,blend,batch,rand,rnd,pick,PI,TAU,sin,cos,floor,min}=k;
+  const {T,frame,box,pole,tri,quad,shade,batch,rand,rnd,pick,PI,TAU,sin,cos,floor,min}=k;
   const face=(a,r)=>frame(sin(a)*r,cos(a)*r,a+PI);
   const neon=[0xff3fa4,0x34e5ff,0xffe14a,0x8a5bff,0x4dff9e],steel=0x3b4054,dark=0x171a2b,warm=0xffd9a0;
   frame();
@@ -4896,6 +4910,7 @@ function rooftopScenery(k){
 sceneries[8]=rooftopScenery;
 
 ;
+// v07/people.js
 /* Everyone's face, hands and clothes. The friends start from their own proportions, skin tones and
    beards (FACES, below). Kaien and Yura wear a face averaged from all of them, and Ren wears a mask.
    Skin is one smooth mesh. Brows, lashes, beards and hair are drawn strand by
@@ -5443,7 +5458,7 @@ function createPerson(index,mat,lite=false){
         return V((r+f)*sin(a),y,(r*1.04+f)*cos(a))
       },tone)
     };
-    const flesh=(u,v)=>(finish(.24,1),1)&&blend(skin,shade,.1+.12*max(0,cos(TAU*u))+.1*(v>.9)),creases=(a,y)=>.0068*ridge(a+(shirt?21:15)*y+.9*sin(a-1)+index)*sat((.05-y)/.09)+.003*ridge(1.5*a-31*y)*sat((-.04-y)/.08),weave=(u,v,p)=>fabric(.36+creases(TAU*u,p.y)*70);
+    const flesh=(u,v)=>(finish(.24,1),blend(skin,shade,.1+.12*max(0,cos(TAU*u))+.1*(v>.9))),creases=(a,y)=>.0068*ridge(a+(shirt?21:15)*y+.9*sin(a-1)+index)*sat((.05-y)/.09)+.003*ridge(1.5*a-31*y)*sat((-.04-y)/.08),weave=(u,v,p)=>fabric(.36+creases(TAU*u,p.y)*70);
     if(!shirt)flex([[.05,.03],[.03,.06*m],[0,.071*m],[-.08,.068*m],[-.15,.067*m],[-.23,.058*m],[-.3,.051*m],[-.343,.052*m],[-.372,.034*m]],14,upper,flesh);
     const s=.8,hem=-.165;
     flex(shirt?[[.098,.004],[.09,.045],[.068,.072],[.03,.089],[-.02,.093],[-.1,.091],[-.2,.088],[-.29,.086],[-.345,.085],[-.375,.06]]
@@ -5507,11 +5522,11 @@ function createPerson(index,mat,lite=false){
       }
     }
     bake(thigh);
-    loft([[.045,.05,.055],[.01,.082,.092],[-.06,.088,.1],[-.14,.086,.1],[-.24,.07,.08],[-.33,.058,.064],[-.41,.06,.066],[-.43,.05,.055]],20,(u,v)=>(finish(.04,.2),1)&&blend(C(0x1c1a22),C(0x3a3640),.5*ridge(3*TAU*u)));
+    loft([[.045,.05,.055],[.01,.082,.092],[-.06,.088,.1],[-.14,.086,.1],[-.24,.07,.08],[-.33,.058,.064],[-.41,.06,.066],[-.43,.05,.055]],20,(u,v)=>(finish(.04,.2),blend(C(0x1c1a22),C(0x3a3640),.5*ridge(3*TAU*u))));
     sheet(34,6,(u,v)=>{
       const a=mix(-1.95,1.95,u),y=mix(.012,-.335,v)+(v===0?.035*cos(a*.8)**2:0),r=curve(v,[[0,.118],[.2,.112],[.55,.098],[1,.076]])+.0048*ridge(8.5*PI*u);return V(r*sin(a),y,-r*1.1*cos(a)-.004)
     },(u,v)=>v===0||v===1||u===0||u===1?gild(wear.band):dye(C(index===4?0x8b8f98:0x7b7674),.4+.5*ridge(8.5*PI*u),.5,-1),false);
-    for(const y of [-.075,-.27])sheet(24,2,(u,v)=>{const a=TAU*u,r=curve(-y,[[0,.118],[.19,.103],[.335,.08]])+[.003,.0085,.003][Math.round(v*2)];return V(r*sin(a),y+(v-.5)*.028,-r*1.1*cos(a)-.003)},(u,v)=>(finish(.3,.04),1)&&blend(C(wear.guard),C(0x120b08),v===.5?0:.45));
+    for(const y of [-.075,-.27])sheet(24,2,(u,v)=>{const a=TAU*u,r=curve(-y,[[0,.118],[.19,.103],[.335,.08]])+[.003,.0085,.003][Math.round(v*2)];return V(r*sin(a),y+(v-.5)*.028,-r*1.1*cos(a)-.003)},(u,v)=>(finish(.3,.04),blend(C(wear.guard),C(0x120b08),v===.5?0:.45)));
     bake(shin);
     shoe(foot)
   }
@@ -5593,6 +5608,7 @@ const FACES={tris:'fwAiAIsACwAAACUA6ADnAHgASAAlACcAgAB5AC8A6AB5AIAAaABFAEMArwCrA
   [[.2,.23,.29,.24,.1,.18,.1],[.5,.57,.66,.76,.79,.8,.72],[.55,.8,.95,1,1,.95,.6]]]};
 
 ;
+// v07/fighters.js
 // One flat-shaded, vertex-coloured mesh per rigid part. Units are metres.
 // One material for skin, cloth, hair and steel. Each vertex carries aux: its shine, then what it is made of
 // (1 skin, .6 hair, 0 to .4 cloth with that much grain, -1 metal). The CPU renderer keeps the plain Lambert.
@@ -5672,7 +5688,7 @@ function createFighter(index,lite,celebrate) {
   const root=group(), base=group(root), hip=group(base), chest=group(hip), head=group(chest,0,.748,0),
     pelvis=group(hip), skirt=group(pelvis);
   hip.name='Pelvis';chest.name='Torso';head.name='Head';
-  const frame=[,[.914,.991,.952],[.89,.968,.915],[.895,.97,.93],[.95,.975,.95],[1.05,1.015,1.03],[1.02,1,1.02],[1.03,1.01,1.01]][index];
+  const frame=[null,[.914,.991,.952],[.89,.968,.915],[.895,.97,.93],[.95,.975,.95],[1.05,1.015,1.03],[1.02,1,1.02],[1.03,1.01,1.01]][index];
   if(frame)base.scale.set(...frame);
   const mat=livingMaterial(lite),temper=[0x93b9d4,0x93b9d4,0xbc95ff,0xd8a0b6,0xe3bd55,0x93c79c,0xd99a6a,0x63bdf0][index];
   // What each colour is made of: shine and kind
@@ -6797,13 +6813,13 @@ function createFighter(index,lite,celebrate) {
       else{
         const x=ankle.x*base.scale.x,z=ankle.z*base.scale.z;
         const tx=p.x+c*x+s*z,tz=p.z+c*z-s*x;
-        let pin=legPart.pin??={x:tx,z:tz,yaw:angle+footYaw};
+        const pin=legPart.pin??={x:tx,z:tz,yaw:angle+footYaw};
         const diff=pin.yaw-angle-footYaw,delta=Math.atan2(sin(diff),cos(diff));
         // A rival circling a stationary player can turn the root through
         // 180°. Step around one foot at a time before the ankles cross.
         // A teleport, e.g. a new round, starts with fresh ground contacts.
         if(Math.hypot(pin.x-p.x,pin.z-p.z)>1.1||Math.abs(delta)>1.39){
-          pin=legPart.pin={x:tx,z:tz,yaw:angle+footYaw}
+          legPart.pin={x:tx,z:tz,yaw:angle+footYaw}
         }else{
           if(!pin.turn&&motion<.12&&!limbs[1-i].pin?.turn&&
               (Math.abs(delta)>.55||a==='idle'&&Math.hypot(tx-pin.x,tz-pin.z)>.172))pin.turn=.001;
@@ -6887,6 +6903,7 @@ function createFighter(index,lite,celebrate) {
 ;
 
 ;
+// v06/software.js
 /* Local fallback for browsers where the GPU is unavailable. It consumes the
    same 3D meshes, camera and painted textures as the WebGL renderer. */
 function makeSoftwareRenderer(canvas) {
@@ -7168,6 +7185,7 @@ function makeSoftwareRenderer(canvas) {
 ;
 
 ;
+// v08/victory.js
 // A match already has a 3.2 s result. Leave one second for the deciding hit.
 // The clip is sampled from that clock, so a pause or resume cannot restart it.
 const victoryDuration=2.2;
@@ -7305,6 +7323,7 @@ function showVictory(scene){
 }
 
 ;
+// v08/world.js
 // The simulation owns all hit tests. This layer only interpolates and draws them.
 function makeWorld(canvas){
  const T=THREE,V=(...v)=>new T.Vector3(...v),scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.06,300);
@@ -8502,6 +8521,7 @@ function makeWorld(canvas){
 ;
 
 ;
+// v08/showcase.js
 const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought","Switchback","Sea Legs"];
 const tones=['#ff9864','#79e3fc','#d5a2ff','#ff9db8','#ffdb5e','#97e27d','#ff8f56','#74b2ff'];
 const glyphs={
@@ -8767,6 +8787,7 @@ function renderBreaker(p){
 }
 
 ;
+// v08/menu.js
 // The same canvas is used by the panorama, move viewer and fight.
 let homeArena=0,guestArena=1,format='classic',route=[0],solo=null,pan=null;
 function currentVenue(){return coach?coach.venue:solo?solo.venue():route[((state?.round||1)-1)%route.length]}
@@ -8903,6 +8924,7 @@ function runResult(){
 }
 
 ;
+// v06/soundscape.js
 // Original, sparse phrases. Schedule a short window with the audio clock so
 // rendering a busy frame never produces a burst of delayed notes.
 const phrases=[
@@ -8956,6 +8978,7 @@ function scoreMusic(index){
 }
 
 ;
+// v08/handbook.js
 // Fighters, skills and arenas follow roster, roster[i].skills and venues respectively.
 const handbook = {
   fighters: [
@@ -9151,6 +9174,7 @@ const handbook = {
 };
 
 ;
+// v07/drills.js
 // Lessons own an isolated duel. All player actions, contacts and cooldowns run
 // through the same engine as a live match, even during slow playback.
 const drillList=(()=>{
@@ -9362,7 +9386,7 @@ function createDrill(index){
    const incoming=fx.find(f=>f.type==='trace'&&f.i===1);
    const landed=trace&&['hit','heavy'].includes(trace.outcome);
    const cut=move=>landed&&trace.move===move;
-   let win=false,late=false;
+   let win,late=false;
    if(slot===3||id==='combo'){
      if(trace?.move==='swing')hits=landed&&!trace.counter?1:0;
      if(trace?.move==='follow')hits=landed&&hits===1?2:0;
@@ -9467,6 +9491,7 @@ function createDrill(index){
 }
 
 ;
+// v07/tutorial.js
 // A guide opened from pause can only read the fight. A lesson owns its own duel.
 let coach=null, tutorialFilm=null;
 const lessonRecord='dusk.tutorial.done.v1', completedDrills=new Set();
@@ -9712,6 +9737,7 @@ function updateCoach(now){
 }
 
 ;
+// v08/progress.js
 // Only counters and per-fighter choices are saved. Derive every bonus locally
 // from the same tables used to show unlocks, even when loading a cloud profile.
 const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,openCareer}=(()=>{
@@ -9886,6 +9912,7 @@ const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,op
 })();
 
 ;
+// v08/cards.js
 // Fighter cards. Every row was measured in the engine: damage without arrows, damage with arrows, running
 // speed with the travel of skills, health with healing, seconds of protection, time a rival is held or pushed.
 // After a balance change test/cards087.cjs fails and prints the new rows.
@@ -9946,6 +9973,7 @@ function faceOff(){
 }
 
 ;
+// v08/cloud.js
 // A guest and a signed-in player have separate save slots, even on a shared phone.
 const careerKey='dusk.career.v1',streakKey='dusk.duel.survival.v1';
 let playerAccount=null,cloudBusy=null,unsaved=false,conflict=null,cloudWarning='',bestRecord=0;
@@ -10118,6 +10146,7 @@ function openAccount(back=hideModal){
 }
 
 ;
+// v08/usage.js
 // Anonymous fighter statistics. Each browser reports its own player, once per finished match: fighter,
 // rival, result, length and how often each control was used. Never a name, account, room or date.
 const statsKey='dusk.statistics.v1';
@@ -10231,6 +10260,7 @@ function drawFighterStats(releases,release,group){
 }
 
 ;
+// v08/lobby.js
 // The directory is fetched only while the player is looking at it. Invitation
 // keys, seat tickets, profiles and fighter names are never sent to it.
 let directoryVisit=null;
@@ -10390,6 +10420,7 @@ function reportDuel(force=false){
 }
 
 ;
+// v08/team.js
 // The relay owns the lobby and assigns seats. After the ready barrier it
 // stamps packets with the sender's seat. Only blue seat 0 runs the simulation.
 function teamMenu(){teamLobby.setup()}
@@ -10613,6 +10644,7 @@ const teamLobby=(()=>{
 })();
 
 ;
+// v08/latency.js
 // Measure the channel that carries snapshots and controls for the live stats.
 // The guest echoes a probe number. Only the host reads a clock.
 let latencyMeter=null, probeSerial=0;
@@ -10670,6 +10702,7 @@ function newAttack(g){
 }
 
 ;
+// v08/squad.js
 // One host advances the four bodies. Only the relay can assign an input seat.
 let teamMatch=null;
 function beginTeam(match){
@@ -10892,6 +10925,7 @@ async function landscape(){
 }
 
 ;
+// v08/tuning.js
 // Tools for the test address and tools/lab.cjs. Players on the live address never reach them.
 // Values to try out. Names are fighter.value or skill.value, for example talha.health or drift.damage.
 const tunables=new Map();
@@ -10975,6 +11009,7 @@ function openReplay(file){
 }
 
 ;
+// v08/training.js
 // The compact HUD stays live. The detailed report pauses the simulation.
 const trainingStats=['Last','Hits','Combo','DPS','Total'];
 const traceColors=['#80e6d2','#ffca7e','#99beff','#ff9b90','#d4acf7','#c2e484','#f4a9ce'];
@@ -11039,6 +11074,7 @@ function openDamageLog(){
 }
 
 ;
+// v08/testing.js
 // The TEST button on the test address: try other values, watch and save fights, read what testers answered.
 const testing=location.hostname.startsWith('test-')||['localhost','127.0.0.1'].includes(location.hostname);
 let myValues={},recorder=null,lastFight=null,replayRun=null;
@@ -11153,6 +11189,7 @@ async function showFeedback(){
 }
 
 ;
+// v08/main.js
 const $=id=>document.getElementById(id), on=(id,fn)=>$(id).onclick=fn, icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const home=$('home'), game=$('game'), panel=$('panel'), shade=$('shade');
 let preference=0, me=0, link=null, world=null, mode='home', sim, state, muted=false,ac, noiseBuf, toastId, cancelModal, focusBack;
@@ -11290,7 +11327,7 @@ on('tour',()=>setup('tour'));
 on('survival',()=>setup('survival'));
 function ticket(v){
   const s=v.trim();
-  const found=s.match(/^(?:https:\/\/[^\/]+\/)?#?join=([a-zA-Z0-9_-]{32})$/);
+  const found=s.match(/^(?:https:\/\/[^/]+\/)?#?join=([a-zA-Z0-9_-]{32})$/);
   return found?found[1]:(/^[a-zA-Z0-9_-]{32}$/.test(s)?s:'')
 }
 function joinMenu(key=''){

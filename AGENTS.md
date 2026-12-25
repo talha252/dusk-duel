@@ -27,21 +27,16 @@
 | Location, camera or CPU rendering | `v06/arena.js`, [nine scene modules](docs/architecture.md#arenas), `v08/world.js`, `v06/software.js` | Compare panoramas and fights in WebGL and fallback at desktop and phone sizes |
 | Menus, controls and layout | `v08/menu.js`, `v08/main.js`, `v08/edition.css`, `v07/journey.css`, `v07/extras.css` | `python3 test/check05.py defense05.cjs`, `node test/hud082.cjs` |
 | Sound and move viewer | `v06/soundscape.js`, `v08/showcase.js` | `node test/picks082.cjs` and browser checks for sound and mute |
+| Checks and comparison tools | `tools/check.py`, `tools/source.cjs`, `tools/same.cjs`, `test/lint.cjs`, `ruff.toml` | `python3 tools/check.py --lint` and `node test/same093.cjs` |
 | Duel transport or hosting | `v08/main.js`, `v08/online.js`, `v08/reconnect.js`, `deploy/reconnect.py`, `deploy/rooms.py`, `tools/serve.py` | `python3 tools/check.py --full` |
 
 ## Source and generated files
 
 - Start with [v08/pack.py](v08/pack.py). It combines JavaScript modules in one shared scope. Keep global names unique. Faces, hair, hands and clothes live in `v07/people.js`. The triangle layout has an embedded notice in `v07/MEDIAPIPE.txt`.
-- Run `python3 v08/pack.py deploy/template.html work/v08/index.html`. For another client, replace both occurrences of `v08` with its directory name. Commit the generated HTML with its source. Never patch the built page by hand. The version name lives in `v08/pack.py` only.
-- Keep older releases as playable regression baselines. Preserve the v0.5 combat engine for parity checks. Use `tmp/` for experiments and record test seeds with results.
-
-| Changed source | Rebuild |
-| --- | --- |
-| `v08/` including the active transport | `v08` |
-| Shared models, drills, tutorial or base styles in `v07/` | `v07`, `v08` |
-| Arenas, software renderer or music in `v06/` | `v06`, `v07`, `v08` |
-| `v05/online.js` | `v05`, `v06`, `v07` |
-| `deploy/template.html` | All five clients, `v04` through `v08` |
+- Run `python3 v08/pack.py deploy/template.html work/v08/index.html`. Do this after every change to `v06/`, `v07/`, `v08/` or `deploy/template.html`. Commit the generated HTML with its source. Never patch the built page by hand. The version name lives in `v08/pack.py` only.
+- The folders name the release a file comes from, and today's game uses several of them. `v08/` holds most of it. `v07/` adds the fighters, lessons and base styles. `v06/` adds the arenas, music and software renderer.
+- `v04/`, `v05/` and `v07/` also keep their `engine.js`. No player loads them. `combat05.cjs` and `teamcombat08.cjs` compare whole fights with these rules, so leave them as they are. Complete older games are in the Git history up to `499abf9`.
+- Use `tmp/` for experiments and record test seeds with results.
 
 ## Preserve game behavior
 
@@ -59,4 +54,4 @@
 
 ## Before handing off
 
-Run `python3 tools/check.py` after rebuilding and the full suite for multiplayer changes. Inspect visible changes in a browser. For touch or layout changes, include a phone check and distinguish emulation from physical testing. Report player impact, tests and gaps. Update the relevant guide and [roadmap](docs/roadmap.md) if the scope changed. Pushing to main makes the server test the new version and put it on the test address. The owner publishes it. Merge only with the owner's approval.
+Run `python3 tools/check.py` after rebuilding and the full suite for multiplayer changes. GitHub also runs `--lint`, so run it too. After moving or tidying code, run `node tools/same.cjs --base main` and report its answer: [fights must be the same](CONTRIBUTING.md#move-code-without-changing-play). Inspect visible changes in a browser. For touch or layout changes, include a phone check and distinguish emulation from physical testing. Report player impact, tests and gaps. Update the relevant guide and [roadmap](docs/roadmap.md) if the scope changed. Pushing to main makes the server test the new version and put it on the test address. The owner publishes it. Merge only with the owner's approval.

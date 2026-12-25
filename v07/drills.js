@@ -209,7 +209,7 @@ function createDrill(index){
    const incoming=fx.find(f=>f.type==='trace'&&f.i===1);
    const landed=trace&&['hit','heavy'].includes(trace.outcome);
    const cut=move=>landed&&trace.move===move;
-   let win=false,late=false;
+   let win,late=false;
    if(slot===3||id==='combo'){
      if(trace?.move==='swing')hits=landed&&!trace.counter?1:0;
      if(trace?.move==='follow')hits=landed&&hits===1?2:0;

@@ -1,6 +1,6 @@
 // A torch-lit temple court between the dunes, with the pyramids behind a veil of sand.
 function egyptScenery(k){
-  const {frame,box,pole,tri,quad,shade,blend,batch,flames,rand,rnd,pick,point,PI,TAU,sin,cos}=k;
+  const {frame,box,pole,tri,quad,shade,blend,batch,flames,rand,pick,point,PI,TAU,sin,cos}=k;
   const face=(a,r)=>frame(sin(a)*r,cos(a)*r,a+PI);
   const sand=0xd9aa68,stone=0xcfa06a,teal=0x2f8f8f,red=0xb8432f,gilt=0xffd76a,granite=0xb0705a,ink=0x3a2a30;
   const fires=[];

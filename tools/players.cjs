@@ -58,7 +58,7 @@ function players({roster,skillById,moveSpec,unavailable,skillCost,mobility,canBr
    const extra=actions.map(name=>likes[name]||0),odds=new Float64Array(width);
    let last=-2,due=0,again=0,act=0,side=pick([-1,1]);
    function choose(p,s,near){
-     let best=-Infinity,sum=0,mean=0,a=0;
+     let best=-Infinity,sum=0,mean=0,a;
      for(a=0;a<width;a++){odds[a]=possible(p,a,near)?memory[s*width+a]+extra[a]:-Infinity;best=Math.max(best,odds[a])}
      for(a=0;a<width;a++){odds[a]=Math.exp((odds[a]-best)/sway);sum+=odds[a];if(odds[a])mean+=odds[a]*memory[s*width+a]}
      let r=Math.random()*sum;

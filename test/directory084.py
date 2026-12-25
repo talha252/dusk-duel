@@ -208,7 +208,7 @@ class Matches(TeamRelay):
             async def join(seat):
                 # The host still receives its own opaque private key in each
                 # snapshot. A listed room is entered by directory id alone.
-                self.join = dict(op="join", version=12, id=code)
+                self.join = dict(op="join", version=12, id=code)  # noqa: B023 (called before the loop moves on)
                 await self.add(seat)
 
             for i in range(1, size):
