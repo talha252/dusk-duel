@@ -129,11 +129,20 @@ console.log('PASS a new fighter can borrow a body until it has its own');
  const parts=page.split(/^\/\/ v\d\d\/(\w+)\.js$/m),part=name=>parts[parts.indexOf(name)+1].split('</script>')[0];
  const studio=Function('THREE','const madeFighters=[];\n'+['roster','engine','people','fighters','software','victory'].map(part).join('\n')+
   '\n;return {roster,madeFighter,createFighter,victoryPose,makeSoftwareRenderer,FACES}')(T);
- for(const made of guests){
+ const drawn=made=>{
   const hero=studio.roster.length;studio.roster[hero]=studio.madeFighter(structuredClone(made));
   const m=studio.createFighter(hero,false,studio.victoryPose),p={hero,action:'idle',x:0,y:0,z:0,yaw:0,phase:0,gaze:0,hp:made.life};
-  m.pose(p,1,1/60,1);m.pose({...p,salute:.5,unarmed:false,boost:0},1.1,1/60,0);assert.ok(m.root.getObjectByName('Head'));studio.roster.pop()
- }
+  m.pose(p,1,1/60,1);m.pose({...p,salute:.5,unarmed:false,boost:0},1.1,1/60,0);assert.ok(m.root.getObjectByName('Head'));studio.roster.pop();
+  let points=0;m.root.traverse(o=>{if(o.isMesh){assert.ok(o.geometry.attributes.position.array.every(Number.isFinite),made.name);points+=o.geometry.attributes.position.count}});
+  return points
+ };
+ for(const made of guests)drawn(made);
+ // A studio can also measure the brows and where the beard grows, and knows a plain short cut on the head of a swept one.
+ const wears=look=>drawn({...guests[1],look:{...guests[1].look,hair:7,...look}}),pack=list=>Buffer.from(Uint8Array.from(list,v=>Math.round(255*v))).toString('base64');
+ const brows=pack(Array.from({length:7},(_,j)=>[(FACES.brows[3][0][j]+1)/3,FACES.brows[3][1][j]/2,FACES.brows[3][2][j]]).flat());
+ const grown=Buffer.from(FACES.tones[1],'base64').filter((_,i)=>i%4===3),fuzz=f=>Buffer.from(grown.map(f)).toString('base64');
+ assert.ok(wears({crop:true})<wears({}),'The short cut has less hair than the swept one');
+ assert.ok(wears({brows,fuzz:fuzz(()=>0)})<wears({brows,fuzz:fuzz(v=>v)}),'A beard grows where the file says');
 }
 console.log('PASS fighters from the admin panel have every list, lesson, slider and skill, and a body that holds together');
 {

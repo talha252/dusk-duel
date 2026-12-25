@@ -41,8 +41,10 @@ function createPerson(index,mat,lite=false,made=null,outfit=null){
   // The faces were measured before the first three got theirs. Later ones follow in order.
   const face=index<3?index+5:index<8?index-3:index;
   const deep=(c,k)=>C(c).multiplyScalar(k),between=(a,b,t)=>C(a).lerp(C(b),t);
+  // Light catches fair hair more than dark hair: black hair with pale tips would turn grey.
+  const glint=made?.1+.14*sat(((made.hairTone>>16&255)*.2126+(made.hairTone>>8&255)*.7152+(made.hairTone&255)*.0722)/130):0;
   const who=made?{skin:made.skin,flush:between(made.skin,0xc8503c,.3),shade:between(made.skin,0x4a1e14,.45),lip:made.lip,brow:made.brow,
-    iris:[C(made.iris),deep(made.iris,.35)],hair:deep(made.hairTone,.75),lock:between(made.hairTone,0xffffff,.07),tip:between(made.hairTone,0xffe2c4,.24),silver:between(made.hairTone,0xffe2c4,.24),
+    iris:[C(made.iris),deep(made.iris,.35)],hair:deep(made.hairTone,.75),lock:between(made.hairTone,0xffffff,.3*glint),tip:between(made.hairTone,0xffe2c4,glint),silver:between(made.hairTone,0xffe2c4,glint),
     beard:[deep(made.beardTone,.8),between(made.beardTone,0xffffff,.05),between(made.beardTone,0xffe2c4,.25)],lash:made.lashes?.0078:.0036,ear:1.02}:[
     {skin:0xe9b592,flush:0xdd8f72,shade:0x9c5f45,lip:0xc67c6a,brow:0x432b1c,iris:[0x8a7348,0x46341f],
       hair:0x321e13,lock:0x74492c,tip:0xbb8857,lash:.0078,ear:.94},
@@ -141,11 +143,13 @@ function createPerson(index,mat,lite=false,made=null,outfit=null){
     const share=made?!made.points&&[.16,.14,.14,.14,.14,.14,.14]:[[0,.25,.25,.25,.25],[.28,.12,.2,.2,.2]][index],pool=(q,f)=>share?f(q[0]).map((_,i)=>share.reduce((t,w,j)=>t+w*f(q[j])[i],0)):f(q[mine]);
     const once=f=>{const seen=new Map();return x=>seen.get(x)||(seen.set(x,f(x)),seen.get(x))};
     const raw=made?.points?read(made.points):pool(FACES.points,once(read)),paint=made?madeTones():pool(FACES.tones,once(bytes)),P=[],F=[],
-      brow=[[[.05,.08,.12,.18,.24,.24,.18],[.62,.7,.76,.84,.88,.84,.7],[.6,.85,1,1,1,.9,.55]],[[.7,.62,.52,.45,.4,.36,.32],[.2,.27,.34,.39,.4,.38,.28],[.3,.55,.8,.95,.95,.85,.5]]][index]||FACES.brows[made?made.lashes?0:3:mine];
-    // The photo gives the colours. Where a beard grows comes from the guest who wears it.
+      brow=[[[.05,.08,.12,.18,.24,.24,.18],[.62,.7,.76,.84,.88,.84,.7],[.6,.85,1,1,1,.9,.55]],[[.7,.62,.52,.45,.4,.36,.32],[.2,.27,.34,.39,.4,.38,.28],[.3,.55,.8,.95,.95,.85,.5]]][index]||(made?.brows?madeBrows():FACES.brows[made?made.lashes?0:3:mine]);
+    // The studio measures a brow like the photos were measured: centre line, half width and density, as bytes.
+    function madeBrows(){const b=bytes(made.brows),row=(k,f)=>Array.from({length:7},(_,j)=>f(b[3*j+k]/255));return [row(0,x=>3*x-1),row(1,x=>2*x),row(2,x=>x)]}
+    // The photo gives the colours. Where a beard grows comes from the photo too, or else from the guest who wears it.
     function madeTones(){
-      const rgb=made.tones&&bytes(made.tones),grown=beard&&bytes(FACES.tones[k1>7?k1-3:k1]);
-      return Array.from({length:1872},(_,i)=>i%4<3?rgb?rgb[(i>>2)*3+i%4]:200:grown?grown[i]:0)
+      const rgb=made.tones&&bytes(made.tones),own=beard&&made.fuzz&&bytes(made.fuzz),grown=beard&&bytes(FACES.tones[k1>7?k1-3:k1]);
+      return Array.from({length:1872},(_,i)=>i%4<3?rgb?rgb[(i>>2)*3+i%4]:200:own?own[i>>2]:grown?grown[i]:0)
     }
     // Every measured point carries its tone (a factor on the skin colour) and how much beard grows there.
     const put=(p,t,b)=>{p.t=t;p.b=b;return P.push(p)-1};
@@ -242,7 +246,9 @@ function createPerson(index,mat,lite=false,made=null,outfit=null){
 
     // Where head hair grows. Angle 0 is the face, 90 degrees the ear.
     const angle=p=>atan2(abs(p.x),-p.z+.004)*180/PI;
-    const front={0:[[0,.236],[.05,.24],[.085,.222],[.1,.18],[.108,.13],[.115,.09]],1:[[0,.226],[.05,.222],[.085,.19],[.102,.145],[.112,.1],[.118,.07]],3:[[0,.228],[.05,.22],[.085,.18],[.105,.13],[.118,.1],[.13,.05]],
+    // The long hair was made for a low forehead between two curtains. A measured face keeps its own, higher one.
+    const open3=[[0,.246],[.045,.244],[.07,.236],[.088,.216],[.1,.185],[.11,.145],[.118,.1],[.13,.05]];
+    const front=made&&index===3?open3:{0:[[0,.236],[.05,.24],[.085,.222],[.1,.18],[.108,.13],[.115,.09]],1:[[0,.226],[.05,.222],[.085,.19],[.102,.145],[.112,.1],[.118,.07]],3:[[0,.228],[.05,.22],[.085,.18],[.105,.13],[.118,.1],[.13,.05]],
       5:[[0,.238],[.022,.236],[.045,.247],[.074,.25],[.088,.24],[.099,.222],[.105,.195],[.1105,.16],[.1155,.115],[.118,.07]],
       7:[[0,.244],[.045,.243],[.07,.238],[.086,.225],[.096,.2],[.102,.17],[.1075,.14],[.112,.112],[.1145,.095]],
       8:[[0,.24],[.045,.24],[.07,.236],[.088,.222],[.098,.198],[.104,.168],[.109,.14],[.113,.112],[.116,.095]],
@@ -380,7 +386,7 @@ function createPerson(index,mat,lite=false,made=null,outfit=null){
       })
     }
     finish(.13,.6);
-    ({0:tied,1:framed,3:longHair,4:shaved,5:ruffled,6:buzz,7:swept,8:swept,9:curls,10:cropped})[index]();
+    (made?.crop?clipped:{0:tied,1:framed,3:longHair,4:shaved,5:ruffled,6:buzz,7:swept,8:swept,9:curls,10:cropped}[index])();
     const hairs=bake(parent,true);
     const [glasses,phones]=made?[made.glasses,made.phones]:[index===9,index===9];
     let set;if(glasses||phones){headset();set=bake(parent)}
@@ -596,6 +602,13 @@ function createPerson(index,mat,lite=false,made=null,outfit=null){
       crop(5200,p=>scalp(p)*ease((p.y-.245)/.03),[.01,.022],[.001,.0018],p=>V(p.x*3+rand(-.8,.8),.5,rand(-.5,.9)),root,mid,.6);
       crop(700,p=>scalp(p)*ease((p.y-.265)/.03),[.02,.032],[.0009,.0015],p=>V(rand(-1,1),.5,rand(-.8,.8)),mid,tip,.8)
     }
+    // A plain short cut for a fighter from the admin panel: clipped sides, and a top that lies flat and is brushed forward
+    function clipped(){
+      const root=C(who.hair),mid=C(who.lock),top=p=>max(ease((p.y-.25)/.03),1-ease((angle(p)-36)/14));
+      crop(6400,p=>scalp(p)*(1-top(p)),[.008,.015],[.0012,.0022],p=>V(p.x*1.1,-1,.95),root,mid,.4);
+      crop(7200,p=>scalp(p)*top(p),[.013,.024],[.0012,.0022],p=>V(.3+p.x*1.6,.2,-1),root,mid,.3);
+      crop(1500,fringe,[.01,.018],[.0009,.0016],p=>V(.5,.9,-.25),root,mid,.5)
+    }
     // Roots for the long hair on top: evenly spread without rows, front to back
     function roots(count,edge,lock){
       for(let i=0;i<count;i++){
@@ -659,6 +672,8 @@ function createPerson(index,mat,lite=false,made=null,outfit=null){
         rear=[[.003,.276,.06],[.045,.274,.09],[.09,.242,.118],[.118,.18,.135],[.13,.1,.144],[.135,.02,.145],[.136,-.06,.144],[.135,-.13,.146],[.128,-.2,.15],[.115,-.27,.154]],
         nape=[[0,.276,.07],[.008,.266,.12],[.022,.217,.16],[.034,.14,.177],[.042,.06,.177],[.048,-.02,.17],[.052,-.09,.164],[.053,-.16,.164],[.052,-.22,.167],[.05,-.28,.17]];
       const lines=[front,middle,rear,nape];
+      // A measured forehead can be lower than the one this hair was made for. Short hairs from the hairline cover the scalp.
+      if(made)crop(7200,p=>scalp(p)*(1-ease((angle(p)-80)/20)),[.05,.09],[.0013,.0024],p=>V(p.x<0?-1:1,-.25-3*abs(p.x),.45),root,mid,.06);
       // A dark underlayer closes the gaps behind the neck.
       sheet(90,6,(u,v)=>{const a=mix(1.92,TAU-1.92,u),r=.121+.014*v;return V(r*sin(a),mix(.17,-.24+.05*abs(sin(9*u)),v),-r*cos(a)*1.12+.012)},(u,v)=>blend(root,mid,.5*ridge(41*u+2*v)*rand(.5,1)),false);
       for(const d of [1,-1])for(let layer=0;layer<3;layer++)for(let i=0;i<15;i++){

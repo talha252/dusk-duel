@@ -14,6 +14,10 @@ GUESTS = json.loads(r'''[
 NAME = re.compile(r"[^\W_](?:[^\W_]|[ .'-](?=[^\W_])|\.$){0,%d}")
 MOODS = ("calm", "stern", "angry", "smug", "proud", "grin")
 COLOURS = ("skin", "hairTone", "beardTone", "brow", "iris", "lip", "cloth")
+# What a look may also hold. A studio asks before it sends them, because an older game refuses a file with more.
+# brows: 7 steps of centre, half width and density. fuzz: how much beard grows at each of the 468 points.
+# crop: a plain short cut in place of swept hair.
+EXTRAS = ("brows", "crop", "fuzz")
 # The numbers of the hand-written fighters by weapon style, and what each brings to its three places for a skill.
 STYLES = ((0, 5, 8), (1, 3, 6), (2, 4, 7, 9))
 SKILLS = ((("mirror", "calm", "called"), ("flash", "ahead", "nap"), ("cleave", "ideas", "sauce")),
@@ -60,8 +64,13 @@ def problem(c, placed=True):
         return "skills"
     look = c["look"]
     if (not isinstance(look, dict)
-            or set(look) - {"points", "tones"} != {"hair", "beard", "wear", "lashes", "glasses", "phones", *COLOURS}
+            or set(look) - {"points", "tones", *EXTRAS} != {"hair", "beard", "wear", "lashes", "glasses", "phones", *COLOURS}
             or ("points" in look) != ("tones" in look)
+            # Brows and beard are measured on the face, so they need its points.
+            or "points" not in look and ("brows" in look or "fuzz" in look)
+            or "brows" in look and not packed(look["brows"], 21) or "fuzz" in look and not packed(look["fuzz"], 468)
+            # The short cut is drawn on the head of a swept cut. Other heads have no hairline for it.
+            or "crop" in look and (look["crop"] is not True or look["hair"] not in (7, 8))
             or not all(whole(look[k], 0, 0xffffff) for k in COLOURS)
             or not all(type(look[k]) is bool for k in ("lashes", "glasses", "phones"))
             or not whole(look["hair"], 3, 9) or not whole(look["wear"], 3, 9)
