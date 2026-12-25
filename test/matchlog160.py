@@ -12,7 +12,7 @@ import zlib
 from teamnet08 import ORIGIN, TeamRelay, serve
 
 matchlog, profiles = serve.rooms.matchlog, serve.rooms.profiles
-URL = "/duel?matches=1&record=1"
+URL = "/duel?profile=1&record=1"
 RECORD = dict(id="a" * 20, match="b" * 20, release="v0.16.0", mode="survival", venue=3, role="solo", ranked=False, upgraded=True, seat=0,
               heroes=[8, 2], builds=[None], wave=2, score=[0, 1], result="lost", ended="done", seconds=31, frames=1800,
               rounds=[[1, 2.75, [40, 95], [0, 80], 1]], hits=[[1, 5, 0, "fangs", 13, 27], [1, 5.5, 1, "swing", 15, 80], [1, 6.25, 0, "dance", 27, 0]],
@@ -68,6 +68,31 @@ class Records(TeamRelay):
         await self.send(403, headers={"Origin": "https://example.com"})
         await self.send(415, headers={"Content-Type": "text/plain"})
         self.assertFalse(self.file.exists())
+
+    async def test_every_refusal_says_why(self):
+        with self.assertLogs(matchlog.log, "WARNING") as seen:
+            await self.send(400, hits=[[1, 2, 5, "secret", 3, 4]])
+            await self.send(403, headers={"Origin": "https://example.com"})
+        self.assertEqual([line.getMessage().strip() for line in seen.records], ["Match record not saved: 400 hits", "Match record not saved: 403"])
+
+    async def test_body_that_was_read_before(self):
+        # The live server looks at small account requests before the game does.
+        from aiohttp.test_utils import TestClient, TestServer
+        from aiohttp import web
+
+        @web.middleware
+        async def reader(req, handler):
+            if req.content_length <= 32768:
+                await req.read()
+            return await handler(req)
+        relay = serve.rooms.application()
+        relay.middlewares.append(reader)
+        async with TestClient(TestServer(relay)) as client:
+            for size, key in ((10, "a"), (12000, "c")):
+                body = dict(RECORD, id=key * 20, replay=dict(rows=[[n, 0, 5, 0.31] for n in range(size)]))
+                response = await client.post(URL, json=body, headers={"Origin": ORIGIN})
+                self.assertEqual(response.status, 200)
+        self.assertEqual(len(self.rows("id")), 2)
 
     async def test_large_record(self):
         # Far more than any other request may hold.

@@ -1,6 +1,16 @@
 // Match records, for finding errors while the game is in development. Each browser reports what its own player
 // was shown: health, hits, waits for the other browser and errors. The host's browser adds the exact moves and the controls.
-let record=null,waitingRecords=[];
+let record=null,waitingRecords=[],sendingRecords=false;
+// Records stay in the browser until the server has them, also when the page closes. Two tabs may send one twice, which the server ignores.
+const recordsKey='dusk.records';
+try{const kept=JSON.parse(localStorage.getItem(recordsKey));if(Array.isArray(kept))waitingRecords=kept}catch{}
+function keepRecords(){
+ // Browsers allow about 5 MB. The controls are most of it, and a match is worth keeping without them.
+ for(const list of [waitingRecords,waitingRecords.map(r=>({...r,replay:null})),[]])try{
+   if(list.length)localStorage.setItem(recordsKey,JSON.stringify(list));else localStorage.removeItem(recordsKey);
+   return
+ }catch{}
+}
 const mostRecordRows=600,quietAfter=400,longestRecord=590000;
 const tidyTime=t=>Math.round(t*100)/100;
 const healthNow=()=>state.players.map(p=>p.hp);
@@ -9,7 +19,7 @@ function addRow(list,row){if(record&&record.data[list].length<mostRecordRows)rec
 
 // Lessons, training and replays are no matches.
 function openRecord(builds){
- closeRecord('left');sendRecords();
+ sendRecords();
  if(coach||trainingRun||replayRun||!canSync())return;
  const online=!!(link||teamMatch?.send),deciding=!online||!!(link||teamMatch).host;
  // Both browsers of an online match note the same number, which the host passes on with the fight.
@@ -53,39 +63,54 @@ window.addEventListener('unhandledrejection',e=>noteError(e.reason?.message||e.r
 
 function recordNow(ended){
  const {data,quiet,frames}=record,side=teamMatch?me>>1:me;
+ // A match is decided while the winner still celebrates. A player may leave or start again from there.
+ const decided=state.stage==='over'||state.stage==='result'&&(!!solo||Math.max(...state.score)>1);
  return {...data,ended,score:[...state.score],seconds:Math.round(state.t),frames,
    waits:quiet?[...data.waits,[quiet.round,tidyTime(quiet.t),quiet.ms,quiet.hp,healthNow()]]:data.waits,
-   result:state.stage==='over'?(state.winner===-1?'draw':state.winner===side?'won':'lost'):'open',
+   result:decided?(state.winner===-1?'draw':state.winner===side?'won':'lost'):'open',
    // Replays know two fighters, and the test tools can play them.
    replay:recorder&&!teamMatch?recorder.save(state):null}
 }
+// Call this before anything replaces the state or the recorder of the match.
 function closeRecord(ended){
  if(!record)return;
  const done=recordNow(ended);record=null;
+ if(statsChoice==='off')return;
  waitingRecords.push(done);if(waitingRecords.length>20)waitingRecords.shift();
- sendRecords()
+ keepRecords();sendRecords()
 }
 // Nothing leaves before the player has read the notice, and nothing at all if they said no.
-// A record that could not be sent waits for the next one. The server keeps the newest of the same number.
 async function sendRecords(){
- if(statsChoice==='off'){waitingRecords=[];return}
- if(!statsChoice)return;
- const batch=waitingRecords;waitingRecords=[];
- for(const one of batch)if(!await sendRecord(one))waitingRecords.unshift(one)
+ if(statsChoice==='off'){waitingRecords=[];keepRecords();return}
+ if(!statsChoice||sendingRecords||!canSync())return;
+ sendingRecords=true;
+ const tried=new Set();
+ for(let one;statsChoice==='on'&&(one=waitingRecords.find(r=>!tried.has(r)));){
+   tried.add(one);
+   if(await sendRecord(one)){waitingRecords=waitingRecords.filter(r=>r!==one);keepRecords()}
+ }
+ sendingRecords=false
 }
+// The address of the account, because proxies take the cookie off every other request.
 async function sendRecord(one,leaving=false){
  let body=JSON.stringify(one);
  // A closing page may send 64 KB at most.
  if(one.replay&&body.length>(leaving?60000:longestRecord))body=JSON.stringify({...one,replay:null});
  try{
-   const r=await fetch('/duel?matches=1&record=1',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive:body.length<=60000,
-     headers:{'Content-Type':'application/json'},body});
+   const r=await fetch('/duel?profile=1&record=1',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive:body.length<=60000,
+     signal:AbortSignal.timeout(20000),headers:{'Content-Type':'application/json'},body});
+   // A record that the server cannot read still says that there was a match.
+   if([400,413].includes(r.status)&&!one.errors.includes(refusedRecord))
+     return sendRecord({...one,rounds:[],hits:[],waits:[],slow:[],builds:[],errors:[refusedRecord],replay:null},leaving);
+   await r.text(); // Chrome cancels an answer that nobody reads.
    return r.status<500&&r.status!==429
  }catch{return false}
 }
+const refusedRecord='The server refused the full record';
 // A phone may close the page without another word, so send what there is. The finished record replaces it.
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden||statsChoice!=='on')return;
- if(record)sendRecord(recordNow('hidden'),true);
+ if(document.hidden&&statsChoice==='on'&&record)sendRecord(recordNow('hidden'),true);
  sendRecords()
 });
+addEventListener('online',sendRecords);
+setTimeout(sendRecords); // What the last visit could not send.

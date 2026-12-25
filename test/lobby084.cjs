@@ -53,7 +53,7 @@ function client(url = origin, relay = loopback) {
       // Guest account boot is unrelated to the directory. Never use a real save.
       if (u.pathname + u.search === '/duel?profile=1') return Response.json({name:null});
       // Match records are private and tested in usage086.cjs.
-      if (u.pathname + u.search === '/duel?matches=1&record=1') return Response.json({});
+      if (u.pathname + u.search === '/duel?profile=1&record=1') return Response.json({});
       assert.equal(u.pathname + u.search, '/duel?matches=1');
       assert.equal(options.method, 'POST');
       assert.equal(options.credentials, 'omit');

@@ -14,7 +14,7 @@ const html = fs.readFileSync(path.join(__dirname, '../work/v08/index.html'), 'ut
 const errors = [], pending = new Set();
 let now = 1000, seed = 20261224;
 const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
-const settled = async () => { while (pending.size) await Promise.all(pending); await new Promise(setImmediate); };
+const settled = async () => { do { await Promise.all(pending); await new Promise(setImmediate); } while (pending.size); };
 
 function client(choice = 'on') {
   const log = new VirtualConsole();
@@ -31,13 +31,14 @@ function client(choice = 'on') {
   w.Element.prototype.animate = () => ({});
   w.fetch = (input, options) => {
     const {pathname, search} = new URL(input, origin);
+    const recording = search === '?profile=1&record=1';
     if (search === '?profile=1') return Promise.resolve(Response.json({name:null}));
-    const recording = search === '?matches=1&record=1';
     if (!recording) assert.equal(pathname + search, '/duel?matches=1');
     assert.equal(options.method, 'POST');
     // Only a match record may carry the account.
     assert.equal(options.credentials, recording ? 'same-origin' : 'omit');
     const body = JSON.parse(options.body);
+    if (recording && c.answer) return c.answer(body);
     if (recording) records.push(body);
     if (body.op === 'played') { assert.equal(options.keepalive, true); sent.push(body); }
     const job = fetch('http://127.0.0.1:' + port + pathname + search, {method:'POST', body:options.body,
@@ -219,10 +220,13 @@ function silence(players) {
 async function online() {
   const four = Array.from({length:4}, () => client()), reports = [];
   await settled();
-  for (let n = 0; n < 8; n++)
+  // The page sends one record after the other, so let the last one arrive before the next match.
+  for (let n = 0; n < 8; n++, await settled())
     reports.push(...match(four.slice(0, 2), {heroes:[n % 8, (n + 3) % 8], hostSeat:n >> 1 & 1, upgraded:n === 5}) || []);
-  for (const humans of [[0, 1, 2, 3], [0, 1, 2, 3], [0, 1]])
+  for (const humans of [[0, 1, 2, 3], [0, 1, 2, 3], [0, 1]]) {
     reports.push(...match(four.slice(0, humans.length), {heroes:[0, 1, 2, 3].map(i => (i + reports.length) % 8), humans}) || []);
+    await settled();
+  }
   for (const k of ['strike', 'guard', 'dodge', 'jump', 'breaker', 'skill1', 'skill2', 'skill3', 'quick', 'full', 'cuts', 'arrows', 'blocks', 'parries', 'escapes'])
     assert.ok(seen[k] > 0, 'The mashing never produced: ' + k);
   if (process.env.SHOW) console.log(JSON.stringify(seen));
@@ -237,6 +241,7 @@ async function online() {
   assert.equal(total('seconds'), reports.reduce((n, r) => n + r.seconds, 0));
   for (const k in seen) assert.equal(total(k), seen[k], k);
   console.log('PASS the relay stored exactly these totals');
+  await settled();
   silence(four.slice(0, 2));
   await settled();
   four.forEach(c => c.close());
@@ -295,6 +300,28 @@ async function alone() {
   assert.deepEqual(c.sent, []);
   await settled();
   assert.deepEqual(c.records.map(r => [r.result, r.ended]), [['open', 'left']], 'A match left early is recorded, a lesson is not');
+  // A record without an answer stays in the browser, also for the next visit.
+  c.records.length = 0;
+  const kept = () => JSON.parse(c.w.localStorage.getItem('dusk.records'))?.length ?? 0;
+  c.answer = () => Promise.reject(new TypeError('Failed to fetch'));
+  for (const n of [1, 2]) { c.run('setup("classic")'); c.el('playSolo').click(); play(c, 400); c.run('menu()'); await settled(); assert.equal(kept(), n); }
+  c.answer = null; c.run('waitingRecords=JSON.parse(localStorage.getItem(recordsKey));sendRecords()'); await settled();
+  assert.deepEqual([c.records.length, kept()], [2, 0]);
+  // The server can refuse a record. The match itself is still noted.
+  c.records.length = 0;
+  c.answer = body => { c.answer = null; assert.ok(body.replay); return Promise.resolve(Response.json({}, {status:400})); };
+  c.run('setup("classic")'); c.el('playSolo').click(); play(c, 400); c.run('menu()'); await settled();
+  assert.deepEqual(c.records.map(r => [r.replay, r.errors.length]), [[null, 1]]);
+  // Starting again while the winner celebrates keeps the match that was just decided.
+  c.records.length = 0;
+  c.run('setup("classic")'); c.el('playSolo').click();
+  for (let n = 0; Math.max(...c.state.score) < 2 && n < 9000; n++) { if (c.state.stage === 'fight') c.state.players[0].hp = 0; now += 1000 / 60; c.frame(); }
+  assert.equal(c.state.stage, 'result');
+  c.run('practice()'); await settled();
+  const [early] = c.records;
+  assert.deepEqual([early.result, early.score, early.ended, early.rounds.length], ['lost', [0, 2], 'left', 2]);
+  assert.ok(early.seconds > 0 && early.replay.rows.length);
+  c.run('menu()'); await settled();
   c.records.length = 0;
   c.run('openTutorial("invite")');
   const box = c.el('panel').querySelector('.countMe');
@@ -307,6 +334,7 @@ async function alone() {
   assert.deepEqual([c.sent, c.records], [[], []]);
   c.close();
   console.log('PASS notice before the first report, solo modes, and silence for draws, lessons, early exits and the switch');
+  console.log('PASS records survive a lost connection, a refusal and an early restart');
 }
 
 async function board() {
