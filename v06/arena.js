@@ -86,7 +86,8 @@ const skies=[
   {low:0xffe2b0,mid:0xf9a98a,high:0x7f8fc4,top:0x2c4a86,haze:0xf6c9a6,sun:0xfff6d2,light:0xffc890,fill:0xcfdcf5},
   {low:0xf7c98a,mid:0xdc8a52,high:0x8a4a4e,top:0x2e1f3d,haze:0xe2a66c,sun:0xffe2a0,light:0xffb060,fill:0xe9c3a0},
   {low:0x3b6f7a,mid:0x1d3f63,high:0x101f47,top:0x060b22,haze:0x27445c,sun:0xe8f1ff,light:0x9fd0ff,fill:0x6fa3c9},
-  {low:0x4a3a6e,mid:0x2a2456,high:0x14143a,top:0x07081c,haze:0x3a2f5e,sun:0xcfd6ff,light:0xff6fb0,fill:0x5fd0ff}
+  {low:0x4a3a6e,mid:0x2a2456,high:0x14143a,top:0x07081c,haze:0x3a2f5e,sun:0xcfd6ff,light:0xff6fb0,fill:0x5fd0ff},
+  {low:0xf3ead2,mid:0xc3d3d0,high:0x7f9fb4,top:0x3f6585,haze:0xbccdca,sun:0xfff6da,light:0xffe2ae,fill:0xcfe6e2}
 ];
 const skyRGB=n=>[n>>16,(n>>8)&255,n&255];
 function paintSky(k,index){
@@ -128,7 +129,7 @@ function paintSky(k,index){
     const r=140-28*j;
     let p,q;
     for(let i=0;i<=168;i++){
-      const a=TAU*i/168,scale=[.08,.035,.03,.11,.06,.05,.025,.03,.02][index];
+      const a=TAU*i/168,scale=[.08,.035,.03,.11,.06,.05,.025,.03,.02,.02][index];
       const y=scale*(1.1+.4*cos(a*7)+.21*sin(a*21)+.19*rnd())-.023*j;
       const u=point(r,a,r*y),v=point(r,a,-12);
       const color=blend(s.haze,s.high,.26+.15*j+.06*sin(a*16));
@@ -153,7 +154,8 @@ function terrace(k,index){
     ['#d9b995','#9a7458','#6b3b2e','#fff0c2'],
     ['#d2a468','#8a6238','#1f4a55','#ffd76a'],
     ['#6f5a4c','#33282a','#1c3044','#bfe9d8'],
-    ['#5c6274','#343849','#16182c','#ff5fa8']
+    ['#5c6274','#343849','#16182c','#ff5fa8'],
+    ['#a89c86','#6b6353','#5a2a24','#f0d08a']
   ][index];
   c.fillStyle=grout;c.fillRect(0,0,N,N);
   const h=N/(wood?47:index===1?32:24);
@@ -236,6 +238,12 @@ function terrace(k,index){
       if(i%2)lines([[-.3,-1.5],[0,-1.8],[.3,-1.5]],.06);
       else{lines([[-.32,-2.2],[.32,-2.2]],.06);lines([[-.25,-1.3],[.25,-1.3]],.06);lines([[-.25,-1.6],[.25,-1.6]],.06)}});
     ring(.3,.08,metal)
+  }else if(index===9){
+    // Interlaced circles, as on a Byzantine marble floor.
+    repeat(8,i=>{c.beginPath();c.arc(0,-1.58,.52,0,TAU);c.lineWidth=.09;c.strokeStyle=metal;c.stroke();
+      c.beginPath();c.arc(0,-1.58,.27,0,TAU);c.fillStyle=i%2?metal:'#2f5470';c.fill()});
+    c.beginPath();c.arc(0,0,.86,0,TAU);c.fillStyle=ink;c.fill();ring(.95,.1,metal);
+    repeat(4,()=>lines([[0,0],[-.2,-.68],[.2,-.68],[0,0]],.07))
   }else{
     // Helipad.
     ring(2.1,.16,metal);
@@ -263,9 +271,9 @@ function terrace(k,index){
 function drifting(k,index){
   const {T,rand,pick,tri,batch,cos,sin}=k;
   const colors=[[0xfce49f,0xf79e42],[0xffffff,0xd4e9ff],[0xffb248,0xe98c51],[0xffca56,0xffef98],[0xffc8d6,0xff94b5,0xffe6ec],
-    [0xffe9b8,0xf7c48a],[0xf0c98a,0xd9a05c,0xffe0a8],[0xffffff,0xcfe8ff],[0xff8fd0,0x8fe6ff]][index];
-  const specks=Array.from({length:[49,243,72,68,151,40,260,170,24][index]},()=>{
-    const r=rand(.45,1.26)*[.033,.044,.039,.049,.089,.03,.036,.04,.03][index],c=pick(colors);
+    [0xffe9b8,0xf7c48a],[0xf0c98a,0xd9a05c,0xffe0a8],[0xffffff,0xcfe8ff],[0xff8fd0,0x8fe6ff],[0xffffff,0xe6efe4,0xc9d79a]][index];
+  const specks=Array.from({length:[49,243,72,68,151,40,260,170,24,60][index]},()=>{
+    const r=rand(.45,1.26)*[.033,.044,.039,.049,.089,.03,.036,.04,.03,.034][index],c=pick(colors);
     tri([-r,0,0],[0,0,r*.5],[r,0,0],c);tri([-r,0,0],[0,0,-r*.56],[r,0,0],c);
     return {x:rand(0,36),z:rand(-18,18),y:rand(0,12),phase:rand(0,7),speed:rand(.7,1.54)}
   });
@@ -275,8 +283,8 @@ function drifting(k,index){
     let i=0;
     for(const l of specks){
       const t=time*l.speed+l.phase,u=sin(t),v=cos(t);
-      const x=(l.x+time*l.speed*[.68,.68,3,.68,.68,.4,4.2,1.1,.5][index])%36-18+.63*u;
-      const y=12-(l.y+time*l.speed*[.65,1.35,.65,.65,.65,.2,.3,1.2,.4][index])%12;
+      const x=(l.x+time*l.speed*[.68,.68,3,.68,.68,.4,4.2,1.1,.5,.8][index])%36-18+.63*u;
+      const y=12-(l.y+time*l.speed*[.65,1.35,.65,.65,.65,.2,.3,1.2,.4,.35][index])%12;
       for(let j=0;j<6;j++,i+=3){
         const a=base[i],b=base[i+2];
         attr.array[i]=x+a*u;attr.array[i+1]=y+(a*v+b)*sin(t*1.6);
@@ -307,7 +315,7 @@ function arenaManager(scene){
     group=new THREE.Group();scene.add(group);
     const k=stageKit(group,index);
     scene.background=new THREE.Color(skies[index].low);
-    scene.fog=new THREE.FogExp2(skies[index].haze,[.0078,.0078,.0078,.0105,.0078,.0066,.0112,.0062,.0085][index]);
+    scene.fog=new THREE.FogExp2(skies[index].haze,[.0078,.0078,.0078,.0105,.0078,.0066,.0112,.0062,.0085,.0068][index]);
     scene.userData.sky=skies[index];
     sky=paintSky(k,index);
     animate=(sceneries[index]||[bosphorusScenery,winterScenery,frontierScenery,dragonScenery,sakuraScenery][index])(k);
