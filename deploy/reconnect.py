@@ -6,7 +6,7 @@ import re
 import secrets
 import time
 
-VERSION = 11
+VERSION = 12
 GRACE = 15
 # Everyone in the game, in the order of the game's roster. Append new fighters. Saves and statistics use the position.
 FIGHTERS = ("Kaien", "Yura", "Ren", "Merve", "Talha", "Enes", "Ferit", "Ahmet Hakan")

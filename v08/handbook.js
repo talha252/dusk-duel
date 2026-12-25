@@ -150,13 +150,13 @@ const handbook = {
       {title:'Classic Duel',
        body:'Choose Practice for a computer rival or Host duel for a friend. Stay in one arena. Win two rounds to take the match.'},
       {title:'World Tour',
-       body:'Solo takes you through five arenas against five rivals. Win once per stop and start the next at full health. After a loss choose Retry this stop. A draw repeats the stop.'},
+       body:'Solo takes you through five of the nine arenas against five rivals. Win once per stop and start the next at full health. After a loss choose Retry this stop. A draw repeats the stop.'},
       {title:'Survival',
        body:'Face every rival in turn, again and again, in solo play. Keep your remaining health and regain up to 20 HP per win. One loss ends the run. Sign in to sync your best streak across devices.'},
       {title:'Pick your first rival',
        body:'Solo World Tour and Survival follow roster order, skipping your fighter. As Kaien, start with Merve to face Talha, Enes, Ferit and Ahmet Hakan next.'},
       {title:'Choose the scenery',
-       body:'Choose a country and drag the preview to look around. Solo routes wrap from Japan to Türkiye. Scenery and music change, but all five arenas share the same boundaries and rules.'}
+       body:'Choose a country and drag the preview to look around. Solo routes wrap from Korea to Türkiye. Scenery and music change, but all nine arenas share the same boundaries and rules.'}
     ]},
     {title:'Play online',rows:[
       {title:'1 · Find a match',
@@ -184,6 +184,10 @@ const handbook = {
     'Moscow’s colorful domes rise above a snow-covered square at twilight.',
     'Look for the windmills behind the wooden storefronts of the Old West.',
     'Morning mist hangs over the arched bridge and steep limestone peaks.',
-    'Cherry blossoms frame the shrine gates in the foothills of Mount Fuji.'
+    'Cherry blossoms frame the shrine gates in the foothills of Mount Fuji.',
+    'Balloons rise over the fairy chimneys of Göreme as the sun comes up.',
+    'Fire bowls light a temple court. The pyramids stand behind a veil of sand.',
+    'Longships lie at anchor between snowy cliffs under the northern lights.',
+    'Rain falls on a helipad high above the neon signs of Seoul.'
   ]
 };

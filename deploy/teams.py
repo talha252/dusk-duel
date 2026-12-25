@@ -6,9 +6,9 @@ import time
 from aiohttp import WSMsgType
 
 if __package__:
-    from . import reconnect
+    from . import directory, reconnect
 else:
-    import reconnect
+    import directory, reconnect
 
 waiting = {}
 VERSION = reconnect.VERSION
@@ -205,7 +205,7 @@ async def play(ws, hello, refuse, room_ttl, match_ttl, board):
         picks = hello.get("picks")
         if (type(hello.get("public", False)) is not bool
                 or type(hello.get("count")) is not int or hello["count"] not in (2, 4)
-                or type(hello.get("upgraded")) is not bool or not index(hello.get("venue"), 5)
+                or type(hello.get("upgraded")) is not bool or not index(hello.get("venue"), directory.VENUES)
                 or not isinstance(picks, list) or len(picks) != 4
                 or not all(index(hero, len(reconnect.FIGHTERS)) for hero in picks) or len(set(picks)) != 4):
             return await refuse(ws, "invalid")

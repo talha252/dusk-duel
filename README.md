@@ -2,11 +2,11 @@
 
 [**Play online**](https://duel.021c3e6c.nip.io/) · [Start the tutorial](https://duel.021c3e6c.nip.io/#tutorial) · [Download for offline play](https://github.com/talha252/dusk-duel/blob/main/work/v08/index.html) · [Player guide](docs/v0.8.md) · [Roadmap](docs/roadmap.md)
 
-Pick one of eight fighters and duel in five arenas. Play solo, challenge a friend or team up for 2v2 in this third-person browser game.
+Pick one of eight fighters and duel in nine arenas. Play solo, challenge a friend or team up for 2v2 in this third-person browser game.
 
 [![Ferit, Merve, Talha, Ahmet Hakan and Enes in the arena](docs/guests.jpg)](docs/v0.8.md#fighters)
 
-**New in v0.9.3** · The [training dummy](docs/v0.8.md#training-dummy) can guard, shoot, dodge or fight back. Slow the fight down and see who can act first after each hit. Since v0.9.0 every round starts with [three dodges](docs/v0.8.md#defense-and-counters) that cost no stamina, and [quick and distant shots](docs/v0.8.md#bow-and-sword) do less damage.
+**New in v0.10.0** · Four more [arenas](docs/v0.8.md#arenas): Balloon Valley in Cappadocia, the Temple of the Sands in Egypt, Aurora Fjord in Norway and a Neon Rooftop in Korea. Reload older tabs before playing online. The [training dummy](docs/v0.8.md#training-dummy) can guard, shoot, dodge or fight back. Slow the fight down and see who can act first after each hit. Since v0.9.0 every round starts with [three dodges](docs/v0.8.md#defense-and-counters) that cost no stamina, and [quick and distant shots](docs/v0.8.md#bow-and-sword) do less damage.
 
 ## Play
 
@@ -20,7 +20,7 @@ No account needed. To play solo offline, open [the game file](https://github.com
 | --- | --- | --- |
 | Classic Duel | Practice against the computer | Duel in one arena |
 | [Team Duel](docs/v0.8.md#team-duel) | You and an AI partner against two AI rivals | Two friends against AI or four players in two teams |
-| World Tour | Defeat five rivals across five countries | Play at both home arenas, then a neutral arena if tied |
+| World Tour | Defeat five rivals at five stops | Play at both home arenas, then a neutral arena if tied |
 | Survival | Survive on one life and regain up to 20 HP per win | Solo only |
 
 ### Find a match
