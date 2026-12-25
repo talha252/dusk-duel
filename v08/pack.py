@@ -7,7 +7,7 @@ base = Path(__file__).resolve().parent
 prev = base.parent / 'v07'
 arenas = base.parent / 'v06'
 src, out = map(Path, sys.argv[1:])
-version = 'v0.10.1'  # The title screen and every message take it from here.
+version = 'v0.10.2'  # The title screen and every message take it from here.
 s = src.read_text()
 modules = [
     base / 'roster.js', base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
@@ -79,5 +79,23 @@ replace('<div id="hud">', '''<div id="hud">
 <div id="victoryTitle"></div><div id="victoryCast"></div></div>
 <div id="faceoff" aria-hidden="true" hidden></div><div id="teamBoard" hidden></div><div id="teamLabels"></div>
 <button id="swapTarget" hidden aria-label="Switch enemy target"><svg><use href="#target"/></svg><span>Target</span> <kbd>T</kbd></button>''')
+# The title screen offers three things at first sight. The six modes keep their buttons and IDs inside two groups,
+# and Career joins the small row at the bottom.
+a, b = s.index('<div class="choices">'), s.index('</div>\n</div>\n<footer>')
+modes = dict(re.findall(r'(<button type="button" class="menuAction[^"]*" id="(\w+)">.*?</button>)', s[a:b]))
+modes = {name: button.replace(' primary', '') for button, name in modes.items()}
+assert set(modes) == {'host', 'browse', 'team', 'tour', 'survival', 'practice'}, modes.keys()
+group = lambda name, label, glyph, inside: (
+    f'<button type="button" class="menuAction" id="{name}" aria-expanded="false" aria-controls="{name}Menu">'
+    f'<svg viewBox="0 0 32 32">{glyph}</svg>{label}</button>\n<div class="subMenu" id="{name}Menu" hidden>\n'
+    + '\n'.join(modes[k] for k in inside) + '\n</div>')
+s = s[:a] + '<div class="choices">\n<button type="button" class="menuAction primary" id="play"><svg><use href="#swords"/></svg>Play</button>\n' + group(
+    'friends', 'With friends', '<circle cx="12" cy="11" r="5"/><path d="M3 26q0-9 9-9t9 9M20 6a5 5 0 0 1 0 10q9 0 9 10"/>',
+    ('host', 'browse', 'team')) + '\n' + group(
+    'alone', 'Solo', '<circle cx="16" cy="10" r="6"/><path d="M5 29q0-11 11-11t11 11"/>', ('practice', 'tour', 'survival')) + '\n' + s[b:]
+career = '<button id="career"><svg><use href="#flower"/></svg><span>Career <small id="careerSummary"></small></span></button>'
+replace(career, '')
+replace('<nav><button id="how">', '<nav>' + career + '<i></i><button id="how">')
+replace('<div id="leaves"', '<div id="embers" aria-hidden="true"></div><div id="leaves"')
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(s)

@@ -45,6 +45,7 @@ function accessible(id) {
     block => el(block).inert && el(block).contains(btn));
 }
 function click(id) {
+  el(id)?.closest('.subMenu[hidden]')?.previousElementSibling.click();
   assert.ok(accessible(id), 'Cannot click #' + id);
   el(id).click();
   if (errors.length) throw errors[0];

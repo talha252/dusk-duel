@@ -6,7 +6,7 @@ Pick one of ten fighters and duel in nine arenas. Play solo, challenge a friend 
 
 [![Ferit, Merve, Talha, Ahmet Hakan and Enes in the arena](docs/guests.jpg)](docs/v0.8.md#fighters)
 
-**New in v0.10.1** · Two more [fighters](docs/v0.8.md#fighters): Haluk, the Mastermind, who naps in the middle of a fight, and Arda, the Virtuoso, who looks harmless. Since v0.10.0 there are four more [arenas](docs/v0.8.md#arenas): Balloon Valley in Cappadocia, the Temple of the Sands in Egypt, Aurora Fjord in Norway and a Neon Rooftop in Korea. Reload older tabs before playing online. The [training dummy](docs/v0.8.md#training-dummy) can guard, shoot, dodge or fight back. Slow the fight down and see who can act first after each hit. Since v0.9.0 every round starts with [three dodges](docs/v0.8.md#defense-and-counters) that cost no stamina, and [quick and distant shots](docs/v0.8.md#bow-and-sword) do less damage.
+**New in v0.10.2** · One **Play** button finds a rival, or the computer if nobody is online. The title screen is shorter and has music. Since v0.10.1 there are two more [fighters](docs/v0.8.md#fighters): Haluk, the Mastermind, who naps in the middle of a fight, and Arda, the Virtuoso, who looks harmless. Since v0.10.0 there are four more [arenas](docs/v0.8.md#arenas): Balloon Valley in Cappadocia, the Temple of the Sands in Egypt, Aurora Fjord in Norway and a Neon Rooftop in Korea. Reload older tabs before playing online. The [training dummy](docs/v0.8.md#training-dummy) can guard, shoot, dodge or fight back. Slow the fight down and see who can act first after each hit. Since v0.9.0 every round starts with [three dodges](docs/v0.8.md#defense-and-counters) that cost no stamina, and [quick and distant shots](docs/v0.8.md#bow-and-sword) do less damage.
 
 ## Play
 
@@ -25,9 +25,11 @@ No account needed. To play solo offline, open [the game file](https://github.com
 
 ### Find a match
 
-Open **Duel lobby → Open matches** and tap **Join**. Check the arena, available seats and upgrade rules before joining. Pick a different fighter from the other players and press **Ready**.
+Press **Play**. It takes a free seat in a public 1v1 duel, or opens one and waits ten seconds. If nobody comes, you fight the computer.
 
-To host, choose **Host duel**, **World Tour → Online**, or **Team Duel → Co-op** or **Four players**. Pick an arena and select **Host public match**. Anyone can join through the lobby. Public matches appear in [Live stats](docs/v0.8.md#duel-lobby-and-live-stats).
+To choose yourself, open **With friends → Duel lobby → Open matches** and tap **Join**. Check the arena, available seats and upgrade rules before joining. Pick a different fighter from the other players and press **Ready**.
+
+To host, choose **With friends → Host duel**, **Solo → World Tour → Online**, or **Team Duel → Co-op** or **Four players**. Pick an arena and select **Host public match**. Anyone can join through the lobby. Public matches appear in [Live stats](docs/v0.8.md#duel-lobby-and-live-stats).
 
 ### Invite friends
 

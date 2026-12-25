@@ -59,6 +59,7 @@ function client(name, url) {
     get game() { return w.__testGame(); },
     click(id) {
       const b = el(id);
+      b?.closest('.subMenu[hidden]')?.previousElementSibling.click();
       assert.ok(b && !b.disabled && !b.closest('[hidden]'), name + ' cannot click #' + id);
       b.click();
     },
