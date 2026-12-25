@@ -5,9 +5,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const read=require('../tools/source.cjs');
 const page=read('work/v08/index.html');
-// A new fighter needs a line in each of these lists. Their colors in the arena follow from tones.
+// These lists need one entry per fighter. All but measured follow from the blocks in v08/roster.js.
 const lists=['measured','counterNames','tones','finals','victoryMoves','handbook.fighters'];
-const roster='\n])roster.push({...roster[style],name,title,finisher,life,skills,...own});\n';
+const roster=' roster[i]={speed,power,arrow,draw,reach,...fighter}\n});\n';
 const start='let preference=0, me=0, link=null';
 function after(text,mark,extra){
  assert.equal(text.split(mark).length,2,'Update the marker '+mark);

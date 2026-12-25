@@ -1,6 +1,6 @@
 const skillById=Object.fromEntries(roster.flatMap(r=>r.skills.map(s=>[s.id,s])));
 // Skills that travel. A snared fighter cannot start them.
-const mobility=['flash','veil','recoil','drift','ahead','zip'];
+const mobility=roster.flatMap(r=>r.skills).filter(s=>s.mobile).map(s=>s.id);
 const styleOf=p=>roster[p.hero].style;
 const clamp=(x,m,M)=>Math.max(m,Math.min(M,x)), len=(x,z)=>Math.hypot(x,z);
 const STILL=()=>({x:0,z:0,bow:false,guard:false,guardTap:false,atk:false,jump:false,dash:false,breaker:false,swap:false,skill:-1});
@@ -14,11 +14,10 @@ const moveTable=roster.map(r=>{
  const finisher=[melee('solar',.88,[.60],3.9,30,27,15,true),
    {id:'frost',duration:.90,hits:[.47],impact:.47,reach:11,cone:0,arc:{begin:.12,end:.80,top:1.45}},
    melee('phantom',.70,[.34,.62],3.45,40,14,3)][r.style];
- const cuts={flash:[2.95,31,25],cleave:[3.35,29,34,12,true],fangs:[2.90,37,13,3],dance:[3.35,180,11,2.6],
-   drift:[3.05,40,20,6],bass:[4.3,180,22,13],ahead:[3.1,36,14],ideas:[3.05,38,7,3],zip:[2.6,40,20,13]};
+ // roster.js gives each blade its reach, cone, damage and push, and each skill its contacts.
  for(const skill of r.skills){
-   const {id,impact,duration}=skill,hits=[impact,...({fangs:[.65],dance:[.52,.78],ideas:[.5,.76],quarters:[.45,.6,.75]}[id]||[])];
-   Object.assign(skill,cuts[id]?melee(id,duration,hits,...cuts[id]):{hits,reach:0,cone:0})
+   const {id,duration,impact,reach,cone,damage,push,breaker}=skill,hits=skill.hits||[impact];
+   Object.assign(skill,damage?melee(id,duration,hits,reach,cone,damage,push,breaker):{hits,reach:0,cone:0})
  }
  return {chain:[null,opener,follow,finisher],counter:{...opener,duration:.38}}
 });

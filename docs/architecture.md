@@ -41,7 +41,7 @@ python3 v08/pack.py deploy/template.html work/v08/index.html
 
 ## Tutorial
 
-The main menu and `#tutorial` open the lesson picker. A fragment such as `#tutorial/breaker` selects a drill by ID and never starts it automatically. During a paused match, **How to play** opens the read-only reference. `handbook.js` stores reference text in roster, skill and venue order.
+The main menu and `#tutorial` open the lesson picker. A fragment such as `#tutorial/breaker` selects a drill by ID and never starts it automatically. During a paused match, **How to play** opens the read-only reference. A fighter's reference text is the `guide` in its block in `roster.js`. `handbook.js` keeps the rest in venue order.
 
 `drillList` defines 12 fundamentals and four drills per fighter. `createDrill(index)` starts a local `createDuel()` and supplies scripted rival inputs. A player must meet the objective in the simulated state or contact events. `drillExample(index, tick)` supplies player inputs for demonstrations and regression tests. Slow playback scales elapsed time by 0.35 in `main.js`. The engine still advances in 1/60 s steps.
 
@@ -133,12 +133,12 @@ The roster index identifies the fighter. `style` selects the inherited strike ch
 
 Any number of fighters works. Menus, lessons, Survival, saves and statistics follow `roster`.
 
-1. Append the fighter to `roster`, after everyone else. Saves and statistics use the position, so never insert, reorder or remove one. Each skill needs its own ID, icon, effects and coaching line.
+1. Append the fighter's block to [roster.js](../v08/roster.js), after everyone else. Saves and statistics use the position, so never insert, reorder or remove one. Then run `node test/roster093.cjs` and work through the list it prints: names, colors, texts, icons, the card row in `cards.js`, the finisher lesson and the test sliders.
 2. Append the same name to `FIGHTERS` in [reconnect.py](../deploy/reconnect.py). The relay refuses fighters it does not know.
-3. Append one entry to `tones`, `counterNames` and `finals` in `showcase.js`, `victoryMoves` in `victory.js`, `measured` in `cards.js` and `fighters` in `handbook.js`.
+3. Each skill needs its own ID, icon, effects and coaching line. See [Add a move](#add-a-move).
 4. Set `look` in the roster entry to borrow another fighter's body. Remove it once `people.js` and `fighters.js` have a body for the new position.
 
-[cast094.cjs](../test/cast094.cjs) names a missing entry and plays the game with 9, 12 and 20 fighters. Its `--page` option writes such a page, to look at the menus.
+[cast094.cjs](../test/cast094.cjs) checks the relay's list and plays the game with 9, 12 and 20 fighters. Its `--page` option writes such a page, to look at the menus.
 
 An open tab or an undone release may know fewer fighters than a save holds. Pages and the account service both keep the extra ones.
 
@@ -146,7 +146,7 @@ An open tab or an undone release may know fewer fighters than a save holds. Page
 
 Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
-1. Define the skill in `roster` in [roster.js](../v08/roster.js) and its combat data in `moveTable` in `engine.js`. `moveSpec(p)` exposes duration in seconds, normalized `hits` (0.30 and 0.65 for Twin Fangs), reach in metres and cone half-angle in degrees. `range` sets the preview's starting distance. Only `reach` sets the melee distance limit.
+1. Define the skill in its fighter's block in [roster.js](../v08/roster.js), with `reach`, `cone`, `damage` and `hits` for a blade. Run `node test/roster093.cjs`. It lists what the skill still lacks: icon, lesson, handbook text, pose, and a rule that makes it do something. `moveTable` in `engine.js` builds the moves from the block. `moveSpec(p)` exposes duration in seconds, normalized `hits` (0.30 and 0.65 for Twin Fangs), reach in metres and cone half-angle in degrees. `range` sets the preview's starting distance. Only `reach` sets the melee distance limit.
 2. Set commitment in `cast()` and movement in `technique()`. Melee skills with `damage` use the shared contact path. Projectiles and traps have separate branches in `resolve()`.
 3. Pose the move using the shared hit phases. Add any world effects and sound, then update the glyph and demo inputs in `showcase.js`. A fourth skill slot also needs changes to cooldown arrays, controls, preview slot numbers, career saves, profile migration and network validation.
 4. Update the reference, lesson cue, objective and `drillExample()` inputs. Check both a successful attempt and a failed one against the new contact timing.
