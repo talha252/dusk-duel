@@ -60,7 +60,7 @@ def check_docs():
             checked += 1
         # A file named in a guide has to exist, so that moving code cannot leave a stale path behind.
         for quoted in re.findall(r"`([^`\n]+)`", doc.read_text(encoding="utf-8")):
-            for name in re.findall(r"(?:^|[\s(])((?:v0\d|test|tools|deploy|docs|work|next|\.github)/[\w./-]+\.\w+)", quoted):
+            for name in re.findall(r"(?:^|[\s(])((?:v0\d|src|dist|test|tools|deploy|docs|\.github)/[\w./-]+\.\w+)", quoted):
                 if not (ROOT / name).exists():
                     raise SystemExit(f"{doc.name} names a file that does not exist: {name}")
                 named += 1
@@ -69,12 +69,12 @@ def check_docs():
 
 def check_build():
     with tempfile.TemporaryDirectory() as tmp:
-        dest, packed = Path(tmp) / "index.html", ROOT / "work/v08/index.html"
-        run(sys.executable, "v08/pack.py", "deploy/template.html", dest)
+        dest, packed = Path(tmp) / "index.html", ROOT / "dist/index.html"
+        run(sys.executable, "tools/pack.py", dest)
         if not packed.is_file() or dest.read_bytes() != packed.read_bytes():
-            raise SystemExit("Stale page. Rebuild with python3 v08/pack.py deploy/template.html work/v08/index.html")
+            raise SystemExit("Stale page. Rebuild with python3 tools/pack.py")
         remarks = dest.read_bytes().split(b"<!-- LICENSES", 1)[-1]
-        for notice in ("LICENSE", "v07/MEDIAPIPE.txt"):
+        for notice in ("LICENSE", "src/fighters/MEDIAPIPE.txt"):
             if (ROOT / notice).read_bytes().strip() not in remarks:
                 raise SystemExit(f"The page lacks the notice in {notice}")
         # Messengers give up after the first few kilobytes. A canonical address would drop the invitation.

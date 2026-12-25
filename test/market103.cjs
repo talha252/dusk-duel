@@ -1,13 +1,13 @@
 'use strict';
-// node test/market103.cjs   the goods of the market, coins, saves and what other players see. Pack v0.8 first
+// node test/market103.cjs   the goods of the market, coins, saves and what other players see. Build the page first
 const assert=require('node:assert/strict');
 const read=require('../tools/source.cjs');
-const page=read('work/v08/index.html');
+const page=read('dist/index.html');
 {
  // Every one of the goods on two fighters, with the simpler models of the CPU renderer.
  const T={},library=page.match(/<script>([\s\S]*?)<\/script>/)[1];
  Function('module','exports',library)({exports:T},T);
- const {createDuel,createFighter,createPerson,goods,moves,roster,ware,workshop}=Function('THREE',['v08/engine','v08/arms','v08/moves','v08/goods','v07/people','v07/fighters'].map(f=>read(f+'.js')).join('\n;\n')+
+ const {createDuel,createFighter,createPerson,goods,moves,roster,ware,workshop}=Function('THREE',['engine','arms','moves','goods','people','fighters'].map(f=>read(f+'.js')).join('\n;\n')+
   ';return {createDuel,createFighter,createPerson,goods,moves,roster,ware,workshop}')(T);
  assert.equal(Object.keys(ware).length,goods.length,'Two goods share an id');
  const fine=root=>{let n=0;root.updateMatrixWorld(true);root.traverse(o=>{assert.ok(o.matrixWorld.elements.every(Number.isFinite));if(o.isMesh){n++;assert.ok(o.geometry.attributes.position.array.every(Number.isFinite))}});return n};
@@ -26,7 +26,7 @@ const page=read('work/v08/index.html');
  const names=Object.groupBy(goods,g=>g.slot);
  assert.deepEqual(Object.keys(names).sort(),['back','face','hat','outfit','victory','weapon']);
  // The simulation has never heard of the market. All it gets is the build.
- assert.doesNotMatch(read('v08/engine.js'),/ware|look\b.*goods/);assert.ok(createDuel&&createPerson&&workshop);
+ assert.doesNotMatch(read('engine.js'),/ware|look\b.*goods/);assert.ok(createDuel&&createPerson&&workshop);
  console.log('PASS '+goods.length+' goods, each worn, swung and danced')
 }
 const {JSDOM,VirtualConsole}=require('jsdom');

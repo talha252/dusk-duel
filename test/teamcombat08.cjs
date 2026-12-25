@@ -2,11 +2,11 @@
 // node test/teamcombat08.cjs runs without a renderer, network or wall clock.
 const assert=require('node:assert/strict');
 const oldRules=require('./oldrules.cjs');
-function engine(version='v08',seed=8062026,rules=source=>source){
- const source=rules(require('../tools/source.cjs')(version+'/engine.js'));
+function engine(version='now',seed=8062026,rules=source=>source){
+ const source=rules(require('../tools/source.cjs')(version==='now'?'engine.js':'test/engines/'+version+'.js'));
  const math=Object.create(Math);
  math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
- const extra=version==='v08'?',cleanBuild,skillCost,skillCooldown':'';
+ const extra=version==='now'?',cleanBuild,skillCost,skillCooldown':'';
  return Function('Math',source+';return {createDuel,roster,STILL,STEP'+extra+'}')(math)
 }
 const {createDuel,roster,STILL,STEP,cleanBuild,skillCost,skillCooldown}=engine();
@@ -178,7 +178,7 @@ console.log('PASS projectile interception, Mirror Edge, Riptide, burning ground 
 console.log('PASS synchronized double elimination, normalized team HP, draw, first to two and match-long use counts');
 
 // Compare complete unmodified duel snapshots under the old bow and sword rules, excluding only v0.8 metadata.
-const before=engine('v07'),after=engine('v08',undefined,oldRules);
+const before=engine('v07'),after=engine('now',undefined,oldRules);
 let frames=0;
 for(const pair of [[0,1],[2,3],[4,5],[6,7]]){
  const a=before.createDuel(pair),b=after.createDuel(pair);
@@ -194,7 +194,7 @@ console.log('PASS v0.7 neutral-build duel parity for all eight fighters over',fr
 let rounds=0;
 for(let i=0;i<roster.length;i++){
  const lineup=[0,1,2,3].map(j=>(i+j)%roster.length);
- const {g,tick}=engine('v08',9000+i).createDuel(lineup,i%2?[full,base,full,base]:[]);
+ const {g,tick}=engine('now',9000+i).createDuel(lineup,i%2?[full,base,full,base]:[]);
  for(let t=0;t<24000&&g.stage!=='over';t++){
    tick();
    for(const q of g.players){
@@ -210,7 +210,7 @@ console.log('PASS',roster.length,'seeded 2v2 bot matches over',rounds,'rounds');
 // Optional longer check. Each set of four has three ways to make two teams.
 // Play one neutral round in each direction, keeping teammates in lane order.
 if(process.argv.includes('--lineups')){
- const seed=8082201,make=engine('v08',seed).createDuel;
+ const seed=8082201,make=engine('now',seed).createDuel;
  const n=roster.length,wins=[0,0];
  let count=0,draws=0,timeouts=0,total=0,shortest=75,longest=0;
  function round(heroes){

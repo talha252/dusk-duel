@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 const read=require('../tools/source.cjs');
 const {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFormat}=
-  Function(read('v08/engine.js')+'\n;'+read('v08/modes.js')+
+  Function(read('engine.js')+'\n;'+read('modes.js')+
     '\n;return {createDuel,roster,STILL,STEP,venues,validVenue,versusRoute,isRoute,soloFormat}')();
 const ids=venues.map((_,i)=>i);
 assert.deepEqual(roster.map(r=>r.name),['Kaien','Yura','Ren','Merve','Talha','Enes','Ferit','Ahmet Hakan','Haluk','Arda','Sanjar']);
@@ -149,7 +149,7 @@ console.log('PASS 75-second rounds, tour retries, survival +20 HP cap, draws and
 
 // Use the bundled Three.js and the real stage switcher. Only texture painting
 // is stubbed, since these checks exercise geometry and animated transforms.
-const T={},library=read('deploy/template.html').match(/<script>([\s\S]*?)<\/script>/)[1];
+const T={},library=read('src/template.html').match(/<script>([\s\S]*?)<\/script>/)[1];
 Function('module','exports',library)({exports:T},T);
 const gradient=()=>({addColorStop(){}});
 const context={createLinearGradient:gradient,createRadialGradient:gradient};
@@ -157,7 +157,7 @@ for(const method of 'arc beginPath bezierCurveTo clip fill fillRect lineTo moveT
   context[method]=()=>{};
 }
 const document={createElement:()=>({getContext:()=>context})};
-const modules=['arena','bosphorus','winter','frontier','dragon','sakura','cappadocia','egypt','fjord','rooftop','sumela','school'].map(n=>read('v06/'+n+'.js'));
+const modules=['arena','bosphorus','winter','frontier','dragon','sakura','cappadocia','egypt','fjord','rooftop','sumela','school'].map(n=>read(n+'.js'));
 const manager=Function('THREE','document',modules.join('\n;')+'\n;return arenaManager')(T,document);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(),arena=manager(scene);
 camera.position.set(1.2,2.45,10.8);

@@ -2,4 +2,4 @@
 *.jpg binary
 *.png binary
 *.mp4 binary
-work/*/index.html linguist-generated=true
+dist/index.html linguist-generated=true

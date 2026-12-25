@@ -2,7 +2,7 @@
 // A signed-in player keeps their progress through lost requests, lost answers and a closed tab.
 const assert=require('node:assert/strict');
 const source=['engine','arms','moves','goods','showcase','progress','market','cloud'].map(file=>
-  require('../tools/source.cjs')('v08/'+file+'.js')).join('\n;');
+  require('../tools/source.cjs')(file+'.js')).join('\n;');
 const copy=value=>JSON.parse(JSON.stringify(value));
 const settle=async()=>{for(let i=0;i<20;i++)await new Promise(setImmediate)};
 let server,disk;

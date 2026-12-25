@@ -1,5 +1,5 @@
 'use strict';
-// node test/lint.cjs (after npm ci --prefix test and packing v0.8)
+// node test/lint.cjs (after npm ci --prefix test and building the page)
 // Finds mistakes without running the game: a name that nobody declared, code that nothing uses.
 // The browser runs all modules of the game as one script, so they are checked as one script too,
 // the one inside the built page. Tests and tools are checked file by file.
@@ -15,16 +15,16 @@ const eslint=(sourceType,names)=>new ESLint({cwd:root,overrideConfigFile:true,
 (async()=>{
  const found=[];
  // pack.py writes the name of each file above its lines. That tells where a line of the page comes from.
- const page=fs.readFileSync(path.join(root,'work/v08/index.html'),'utf8');
+ const page=fs.readFileSync(path.join(root,'dist/index.html'),'utf8');
  const script=page.slice(page.lastIndexOf('<script>')+8,page.lastIndexOf('</script>')),from=[];
- let file='work/v08/index.html',start=0,modules=0;
+ let file='dist/index.html',start=0,modules=0;
  script.split('\n').forEach((line,i)=>{
-   const name=line.match(/^\/\/ (v\d\d\/[\w.-]+\.js)( for fighters\.js)?$/);
+   const name=line.match(/^\/\/ (src\/[\w./-]+\.js)( for fighters\.js)?$/);
    if(name){file=name[1];start=i+1;modules++}
    from.push(file+':'+(i+1-start))
  });
- if(modules<30)throw Error('Pack v0.8 first. The page does not name its '+modules+' modules.');
- const [game]=await eslint('script',{...globals.browser,THREE:'readonly'}).lintText(script,{filePath:path.join(root,'work/v08/game.js')});
+ if(modules<30)throw Error('Build the page first. The page does not name its '+modules+' modules.');
+ const [game]=await eslint('script',{...globals.browser,THREE:'readonly'}).lintText(script,{filePath:path.join(root,'dist/game.js')});
  for(const m of game.messages)found.push(from[m.line-1]+'  '+(m.ruleId||'syntax')+'  '+m.message);
  const others=await eslint('commonjs',globals.node).lintFiles(['test/*.cjs','tools/*.cjs']);
  for(const result of others)for(const m of result.messages)

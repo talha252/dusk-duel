@@ -1,11 +1,11 @@
 'use strict';
-// node test/cast094.cjs               the game with 1, 4 and 12 more fighters than it has. Pack v0.8 first
+// node test/cast094.cjs               the game with 1, 4 and 12 more fighters than it has. Build the page first
 // node test/cast094.cjs --page 4 F    write such a page to F, to look at the menus
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const read=require('../tools/source.cjs');
-const page=read('work/v08/index.html');
-// These lists need one entry per fighter. All but measured follow from the blocks in v08/roster.js.
+const page=read('dist/index.html');
+// These lists need one entry per fighter. All but measured follow from the blocks in src/combat/roster.js.
 const lists=['measured','counterNames','tones','finals','victoryMoves','handbook.fighters'];
 const roster=' roster[i]={speed,power,arrow,draw,reach,...fighter}\n});\n';
 const start='let preference=0, me=0, link=null';
@@ -72,7 +72,7 @@ console.log('PASS menus, cards, career, teams, Survival and fights with '+[1,4,1
  // A borrowed look brings the body. Weapons and motion still follow the style.
  const library=page.match(/<script>([\s\S]*?)<\/script>/)[1],T={};
  Function('module','exports',library)({exports:T},T);
- const {createFighter,cast}=Function('THREE',[after(read('v08/engine.js'),roster,guests(8)),read('v08/arms.js'),read('v08/moves.js'),read('v08/goods.js'),read('v07/people.js'),read('v07/fighters.js')].join('\n;\n')+
+ const {createFighter,cast}=Function('THREE',[after(read('engine.js'),roster,guests(8)),read('arms.js'),read('moves.js'),read('goods.js'),read('people.js'),read('fighters.js')].join('\n;\n')+
   ';return {createFighter,cast:roster}')(T);
  const count=m=>{let n=0;m.root.traverse(o=>{if(o.isMesh)n+=o.geometry.attributes.position.count});return n};
  const base=written;
@@ -91,7 +91,7 @@ console.log('PASS a new fighter can borrow a body until it has its own');
  const guests=[file(0,'Mia',0,['called','nap','ideas'],{hair:3,beard:0,wear:5,lashes:true,glasses:true}),
   file(1,'Ozan',3,['fan','promotion','zip'],{hair:9,beard:5,wear:6,phones:true}),
   file(2,'Çınar',9,['crescendo','note','encore'],{hair:4,beard:8,wear:3})];
- const FACES=Function(read('v07/people.js')+';return FACES')();
+ const FACES=Function(read('people.js')+';return FACES')();
  Object.assign(guests[1].look,{points:FACES.points[1],tones:FACES.tones[1]});
  const all=JSON.stringify([...held,...guests]);
  const {w,run,errors}=open(0,null,html=>html.replace(/madeFighters=\[.*\];$/m,()=>'madeFighters='+all+';'));
@@ -114,7 +114,7 @@ console.log('PASS a new fighter can borrow a body until it has its own');
  assert.deepEqual(errors,[]);w.close();
  // Their bodies hold together in every action and feeling.
  const library=page.match(/<script>([\s\S]*?)<\/script>/)[1],T={};Function('module','exports',library)({exports:T},T);
- const {createFighter,roster,FEELINGS}=Function('THREE','const madeFighters='+all+';\n'+[read('v08/engine.js'),...['v08/arms.js','v08/moves.js','v08/goods.js','v07/people.js','v07/fighters.js'].map(f=>read(f)),read('v08/victory.js')].join('\n;\n')+
+ const {createFighter,roster,FEELINGS}=Function('THREE','const madeFighters='+all+';\n'+[read('engine.js'),...['arms.js','moves.js','goods.js','people.js','fighters.js'].map(f=>read(f)),read('victory.js')].join('\n;\n')+
   ';return {createFighter,roster,FEELINGS}')(T);
  for(let hero=first;hero<n;hero++)for(const lite of [false,true]){
   const m=createFighter(hero,lite),whole=()=>{m.root.updateMatrixWorld();m.root.traverse(o=>{
@@ -126,7 +126,7 @@ console.log('PASS a new fighter can borrow a body until it has its own');
   for(const t of [.2,1,2.5]){m.pose({...base,action:'idle',salute:t/2.6},t,1/60,0);whole()}
  }
  // The studio in the admin panel draws its preview with these six parts of the page and nothing else.
- const parts=page.split(/^\/\/ v\d\d\/(\w+)\.js$/m),part=name=>parts[parts.indexOf(name)+1].split('</script>')[0];
+ const parts=page.split(/^\/\/ src\/(?:\w+\/)?(\w+)\.js$/m),part=name=>parts[parts.indexOf(name)+1].split('</script>')[0];
  const studio=Function('THREE','const madeFighters=[];\n'+['roster','engine','people','fighters','software','victory'].map(part).join('\n')+
   '\n;return {roster,madeFighter,createFighter,victoryPose,makeSoftwareRenderer,FACES}')(T);
  const drawn=made=>{

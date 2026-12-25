@@ -1,4 +1,4 @@
-MediaPipe Face Mesh triangle list, used in v07/people.js (FACES.tris).
+MediaPipe Face Mesh triangle list, used in src/fighters/people.js (FACES.tris).
 Copyright 2020 The MediaPipe Authors. Licensed under the Apache License 2.0.
 Changed for Dusk Duel: duplicate edges removed, packed as 16 bit integers.
 

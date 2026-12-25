@@ -1550,7 +1550,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 <script>
 'use strict';
 const gameVersion='v0.16.2',madeFighters=[];
-// v08/roster.js
+// src/combat/roster.js
 // The fighters and their skills, one block each. Values only: no rules, nothing a data file could not hold.
 // A fighter's place in this list is its number in saves, statistics and network messages. Add new ones at the end.
 // Distances in metres, times in seconds. Only the host advances the 60 Hz simulation.
@@ -1780,7 +1780,7 @@ for(const m of typeof madeFighters==='undefined'?[]:madeFighters)roster.splice(m
 const castMark=roster.reduce((n,r,i)=>r.made?[...JSON.stringify([i,r.name,r.life,r.like,r.skills.map(s=>s.id)])].reduce((h,c)=>Math.imul(h,31)+c.codePointAt()|0,n):n,0);
 
 ;
-// v08/engine.js
+// src/combat/engine.js
 const skillById=Object.fromEntries(roster.flatMap(r=>r.skills.map(s=>[s.id,s])));
 // Skills that travel. A snared fighter cannot start them.
 const mobility=roster.flatMap(r=>r.skills).filter(s=>s.mobile).map(s=>s.id);
@@ -2650,7 +2650,7 @@ function createDuel(pair=[0,1],builds=[],watch=null){
 ;
 
 ;
-// v08/reconnect.js
+// src/online/reconnect.js
 // Each tab holds one private relay ticket in memory. Never put it in a link,
 // browser storage, a peer message or the shared world snapshot.
 const networkVersion=17;
@@ -2808,7 +2808,7 @@ class MatchSocket {
 }
 
 ;
-// v08/online.js
+// src/online/online.js
 const inviteLife=15*60000;
 // Control messages stay on one reliable channel. High-rate updates can switch to WebRTC.
 class DuelLink {
@@ -2943,7 +2943,7 @@ class DuelLink {
 ;
 
 ;
-// v08/modes.js
+// src/combat/modes.js
 // Match formats sit outside combat. Team Duel runs in squad.js.
 const venues=[
  {country:'Türkiye',name:'Bosphorus Fortress',place:'Istanbul',setting:'Golden hour',glyph:'M2 23h28M6 22V8h3v14m14 0V8h3v14M2 12l4-3m3 0q7 11 14 0m3 0 4 3M2 19h28M13 14v5m6-5v5'},
@@ -3084,7 +3084,7 @@ function trainingDuel(pair,build,instant,habit='still'){
 }
 
 ;
-// v06/arena.js
+// src/arenas/arena.js
 // Each location has a seeded generator independent of combat and other arenas.
 function stageKit(scene,index){
   const T = THREE, {PI, sin, cos, sqrt, abs, min, max, floor, pow} = Math, TAU = PI*2;
@@ -3443,7 +3443,7 @@ function arenaManager(scene){
 }
 
 ;
-// v06/bosphorus.js
+// src/arenas/bosphorus.js
 /* A courtyard on the strait. The two shores frame the long view down the
    channel. All moving objects share the match clock, including the ferries. */
 function bosphorusScenery(k){
@@ -3788,7 +3788,7 @@ function bosphorusScenery(k){
 }
 
 ;
-// v06/winter.js
+// src/arenas/winter.js
 // Moscow at blue hour. A frozen square between the city walls and the river.
 function winterScenery(k){
   const {T,scene,frame,box,pole,tri,quad,shade,batch,rand,rnd,pick,point,PI,TAU,sin,cos}=k;
@@ -4023,7 +4023,7 @@ function winterScenery(k){
 }
 
 ;
-// v06/frontier.js
+// src/arenas/frontier.js
 // A frontier town ringed by eroded sandstone and the open desert.
 function frontierScenery(k){
   const {frame,box,pole,tri,quad,shade,batch,rand,rnd,pick,point,PI,TAU,sin,cos}=k;
@@ -4323,7 +4323,7 @@ function frontierScenery(k){
 }
 
 ;
-// v06/dragon.js
+// src/arenas/dragon.js
 // A limestone river valley. Everything beyond the deck is scenery.
 function dragonScenery(k){
   const {T,frame,box,pole,tri,quad,shade,blend,batch,rand,rnd,pick,PI,TAU,sin,cos,abs,sqrt,max}=k;
@@ -4554,7 +4554,7 @@ function dragonScenery(k){
 }
 
 ;
-// v06/sakura.js
+// src/arenas/sakura.js
 // A lakeside shrine beneath the flowering cherry trees.
 function sakuraScenery(k){
   const {T,frame,box,pole,tri,quad,shade,blend,batch,rand,pick,PI,TAU,sin,cos,abs,pow}=k;
@@ -4805,7 +4805,7 @@ function sakuraScenery(k){
 }
 
 ;
-// v06/cappadocia.js
+// src/arenas/cappadocia.js
 // A valley of fairy chimneys with balloons rising into the sunrise.
 function cappadociaScenery(k){
   const {frame,box,pole,tri,quad,shade,blend,batch,rand,rnd,pick,point,PI,TAU,sin,cos}=k;
@@ -4923,7 +4923,7 @@ function cappadociaScenery(k){
 sceneries[5]=cappadociaScenery;
 
 ;
-// v06/egypt.js
+// src/arenas/egypt.js
 // A torch-lit temple court between the dunes, with the pyramids behind a veil of sand.
 function egyptScenery(k){
   const {frame,box,pole,tri,quad,shade,blend,batch,flames,rand,pick,point,PI,TAU,sin,cos}=k;
@@ -5057,7 +5057,7 @@ function egyptScenery(k){
 sceneries[6]=egyptScenery;
 
 ;
-// v06/fjord.js
+// src/arenas/fjord.js
 // A pier between snowbound cliffs, with longships at anchor under the northern lights.
 function fjordScenery(k){
   const {T,frame,box,pole,tri,quad,shade,blend,batch,flames,rand,rnd,pick,point,PI,TAU,sin,cos,abs,min,max}=k;
@@ -5250,7 +5250,7 @@ function fjordScenery(k){
 sceneries[7]=fjordScenery;
 
 ;
-// v06/rooftop.js
+// src/arenas/rooftop.js
 // A helipad above a neon city in the rain.
 function rooftopScenery(k){
   const {T,frame,box,pole,tri,quad,shade,batch,rand,rnd,pick,PI,TAU,sin,cos,floor,min}=k;
@@ -5372,7 +5372,7 @@ function rooftopScenery(k){
 sceneries[8]=rooftopScenery;
 
 ;
-// v06/sumela.js
+// src/arenas/sumela.js
 // The terrace below Sumela, a monastery built into a cliff above a misty spruce valley.
 function sumelaScenery(k){
   const {frame,box,pole,tri,quad,shade,blend,batch,flames,rand,rnd,pick,point,PI,TAU,sin,cos,abs,min,max}=k;
@@ -5625,7 +5625,7 @@ function sumelaScenery(k){
 sceneries[9]=sumelaScenery;
 
 ;
-// v06/school.js
+// src/arenas/school.js
 // The yard of Yomra Science High School, between the Black Sea and the hazelnut hills.
 function schoolScenery(k){
   const {T,frame,box,pole,tri,quad,shade,blend,batch,rand,rnd,pick,point,PI,TAU,sin,cos,abs,min,max}=k;
@@ -5903,7 +5903,7 @@ function schoolScenery(k){
 sceneries[10]=schoolScenery;
 
 ;
-// v08/forge.js
+// src/arenas/forge.js
 // The forge under the blood moon, where the market has its stall. Nobody fights here, so it has a name instead of the number of
 // a venue: world.draw(..., 'forge'). What arena.js looks up by number falls back to the values of the forge.
 function forgeScenery(k){
@@ -5965,7 +5965,7 @@ skies.forge={low:0x7a2418,mid:0x3a121c,high:0x170b1a,top:0x07050c,haze:0x35121a,
 sceneries.forge=forgeScenery;
 
 ;
-// v07/people.js
+// src/fighters/people.js
 /* Everyone's face, hands and clothes. The friends start from their own proportions, skin tones and
    beards (FACES, below). Kaien and Yura wear a face averaged from all of them, and Ren wears a mask.
    Skin is one smooth mesh. Brows, lashes, beards and hair are drawn strand by
@@ -7024,7 +7024,7 @@ const FACES={tris:'fwAiAIsACwAAACUA6ADnAHgASAAlACcAgAB5AC8A6AB5AIAAaABFAEMArwCrA
   [[.02,.1,.17,.2,.22,.24,.2],[.56,.68,.78,.84,.86,.82,.7],[.45,.75,.92,1,1,.9,.55]]]};
 
 ;
-// v08/arms.js for fighters.js
+// src/fighters/arms.js for fighters.js
 // What the fighters hold and wear, built from simple shapes in metres.
 // A weapon's grip is at the origin and it points up (+y). Its edge faces -z and its flat side x.
 // The same workshop makes the goods of the market, see goods.js.
@@ -7313,7 +7313,7 @@ const arms=[
 ];
 
 ;
-// v08/moves.js for fighters.js
+// src/fighters/moves.js for fighters.js
 // How each fighter moves, in roster order. Values only: fighters.js plays them and bends the arms and legs.
 // The engine alone decides when a blow lands. A strike has to point its weapon straight ahead (turn 0, rise 0) at that moment:
 // 40 for the first strike and the counter, 38 for the second, 60 for a heavy finisher, 34 and 62 for a fast one.
@@ -7652,7 +7652,7 @@ function whoseMoves(hero){
 }
 
 ;
-// v08/goods.js for fighters.js
+// src/fighters/goods.js for fighters.js
 // Everything the market sells. Reach and timing always stay with the fighter; only a small bonus counts, and only in matches
 // with full upgrades (see market.js).
 // id is what saves and messages carry, so never reuse one. price is in coins, and a match brings about a hundred.
@@ -8176,7 +8176,7 @@ return [
 const ware=Object.fromEntries(goods.map(g=>[g.id,g]));
 
 ;
-// v07/fighters.js
+// src/fighters/fighters.js
 // One flat-shaded, vertex-coloured mesh per rigid part. Units are metres.
 // One material for skin, cloth, hair and steel. Each vertex carries aux: its shine, then what it is made of
 // (1 skin, .6 hair, 0 to .4 cloth with that much grain, -1 metal). The CPU renderer keeps the plain Lambert.
@@ -9518,7 +9518,7 @@ function createFighter(hero,lite,look={}) {
 ;
 
 ;
-// v06/software.js
+// src/scene/software.js
 /* Local fallback for browsers where the GPU is unavailable. It consumes the
    same 3D meshes, camera and painted textures as the WebGL renderer. */
 function makeSoftwareRenderer(canvas) {
@@ -9800,7 +9800,7 @@ function makeSoftwareRenderer(canvas) {
 ;
 
 ;
-// v08/victory.js
+// src/fighters/victory.js
 // A match already has a 3.2 s result. Leave one second for the deciding hit. What the winners do is in moves.js, and they go on
 // behind the results for as long as those are open.
 // The scene follows that clock, so a pause or resume cannot restart it. All times are seconds since its start.
@@ -9876,7 +9876,7 @@ function curtainCall(venue){
 }
 
 ;
-// v08/world.js
+// src/scene/world.js
 // The simulation owns all hit tests. This layer only interpolates and draws them.
 function makeWorld(canvas,looks=[]){
  const T=THREE,V=(...v)=>new T.Vector3(...v),scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.06,300);
@@ -11574,7 +11574,7 @@ function makeWorld(canvas,looks=[]){
 ;
 
 ;
-// v08/showcase.js
+// src/scene/showcase.js
 // Each fighter's names, colors and texts live in roster.js.
 const counterNames=roster.map(r=>r.counter);
 const tones=roster.map(r=>r.tone);
@@ -11847,7 +11847,7 @@ function renderBreaker(p){
 }
 
 ;
-// v08/intro.js
+// src/scene/intro.js
 // Introductions: a short film for every fighter, played by the game itself with its own fighters, fights and arenas.
 // Each fighter's home arena, rival, faces and lines are the film in roster.js. The skills come from sequence() in
 // showcase.js, so a changed skill changes its scene too. Presentation only: nothing here reaches a match.
@@ -12057,7 +12057,7 @@ function playFilm(hero=preference){
 }
 
 ;
-// v08/menu.js
+// src/menus/menu.js
 // Up to eight portraits fit in one row. A larger cast shares the space over several.
 document.documentElement.style.setProperty('--cast',Math.ceil(roster.length/Math.ceil(roster.length/8)));
 // The same canvas is used by the panorama, move viewer and fight.
@@ -12196,7 +12196,7 @@ function runResult(){
 }
 
 ;
-// v06/soundscape.js
+// src/scene/soundscape.js
 // Original, sparse phrases. Schedule a short window with the audio clock so
 // rendering a busy frame never produces a burst of delayed notes.
 const phrases=[
@@ -12255,7 +12255,7 @@ function scoreMusic(index){
 }
 
 ;
-// v08/handbook.js
+// src/lessons/handbook.js
 // Each fighter's plan, defense and skill texts live in roster.js. Arenas follow venues.
 const handbook = {
   fighters: roster.map(r=>r.guide),
@@ -12371,7 +12371,7 @@ const handbook = {
 };
 
 ;
-// v07/drills.js
+// src/lessons/drills.js
 // Lessons own an isolated duel. All player actions, contacts and cooldowns run
 // through the same engine as a live match, even during slow playback.
 const drillList=(()=>{
@@ -12732,7 +12732,7 @@ function createDrill(index,riposte=false){
 }
 
 ;
-// v07/tutorial.js
+// src/lessons/tutorial.js
 // A guide opened from pause can only read the fight. A lesson owns its own duel.
 let coach=null, tutorialFilm=null;
 const lessonRecord='dusk.tutorial.done.v1', completedDrills=new Set();
@@ -13013,7 +13013,7 @@ function updateCoach(now){
 }
 
 ;
-// v08/progress.js
+// src/menus/progress.js
 // Only counters and per-fighter choices are saved. Derive every bonus locally
 // from the same tables used to show unlocks, even when loading a cloud profile.
 const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,earnedXP,openCareer}=(()=>{
@@ -13189,7 +13189,7 @@ const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,ea
 })();
 
 ;
-// v08/market.js
+// src/menus/market.js
 // The market: coins, gear, what everyone wears, and the shop.
 const slots={weapon:'Weapons',hat:'Helmets',face:'Masks',outfit:'Armor',back:'Back',victory:'Victory'},looksKey='dusk.looks.v1',welcomeGift=300;
 // How rare a thing is follows from its price.
@@ -13330,7 +13330,7 @@ function openMarket(slot='weapon'){
 }
 
 ;
-// v08/cards.js
+// src/menus/cards.js
 // Fighter cards. Every row was measured in the engine: damage without arrows, damage with arrows, running
 // speed with the travel of skills, health with healing, seconds of protection, time a rival is held or pushed.
 // After a balance change test/cards087.cjs fails and prints the new rows.
@@ -13427,7 +13427,7 @@ function faceOff(){
 }
 
 ;
-// v08/cloud.js
+// src/menus/cloud.js
 // A guest and a signed-in player have separate save slots, even on a shared phone.
 const careerKey='dusk.career.v1',streakKey='dusk.duel.survival.v1';
 let playerAccount=null,cloudBusy=null,unsaved=false,conflict=null,cloudWarning='',bestRecord=0;
@@ -13639,7 +13639,7 @@ function openAccount(back=hideModal,create=false){
 }
 
 ;
-// v08/usage.js
+// src/reports/usage.js
 // Anonymous fighter statistics. Each browser reports its own player, once per finished match: fighter,
 // rival, result, length and how often each control was used. Never a name, account, room or date.
 // The same switch also turns off the match records in matchlog.js. They came later and may name a player, so everybody
@@ -13757,7 +13757,7 @@ function drawFighterStats(releases,release,group){
 }
 
 ;
-// v08/matchlog.js
+// src/reports/matchlog.js
 // Match records, for finding errors while the game is in development. Each browser reports what its own player
 // was shown: health, hits, waits for the other browser and errors. The host's browser adds the exact moves and the controls.
 let record=null,waitingRecords=[],sendingRecords=false;
@@ -13876,7 +13876,7 @@ addEventListener('online',sendRecords);
 setTimeout(sendRecords); // What the last visit could not send.
 
 ;
-// v08/ranked.js
+// src/online/ranked.js
 // Ranked duels. The relay keeps the results and calculates every rating, see deploy/ranked.py. This file only shows them.
 let ranked=false,rivals=null,rankedNews='',seeking=null;
 const settledAfter=10,pauseTotal=30000,consentKey='dusk.ranked.v1';
@@ -14021,7 +14021,7 @@ async function playerPage(name){
 }
 
 ;
-// v08/lobby.js
+// src/online/lobby.js
 // The directory is fetched only while the player is looking at it. Invitation
 // keys, seat tickets, profiles and fighter names are never sent to it.
 let directoryVisit=null;
@@ -14253,7 +14253,7 @@ function reportDuel(force=false){
 }
 
 ;
-// v08/team.js
+// src/online/team.js
 // The relay owns the lobby and assigns seats. After the ready barrier it
 // stamps packets with the sender's seat. Only blue seat 0 runs the simulation.
 function teamMenu(){teamLobby.setup()}
@@ -14478,7 +14478,7 @@ const teamLobby=(()=>{
 })();
 
 ;
-// v08/latency.js
+// src/online/latency.js
 // Measure the channel that carries snapshots and controls for the live stats.
 // The guest echoes a probe number. Only the host reads a clock.
 let latencyMeter=null, probeSerial=0;
@@ -14536,7 +14536,7 @@ function newAttack(g){
 }
 
 ;
-// v08/squad.js
+// src/online/squad.js
 // One host advances the four bodies. Only the relay can assign an input seat.
 let teamMatch=null;
 function beginTeam(match){
@@ -14759,7 +14759,7 @@ async function landscape(){
 }
 
 ;
-// v08/tuning.js
+// src/reports/tuning.js
 // Tools for the test address and tools/lab.cjs. Players on the live address never reach them.
 // Values to try out. Names are fighter.value or skill.value, for example talha.health or drift.damage.
 const tunables=new Map();
@@ -14844,7 +14844,7 @@ function openReplay(file){
 }
 
 ;
-// v08/training.js
+// src/lessons/training.js
 // The compact HUD stays live. The detailed report pauses the simulation.
 const trainingStats=['Last','Hits','Combo','DPS','Total'];
 const traceColors=['#80e6d2','#ffca7e','#99beff','#ff9b90','#d4acf7','#c2e484','#f4a9ce'];
@@ -14909,7 +14909,7 @@ function openDamageLog(){
 }
 
 ;
-// v08/testing.js
+// src/reports/testing.js
 // The TEST button on the test address: try other values, watch and save fights, read what testers answered.
 const testing=location.hostname.startsWith('test-')||['localhost','127.0.0.1'].includes(location.hostname);
 let myValues={},recorder=null,lastFight=null,replayRun=null;
@@ -15048,7 +15048,7 @@ async function showFeedback(){
 }
 
 ;
-// v08/main.js
+// src/main.js
 const $=id=>document.getElementById(id), on=(id,fn)=>$(id).onclick=fn, icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const home=$('home'), game=$('game'), panel=$('panel'), shade=$('shade');
 const reducedMotion=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -16197,7 +16197,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
-MediaPipe Face Mesh triangle list, used in v07/people.js (FACES.tris).
+MediaPipe Face Mesh triangle list, used in src/fighters/people.js (FACES.tris).
 Copyright 2020 The MediaPipe Authors. Licensed under the Apache License 2.0.
 Changed for Dusk Duel: duplicate edges removed, packed as 16 bit integers.
 

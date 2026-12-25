@@ -3,8 +3,8 @@
 const assert=require('node:assert/strict');
 const read=require('../tools/source.cjs');
 const oldRules=require('./oldrules.cjs');
-const {createDuel,roster,moveSpec,sequence}=Function(read('v08/engine.js')+'\n;'+read('v08/showcase.js')+';return {createDuel,roster,moveSpec,sequence}')();
-const old=Function(read('v04/engine.js')+';return createDuel')();
+const {createDuel,roster,moveSpec,sequence}=Function(read('engine.js')+'\n;'+read('showcase.js')+';return {createDuel,roster,moveSpec,sequence}')();
+const old=Function(read('test/engines/v04.js')+';return createDuel')();
 function setup(seat,a=0,b=2,d=2.2,make=createDuel){
  const match=make(seat?[b,a]:[a,b]),g=match.g;
  g.stage='fight';g.players[0].z=d/2;g.players[1].z=-d/2;
@@ -30,12 +30,12 @@ console.log('PASS reproduced Mountain Cleave slot defect on v0.4 and verified v0
 function seededEngine(version){
  const math=Object.create(Math);let seed=433667183;
  math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
- const source=read(version+'/engine.js');
- const engine=Function('Math',(version==='v08'?oldRules(source):source)+';return {createDuel,roster}')(math);
+ const source=read(version==='now'?'engine.js':'test/engines/'+version+'.js');
+ const engine=Function('Math',(version==='now'?oldRules(source):source)+';return {createDuel,roster}')(math);
  if(version==='v05')engine.roster[0].life=roster[0].life;
  return engine.createDuel
 }
-const previous=seededEngine('v05'),current=seededEngine('v08');
+const previous=seededEngine('v05'),current=seededEngine('now');
 let ticks=0;
 for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j){
  const a=previous([i,j]),b=current([i,j]);

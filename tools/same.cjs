@@ -12,7 +12,7 @@ const help=`Check that fights and menus are the same as in another commit.
 It replays every pairing in both seats and eight team fights with computer players, and every move preview.
 All use fixed random numbers. A difference is named with the first step where it shows.
 Fights with a fighter the other commit does not have are left out and counted.`;
-const files=['v08/engine.js','v08/modes.js','v08/victory.js','v08/showcase.js','v08/handbook.js','v07/drills.js','v08/tuning.js'];
+const files=['engine.js','modes.js','victory.js','showcase.js','handbook.js','drills.js','tuning.js'];
 // What the menus show for each fighter and skill.
 const tables=`({colors:tones,counters:counterNames,finishers:finals,schools:school,victories:victoryMoves,handbook:handbook.fighters,lessons:drillList,
  sliders:[...tunables.values()].map(({name,label,base,step,min,max})=>({name,label,base,step,min,max}))})`;

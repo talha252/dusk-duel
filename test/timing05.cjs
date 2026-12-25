@@ -1,7 +1,7 @@
 'use strict';
 // Gameplay acceptance cases. Frame zero is the first press. The opponent is never AI.
 const assert=require('node:assert/strict');
-const {createDuel,STEP,roster}=new Function(require('../tools/source.cjs')('v08/engine.js')+';return {createDuel,STEP,roster}')();
+const {createDuel,STEP,roster}=new Function(require('../tools/source.cjs')('engine.js')+';return {createDuel,STEP,roster}')();
 const near=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' expected '+b);
 let total=0;
 function check(label,test){for (let seat=0;seat<2;seat++)test(seat);console.log('PASS',label);total+=2}
