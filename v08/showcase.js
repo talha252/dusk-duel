@@ -1,5 +1,6 @@
-const counterNames=["Dawn Cut","Crescent Turn","Shadow Fang","Overruled","Hotfix","Second Thought","Switchback","Sea Legs"];
-const tones=['#ff9864','#79e3fc','#d5a2ff','#ff9db8','#ffdb5e','#97e27d','#ff8f56','#74b2ff'];
+// Each fighter's names, colors and texts live in roster.js.
+const counterNames=roster.map(r=>r.counter);
+const tones=roster.map(r=>r.tone);
 const glyphs={
  victory:'M8 4h16v6c0 6-4 10-8 10S8 16 8 10ZM8 7H3v2q0 7 7 7M24 7h5v2q0 7-7 7M16 20v5m-5 3h10m-8 0 3-3 3 3',
  mirror:'M14 3 4 6v9q1 8 10 13l4-3M14 9v12M29 20H18l9-11m-6 1 6-1 1 6',
@@ -47,16 +48,7 @@ function chooser(cb){
    roster.forEach((_,k)=>$('pick'+k).setAttribute('aria-pressed',String(k===j)));cb()
  }));cb()
 }
-const finals=[
- ['solar','Split a guard with a flaming overhead slash.'],
- ['frost','Leap back and fire an enchanted ice arrow.'],
- ['phantom','Cross both blades in a double shadow strike.'],
- ['checkmate','Leap back and end the game with one golden arrow.'],
- ['send','Cross both blades and hold nothing back.'],
- ['eureka','Split a guard with one bright idea from above.'],
- ['flare','Leap back and fire a distress flare that bursts on the rival.'],
- ['storm','Two crossing cuts call down the lightning.']
-].map(([icon,desc],h)=>({...moveTable[h].chain[3],icon,desc}));
+const finals=roster.map((r,h)=>({...moveTable[h].chain[3],icon:r.finisherIcon,desc:r.finisherText}));
 function chainMove(hero){
  const a=finals[hero],chain=moveTable[hero].chain;
  const lead=chain.slice(1,3).reduce((sum,v)=>sum+Math.ceil(v.duration/STEP)*STEP,0);
