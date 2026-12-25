@@ -72,7 +72,7 @@ console.log('PASS menus, cards, career, teams, Survival and fights with '+[1,4,1
  // A borrowed look brings the body. Weapons and motion still follow the style.
  const library=page.match(/<script>([\s\S]*?)<\/script>/)[1],T={};
  Function('module','exports',library)({exports:T},T);
- const {createFighter,cast}=Function('THREE',[after(read('v08/engine.js'),roster,guests(8)),read('v07/people.js'),read('v07/fighters.js')].join('\n;\n')+
+ const {createFighter,cast}=Function('THREE',[after(read('v08/engine.js'),roster,guests(8)),read('v08/arms.js'),read('v08/moves.js'),read('v08/goods.js'),read('v07/people.js'),read('v07/fighters.js')].join('\n;\n')+
   ';return {createFighter,cast:roster}')(T);
  const count=m=>{let n=0;m.root.traverse(o=>{if(o.isMesh)n+=o.geometry.attributes.position.count});return n};
  const base=written;
@@ -114,7 +114,7 @@ console.log('PASS a new fighter can borrow a body until it has its own');
  assert.deepEqual(errors,[]);w.close();
  // Their bodies hold together in every action and feeling.
  const library=page.match(/<script>([\s\S]*?)<\/script>/)[1],T={};Function('module','exports',library)({exports:T},T);
- const {createFighter,roster,FEELINGS}=Function('THREE','const madeFighters='+all+';\n'+[read('v08/engine.js'),read('v07/people.js'),read('v07/fighters.js'),read('v08/victory.js')].join('\n;\n')+
+ const {createFighter,roster,FEELINGS}=Function('THREE','const madeFighters='+all+';\n'+[read('v08/engine.js'),...['v08/arms.js','v08/moves.js','v08/goods.js','v07/people.js','v07/fighters.js'].map(f=>read(f)),read('v08/victory.js')].join('\n;\n')+
   ';return {createFighter,roster,FEELINGS}')(T);
  for(let hero=first;hero<n;hero++)for(const lite of [false,true]){
   const m=createFighter(hero,lite),whole=()=>{m.root.updateMatrixWorld();m.root.traverse(o=>{

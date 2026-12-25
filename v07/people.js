@@ -26,8 +26,8 @@ const FEELINGS={
   out:{inner:[1.2,.3],outer:[-.4,.9],shut:[.75,-.7],low:[.2,-.4],iris:.55,jaw:.8,up:-.5,wide:.2,drop:.5,tongue:1}
 };
 // made is the look of a fighter from the admin panel: a face measured from a photo, colours, and the number of the
-// guest whose hair, beard and clothes to use. Everything else follows from those.
-function createPerson(index,mat,lite=false,made=null){
+// guest whose hair, beard and clothes to use. Everything else follows from those. outfit comes from the market, see goods.js.
+function createPerson(index,mat,lite=false,made=null,outfit=null){
   const T=THREE,{sin,cos,min,max,abs,sqrt,PI,exp,acos,atan2}=Math,TAU=PI*2,
     V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),C=h=>new T.Color(h),
     sat=x=>max(0,min(x,1)),mix=(a,b,t)=>a+(b-a)*t,ease=x=>{x=sat(x);return x*x*(3-2*x)};
@@ -62,7 +62,10 @@ function createPerson(index,mat,lite=false,made=null){
       hair:0x3f2014,lock:0x7a4022,tip:0xc07a40,beard:[0x7d3517,0xad5522,0xe09a55],lash:.0036,ear:1.02},
     {skin:0xdca585,flush:0xcf8068,shade:0x8a5440,lip:0xb86a62,brow:0x1c1512,iris:[0x6a4426,0x24140b],bold:1.25,
       hair:0x120f10,lock:0x2f2826,tip:0x5c5048,silver:0xc9c6c6,lash:.0036,ear:1}
-  ][face],twin=made?made.twin:index===4||index===7||index===9,jacket=index>5,hoodie=index===4,sailor=index===7;
+  ][face],twin=made?made.twin:index===4||index===7||index===9;
+  // What someone wears decides the cut. An outfit from the market replaces it.
+  const cut=outfit?.cut||{3:'tee',4:'hoodie',5:'shirt',6:'parka',7:'coat'}[index]||'jacket',
+    jacket=['parka','coat','jacket'].includes(cut),hoodie=cut==='hoodie',sailor=cut==='coat';
   const skin=C(who.skin),flush=C(who.flush),shade=C(who.shade),lip=C(who.lip),white=C(0xffffff);
   const blend=(a,b,t)=>a.clone().lerp(b,sat(t)),vary=(c,k)=>c.clone().multiplyScalar(1+rand(-k,k));
 
@@ -123,7 +126,7 @@ function createPerson(index,mat,lite=false,made=null){
 
   // How a vertex follows the face: by its place, with one lip, with a lid, with the jaw, or not at all
   const UPPER=1,LOWER=-1,LID=2,RIM=3,BALL=4,JAW=5,TONGUE=6,FIXED=7,TEETH=8;
-  function head(parent){
+  function head(parent,hat){
     if(made)return build(made.hair,made.hair<8?made.hair-3:made.hair);
     return build(index,face);
     // Hair, hairline and skull belong together, so they all come from the guest who wears that hair.
@@ -179,6 +182,7 @@ function createPerson(index,mat,lite=false,made=null){
     const lipSet=new Set([61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146,76,62,184,183,74,42,73,41,72,38,11,12,302,268,303,271,304,272,408,407,306,292,77,96,90,89,180,179,85,86,16,15,315,316,404,403,320,319,307,325,
       78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,191]);
     P.forEach((p,i)=>p.lip=+lipSet.has(i));
+    const fit={core,size,eye:eyes[0].eye.clone(),nose:P[4].clone(),lip:P[0].clone()};
     // A veil over nose and mouth: the lower face itself, a little thicker and in folds
     const veiled=index<2,hem=p=>.097-.42*max(0,abs(p.x)-.02)*(abs(p.x)<.09)-.029*(abs(p.x)>=.09),veil=p=>veiled?ease((hem(p)-p.y)/.007):0;
     const normals=()=>{const N=P.map(()=>V()),n=V(),m=V();for(const [a,b,c] of F){n.copy(P[b]).sub(P[a]).cross(m.copy(P[c]).sub(P[a]));N[a].add(n);N[b].add(n);N[c].add(n)}return N.map(q=>q.normalize())};
@@ -216,6 +220,21 @@ function createPerson(index,mat,lite=false,made=null){
     const sum=P.map(()=>V()),links=P.map(()=>0),reach=P.map(()=>0);
     for(const f of F)for(let k=0;k<3;k++){const a=f[k],b=f[(k+1)%3],l=P[a].distanceTo(P[b]);sum[a].add(P[b]);links[a]++;reach[a]+=l;sum[b].add(P[a]);links[b]++;reach[b]+=l}
     const hollow=P.map((p,i)=>sum[i].multiplyScalar(1/links[i]).sub(p).dot(N[i])/(reach[i]/links[i]));
+    if(veiled){
+      // The scarf ends in a sharp line. Triangles across it are cut in two, and each part gets its own colour.
+      const below=p=>hem(p)-p.y,cuts=new Map(),edge=(a,b)=>{
+        const key=min(a,b)*1e5+max(a,b);if(cuts.has(key))return cuts.get(key);
+        const k=below(P[a])/(below(P[a])-below(P[b])),pair=[0,.0022].map((lift,cloth)=>{
+          const n=N[a].clone().lerp(N[b],k).normalize(),q=P[a].clone().lerp(P[b],k).addScaledVector(n,lift);
+          q.hole=q.lip=q.side=0;q.cloth=!!cloth;N.push(n);hollow.push(0);return put(q,P[a].t,0)});
+        cuts.set(key,pair);return pair};
+      P.forEach(p=>p.cloth=below(p)>0);
+      for(const f of F.splice(0)){
+        const n=f.filter(i=>P[i].cloth).length;if(!(n%3)){F.push(f);continue}
+        const k=f.findIndex(i=>P[i].cloth===(n===1)),[a,b,c]=[0,1,2].map(j=>f[(k+j)%3]),x=edge(a,b),y=edge(a,c),i=+P[a].cloth;
+        F.push([a,x[i],y[i]],[x[1-i],b,c],[x[1-i],c,y[1-i]])
+      }
+    }
 
     // Where head hair grows. Angle 0 is the face, 90 degrees the ear.
     const angle=p=>atan2(abs(p.x),-p.z+.004)*180/PI;
@@ -240,11 +259,11 @@ function createPerson(index,mat,lite=false,made=null){
       c.lerp(shade,sat(h*1.5)*.42);c.lerp(white,sat(-h)*.08);
       if(p.lip)c.lerp(lip,p.lip*.34);
       c.lerp(dark,.93*p.hole);
-      const w=veil(p);if(w){const f=.35+.5*ridge(75*p.y+11*abs(p.x));return c.lerp(blend(C(index?0x2a2944:0x7c1a12),C(index?0x5c5a86:0xd9402a),f),w)}
+      if(p.cloth)return blend(C(index?0x2a2944:0x7c1a12),C(index?0x5c5a86:0xd9402a),.35+.5*ridge(75*p.y+11*abs(p.x)));
       const s=scalp(p);if(s>.01)c.lerp(index===4?blend(skin,C(0x6f5d55),.8):blend(C(who.hair),skin,index===5?.16*(1-ease((p.y-.17)/.08)):0),s);
       return c
     });
-    const id=P.map((p,i)=>{if(veil(p)>.5)finish(.03,.2);else finish(p.lip>.5?.5:mix(mix(.3,.42,exp(-((p.x/.035)**2))*sat((p.y+.01)/.04)),.1,max(p.b,scalp(p))),1);own=p.side||0;return vert(p,tones[i])});own=0;
+    const id=P.map((p,i)=>{if(p.cloth)finish(.03,.2);else finish(p.lip>.5?.5:mix(mix(.3,.42,exp(-((p.x/.035)**2))*sat((p.y+.01)/.04)),.1,max(p.b,scalp(p))),1);own=p.side||0;return vert(p,tones[i])});own=0;
     for(const [a,b,c] of F)tri(id[a],id[b],id[c]);
 
     // Mouth: lips turn into a dark hollow with teeth and a tongue. At rest the lips hide them.
@@ -359,9 +378,22 @@ function createPerson(index,mat,lite=false,made=null){
     ({0:tied,1:framed,3:longHair,4:shaved,5:ruffled,6:buzz,7:swept,8:swept,9:curls})[index]();
     const hairs=bake(parent,true);
     const [glasses,phones]=made?[made.glasses,made.phones]:[index===9,index===9];
-    if(glasses||phones){headset();bake(parent)}
+    let set;if(glasses||phones){headset();set=bake(parent)}
+    // What a hat covers stays inside it: hair lies flat, and the forehead gives way in every feeling. The brim sits at .45,
+    // a little lower in front (fighters.js). What sits on top of the hair asks how tall it stands.
+    const covers=hat&&!hat.bare,press=(v,snug,from)=>{
+      v.sub(core).divide(size);const l=v.length(),w=ease((v.y-.1*v.z-from)/(.46-from));
+      if(w&&l>snug)v.multiplyScalar(mix(1,snug/l,w));return v.multiply(size).add(core)};
+    fit.tall=0;
+    if(hat)for(const m of [hairs,set])if(m){
+      const at=m.geometry.attributes.position,v=V();
+      for(let i=0;i<at.count;i++){
+        if(covers){press(v.fromBufferAttribute(at,i),hat.snug??1.03,.2);at.setXYZ(i,v.x,v.y,v.z)}
+        else if(Math.hypot(at.getX(i),at.getZ(i)-core.z)<.04)fit.tall=max(fit.tall,at.getY(i)-core.y-size.y)
+      }
+    }
     const feel=expressive([flesh,hairs]);
-    if(!crowned)return {hairs,feel};
+    if(!crowned)return {hairs,fit,feel};
     // The queen's crown: five points, pearls on the tips, stones around the band.
     const gold=C(0xffc648),deep=C(0x9a6114),peak=u=>abs(cos(2.5*TAU*u))**1.4,at3=(u,v,lift=0)=>{
       const a=TAU*u,r=.097+.016*v+lift;return V(r*sin(a),mix(.266,.306+.07*peak(u)*(.8+.2*cos(a)),v)-.012*cos(a),.004-r*1.14*cos(a))};
@@ -371,7 +403,7 @@ function createPerson(index,mat,lite=false,made=null){
     for(let i=0;i<5;i++)for(const [u,v,s,c] of [[i/5,1,.0085,0xfff8ee],[i/5,.32,.0075,0xe0486e],[(i+.5)/5,.28,.0055,0x7fd8ff]]){
       const q=at3(u,v,v===1?0:.006);sheet(8,5,(a,b)=>V(s*sin(PI*b)*sin(TAU*a),s*cos(PI*b)*(v===1?1:1.35),s*sin(PI*b)*cos(TAU*a)).add(q),C(c))
     }
-    return {hairs,feel,crown:bake(parent)};
+    return {hairs,fit,feel,crown:bake(parent)};
 
     // The face follows a feeling: every vertex slides over the skull by where it sits. Hairs move with their roots.
     function expressive(meshes){
@@ -440,7 +472,7 @@ function createPerson(index,mat,lite=false,made=null){
         for(const {rest:[pos,nor,col],kin,list,roots,bare,faces} of parts){
           const move=new Float32Array(3*roots.length),p=V(),n=V(),a=V(),b=V(),c=C(0);
           for(let i=0;i<roots.length;i++){
-            const o=roots[i];p.fromArray(pos,3*o);slide(p,kin[3*o],f).sub(p).toArray(move,3*i);if(i%900===899)yield
+            const o=roots[i];p.fromArray(pos,3*o);const q=slide(p,kin[3*o],f);if(covers)press(q,1.06,.34);q.sub(p).toArray(move,3*i);if(i%900===899)yield
           }
           if(!bare.length){out.push({move});continue}
           yield;
@@ -634,7 +666,7 @@ function createPerson(index,mat,lite=false,made=null){
   // a hooded jacket, a navy coat over a black tee, here with brass buttons, rope and an anchor,
   // a green shearling coat over a brick red knit with a bottle of the Secret Sauce, and a midnight jacket
   // lined in teal over a black tee with an equaliser and a golden note.
-  const wear=[
+  const ownWear=[
     {cloth:0xd9d2c8,fold:0x8f8583,light:0xf0ebe3,neck:.063,arm:.8,guard:0x6d2f42,band:0xe3b56c,pants:0x6e3044,plate:0xd8c9b8,boot:0x43202b,loose:.35,
       rows:[[.02,.186,.138],[.1,.192,.146],[.18,.192,.146],[.28,.203,.15],[.37,.216,.172],[.45,.224,.166],[.52,.229,.146],[.57,.212,.133],[.61,.166,.12],[.64,.126,.108],[.655,.112,.1]],dip:.062},
     {cloth:0xa29c95,fold:0x5a5551,light:0xcdc8c1,neck:.084,arm:1.06,guard:0xe9dfcd,band:0xc78d1c,pants:0x3d3c42,plate:0x8a6a2c,boot:0x33291f,loose:.9,lining:0xb9b3ab,
@@ -653,14 +685,23 @@ function createPerson(index,mat,lite=false,made=null){
     {cloth:0x232c52,fold:0x0d1124,light:0x4a5a92,lapel:0x1fa891,badge:'note',neck:.084,arm:1.06,guard:0x1c1a1e,band:0x5fd8c0,pants:0x2a2c33,plate:0x33415c,boot:0x1c1b1f,loose:.6,
       lining:0x141b2a,knit:[[-1,0x1c1b20]],
       rows:[[.02,.204,.154],[.09,.218,.168],[.17,.228,.175],[.27,.236,.176],[.37,.25,.181],[.46,.262,.176],[.53,.266,.161],[.575,.252,.148],[.61,.204,.134],[.64,.144,.118],[.66,.116,.106]],dip:.016}
-  ][index-3]||{cloth:0,fold:0,light:0,arm:1,guard:0,band:0xd9b062,pants:0,plate:0,boot:[0x0f1c24,0x24233a,0x1d1228][index]};
+  ],wear=ownWear[index-3]||{cloth:0,fold:0,light:0,neck:.084,arm:1.06,guard:0x2c2019,band:0xd9b062,pants:[0x152835,0x3a3860,0x2b1a3d][index],plate:[0x20515a,0x8d88a8,0x522364][index],boot:[0x0f1c24,0x24233a,0x1d1228][index]};
   if(made)Object.assign(wear,{cloth:C(made.cloth),fold:deep(made.cloth,.45),light:between(made.cloth,0xffffff,.28)});
+  if(outfit){
+    // The cloth hangs on the wearer's own build: the measures of whoever owns that cut, slimmer for Merve.
+    const {rows,dip,loose}=ownWear[{hoodie:1,shirt:2}[cut]??6],slim=index===3?.9:1;
+    Object.assign(wear,cut===(index===3?'tee':'')?{}:{rows:rows.map(([y,x,z])=>[y,x*slim,z*slim]),dip:cut==='tee'?.024:dip,loose},{lapel:0,badge:''},outfit)
+  }
   const cloth=C(wear.cloth),crease=C(wear.fold),sheen=C(wear.light);
   // Fabric gathers in ridges with a lit crest and a dark valley.
-  const ridge=x=>(1-abs(sin(x)))**1.6,fabric=f=>{finish(.03,hoodie?.32:.14);return f<.5?blend(crease,cloth,f*2):blend(cloth,sheen,f*2-1)};
+  // A print brings its own colours. It asks for the angle around the body (0 in front), the height and the part.
+  const ridge=x=>(1-abs(sin(x)))**1.6,fabric=(f,print)=>{
+    finish(...wear.finish||[.03,hoodie?.32:.14]);
+    if(print!=null){const c=C(print);return f<.5?c.multiplyScalar(.42+1.16*f):blend(c,white,(f-.5)*.3)}
+    return f<.5?blend(crease,cloth,f*2):blend(cloth,sheen,f*2-1)};
   const hide=(f)=>{finish(.3,.04);return blend(C(0x5b3a28),C(0x2b1912),f)},turned=c=>wear.lapel?(finish(.02,index===8?.4:.12),blend(C(wear.lapel).multiplyScalar(.35+.5*c.g/cloth.g),C(wear.lapel),.45)):c,gild=(c,f=0)=>{finish(.62,-1);return blend(C(c),C(0x3a2413),f)};
   function torso(parent){
-    const {rows,dip,loose}=wear,shirt=index===5;
+    const {rows,dip,loose}=wear,shirt=cut==='shirt',rich=wear.print?2:1;
     const fold=(a,y)=>{
       const s=abs(atan2(sin(a),cos(a))),side=exp(-(((s-1.5)/.62)**2));
       return .009*ridge(6.5*a+.7*sin(9*y))*exp(-(((y-.115)/.065)**2))+.0075*ridge(11*y+2.6*abs(s-1.5)+index)*side*exp(-(((y-.38)/.15)**2))
@@ -670,11 +711,11 @@ function createPerson(index,mat,lite=false,made=null){
       const w=curve(y,rows.map(r=>[r[0],r[1]])),z=curve(y,rows.map(r=>[r[0],r[2]])),q=2/2.35,x=sin(a),c=cos(a);
       return V(Math.sign(x)*abs(x)**q*(w+lift),y-dip*ease((y-.5)/.15)*max(0,c)**(hoodie?3.4:2),-Math.sign(c)*abs(c)**q*(z*(c<0?.96:1)+lift))
     };
-    const shade2=(a,y)=>fabric(hoodie&&y<-.012?.2+.45*ridge(26*a):.42+fold(a,y)*46-(hoodie?0:.3*sat((.13-y)/.06)));
+    const shade2=(a,y)=>fabric(hoodie&&y<-.012?.2+.45*ridge(26*a):.42+fold(a,y)*46-(hoodie?0:.3*sat((.13-y)/.06)),wear.print?.(atan2(sin(a),cos(a)),y,'body'));
     // The shirt opens in a V. Tees close at a ribbed collar.
     const knit=(f,y)=>{finish(.02,sailor?.12:.34);const c=C(wear.knit.find(k=>y>k[0])[1]);return c.multiplyScalar(.55+f*.8+.1*(Math.round(y*150)%2))};
     const gap=y=>shirt?.62*ease((y-.45)/.2)+.012:0,top=rows.at(-1)[0];
-    sheet(76,34,(u,v)=>{const y=mix(rows[0][0],top,v**.92),g=gap(y),a=mix(g,TAU-g,u);return skinAt(a,y,fold(a,y))},(u,v)=>{const y=mix(rows[0][0],top,v**.92),g=gap(y),a=mix(g,TAU-g,u);return jacket?knit(.42+fold(a,y)*30,y):shade2(a,y)},!shirt);
+    sheet(76*rich,34*rich,(u,v)=>{const y=mix(rows[0][0],top,v**.92),g=gap(y),a=mix(g,TAU-g,u);return skinAt(a,y,fold(a,y))},(u,v)=>{const y=mix(rows[0][0],top,v**.92),g=gap(y),a=mix(g,TAU-g,u);return jacket?knit(.42+fold(a,y)*30,y):shade2(a,y)},!shirt);
     // Neck, collarbones and the hollow between them
     finish(.24,1);
     const N=wear.neck,neck=[[.3,.18,.12,0],[.42,.17,.115,0],[.55,.17,.112,0],[.6,.142,.104,.004],[.635,.104,.092,.01],[.665,N*1.12,N*1.08,.014],[.71,N,N,.018],[.77,N*.98,N,.022],[.83,N*1.04,N*1.08,.022]];
@@ -718,9 +759,9 @@ function createPerson(index,mat,lite=false,made=null){
     }
     if(jacket){
       // An open jacket: shell, zip edges and either a slumped hood or a folded collar.
-      const hood=index===6,part=y=>mix(.3,.85,ease((y-.12)/.5)),lining=C(wear.lining),low=.0,high=.638,lift=y=>.017+.012*ease((.2-y)/.2);
+      const hood=cut==='parka',part=y=>mix(.3,.85,ease((y-.12)/.5)),lining=C(wear.lining),low=.0,high=.638,lift=y=>.017+.012*ease((.2-y)/.2);
       const shell=(a,y,k=0)=>skinAt(a,y,lift(y)+fold(a,y)*.8+k);
-      sheet(84,30,(u,v)=>{const y=mix(low,high,v),g=part(y);return shell(mix(g,TAU-g,u),y)},(u,v)=>{const y=mix(low,high,v),g=part(y);return shade2(mix(g,TAU-g,u),y)},false);
+      sheet(84*rich,30*rich,(u,v)=>{const y=mix(low,high,v),g=part(y);return shell(mix(g,TAU-g,u),y)},(u,v)=>{const y=mix(low,high,v),g=part(y);return shade2(mix(g,TAU-g,u),y)},false);
       sheet(60,2,(u,v)=>{const g=part(low);return shell(mix(g,TAU-g,u),low+[-.012,.01,.034][Math.round(v*2)],.006)},(u,v)=>fabric([.1,.7,.25][Math.round(v*2)]),false);
       for(const d of [1,-1]){
         // Lapel turned out over the shell, then the metal zip along the edge
@@ -752,12 +793,14 @@ function createPerson(index,mat,lite=false,made=null){
         return skinAt(back?PI-a:a,y,(jacket?.036+.012*ease((.2-y)/.2):hoodie?.021:.0135)+.003*sin(PI*u)).addScaledVector(lean,(u-.5)*w)
       };
       // Rope for the sailor, leather for everyone else
-      if(sailor)tube(Array.from({length:40},(_,i)=>point(.5,(i/39)**2)),.0125,(u,v)=>{finish(.05,.36);return blend(C(0xd9c190),C(0x6d5530),1.15*ridge(PI*(2*u+46*v))**.7)},10);
+      if(index===7)tube(Array.from({length:40},(_,i)=>point(.5,(i/39)**2)),.0125,(u,v)=>{finish(.05,.36);return blend(C(0xd9c190),C(0x6d5530),1.15*ridge(PI*(2*u+46*v))**.7)},10);
       else sheet(4,34,(u,v)=>point(u,v*v),(u,v)=>hide(u===0||u===1?.95:.3*ridge(40*v)),false)
     };
     for(const back of [false,true]){strap(.165,-.185,back,twin?.034:.046);if(twin)strap(-.165,.185,back,.034)}
     const b=skinAt(-.01,.352,jacket?.05:hoodie?.028:.021);
-    if(sailor){
+    // A bow tie sits right under the chin.
+    if(wear.bow)for(const d of [1,-1])sheet(16,6,(u,v)=>{const p=skinAt(0,top-.012,.016),w=.012+.024*sat(v*1.6);return p.add(V(d*(.006+.058*v),w*cos(TAU*u),.011*sin(TAU*u)))},(u,v)=>{finish(.4,.04);return blend(C(wear.bow),C(0),.45*ridge(TAU*u*1.5)*(1-v))});
+    if(index===7){
       // The anchor he came home with
       const rope=(q,r)=>tube(q.map(([x,y])=>b.clone().add(V(x,y,-.008))),r,()=>gild(0xf4cd72),8),turn=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
       rope(turn(16,u=>[.0125*sin(TAU*u),.05+.0125*cos(TAU*u)]),.0036);rope([[0,.038],[0,0],[0,-.046]],.0058);rope([[-.027,.022],[0,.0235],[.027,.022]],.0046);
@@ -789,26 +832,26 @@ function createPerson(index,mat,lite=false,made=null){
   }
   // Bare arms with real hands. Fingers wrap a grip along the local x axis, thumb towards the blade.
   function limb(upper,fore,hand,d){
-    const m=wear.arm,shirt=index>3,flex=(rows,cols,parent,tone,wrinkle)=>{
+    const m=wear.arm,shirt=cut!=='tee'&&!wear.short,rich=wear.print?2:1,flex=(rows,cols,parent,tone,wrinkle)=>{
       sheet(cols,rows.length*2,(u,v)=>{
         const y=rows[0][0]+(rows.at(-1)[0]-rows[0][0])*v,r=curve(-y,rows.map(q=>[-q[0],q[1]])),a=TAU*u,f=wrinkle?wrinkle(a,y):0;
         return V((r+f)*sin(a),y,(r*1.04+f)*cos(a))
       },tone)
     };
-    const flesh=(u,v)=>(finish(.24,1),blend(skin,shade,.1+.12*max(0,cos(TAU*u))+.1*(v>.9))),creases=(a,y)=>.0068*ridge(a+(shirt?21:15)*y+.9*sin(a-1)+index)*sat((.05-y)/.09)+.003*ridge(1.5*a-31*y)*sat((-.04-y)/.08),weave=(u,v,p)=>fabric(.36+creases(TAU*u,p.y)*70);
+    const flesh=(u,v)=>(finish(.24,1),blend(skin,shade,.1+.12*max(0,cos(TAU*u))+.1*(v>.9))),creases=(a,y)=>.0068*ridge(a+(shirt?21:15)*y+.9*sin(a-1)+index)*sat((.05-y)/.09)+.003*ridge(1.5*a-31*y)*sat((-.04-y)/.08),weave=(u,v,p)=>fabric(.36+creases(TAU*u,p.y)*70,wear.print?.(atan2(sin(TAU*u),cos(TAU*u)),p.y,'arm',d));
     if(!shirt)flex([[.05,.03],[.03,.06*m],[0,.071*m],[-.08,.068*m],[-.15,.067*m],[-.23,.058*m],[-.3,.051*m],[-.343,.052*m],[-.372,.034*m]],14,upper,flesh);
-    const s=.8,hem=-.165;
+    const s=index>3||index<3?1:.8,hem=-.165;
     flex(shirt?[[.098,.004],[.09,.045],[.068,.072],[.03,.089],[-.02,.093],[-.1,.091],[-.2,.088],[-.29,.086],[-.345,.085],[-.375,.06]]
-      :[[.096*s,.004],[.088*s,.044*s],[.066*s,.07*s],[.03,.086*s],[-.02,.091*s],[-.1,.095*s],[hem+.012,.103*s],[hem,.104*s]],26,upper,weave,creases);
+      :[[.096*s,.004],[.088*s,.044*s],[.066*s,.07*s],[.03,.086*s],[-.02,.091*s],[-.1,.095*s],[hem+.012,.103*s],[hem,.104*s]],26*rich,upper,weave,creases);
     if(!shirt){sheet(20,2,(u,v)=>{const a=TAU*u,r=.104*s+[.0005,.004,-.006][Math.round(v*2)];return V(r*sin(a),hem+[.014,.002,.004][Math.round(v*2)],r*1.04*cos(a))},(u,v)=>fabric([.25,.75,.05][Math.round(v*2)]))}
     bake(upper);
     flex([[.034,.026],[.015,.047*m],[-.03,.055*m],[-.09,.057*m],[-.16,.05*m],[-.22,.042*m],[-.275,.037*m],[-.305,.037*m]],14,fore,(u,v,p)=>shirt&&p.y>-.1?weave(u,v,p):flesh(u,v)); // a sleeve stays a sleeve when the elbow opens
     if(shirt){
-      flex([[.04,.05],[.01,.083],[-.05,.084],[-.085,.08]],22,fore,weave,creases);
+      flex([[.04,.05],[.01,.083],[-.05,.084],[-.085,.08]],22*rich,fore,(u,v,p)=>fabric(.36+creases(TAU*u,p.y)*70,wear.print?.(atan2(sin(TAU*u),cos(TAU*u)),p.y-.343,'arm',d)),creases);
       for(const y of [-.078,-.1])sheet(18,4,(u,v)=>{const a=TAU*u,r=.079+.011*sin(PI*v)+.002*ridge(3*a+30*y);return V(r*sin(a),y-.024*(v-.5),r*cos(a))},(u,v)=>fabric(.25+.6*sin(PI*v)))
     }
     // Forearm guard: laced leather, or linen wraps for the twin blades
-    const cover=C(wear.guard),wrap=hoodie,y0=-.125,y1=-.262;
+    const cover=C(wear.guard),wrap=index===4,y0=-.125,y1=-.262;
     sheet(18,wrap?14:6,(u,v)=>{const a=TAU*u,y=mix(y0,y1,v),r=mix(.058,.043,v)*m+.0055+(wrap?.0028*abs(sin(PI*(7*v+u))):0);return V(r*sin(a),y,r*1.03*cos(a))},(u,v)=>{finish(wrap?.03:.32,wrap?.3:.04);return wrap?blend(cover,C(0xa8987f),1-abs(sin(PI*(7*v+u)))):blend(cover,C(0x140c0a),.35*ridge(TAU*u*1.5))});
     for(const y of wrap?[y0]:[y0,-.19,y1])sheet(18,2,(u,v)=>{const a=TAU*u,r=mix(.058,.043,(y-y0)/(y1-y0))*m+[.004,.011,.004][Math.round(v*2)];return V(r*sin(a),y+(v-.5)*.017,r*1.03*cos(a))},(u,v)=>gild(wear.band,v===.5?0:.5));
     bake(fore);finish(.24,1);
@@ -925,7 +968,7 @@ function createPerson(index,mat,lite=false,made=null){
       }
       paint.needsUpdate=true
     };
-    return {crown:null,mask,feel}
+    return {crown:null,mask,feel,fit:{core:V(0,.127,.012),size:V(.142,.182,.166),eye:V(.0905,.125,-.176),nose:V(0,.04,-.262),lip:V(0,-.004,-.236),tall:0}}
   }
   // Yura's hood: one soft shell from the edge around her face to the back of the head, open over the collar
   function hood(parent){

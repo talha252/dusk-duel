@@ -1,6 +1,7 @@
 """Public and private Team Duel lobbies. Only the host simulates combat."""
 import asyncio
 import json
+import re
 import time
 
 from aiohttp import WSMsgType
@@ -41,6 +42,13 @@ def loadout(build):
     return result
 
 
+def outfit(look):
+    """What a fighter wears, by slot. It is only shown, so anything odd is left out."""
+    look = look if isinstance(look, dict) else {}
+    names = [(k, v) for k, v in look.items() if isinstance(v, str) and all(re.fullmatch("[a-z0-9-]{1,30}", x) for x in (k, v))]
+    return dict(names[:12])
+
+
 class TeamRoom:
     def __init__(self, hello, room_ttl, match_ttl):
         self.ticket, self.key = reconnect.invitation(hello)
@@ -60,6 +68,7 @@ class TeamRoom:
         self.offers = [-1] * len(self.seats)
         self.ready = [False] * len(self.seats)
         self.builds = [None] * 4
+        self.looks = [{}] * 4
 
     async def publish(self):
         if all(self.ready):
@@ -72,7 +81,7 @@ class TeamRoom:
                         humans=[i for i, peer in enumerate(self.seats) if peer is not None],
                         ready=self.ready, offers=self.offers)
         if self.started:
-            snapshot["builds"] = self.builds
+            snapshot.update(builds=self.builds, looks=self.looks)
         await asyncio.wait_for(asyncio.gather(*(
             peer.send_json(dict(snapshot, seat=i,
                                 ticket=self.recovery.keys[i] if self.started else self.ticket if i == 0 else None,
@@ -126,6 +135,7 @@ class TeamRoom:
                     return False
             self.ready[seat] = msg["value"]
             self.builds[seat] = build
+            self.looks[seat] = outfit(msg.get("look"))
             self.offers[seat] = -1
             return True
         if self.ready[seat]:
