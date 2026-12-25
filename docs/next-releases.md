@@ -6,7 +6,7 @@ What comes next, in which order, and how to build it. **Nothing on this page is 
 
 | Version | What players get | Waits for |
 | --- | --- | --- |
-| [v0.11.0](#v0110--first-impressions) | A first match that explains itself, one button to play, a livelier title screen | Nothing. Build it first |
+| [v0.11.0](#v0110--first-impressions) | A first match that explains itself, one button to play, a livelier title screen | Built. A new player has to try it |
 | [v0.12.0](#v0120--aim-the-bow-yourself) | Hold **Bow** and drag to aim yourself. A tap still aims for you | Built. Arrow skills wait for what players say |
 | [v0.9.4](#v094--fine-tuning) | Fighters adjusted to real matches | Enough matches |
 
@@ -21,9 +21,9 @@ A friend played for the first time in December 2026 and wrote down what he notic
 | The main menu is crowded. Too many choices for a start. | The title screen offers about ten things to open. |
 | Buttons do not react. The menu feels like looking at a picture. He asked for color changes and particles. | Title buttons have few hover and press states. Only the leaves move. |
 | He expected music on the title screen. | Music starts with a fight and stops in the menu. |
-| A small feedback link, at the bottom or top right of the menu. | [Feedback](development-mode.md#test-tools) is three taps after a match. There is no place for a sentence. |
+| A small feedback link, at the bottom or top right of the menu. | [Feedback](development-mode.md#test-tools) is three taps after a match. Until v0.12.1 there was no place for a sentence. |
 
-Build it in this order. Each step ships by itself. Steps 3, 4 and 5 shipped in v0.10.2 and steps 1 and 2 in v0.10.4. Step 6 is open.
+Build it in this order. Each step ships by itself. Steps 3, 4 and 5 shipped in v0.10.2, steps 1 and 2 in v0.10.4 and step 6 in v0.12.1.
 
 ### 1. Say why an exchange ended as it did
 
@@ -80,11 +80,13 @@ Source: `v08/edition.css`, `v07/journey.css`, `v06/soundscape.js`. Check sound a
 
 ### 6. A feedback link
 
+**Built in v0.12.1.** `Notes` in `deploy/usage.py` keeps the newest 500 texts and takes five per address and hour. The owner reads them in the private admin panel.
+
 - Small text in the footer of the title screen: **Feedback**. It opens one text field of at most 500 characters and a **Send** button.
 - Store the text with the version only. No name, no account, no address. Limit how often one visitor can send, and show the texts in the admin tools only, never in the game.
 - This is a new kind of stored data. Describe it next to the [fighter statistics](v0.8.md#fighter-statistics) notice.
 
-Source: `deploy/template.html`, `v08/testing.js`, `deploy/usage.py`. Check with `python3 test/usage086.py`.
+Source: `deploy/template.html`, `v08/testing.js`, `deploy/usage.py`. Check with `python3 test/usage086.py` and `node test/hud082.cjs`.
 
 **Done when** a first-time player starts a fight within 30 seconds of opening the page, and can say after three rounds how to stop a sword strike. Ask the same friend again.
 

@@ -2,7 +2,7 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.12.0**
+**Current release · v0.12.1**
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
@@ -12,7 +12,7 @@ v0.9.0 separated dodging from stamina, weakened arrows and made sword strikes ch
 
 | Version | What players get | Status |
 | --- | --- | --- |
-| [v0.11.0](next-releases.md#v0110--first-impressions) | A feedback link, the last step | **Play**, the shorter title screen and its music shipped in v0.10.2, the words that explain an exchange and the one-minute first lesson in v0.10.4. The feedback link comes next |
+| [v0.11.0](next-releases.md#v0110--first-impressions) | First impressions: all six steps are built | **Play**, the shorter title screen and its music shipped in v0.10.2, the words that explain an exchange and the one-minute first lesson in v0.10.4. The feedback link followed in v0.12.1. A new player still has to try it all |
 | [v0.12.0](next-releases.md#v0120--aim-the-bow-yourself) | Arrow skills that you aim yourself | Aiming the bow is built. The skills wait until players have tried it |
 | [v0.9.4](next-releases.md#v094--fine-tuning) | Fighters adjusted to real matches and the [balance lab](development-mode.md#balance-lab) | Needs enough [fighter statistics](v0.8.md#fighter-statistics) |
 
@@ -62,6 +62,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
+| v0.12.1 | A **Feedback** link on the title screen, the last step of First impressions | [Feedback](v0.8.md#feedback) |
 | v0.12.0 | Hold **Bow** and drag to aim yourself, an aim line and a dummy that sidesteps. Protocol 15 | [Aim the bow yourself](v0.8.md#aim-the-bow-yourself) |
 | v0.10.8 | One more fighter: Sanjar with Fair Trade, Horon and Done Properly. Protocol 14 | [Fighters](v0.8.md#fighters) |
 | v0.10.7 | Heavier strikes and stronger hit reactions for all fighters, with timing and damage unchanged | [Poses](architecture.md) |

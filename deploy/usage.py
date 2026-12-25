@@ -2,6 +2,7 @@
 
 Browsers report their own player. The numbers can be faked, so use them for balance, never for rewards.
 Never store a single match, a name, an account, an address, a room or a date.
+Next to them, in a file of its own: what players write under Feedback, with the release and nothing else.
 """
 from collections import Counter
 import json
@@ -29,6 +30,8 @@ RELEASE = re.compile(r"v\d{1,3}\.\d{1,3}\.\d{1,3}")
 # One tap each after a match on the test address: "Was it fair?", "Was it fun?", "What felt too strong?"
 ANSWERS = ("fair", "unfair", "fun", "dull", *("strong-" + move for move in (
     "strike", "finisher", "bow", "dodge", "skill1", "skill2", "skill3")))
+# What players write under Feedback on the title screen. The oldest texts make room for new ones.
+NOTES, NOTE_LENGTH, NOTES_PER_HOUR = 500, 500, 5
 # Rows of fighters this version does not know stay in the file, for the version that does.
 PAIR = re.compile(r"(\d{1,2})-(?!\1$)\d{1,2}")
 KEY = re.compile(rf"\d{{1,2}}-({'|'.join(MODES)})-(person|computer)-(balanced|upgraded)")
@@ -97,13 +100,41 @@ class Feedback(Sums):
         return True
 
 
+class Notes(Sums):
+    """Players' own words, one list per release. Only the admin panel reads the file, no request returns it."""
+
+    def __init__(self):
+        super().__init__("duel-notes.json")
+
+    @staticmethod
+    def restored(rows):
+        return [text for text in rows if isinstance(text, str) and 0 < len(text) <= NOTE_LENGTH]
+
+    @staticmethod
+    def clean(data):
+        """The text without invisible characters, or None if the request is not a note."""
+        if (set(data) != {"release", "text"} or not isinstance(data["text"], str) or len(data["text"]) > NOTE_LENGTH
+                or not isinstance(data["release"], str) or not RELEASE.fullmatch(data["release"])):
+            return None
+        return "".join(c for c in data["text"] if c == "\n" or c.isprintable()).strip() or None
+
+    def add(self, release, text):
+        self.rows.setdefault(release, []).append(text)
+        if sum(map(len, self.rows.values())) > NOTES:
+            oldest = next(iter(self.rows))
+            del self.rows[oldest][0]
+            if not self.rows[oldest]:
+                del self.rows[oldest]
+        self.save()
+
+
 class Usage(Sums):
-    """Fighter statistics, and the testers' answers next to them."""
+    """Fighter statistics, with the testers' answers and the players' notes next to them."""
 
     def __init__(self):
         super().__init__("duel-usage.json")
-        self.feedback = Feedback()
-        self.since, self.visits = time.monotonic(), Counter()
+        self.feedback, self.notes = Feedback(), Notes()
+        self.since, self.visits, self.writers = time.monotonic(), Counter(), Counter()
 
     def restored(self, rows):
         return {key: self.row(saved) for key, saved in rows.items() if KEY.fullmatch(key)}
@@ -139,7 +170,7 @@ class Usage(Sums):
         # Friends often share one address, and a Survival run is a match every half minute.
         now = time.monotonic()
         if now - self.since >= 3600:
-            self.since, self.visits = now, Counter()
+            self.since, self.visits, self.writers = now, Counter(), Counter()
         if self.visits[ip] >= 240 or (ip not in self.visits and len(self.visits) >= 4096):
             return False
         self.visits[ip] += 1
@@ -155,11 +186,12 @@ class Usage(Sums):
             data = json.loads(raw)
         except (ValueError, RecursionError):
             return None
-        if not isinstance(data, dict) or data.get("op") not in ("played", "totals", "feedback", "votes"):
+        if not isinstance(data, dict) or data.get("op") not in ("played", "totals", "feedback", "votes", "note"):
             return None
         if req.headers.get("Origin") != origin:
             return reply(403)
-        if not self.allowed(req.headers.get("X-Duel-IP", "local")):
+        ip = req.headers.get("X-Duel-IP", "local")
+        if not self.allowed(ip):
             return reply(429)
         if req.content_type != "application/json":
             return reply(415)
@@ -172,6 +204,15 @@ class Usage(Sums):
             if not testing(origin):
                 return reply(404)
             return reply(200, {"votes": self.feedback.rows}) if op == "votes" else reply(200 if self.feedback.add(data) else 400)
+        if op == "note":
+            text = self.notes.clean(data)
+            if text is None:
+                return reply(400)
+            if self.writers[ip] >= NOTES_PER_HOUR:
+                return reply(429)
+            self.writers[ip] += 1
+            self.notes.add(data["release"], text)
+            return reply(200)
         if not valid(data):
             return reply(400)
         self.add(data)
@@ -180,3 +221,4 @@ class Usage(Sums):
     async def close(self, app):
         await super().close(app)
         await self.feedback.close(app)
+        await self.notes.close(app)
