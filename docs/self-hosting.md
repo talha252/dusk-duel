@@ -2,7 +2,7 @@
 
 [Current release](v0.8.md) · [Victory animations](victories.md) · [Testing](../CONTRIBUTING.md) · [Roadmap](roadmap.md)
 
-**Upgrading to v0.10.0?** Protocol 12 changes the relay too. Deploy the page and all six relay modules together between matches, then restart the relay. Tabs still on protocol 11 are asked to reload. Keep the profile database in place. Coming from v0.8.3 or older, check that the proxy forwards JSON requests to `/duel?matches=1` for the public lobby and live stats.
+**Upgrading to v0.10.1?** Protocol 13 changes the relay too. Deploy the page and all six relay modules together between matches, then restart the relay. Older tabs are asked to reload. Saved careers and fighter statistics from eight fighters stay valid: the two newcomers start at zero. Keep the profile database in place. Coming from v0.8.3 or older, check that the proxy forwards JSON requests to `/duel?matches=1` for the public lobby and live stats.
 
 | Goal | What you need |
 | --- | --- |
@@ -58,7 +58,7 @@ Choose **Team Duel → Co-op** to face two computer rivals or **Four players** f
 | JSON `POST /duel?matches=1` | Public waiting rooms, live stats, anonymous daily totals and fighter statistics |
 | JSON `POST /duel?profile=1` | Registration, sign-in, save, session check and sign-out |
 
-The visible lobby sends `{"op":"browse","version":12}` every five seconds with `Content-Type: application/json` and no cookies. Preserve `Cache-Control: no-store` on responses. The relay limits browsing to 120 requests per IP per minute, separately from joins and saves.
+The visible lobby sends `{"op":"browse","version":13}` every five seconds with `Content-Type: application/json` and no cookies. Preserve `Cache-Control: no-store` on responses. The relay limits browsing to 120 requests per IP per minute, separately from joins and saves.
 
 For a proxy on the same machine, replace the example origin below with the exact browser origin, including any nonstandard port and no trailing slash.
 

@@ -185,16 +185,17 @@ function createDuel(pair=[0,1],builds=[],watch=null){
    const contact=(type,amount=0)=>fx(type,p,amount,point?.x??p.x-dx*.22,point?.z??p.z-dz*.22,
       point?.y??p.y+1.05,{attackYaw,heavy:heavy&&amount>0,...(point&&{source:o.i})});
    const defense=ability(p);
-   if(defense==='calm'&&p.phase<.88){
-     // Read the attack, turn it aside and have the next word.
+   if((defense==='calm'||defense==='called')&&p.phase<.88){
+     // Read the attack, turn it aside and have the next word. Haluk saw it coming and hits harder for it.
+     if(defense==='called'){p.boost=skillById.called.amount;fx('called',p)}
      if(sword&&o.hp>0){set(o,'stun',.42);o.kx=-dx*5;o.kz=-dz*5;react(o,'deflect',-side)}
      set(p,'idle');p.counter=DEFENSE.counter;p.sp=Math.min(100,p.sp+15);
      react(p,'parry',side);contact('parry');return 'parry'
    }
-   // A fresh parry catches Drift before the blade gets behind a held guard.
+   // A fresh parry catches Drift and False Note before the blade gets behind a held guard.
    // Read the committed move even if a simultaneous hit has stunned the attacker.
    const guarding=p.action==='guard',parrying=guarding&&p.elapsed<.19;
-   if((guarding&&(move!=='drift'||parrying))||defense==='mirror'){
+   if((guarding&&(move!=='drift'&&move!=='note'||parrying))||defense==='mirror'){
      p.stunId=0;
      if(!breaker&&parrying){
        if(sword&&o.hp>0){set(o,'stun',.58);o.kx=-dx*7;o.kz=-dz*7;react(o,'deflect',-side)}
@@ -250,9 +251,12 @@ function createDuel(pair=[0,1],builds=[],watch=null){
    const o=g.players[b.i];g.arrows=g.arrows.filter(a=>a!==b);
    if(p.inv>0){perfect(p);if(b.frost)whiff(o);if(b.fire)kindle(b);return}
    if(b.frost&&o.action==='swing'&&o.combo===3)o.finishLanded=true;
-   if(ability(p)==='mirror'&&p.hp>0){
+   const foreseen=ability(p)==='called'&&p.phase<.88;
+   if((ability(p)==='mirror'||foreseen)&&p.hp>0){
+     // Haluk saw the arrow coming too. It goes back, and he hits harder for it.
+     if(foreseen){p.boost=skillById.called.amount;fx('called',p)}
      fx('reflect',p,0,b.x,b.z,b.y);
-     arrow(p,o,'mirror',len(b.vx,b.vz),b.damage,0,b.frost,b.fire)
+     arrow(p,o,foreseen?'called':'mirror',len(b.vx,b.vz),b.damage,0,b.frost,b.fire)
    }else{
      const hp=p.hp,far=b.near?Math.max(0,b.age*len(b.vx,b.vz)-b.near):0;
      damage(o,p,Math.round(b.damage*Math.max(.5,1-.5*far/BOW.fade)),false,4,false,Math.atan2(-b.vx,-b.vz),b);
@@ -348,9 +352,13 @@ function createDuel(pair=[0,1],builds=[],watch=null){
    return p.sp>=skillCost(p,j)&&(!p.rooted||!mobility.includes(k.id))
  }
  function cast(p,j,side){
-   const k=stats(p).skills[j];set(p,'skill',k.duration);p.skill=j;
+   // An Encore plays the skill before it. Only its own slot pays and recharges.
+   const encore=stats(p).skills[2].id==='encore',again=encore&&j===2,slot=again?p.encore??0:j,k=stats(p).skills[slot];
+   set(p,'skill',k.duration);p.skill=slot;
    p.cool[j]=skillCooldown(p,j);fatigue(p,skillCost(p,j));p.uses[j]++;
-   if(['flash','cleave','fangs','fan','recoil','snare'].includes(k.id))p.attackYaw=p.yaw;
+   // Only a fighter with an Encore remembers what he played.
+   if(again)fx('encore',p);else if(encore)p.encore=j;
+   if(['flash','cleave','fangs','fan','recoil','snare','sauce','crescendo','note'].includes(k.id))p.attackYaw=p.yaw;
    if(k.id==='veil'){
      const dir=side===0?(p.x*Math.cos(p.yaw)-p.z*Math.sin(p.yaw)>0?-1:1):Math.sign(side);
      p.dx=dir*Math.cos(p.yaw);p.dz=-dir*Math.sin(p.yaw);
@@ -360,7 +368,8 @@ function createDuel(pair=[0,1],builds=[],watch=null){
    else if(k.id==='camp')fx('flint',p);
    else if(k.id==='zip')fx('hook',p);
    else if(k.id==='mirror')fx('guard',p);
-   else if(k.id==='calm')fx('calm',p);
+   else if(k.id==='calm'||k.id==='called')fx('calm',p);
+   else if(k.id==='nap')fx('nap',p);
    else if(k.id==='rollback')p.inv=.3;
    else if(k.id==='drift'||k.id==='ideas'){
      // The stick picks the side. Without it, turn towards the open deck.
@@ -395,6 +404,18 @@ function createDuel(pair=[0,1],builds=[],watch=null){
    if(k.id==='cleave')forward=glide(.32,.62,.48);
    if(k.id==='fangs')forward=glide(.08,.65,.7);
    if(k.id==='dance')forward=glide(.08,.78,.6);
+   if(k.id==='sauce')forward=glide(.24,.6,1.7);
+   if(k.id==='crescendo')forward=glide(.08,.7,.9);
+   if(k.id==='note'){
+     // The first step is the lie. The cut comes late.
+     if(cross(.2)){fx('feint',p);p.inv=.3}
+     forward=glide(.34,k.impact,1.9)
+   }
+   // Four slow breaths. Anything that staggers him ends the nap.
+   if(k.id==='nap')for(const f of [.3,.5,.7,.9]){
+     const n=Math.min(k.amount/4,stats(p).life-p.hp);
+     if(cross(f)&&n>0){p.hp+=n;fx('warm',p,n)}
+   }
    if(k.id==='bass'){leap(p,k.arc,was);forward=glide(k.arc.begin,k.arc.end,.9)}
    const o=k.id==='drift'?orbit[p.i]:rival(p),d=dist(p,o)||1;
    if(k.id==='drift'){
@@ -444,7 +465,7 @@ function createDuel(pair=[0,1],builds=[],watch=null){
    if(id==='solar'||id==='phantom'||id==='frost')
      fx(id,p,0,p.x,p.z,p.y+1.2,{attackYaw:yaw});
    if(spec?.damage){
-     const {reach,cone,damage:n,push,breaker}=spec;
+     const {reach,cone,push,breaker}=spec,n=Math.round(spec.damage*(spec.rise?.[part]??1));
      const sy=Math.sin(yaw),cy=Math.cos(yaw),minDot=Math.cos(cone*Math.PI/180);
      const inside=(q,x,z)=>{
        const dx=p.x-x,dz=p.z-z,r=len(dx,dz);
@@ -520,6 +541,7 @@ function createDuel(pair=[0,1],builds=[],watch=null){
    landed&&=o.inv<=0&&level(p,o,trace.move);
    if(landed&&(trace.move==='solar'||trace.move==='phantom'))p.finishLanded=true;
    trace.outcome=landed?damage(p,o,n,true,push,breaker,trace.attackYaw,null,trace.move):'miss';
+   if(trace.move==='sauce'&&['hit','heavy'].includes(trace.outcome)&&o.hp){o.rooted=skillById.sauce.amount;fx('stuck',o,0,o.x,o.z,.12)}
    fx('trace',p,0,p.x,p.z,p.y+1.05,trace);
    if(!landed&&(trace.move==='solar'||(trace.move==='phantom'&&trace.part===1)))whiff(p)
  }
@@ -692,9 +714,9 @@ function createDuel(pair=[0,1],builds=[],watch=null){
      else if(p.action==='idle'||p.action==='guard'){
        // Use only the visible windup at the bot's normal reaction interval.
        // Parry late against Drift and clear the incoming shockwave with a jump.
-       if((tell==='drift'||tell==='ahead'||tell==='zip')&&o.phase>.42&&o.phase<.62&&d<(tell==='zip'?6:4)&&p.sp>=7&&r<.5){a.guard=true;ai.until=g.t+.2}
+       if((tell==='drift'||tell==='ahead'||tell==='zip'||tell==='note')&&o.phase>.42&&o.phase<.62&&d<(tell==='zip'?6:4)&&p.sp>=7&&r<.5){a.guard=true;ai.until=g.t+.2}
        else if(tell==='bass'&&o.phase>.24&&o.phase<.51&&d<5.1&&p.sp>=12&&!p.rooted&&r<.38)a.jump=true;
-       else if(tell==='calm'&&o.phase<.68&&d<4&&r<.8){a.x=ai.side;a.z=-.4}
+       else if((tell==='calm'||tell==='called')&&o.phase<.68&&d<4&&r<.8){a.x=ai.side;a.z=-.4}
        else if(tell==='riptide'&&o.phase>.12&&o.phase<.45&&d<8&&p.sp>=16&&r<.5){a.guard=true;ai.until=g.t+.2}
        else if(o.afloat>.3&&d<4.2&&r<.55){a.z=-.8;a.x=.6*ai.side}
        else if(g.t<ai.until)a.guard=true;
@@ -704,31 +726,34 @@ function createDuel(pair=[0,1],builds=[],watch=null){
        else if(p.chainTime>0&&d<3.5&&r<.62)a.atk=true;
        else if(g.traps.some(t=>(t.late||t.fire)&&teamOf(t.i)!==teamOf(i)&&dist(t,p)<1.9)&&!p.rooted&&r<.7){a.dash=dodgeReady(p);a.x=ai.side;a.z=.4}
        else if(g.traps.some(t=>!t.late&&!t.tide&&!t.fire&&!t.camp&&teamOf(t.i)!==teamOf(i)&&dist(t,p)<(t.wave?3.4:2.4))&&!p.rooted&&r<.58){a.jump=true;a.z=1}
-       else if(style===0&&(has(0,'calm')?(danger||incoming)&&r<.2:(incoming||windup)&&r<.74)&&ready(0))a.skill=0;
+       else if(style===0&&(has(0,'calm')?(danger||incoming)&&r<.2:has(0,'called')?danger&&r<.2||incoming&&r<.74:(incoming||windup)&&r<.74)&&ready(0))a.skill=0;
+       // Haluk naps when nobody can reach him.
+       else if(has(1,'nap')&&ready(1)&&d>6.5&&!incoming&&!windup&&p.hp<stats(p).life-14&&r<.6)a.skill=1;
        else if(has(1,'rollback')&&ready(1)&&past[i][0]?.[2]-p.hp>=12&&r<.75)a.skill=1;
        else if(has(1,'afloat')&&ready(1)&&danger&&r<(p.hp<60?.7:.25))a.skill=1;
        else if(has(0,'drift')&&(incoming||o.action==='guard')&&d<8&&ready(0)&&r<.5){a.skill=0;a.x=ai.side}
        else if(style===2&&((ability(o)==='flash'&&d<7&&o.phase<.56)||(incoming&&r<.8)||(ability(o)==='cleave'&&o.phase<.62&&d<4))&&ready(1)&&has(1,'veil')){a.skill=1;a.x=ai.side}
        else if(style===2&&o.action==='swing'&&o.phase<.42&&d<4&&r<.72&&p.sp>8){a.guard=true;ai.until=g.t+.22}
        else if(style===2&&windup&&d>4){a.x=ai.side;a.z=.57}
-       else if(style===2&&d>3.5&&d<6.7&&spareDodge(p)&&p.sp>=strikeCost[1]&&r<.68){a.dash=true;a.z=1}
+       else if((style===2||has(1,'nap')&&otherStyle===1)&&d>3.5&&d<6.7&&spareDodge(p)&&p.sp>=strikeCost[1]&&r<.68){a.dash=true;a.z=1}
        else if((incoming||danger)&&r<.34&&p.sp>8){a.guard=true;ai.until=g.t+.31}
        else if(p.sp<18){a.z=-.6;a.x=.55*ai.side}
-       else if(style===0&&d<3.45&&ready(2)&&(o.action==='guard'||r<.41))a.skill=2;
-       else if(style===0&&d>3.45&&d<7&&ready(1)&&r<.61)a.skill=1;
+       else if(style===0&&d<(has(2,'sauce')?4.7:3.45)&&ready(2)&&(o.action==='guard'||r<.41))a.skill=2;
+       else if(style===0&&!has(1,'nap')&&d>3.45&&d<7&&ready(1)&&r<.61)a.skill=1;
        else if(style===1&&ability(o)==='mirror'&&o.phase<.68&&d>2.9){a.bow=!p.wait;a.x=.45*ai.side}
        else if(style===1&&(has(1,'camp')?d>4.6&&p.hp<stats(p).life-9:has(1,'promotion')?d>2.5:d<4.4)&&ready(1)&&r<.49)a.skill=1;
        else if(style===1&&(has(2,'zip')?d>3&&d<8&&o.action!=='guard':d<5.8)&&ready(2)&&r<.52)a.skill=2;
        else if(style===1&&d>2.9&&ready(0)&&r<.31)a.skill=0;
        // Stay by his own fire and shoot from there.
        else if(d>3.4&&p.hp<stats(p).life&&g.traps.some(t=>t.camp&&t.i===i&&dist(t,p)<1.9))a.bow=!p.wait;
-       else if(style===2&&(has(2,'riptide')?d>3.3&&d<7.8&&o.action!=='guard':d<3.45)&&ready(2)&&r<.65)a.skill=2;
-       else if(style===2&&(has(0,'wave')?d>2.2&&d<9&&r<.6:d<3.1)&&ready(0)&&r<.85)a.skill=0;
+       else if(has(1,'note')&&ready(1)&&d<4.6&&(o.action==='guard'&&r<.7||danger&&r<.3||r<.14))a.skill=1;
+       else if(has(2,'encore')?p.cool[p.encore??0]>1&&d<(p.encore?4.6:3.1)&&ready(2)&&r<.3:style===2&&(has(2,'riptide')?d>3.3&&d<7.8&&o.action!=='guard':d<3.45)&&ready(2)&&r<.65)a.skill=2;
+       else if(style===2&&(has(0,'wave')?d>2.2&&d<9&&r<.6:has(0,'crescendo')?d<3.1&&r<.5:d<3.1)&&ready(0)&&r<.85)a.skill=0;
        else if(d<stats(p).reach+.36){
          if(r<.67)a.atk=true;
          else if(r<.79&&spareDodge(p)){a.dash=true;a.x=ai.side}
          else {a.z=-.62;a.x=.7*ai.side}
-       }else if(d>5&&!p.wait&&Math.random()<(style===1?.34:style===0?.15:.08))a.bow=true;
+       }else if(d>5&&!p.wait&&Math.random()<(style===1?.34:has(1,'nap')?.34:style===0?.15:.08))a.bow=true;
        else {a.z=.86;a.x=ai.side*(r<.55?.5:0);if(d>7&&r>.91&&spareDodge(p))a.dash=true}
      }
      ai.move=a

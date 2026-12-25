@@ -9,7 +9,9 @@ const measured=[
  [99,23.91,7.38,118,0.3,0.92],
  [100,23.81,6.45,107,0.93,1.15],
  [51,100.74,6.57,120,0,0.78],
- [89,23.91,6.7,104,1.5,1.79]
+ [89,23.91,6.7,104,1.5,1.79],
+ [89,23.81,5.55,128,0.72,1.35],
+ [153,23.91,7.07,102,0.3,1.48]
 ];
 const attributes=['Power','Bow','Speed','Health','Guard','Control'];
 // The best fighter at something gets 95, the weakest 55. Equipment adds its own percent on top.

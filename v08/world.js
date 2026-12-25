@@ -391,7 +391,7 @@ function makeWorld(canvas){
        move:e.move,counter:e.counter,part:e.part||0,outcome:e.outcome,age:elapsed,duration:e.outcome==='miss'?.142:.184});
      return;
    }
-   if(elapsed<.05){const water={wave:[14,2.6],splash:[26,3.7],afloat:[16,2.7],riptide:[10,1.9]}[type];if(water)spray(e.x,e.z,...water,yaw,random);if(type==='kindle')spray(e.x,e.z,14,2.3,yaw,random,0xffe9a8,0xff8a2e);if(type==='douse')dust(e.x,e.z,9,1.5,random)}
+   if(elapsed<.05){const water={wave:[14,2.6],splash:[26,3.7],afloat:[16,2.7],riptide:[10,1.9]}[type];if(water)spray(e.x,e.z,...water,yaw,random);if(type==='kindle')spray(e.x,e.z,14,2.3,yaw,random,0xffe9a8,0xff8a2e);if(type==='douse')dust(e.x,e.z,9,1.5,random);if(type==='stuck')spray(e.x,e.z,18,2.1,yaw,random,0xe0533a,0x7a1d12)}
    if(type==='wave'||type==='riptide')return;
    if(burstTime[type]){
      makeImpact({type,x:e.x,y:e.y,z:e.z,hero,age:elapsed,duration:burstTime[type]});
@@ -1011,6 +1011,19 @@ function makeWorld(canvas){
        const b=i*TAU/14,s=rise(.43,.46+(i%3)*.03),r=(i%2?.55:.34)*s;
        shard(x-.46+r*sin(b),1.85+r*cos(b)+s*(.55-.3*s),-.18,
          .053*sin(b),.053*cos(b),.002,.021,i%2?0xff692c:0xffdd77,w,over)
+     }
+   }else if(h===8){
+     // Each clap sends a lazy ring across the floor.
+     for(const clap of [.5,.62,.74,.86]){
+       const s=unit((t-clap)/.22);
+       ground(ring,glow,.9*(1-s)*unit(s*12),x,0,.25+s*.9)
+     }
+   }else if(h===9){
+     // The notes of the last bar drift up beside him.
+     const w=rise(.08,.2)*(1-rise(.6,.25));
+     for(let i=0;i<6;i++){
+       const s=(t*1.4+i/6)%1,note=fx(gem,i%2?glow:col,w*(1-s),x+.55+.16*sin(i*2.1+t*9),.7+1.1*s,-.3,1,over);
+       note.scale.set(.05,.065,.03);note.rotation.z=.4
      }
    }else{
      const w=rise(.38,.34);

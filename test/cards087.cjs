@@ -15,7 +15,7 @@ function use(hero, range, input, seconds) {
     const a = STILL(); input(a, i, p); tick([a, STILL()]);
     const id = p.action === 'skill' ? roster[hero].skills[p.skill].id : '';
     if (q.action === 'stun' || q.rooted > 0) o.held += 1 / 60;
-    if (p.inv > 0 || id === 'mirror' || id === 'calm' && p.phase < .88) o.safe += 1 / 60;
+    if (p.inv > 0 || id === 'mirror' || (id === 'calm' || id === 'called') && p.phase < .88) o.safe += 1 / 60;
     if (p.afloat > 0) o.safe += .5 / 60; // Half the damage still gets through.
     o.travel = Math.max(o.travel, Math.hypot(p.x - start.x, p.z - start.z));
     o.boost ||= p.boost > 0;

@@ -57,16 +57,22 @@ const drillList=(()=>{
    zip:['Hook your rival from a distance and land the kick. They could still block it or step aside.'],
    wave:['Send the wave straight at your rival. They could jump over it or step aside.'],
    afloat:['Cast it before Kaien’s swing lands. You stay on your feet, so strike straight back.',60,true],
-   riptide:['Drag your rival in, then strike as they reach your blades.']
+   riptide:['Drag your rival in, then strike as they reach your blades.'],
+   called:['Start it before the hit. Strike as soon as you turn the blade aside.',60,true],
+   nap:['Lie down while your rival is far away. Sleep through all four breaths.'],
+   sauce:['Sweep through the held guard. Your rival sticks to the spot.'],
+   crescendo:['Stay close. One press plays all three cuts, each harder than the last.'],
+   note:['Fake first, then cut past the held guard. A late parry would stop you.'],
+   encore:['Play Crescendo, then Encore while it recharges. Land all three cuts of the repeat.']
  };
  roster.forEach((fighter,hero)=>{
    const rival=hero?0:1;
    fighter.skills.forEach(({id,name,range},slot)=>{
      const [tip,go=0,timed=false]=coaching[id];
-     const follow=['promotion','calm','afloat','riptide'].includes(id);
+     const follow=['promotion','calm','called','afloat','riptide'].includes(id);
      const startRange={promotion:2.4,rollback:2.6}[id]??range;
      list.push({id,group:'fighter',hero,rival,slot,range:startRange,go,timed,
-       title:name,tip,keys:'QER'[slot]+(follow?' → J':''),touch:name+(follow?' → Strike':'')})
+       title:name,tip,keys:id==='encore'?'Q → R':'QER'[slot]+(follow?' → J':''),touch:id==='encore'?'Crescendo → Encore':name+(follow?' → Strike':'')})
    });
    const ending=[
      'Bring the blade down from above.',
@@ -98,9 +104,10 @@ function drillExample(index,t){
    case 'breaker':a.guard=a.guardTap=a.dash=t===116;break;
    default:
      if(slot===3)a.atk=[20,39,70].includes(t);
-     else if(t===({mirror:73,veil:93,rollback:145,calm:83,afloat:75}[id]??20))a.skill=slot;
+     else if(t===({mirror:73,veil:93,rollback:145,calm:83,called:83,afloat:75,encore:90}[id]??20))a.skill=slot;
+     if(id==='encore'&&t===20)a.skill=0;
      if(id==='promotion')a.atk=t===78;
-     if(id==='calm')a.atk=t===116;
+     if(id==='calm'||id==='called')a.atk=t===116;
      if(id==='afloat')a.atk=t===112;
      if(id==='riptide')a.atk=t===66
  }
@@ -112,18 +119,18 @@ function createDrill(index){
  const [p,q]=g.players,skill=roster[hero].skills[slot];
  g.stage='fight';g.count=0;p.z=range/2;q.z=-range/2;
  if(id==='promotion')p.sp=40;
- if(id==='camp')p.hp-=20;
+ if(id==='camp'||id==='nap')p.hp-=20;
  const drill={g,tick,done:false,miss:false,cue:''};
  let t=0,hits=0,setup=false;
  const distance=()=>len(p.x-q.x,p.z-q.z);
  function opponent(){
    const b=STILL();
    switch(id){
-     case 'guard':case 'counter':case 'rollback':case 'calm':case 'veil':case 'afloat':b.atk=t===90;break;
+     case 'guard':case 'counter':case 'rollback':case 'calm':case 'called':case 'veil':case 'afloat':b.atk=t===90;break;
      case 'dodge':case 'jump':case 'breaker':if(t===90)b.skill=2;break;
      case 'parry':case 'buffer':if(t===90)b.skill=0;break;
      case 'mirror':b.bow=t>=45&&t<90;break;
-     case 'cleave':case 'drift':b.guard=true;break
+     case 'cleave':case 'drift':case 'sauce':case 'note':b.guard=true;break
    }
    return b
  }
@@ -156,7 +163,7 @@ function createDrill(index){
        if(p.dodgeQueued)return 'Dodge queued';
        return p.hitStun&&p.duration-p.elapsed>STEP+1e-9?'Dodge now':'Watch the second cut';
      case 'breaker':return canBreak(p)?'Guard + Dodge':'Wait for a hit';
-     case 'counter':case 'calm':
+     case 'counter':case 'calm':case 'called':
        if(p.counterStrike)return 'Counterattack';
        if(p.counter>0)return 'Strike now';
        if(id==='counter')return 'Dodge now';
@@ -164,7 +171,9 @@ function createDrill(index){
      case 'promotion':if(p.boost>0&&p.action!=='skill')return 'Strike now';break;
      case 'rollback':if(!p.cool[slot])return 'Rewind now';break;
      case 'afloat':case 'riptide':if(setup&&p.action==='idle')return 'Strike now';break;
-     case 'camp':if(g.traps.length)return 'Stay by the fire · '+hits+' / 3'
+     case 'camp':if(g.traps.length)return 'Stay by the fire · '+hits+' / 3';break;
+     case 'nap':if(p.action==='skill')return 'Sleep on · '+hits+' / 4';break;
+     case 'encore':if(!setup)return p.cool[0]>0&&p.action!=='skill'?'Encore now':p.cool[0]>0?'Wait…':'Crescendo first'
    }
    if(p.cool[slot]>0){
      if(hits&&skill.hits.length>1)return hits+' / '+skill.hits.length;
@@ -175,7 +184,7 @@ function createDrill(index){
  function retryHint(){
    if(id==='combo'||slot===3)return 'Release Strike between hits and tap again on the cue.';
    if(setup&&(id==='afloat'||id==='riptide'))return 'Strike straight after '+skill.name+'.';
-   if((id==='counter'||id==='calm')&&setup)return 'Stay close and strike as soon as Counter lights up.';
+   if(['counter','calm','called'].includes(id)&&setup)return 'Stay close and strike as soon as Counter lights up.';
    return {
      move:'Hold forward until you reach sword range.',
      strike:'Get closer before you swing.',
@@ -194,7 +203,10 @@ function createDrill(index){
      rollback:'Let the stun end, then use Rollback right away.',
      calm:'Use Still Water just before the hit.',
      camp:'Light the fire and stay within two steps of it.',
-     afloat:'Use Unsinkable before the swing lands.'
+     afloat:'Use Unsinkable before the swing lands.',
+     called:'Use Called It just before the hit.',
+     nap:'Start the nap and touch nothing until he gets up.',
+     encore:'Use Crescendo first. Press Encore as soon as it ends, and stay close.'
    }[id]||'Stay at the starting distance and use '+skill.name+'.'
  }
  function tick(a=STILL()){
@@ -244,7 +256,7 @@ function createDrill(index){
        win=event('feint');
        late=canFeint(p)&&p.elapsed+STEP+1e-9>=FEINT.window;
        break;
-     case 'counter':case 'calm':
+     case 'counter':case 'calm':case 'called':
        if(incoming){
          setup=id==='counter'?event('perfect'):event('parry')&&p.counter>0;
          late=!setup
@@ -277,7 +289,19 @@ function createDrill(index){
        break;
      case 'promotion':win=p.boost>0&&cut('swing');break;
      case 'deadline':win=event('deadline')&&q.rooted>0;break;
-     case 'drift':win=guarding&&cut(id);break;
+     case 'drift':case 'note':win=guarding&&cut(id);break;
+     case 'sauce':win=cut(id)&&event('break',1)&&q.rooted>0;break;
+     case 'nap':
+       if(event('warm'))hits++;
+       win=hits===4;
+       late=p.cool[slot]>0&&p.action!=='skill';
+       break;
+     case 'encore':
+       if(event('encore')){setup=true;hits=0}
+       if(setup&&cut('crescendo')&&trace.part===hits)hits++;
+       late=setup&&trace?.move==='crescendo'&&!landed;
+       win=hits===3;
+       break;
      case 'rollback':win=fx.some(f=>f.i===0&&f.type==='undo'&&f.amount>0);break;
      case 'ember':case 'camp':
        if(event(id==='ember'?'burn':'warm',id==='ember'?1:0))hits++;

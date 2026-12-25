@@ -43,7 +43,7 @@ function open(more,saved){
  console.log('PASS every list covers all '+n+' fighters, also on the relay')
 }
 for(const more of [1,4,12]){
- const n=8+more,last=n-1,{w,run,errors,all}=open(more);
+ const n=served.length+more,last=n-1,{w,run,errors,all}=open(more);
  assert.equal(run('roster.length'),n);
  run('preference='+last);
  for(const kind of ['classic','tour','survival']){run(`setup('${kind}')`);assert.equal(all('.roster button').length,n,kind)}
@@ -64,7 +64,7 @@ for(const more of [1,4,12]){
  assert.deepEqual(errors,[]);
  w.close()
 }
-console.log('PASS menus, cards, career, teams, Survival and fights with 9, 12 and 20 fighters');
+console.log('PASS menus, cards, career, teams, Survival and fights with '+[1,4,12].map(more=>served.length+more).join(', ')+' fighters');
 {
  // A borrowed look brings the body. Weapons and motion still follow the style.
  const library=page.match(/<script>([\s\S]*?)<\/script>/)[1],T={};
@@ -72,8 +72,9 @@ console.log('PASS menus, cards, career, teams, Survival and fights with 9, 12 an
  const {createFighter,cast}=Function('THREE',[after(read('v08/engine.js'),roster,guests(8)),read('v07/people.js'),read('v07/fighters.js')].join('\n;\n')+
   ';return {createFighter,cast:roster}')(T);
  const count=m=>{let n=0;m.root.traverse(o=>{if(o.isMesh)n+=o.geometry.attributes.position.count});return n};
- for(const [hero,lite] of [[8,false],[11,true],[15,false]]){
-  const m=createFighter(hero,lite);assert.equal(count(m),count(createFighter(hero-8,lite)));
+ const base=served.length;
+ for(const [hero,lite] of [[base,false],[base+3,true],[base+7,false]]){
+  const m=createFighter(hero,lite);assert.equal(count(m),count(createFighter(hero-base,lite)));
   for(const action of ['idle','swing','skill'])m.pose({hero,action,combo:1,skill:0,hp:cast[hero].life,x:0,y:0,z:0,yaw:0,phase:.4},.1,1/60,0);
   m.root.updateMatrixWorld();m.root.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)))
  }
@@ -81,17 +82,17 @@ console.log('PASS menus, cards, career, teams, Survival and fights with 9, 12 an
 console.log('PASS a new fighter can borrow a body until it has its own');
 {
  // Progress outlives a visit to a version that does not know the newest fighters.
- const saved={v:1,fighters:Array.from({length:10},(_,i)=>fighter(60*i))};
+ const more=served.length+2,saved={v:1,fighters:Array.from({length:more},(_,i)=>fighter(60*i))};
  const {w,run,errors}=open(0,saved);
  run("loadCareer(guestData().career);earnCareer(0,true,[1,0,0])");
  const after=JSON.parse(w.localStorage.getItem('dusk.career.v1')).fighters;
- assert.equal(after.length,10);assert.ok(after[0].xp>0);assert.deepEqual(after.slice(1),saved.fighters.slice(1));
- run("restoreProfile({career:readCareer(),lessons:['move','finisher-9','<b>'],best:1})");
- assert.deepEqual([...run('profileData().lessons')],['move','finisher-9']);
+ assert.equal(after.length,more);assert.ok(after[0].xp>0);assert.deepEqual(after.slice(1),saved.fighters.slice(1));
+ run("restoreProfile({career:readCareer(),lessons:['move','finisher-"+(more-1)+"','<b>'],best:1})");
+ assert.deepEqual([...run('profileData().lessons')],['move','finisher-'+(more-1)]);
  // Statistics of a newer version may name them too.
- const row={matches:30,wins:20,rivals:Array(10).fill([25,10])};
- const groups=run('groupFighterStats')({'9-classic-person-balanced':row,'0-classic-person-balanced':row});
- assert.deepEqual([groups.duel.length,groups.duel[0].rivals.length],[1,8]);
+ const row={matches:30,wins:20,rivals:Array(more).fill([25,10])};
+ const groups=run('groupFighterStats')({[(more-1)+'-classic-person-balanced']:row,'0-classic-person-balanced':row});
+ assert.deepEqual([groups.duel.length,groups.duel[0].rivals.length],[1,served.length]);
  assert.deepEqual(errors,[]);w.close()
 }
 console.log('PASS older pages keep the progress of newer fighters');
