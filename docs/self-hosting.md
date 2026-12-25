@@ -1,12 +1,9 @@
-# Self-host Dusk Duel
+# Self-hosting
 
-[Current release](v0.8.md) · [Victory animations](victories.md) · [Testing](../CONTRIBUTING.md) · [Roadmap](roadmap.md)
-
-**Upgrading to v0.14.0?** Protocol 17 changes the relay too. Deploy the page and every module in `deploy/`, including the new `ranked.py`, together between matches, then restart the relay. Older tabs are asked to reload. Saved careers and fighter statistics stay valid: a newcomer starts at zero. Keep the profile database in place. Coming from v0.8.3 or older, check that the proxy forwards JSON requests to `/duel?matches=1` for the public lobby and live stats.
+How to run your own server for online matches and account saves. To play solo, you only need to open `work/v08/index.html` in a browser.
 
 | Goal | What you need |
 | --- | --- |
-| Play solo, including 2v2 with an AI teammate | Open `work/v08/index.html` in a browser. Guest progress depends on browser storage. |
 | Test with friends on a local network | Run the [local HTTPS server](#play-locally). |
 | Host online matches and account saves | Serve the page at `/` and the relay at `/duel` on the same HTTPS host and port. See [reverse proxy setup](#put-the-game-behind-a-reverse-proxy). |
 
@@ -32,23 +29,12 @@ One computer can host four players on a trusted local network. Use separate brow
 
 For a local network match, add `--address` followed by the host's private IPv4 address. Allow TCP port 8443 from your local network only. Use `--port` to change it.
 
-## Start a two-player match
-
-1. Open `https://127.0.0.1:8443/` or the corresponding local address. Select **Host duel** or **World Tour → Online**.
-2. Choose an arena and fighter. Select **Host public match** and keep the tab open. On the second device, open **Duel lobby → Open matches** and select **Join**.
-3. Pick a different fighter on the second device. In World Tour choose a different home arena too.
-4. Both players press **Ready to fight**. Confirm they see the same arena and score.
-
-For an invitation, select **Private match → Create match link** in step 2. Share the link privately. The guest opens it and selects **Join match**.
-
-## Start a Team Duel
-
-Choose **Team Duel → Co-op** to face two computer rivals or **Four players** for two human teams. Pick an arena and upgrade rules. Select **Host public match** for guests to join from **Duel lobby**. For a private game, select **Private match → Create team link**. Guests open the shared link and select **Join lobby**. Play starts when everyone selects **Ready**.
+To try a match, open the address on two devices or in two browser profiles, host with **Host duel** on one and join through **Duel lobby → Open matches** on the other. The [player guide](player-guide.md#duel-lobby-and-live-stats) explains the lobby and private links.
 
 ## Put the game behind a reverse proxy
 
 1. Serve only the built page at `/`. Review the [asset terms](../ASSETS.md) before distributing a build. The page contains its own icon. Messengers load the [preview picture](invite.jpg) from this repository, so point `og:image` in [pack.py](../v08/pack.py) to a public address of your own when you change the artwork. iPhones before iOS 26 ignore the embedded icon and show a screenshot of the page.
-2. Install [rooms.py](../deploy/rooms.py), [teams.py](../deploy/teams.py), [reconnect.py](../deploy/reconnect.py), [directory.py](../deploy/directory.py), [usage.py](../deploy/usage.py) and [profiles.py](../deploy/profiles.py) together outside the web root. Keep the backend private.
+2. Install [rooms.py](../deploy/rooms.py), [teams.py](../deploy/teams.py), [reconnect.py](../deploy/reconnect.py), [directory.py](../deploy/directory.py), [ranked.py](../deploy/ranked.py), [matchlog.py](../deploy/matchlog.py), [usage.py](../deploy/usage.py), [guests.py](../deploy/guests.py) and [profiles.py](../deploy/profiles.py) together outside the web root. Keep the backend private.
 3. Forward **all methods** on the exact path `/duel` to one relay process. Preserve query strings, WebSocket upgrades, the browser's `Origin`, cookies and `Set-Cookie`. Overwrite `X-Duel-IP` with the actual client address for rate limiting.
 
 | Request | Purpose |
@@ -81,18 +67,24 @@ reverse_proxy /duel 127.0.0.1:8090 {
 
 Give the second copy its own hostname, service, socket and `STATE_DIRECTORY`, and set `DUEL_ORIGIN` to its address. If the hostname starts with `test-`, the title screen shows **TEST**. Browsers keep guest progress and sign-ins apart by hostname. Send `X-Robots-Tag: noindex` so that search engines skip it.
 
-## Keep saves across releases
+## Upgrade
+
+1. Back up the database with SQLite's backup facility, or stop writes before copying it. Keep the previous page and server files for a rollback.
+2. Between matches, replace the page and every module in `deploy/` together, then restart the relay. A restart closes all rooms.
+3. Refresh all tabs and issue new invitations. The relay refuses tabs with another network protocol. If versions differ, check proxy and browser caches.
+
+Saves and statistics stay valid across versions.
+
+## Stored data
 
 - **Storage.** The service saves `profiles.sqlite3` under `STATE_DIRECTORY`, defaulting to `~/.local/share/dusk-duel`. With systemd, add `StateDirectory=dusk-duel` under `[Service]`. Keep storage outside the repository, release and web root. Restrict access to the service account.
-- **Backup.** Before an upgrade, use SQLite's backup facility or stop writes before copying the database. Keep the previous page and relay files available for rollback.
 - **Stats.** With `STATE_DIRECTORY` set, the relay writes only the dates and anonymous counts of public starts and finishes for seven UTC days to `duel-totals.json`. Otherwise totals reset on restart. Room details and live scores stay in memory. Private and solo games never enter these stats.
-- **Fighter statistics.** `duel-usage.json` in the same folder holds sums per release, fighter and kind of match, including solo and private ones. It never holds names, accounts, addresses, dates or single matches. Players can switch their reports off. Delete the file while the relay is stopped to start again from zero. If the page has an address that starts with `test-`, answers to [Help us test](development-mode.md#test-tools) go to `duel-feedback.json`, also as sums only.
+- **Fighter statistics.** `duel-usage.json` in the same folder holds sums per release, fighter and kind of match, including solo and private ones. It never holds names, accounts, addresses, dates or single matches. Players can switch their reports off. Delete the file while the relay is stopped to start again from zero. If the page has an address that starts with `test-`, answers to [Help us test](balance.md#test-tools) go to `duel-feedback.json`, also as sums only.
 - **Match records.** `duel-matches.sqlite3` in the same folder holds one row per match and browser, with the account name of a signed-in player. Records leave after 30 days, or earlier once the file holds 300 MB. No request returns them. Keep the file as private as the saves. Delete it while the relay is stopped to remove all records.
 - **Ranked duels.** The table `ranked` in `profiles.sqlite3` holds every ranked result with both account numbers, fighters, score, host and time. Ratings are calculated from it. It stays when an account is deleted, without the name. A duel with the state `disputed` counts for nobody until you set `ok` or `dropped`.
-- **Feedback.** `duel-notes.json` in the same folder holds the newest 500 texts that players sent with the [Feedback](v0.8.md#feedback) link, each under its version. No request returns them, so read the file on the server. A player may write something personal, so keep it as private as the saves.
-- **Relay changes.** A restart closes all rooms. Refresh all tabs and issue new invitations. If versions differ, check proxy and browser caches.
+- **Feedback.** `duel-notes.json` in the same folder holds the newest 500 texts that players sent with the [Feedback](player-guide.md#feedback) link, each under its version. No request returns them, so read the file on the server. A player may write something personal, so keep it as private as the saves.
 
-Accounts have [name and passphrase limits](v0.8.md#saves-and-devices) and no reset flow. The service stores a salted scrypt verifier and hashes session tokens. Secure, HttpOnly, SameSite=Strict cookies apply to `/duel` for up to 30 days. Exclude credentials, cookies and request bodies from logs.
+Accounts have [name and passphrase limits](player-guide.md#saves-and-devices) and no reset flow. The service stores a salted scrypt verifier and hashes session tokens. Secure, HttpOnly, SameSite=Strict cookies apply to `/duel` for up to 30 days. Exclude credentials, cookies and request bodies from logs.
 
 To test sync, equip an unlocked item on a test account. Wait for **Synced**, sign in from a second browser profile and check the item. Sign out on both devices.
 
@@ -110,6 +102,6 @@ To test sync, equip an unlocked item on a test account. Wait for **Synced**, sig
 - The host browser simulates combat. Guests send inputs and receive snapshots. The relay checks message types, seats and limits. Combat results and career progress are self-reported, so this service is intended for casual play.
 - All public games and Team Duels use only the relay. In private one-on-one games, browsers try WebRTC for inputs and snapshots using Google's STUN service for address discovery. They fall back to the relay when the direct path is unavailable. Keep the WebSocket open for signaling, pause and final results.
 
-## Test without certificates
+## Test
 
-With the Python environment above and Node.js 24, run `npm ci --prefix test` and `.venv/bin/python tools/check.py --full`. These [tests](../CONTRIBUTING.md#pick-a-focused-test) run locally. For a quick directory check use `.venv/bin/python test/directory084.py`. After deployment, verify profile sync and join both public match types. Check **Duel lobby → Live stats** in a separate tab and confirm private games stay hidden.
+`.venv/bin/python tools/check.py --full` runs the [full suite](../CONTRIBUTING.md#setup) locally and needs no certificate. After a deployment, check that saves sync, join a public duel and a public team match, and confirm in **Live stats** that private games stay hidden.

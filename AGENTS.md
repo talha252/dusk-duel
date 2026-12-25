@@ -1,19 +1,21 @@
 # Working on Dusk Duel
 
-**Active client** [v0.16.0](docs/v0.8.md) · **Network protocol** 17 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
+Rules and a source map for anyone who changes the code, people and coding agents alike.
 
-1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
-2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
-3. Rebuild affected clients and run the relevant tests. Follow the [contributor guide](CONTRIBUTING.md) for setup, browser checks and review evidence.
+1. Run `python3 tools/check.py` from the repository root with Python 3.12 and Node.js 24. It needs no extra packages.
+2. Find the source in the map below. Read [Architecture](docs/architecture.md) before changing timing, saves or network state.
+3. Rebuild the page and run the tests named in the map. [Contributing](CONTRIBUTING.md) covers setup, browser checks and releases.
+
+The game version is in `v08/pack.py`. The network protocol is `VERSION` in `deploy/reconnect.py` and `networkVersion` in `v08/reconnect.js`.
 
 ## Edit map
 
 | Goal | Source | Focused verification |
 | --- | --- | --- |
 | Fighter and skill values: health, speed, damage, reach, cooldown, stamina, colors, names and texts | `v08/roster.js`, one block per fighter | `node test/roster093.cjs`, `node test/cards087.cjs`, `node tools/lab.cjs --base main` |
-| A new fighter or skill | Add the block at the end of `v08/roster.js`, then follow the list that `node test/roster093.cjs` prints | `node test/roster093.cjs`, then [add a move](docs/architecture.md#add-a-move) |
-| Combat, bot decisions or tuning | `v08/engine.js` | `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs`. For bow and sword also `node test/aim120.cjs` and `node test/bowplan.cjs`. For balance `node tools/lab.cjs --base main` |
-| Team lobby, targeting or relay | `v08/team.js`, `v08/team.css`, `v08/squad.js`, `deploy/teams.py` | `python3 test/teamnet08.py` and a four-seat match |
+| A new fighter or skill | Steps to [add a fighter](docs/architecture.md#add-a-fighter) or [add a move](docs/architecture.md#add-a-move). Starts at the end of `v08/roster.js` | `node test/roster093.cjs` lists what is missing, then `node test/cast094.cjs` |
+| Combat, bot decisions or tuning | `v08/engine.js` | `node test/engine05.cjs`, `node test/combos05.cjs`, `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs`. For bow and sword also `node test/aim120.cjs` and `node test/bowplan.cjs`. For balance `node tools/lab.cjs --base main` |
+| Team lobby, targeting or relay | `v08/team.js`, `v08/team.css`, `v08/squad.js`, `deploy/teams.py` | `python3 test/teamnet08.py`, `python3 test/check05.py teamlobby08.cjs` and a four-seat match |
 | Public lobby and live stats | `v08/lobby.js`, `v08/lobby.css`, `deploy/directory.py` | `python3 test/directory084.py` and `python3 test/check05.py lobby084.cjs` |
 | Ranked duels, ratings and leaderboard | `v08/ranked.js`, `v08/ranked.css`, `deploy/ranked.py` | `python3 test/ranked130.py`, then [a duel with two accounts](docs/architecture.md#ranked-duels) |
 | Fighter statistics | `v08/usage.js`, `deploy/usage.py` | `python3 test/usage086.py` and `python3 test/check05.py usage086.cjs` |
@@ -26,17 +28,16 @@
 | Balance lab and its players | `tools/lab.cjs`, `tools/players.cjs` | `node test/lab091.cjs` |
 | Poses, movement or contact | `v08/moves.js` for a fighter's own motions, `v07/fighters.js` for the rig, `v08/world.js` for effects | `node test/poses05.cjs` and inspect the move viewer |
 | Weapons, armor and other goods, coins, the gear bonus and the shop | `v08/arms.js`, `v08/goods.js`, `v08/market.js`, `v08/market.css`, `v08/forge.js`, `deploy/profiles.py`, `deploy/teams.py` | `node test/market103.cjs`, then [read about looks](docs/architecture.md#market) |
-| Victory animations | `win` in `v08/moves.js`, `honours` in `v08/world.js`, `v08/victory.js`, `v08/showcase.js` | `node test/victory083.cjs` and [visual checks](docs/victories.md) |
+| Victory animations | `win` in `v08/moves.js`, `honours` in `v08/world.js`, `v08/victory.js`, `v08/showcase.js` | `node test/victory083.cjs` and [browser checks](CONTRIBUTING.md#check-in-a-browser) |
 | Introductions | `v08/intro.js`, `v08/intro.css`, `film` in `v08/roster.js` | `node test/intro105.cjs`, then [watch the film](docs/architecture.md#introductions) |
 | Lessons and reference | `v07/drills.js`, `v08/handbook.js`, `v07/tutorial.js`, `v07/tutorial.css`, `v08/main.js` | `node test/drills07.cjs`, then `node test/tutorial07.cjs` and `node test/first096.cjs` on the rebuilt page |
-| A new fighter | [Steps](docs/architecture.md#add-a-fighter), `deploy/reconnect.py` | `node test/cast094.cjs` |
 | Fighters from the admin panel | [How they work](docs/architecture.md#fighters-from-the-admin-panel), `deploy/guests.py`, `madeFighter()` in `v08/roster.js` | `python3 test/guests100.py` and `node test/cast094.cjs` |
 | Routes, solo progress or health | `v08/modes.js`, `v08/menu.js`, `v08/main.js` | `node test/modes06.cjs` and `python3 test/check05.py tour06.cjs` |
-| Location, camera or CPU rendering | `v06/arena.js`, [eleven scene modules](docs/architecture.md#arenas), `v08/world.js`, `v06/software.js` | Compare panoramas and fights in WebGL and fallback at desktop and phone sizes |
+| Location, camera or CPU rendering | `v06/arena.js`, [scene modules](docs/architecture.md#arenas), `v08/world.js`, `v06/software.js` | Compare panoramas and fights in WebGL and fallback at desktop and phone sizes |
 | Menus, controls and layout | `v08/menu.js`, `v08/main.js`, `v08/edition.css`, `v07/journey.css`, `v07/extras.css` | `python3 test/check05.py defense05.cjs`, `node test/hud082.cjs` |
 | Sound and move viewer | `v06/soundscape.js`, `v08/showcase.js` | `node test/picks082.cjs` and browser checks for sound and mute |
 | Checks and comparison tools | `tools/check.py`, `tools/source.cjs`, `tools/same.cjs`, `test/lint.cjs`, `ruff.toml` | `python3 tools/check.py --lint` and `node test/same093.cjs` |
-| Duel transport or hosting | `v08/main.js`, `v08/online.js`, `v08/reconnect.js`, `deploy/reconnect.py`, `deploy/rooms.py`, `tools/serve.py` | `python3 tools/check.py --full` |
+| Duel transport or hosting | `v08/main.js`, `v08/online.js`, `v08/reconnect.js`, `deploy/reconnect.py`, `deploy/rooms.py`, `tools/serve.py` | `python3 test/check05.py --all`, then `python3 tools/check.py --full` |
 
 ## Source and generated files
 
@@ -58,10 +59,31 @@
 - **Market.** Sell gear that fits a dark samurai legend. Only a few hats are jokes, marked `fun`. Never reuse the ID of a good, and leave prices alone once they are out. A good that is removed gives its price back by itself, so remove one only if the owner asks. Gear reaches a fight only through `gearBonus()` in `careerBuild()`, so it counts with Full upgrades, stops at 8% and is nothing in Balanced. Only show goods of other players through `cleanLook()`.
 - **Progress.** Use base stats in Balanced, lessons and previews. Validate upgraded builds. Award XP once per decided result. Preserve guest saves and check cloud revisions.
 - **[Tutorial](docs/architecture.md#tutorial).** Keep drills local at 60 Hz and preserve saved IDs. Update `coaching`, contacts and `drillExample()` in `v07/drills.js` for new skills. Paused matches expose only the reference.
-- **[Network](CONTRIBUTING.md#pick-a-focused-test).** Update both ends, validation and tests together. Bump protocol for incompatible messages. Test rematches on WebRTC, relay and Team Duel. Preserve the shared 15-second window and keep private seat tickets in memory.
+- **[Network](docs/architecture.md#network-ownership).** Update both ends, validation and tests together. Bump protocol for incompatible messages. Test rematches on WebRTC, relay and Team Duel. Preserve the shared 15-second window and keep private seat tickets in memory.
 - **[Public matches](docs/architecture.md#public-rooms-and-live-stats).** Use the relay and a separate public ID. Keep private rooms out of listings, live scores and daily counts. Persist only anonymous daily counts and [fighter statistics](docs/architecture.md#fighter-statistics). Texts from the feedback link stay in a file of their own, and no request returns them. Never add names, dates or single matches to them. Those belong in the [match records](docs/architecture.md#match-records), which only the admin panel reads. Respect the player's switch for both, and keep the notice true when a record holds more.
 - **Distribution.** Preserve offline solo play, notices and [reserved assets](ASSETS.md). Keep credentials, cookies, account data and SQLite files out of logs, matches and source control. Exclude private links and machine paths from fixtures and reports.
 
 ## Before handing off
 
-Run `python3 tools/check.py` after rebuilding and the full suite for multiplayer changes. GitHub also runs `--lint`, so run it too. After moving or tidying code, run `node tools/same.cjs --base main` and report its answer: [fights must be the same](CONTRIBUTING.md#move-code-without-changing-play). Inspect visible changes in a browser. For touch or layout changes, include a phone check and distinguish emulation from physical testing. Report player impact, tests and gaps. Update the relevant guide and [roadmap](docs/roadmap.md) if the scope changed. Pushing to main makes the server test the new version and put it on the test address. The owner publishes it. Merge only with the owner's approval.
+1. Rebuild the page and run `python3 tools/check.py`. For multiplayer changes run `--full`. GitHub also runs `--lint`, so run it too.
+2. After moving or tidying code, run `node tools/same.cjs --base main` and report its answer. [Fights must be the same](CONTRIBUTING.md#move-code-without-changing-play).
+3. Inspect visible changes in a browser. For touch or layout changes include a phone check, and say whether it was emulated.
+4. Update the documents below and report the effect on players, the tests and the gaps.
+5. Merge only with the owner's approval. A merge puts the tested version on the test address, and the owner [publishes](CONTRIBUTING.md#release) it.
+
+## Documents
+
+Each fact has one place. Link to it instead of repeating it.
+
+| Document | Holds |
+| --- | --- |
+| [README](README.md) | What the game is, how to play and where to read more. No release news |
+| [Changelog](CHANGELOG.md) | What changed for players, one short list per version |
+| [Player guide](docs/player-guide.md) | The rules of today's game, without version history |
+| [Roadmap](docs/roadmap.md) | What comes next and open questions. Remove an entry when it ships |
+| [Architecture](docs/architecture.md) | How the code works and why |
+| [Balance and testing](docs/balance.md) | Test tools, targets and measured results |
+| [Cups and seasons](docs/competitive.md) and [Code cleanup](docs/cleanup.md) | Plans for larger work |
+| [Self-hosting](docs/self-hosting.md) | Running a server, and what it stores |
+
+Write short, neutral sentences. The hosted game adds a paragraph of its own to `docs/architecture.md` and `docs/player-guide.md`. Renaming these files or rewriting the paragraphs around "Public rooms and live stats" and "Duel lobby and live stats" can stop the server's next update, so try the merge first.

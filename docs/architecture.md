@@ -1,43 +1,28 @@
-# Dusk Duel architecture
+# Architecture
 
-[Player guide](v0.8.md) · [Build and test](../CONTRIBUTING.md) · [Roadmap](roadmap.md)
+How the engine, the rendering and the network work. The [source map](../AGENTS.md#edit-map) lists the files and tests for each area.
 
-**Start with one match.** The menu picks a mode and fighters. The engine decides what happens. The renderer turns that state into animation. At the final result the client saves progress and offers a rematch.
+| Topic | Sections |
+| --- | --- |
+| Rules | [Match formats](#match-formats) · [Follow a hit](#follow-a-hit-through-the-engine) · [Career and saves](#career-and-saves) |
+| Presentation | [Arenas](#arenas) · [Motion](#presentation-only-motion) · [Fighter models](#fighter-models) |
+| Extending | [Add a fighter](#add-a-fighter) · [Add a move](#add-a-move) · [Tutorial](#tutorial) |
+| Online | [Network](#network-ownership) · [Ranked duels](#ranked-duels) · [Latency](#latency-compensation) · [Reconnecting](#reconnecting-during-a-match) |
+
+## Overview
+
+The menu picks a mode and fighters. The engine decides what happens. The renderer turns that state into animation. At the final result the client saves progress and offers a rematch.
 
 The host browser runs combat at 60 ticks per second. Guests send inputs and draw snapshots. Solo modes and move previews use the same simulation locally. If two screens disagree on a hit, check the host's `g.fx` events first. A melee `trace` records the move, hit index, committed direction and outcome, including a miss.
 
-## Where to edit
+These interfaces connect the parts:
 
-| Change | Start here |
+| Interface | Role |
 | --- | --- |
-| Fighters and their skills as values | [roster.js](../v08/roster.js) · Values only, no rules. Its place in the list is a fighter's number in saves, statistics and network messages, so add new fighters at the end. |
-| Damage, timing, movement, defense or bots | [engine.js](../v08/engine.js) · `createDuel(pair, builds, watch)` returns mutable state `g` and `tick(inputs)`. The optional `watch` hears every hit in `damage()` and the controls of every tick in `moves()`. |
-| Team setup, lobby and gameplay | [team.js](../v08/team.js), [team.css](../v08/team.css), [squad.js](../v08/squad.js) and [teams.py](../deploy/teams.py) |
-| Public rooms and live stats | [lobby.js](../v08/lobby.js), [lobby.css](../v08/lobby.css) and [directory.py](../deploy/directory.py) |
-| Ranked duels | [ranked.js](../v08/ranked.js) and [ranked.py](../deploy/ranked.py) |
-| Fighter statistics | [usage.js](../v08/usage.js) and [usage.py](../deploy/usage.py) |
-| Match records | [matchlog.js](../v08/matchlog.js) and [matchlog.py](../deploy/matchlog.py) |
-| Changed values, replays and [test tools](development-mode.md) | [tuning.js](../v08/tuning.js), [testing.js](../v08/testing.js) and [usage.py](../deploy/usage.py) |
-| Balance lab | [lab.cjs](../tools/lab.cjs) and [players.cjs](../tools/players.cjs). The game never loads them. |
-| Latency compensation | [latency.js](../v08/latency.js), [engine.js](../v08/engine.js), [main.js](../v08/main.js) and [squad.js](../v08/squad.js) |
-| Experience, equipment, unlocks and skill paths | [progress.js](../v08/progress.js) and [progress.css](../v08/progress.css) |
-| Accounts, local storage and profile sync | [cloud.js](../v08/cloud.js) and [profiles.py](../deploy/profiles.py) |
-| Fullscreen, screen rotation and mobile layout | [squad.js](../v08/squad.js) and [edition.css](../v08/edition.css) |
-| Arena order, opponents, health recovery or win conditions | [modes.js](../v08/modes.js) |
-| Match setup, preview, run results or local best streak | [menu.js](../v08/menu.js) and [journey.css](../v07/journey.css) |
-| Controls, HUD, match loop or snapshot validation | [main.js](../v08/main.js) and [extras.css](../v07/extras.css) |
-| Arena audio or combat cues | [soundscape.js](../v06/soundscape.js) and [main.js](../v08/main.js) |
-| Fighter selection, move previews or skill buttons | [showcase.js](../v08/showcase.js) · `sequence()` records a simulated fight for playback. |
-| Introduction films | [intro.js](../v08/intro.js) and [intro.css](../v08/intro.css) · The arena, rival, faces and lines are the `film` in roster.js. |
-| Fighter cards and their attributes | [cards.js](../v08/cards.js) and [cards.css](../v08/cards.css) · `measured` holds results from the engine. |
-| Lesson goals, demonstrations or reference | [drills.js](../v07/drills.js), [handbook.js](../v08/handbook.js), [tutorial.js](../v07/tutorial.js) and [tutorial.css](../v07/tutorial.css) |
-| Character models, poses or blade trails | [fighters.js](../v07/fighters.js) · `createFighter(hero, lite, look)` returns `root`, `cue`, `celebration` and `pose(player, time, dt, composure = 0)`. |
-| How a fighter stands, runs, strikes, counters and celebrates | [moves.js](../v08/moves.js) · Values only, one block per fighter. |
-| Weapons and other models built from simple shapes | [arms.js](../v08/arms.js) · `workshop()` has the tools, `arms` the weapon of each fighter. |
-| What the market sells, and the shop | [goods.js](../v08/goods.js) holds the goods, built with the workshop in [arms.js](../v08/arms.js). [market.js](../v08/market.js) and [market.css](../v08/market.css) hold coins, looks, rarities, the bonus and the screen. [forge.js](../v08/forge.js) is the place behind it. |
-| Match winners, poses and replay timing | [victory.js](../v08/victory.js), [victory.css](../v08/victory.css) and [victory guide](victories.md) |
-| Camera, effects, scenery or rendering fallback | [world.js](../v08/world.js), [arena.js](../v06/arena.js) and [software.js](../v06/software.js) |
-| Pairing, direct transport or relay | [online.js](../v08/online.js), [reconnect.js](../v08/reconnect.js), [reconnect.py](../deploy/reconnect.py) and [rooms.py](../deploy/rooms.py) |
+| `createDuel(pair, builds, watch)` in [engine.js](../v08/engine.js) | Returns the mutable state `g` and `tick(inputs)`. The optional `watch` hears every hit in `damage()` and the controls of every tick in `moves()` |
+| `roster` in [roster.js](../v08/roster.js) | Fighters and skills as values, no rules. The place in the list is the fighter's number in saves, statistics and network messages |
+| `createFighter(hero, lite, look)` in [fighters.js](../v07/fighters.js) | Returns `root`, `cue`, `celebration` and `pose(player, time, dt, composure = 0)` |
+| `sequence()` in [showcase.js](../v08/showcase.js) | Records a simulated fight for previews and introductions |
 
 [pack.py](../v08/pack.py) joins the JavaScript files in one shared scope and inserts them into [template.html](../deploy/template.html), which includes Three.js, artwork and license notices. It imports duel transport from `v08/`, arenas, software rasterizer and music from `v06/`, and people, fighter models, lessons, tutorial logic and base styles from `v07/`. It also routes tutorial saves through `saveCareer()`. Edit the source modules and rebuild from the repository root before testing the browser client.
 
@@ -77,7 +62,7 @@ A side wins by eliminating both opponents or by having the greater sum of each f
 
 At match setup, `careerBuild(hero)` derives gear bonuses, ranks and paths from that fighter's record. `cleanBuild()` limits power, guard and speed to integer percentages from 0 to 8 and accepts three ranks (1–5) and paths (0 or 1). A missing build gives base stats. Use `skillCost(p,j)` and `skillCooldown(p,j)` in both the interface and simulation. Damage rounds to the nearest integer after multiplying by the attacker's power bonus and the defender's mitigation. Speed changes movement without changing attack timings.
 
-`cast()` increments `p.uses[j]` only after the cooldown, stamina and movement checks pass. It counts one use for a multi-hit skill. Round resets retain the build and use counters. `finish()` awards local progress once for a decided match, or once per decided solo Tour stop or Survival wave. `earnCareer()` updates the character record, and `saveCareer()` writes the active profile. See [the v0.8 tables](v0.8.md) for thresholds and rewards.
+`cast()` increments `p.uses[j]` only after the cooldown, stamina and movement checks pass. It counts one use for a multi-hit skill. Round resets retain the build and use counters. `finish()` awards local progress once for a decided match, or once per decided solo Tour stop or Survival wave. `earnCareer()` updates the character record, and `saveCareer()` writes the active profile. The [player guide](player-guide.md#career) lists thresholds and rewards.
 
 Guests use `dusk.career.v1`, `dusk.tutorial.done.v1`, `dusk.duel.survival.v1` and `dusk.looks.v1`. Registration copies the guest profile. Signing in loads the account's data and signing out restores the guest. `bootCareer()` avoids switching profiles during play or after local edits. `flushProfile()` serializes account saves and sends the expected revision. A lost request retries after 15 seconds, on the next save and when the browser is online again. Until the server confirms, `dusk.pending.v1.<name>` holds a copy for the next visit. If only the answer got lost, the client recognizes its own save in the 409 reply. The server updates SQLite only on a matching revision. On HTTP 409 the UI lets the player choose between loading the server save and keeping the current tab. Avoid discarding pending changes without that choice.
 
@@ -87,7 +72,7 @@ The same-origin JSON API uses `POST /duel?profile=1`. Keep credentials and profi
 
 `looks` holds the IDs a player owns and one `{slot: id}` record per fighter. It is a part of the save only once something was bought, so other saves look as before. A page or service from before the market keeps what it does not know. **Never reuse the ID of a good.**
 
-Coins are not stored. `coins()` adds the welcome gift and all XP ever earned, and subtracts the price of everything owned. Two saves can therefore never disagree about money. A changed price changes the balance of everyone who owns that good, so leave prices alone once they are out. A good that is no longer sold costs nothing, so its owners have their coins back. v0.15.0 did that with 68 goods of v0.10.6.
+Coins are not stored. `coins()` adds the welcome gift and all XP ever earned, and subtracts the price of everything owned. Two saves can therefore never disagree about money. A changed price changes the balance of everyone who owns that good, so leave prices alone once they are out. A good that is no longer sold costs nothing, so its owners have their coins back.
 
 `dress(hero, look)` in `world.js` builds a fighter again when their look changes. In a match everyone wears the look of the player who controls them. It travels as `look` in the `ready` message of a duel and of a team room. `cleanLook()` drops everything this version does not know in that slot, so a newer page can meet an older one without a new protocol. Computer players wear what you chose for that fighter.
 
@@ -113,7 +98,7 @@ The array index in `venues` is the venue ID used by both clients. Keep this orde
 | 9 | Sumela Monastery | [sumela.js](../v06/sumela.js) |
 | 10 | Science High School, Yomra | [school.js](../v06/school.js) |
 
-Arenas 5 to 8 arrived with v0.10.0, arenas 9 and 10 with v0.14.0. Each of their modules stores its builder in `sceneries` under its ID. The relay refuses a venue outside `VENUES` in `deploy/directory.py`. A solo World Tour takes the first five stops of the route. Survival and online routes use all eleven.
+Each module from arena 5 on stores its builder in `sceneries` under its ID. The relay refuses a venue outside `VENUES` in `deploy/directory.py`. A solo World Tour takes the first five stops of the route. Survival and online routes use all of them.
 
 `showVenues()` moves the game canvas into the draggable panorama. `stopPan()` cancels its animation frame and returns the canvas. Both `world.panorama()` and `world.draw()` call `arenaManager.select()`. On a change it disposes the old environment's graphics resources and builds the new sky, scenery, deck and particles. Fighter meshes stay in the world.
 
@@ -124,7 +109,7 @@ Use `stageKit` for seeded randomness and geometry, and its `flames()` for fire. 
 ## Follow a hit through the engine
 
 1. `main.js` converts held controls and one-shot presses into inputs. Each slot receives one input per simulation tick. An omitted or null input invokes the bot. Use `STILL()` for an inactive opponent in tests.
-2. `player()` advances each fighter. `queueImpact()` captures the attack direction when a move crosses a contact phase. `physics()` resolves collisions before `resolve()` evaluates queued attacks. Keep melee reactions in `applyContact()` after all melee tests. Otherwise a stun can change the other fighter's pending strike. [The slot-order regression](v0.5.md#1-resolve-simultaneous-attacks-fairly) shows why. Send every blow that can be defended through `deliver()`. It lands at once on a local fighter and may [wait for a remote one](#latency-compensation).
+2. `player()` advances each fighter. `queueImpact()` captures the attack direction when a move crosses a contact phase. `physics()` resolves collisions before `resolve()` evaluates queued attacks. Keep melee reactions in `applyContact()` after all melee tests. Otherwise a stun can change the other fighter's pending strike. `test/combat05.cjs` holds the case that shows why. Send every blow that can be defended through `deliver()`. It lands at once on a local fighter and may [wait for a remote one](#latency-compensation).
 3. `main.js` uses `impactPose()` to display the contact even if a render frame skipped the hit tick. A heavy hit can hold the displayed pose while inputs and simulation continue. `world.js` positions the model using `attackYaw ?? yaw`. The local forward axis is −Z. `fighters.js` aligns the active edge to the move's reach and animates recoil from `react`, `reactTime` and `reactSide`. `blows()` in `world.js` reads the rest from the events: `landed` holds a strike at its contact for 50 to 75 ms before the picture catches up, and `struck` lets a body swing for 0.8 s after a blow. Both change the picture only, so the stun may be over while the body still sways.
 
 After a knockout the `result` stage plays out the deciding move, knockback and fall at `knockoutPace()`. Recoil Shot and Frostfall use the same `arc` and `leap()` as in combat so landing stays synchronized with the move. The result timer runs at normal speed. No strike is resolved there.
@@ -137,7 +122,7 @@ Every fighter has a weapon and motions of their own. A motion in [moves.js](../v
 
 **Match victories** use the last 2.2 seconds of the existing 3.2-second result. `victoryTime()` checks the score or solo ending and excludes lessons. `victoryFrame()` builds a temporary scene for the winning seats, including an eliminated partner. The first second keeps the original knockout. The game clock controls the sequence, so a pause freezes the pose and a reconnect resumes from the host’s time.
 
-The motion is `win` in `moves.js`. `honours` in `world.js` draws the scenery of the same name, and `cheer()` plays the sounds. After the match `curtainCall()` keeps the winners on stage beside the results. `state.aside` tells the camera which part of the screen the panel leaves free. A new match or the title screen ends the scene. The [move viewer](victories.md) samples the same scene at 60 Hz in slot 6. Reduced motion uses one still pose in a match and pauses the preview until the player starts it.
+The motion is `win` in `moves.js`. `honours` in `world.js` draws the scenery of the same name, and `cheer()` plays the sounds. After the match `curtainCall()` keeps the winners on stage beside the results. `state.aside` tells the camera which part of the screen the panel leaves free. A new match or the title screen ends the scene. The move viewer samples the same scene at 60 Hz in slot 6. Reduced motion uses one still pose in a match and pauses the preview until the player starts it.
 
 - **Composure** — `world.js` passes a separate fourth argument to `pose()`. Use 1 for an opening stance, 0 for combat and −1 for defeat on time. The engine's `player.rest` only controls stamina recovery.
 - **Move viewer** — A seek rebuilds blade trails and resets the cloth, lean and skirt motion. Rotating a paused preview reuses the current pose, including the exact frame where playback stopped.
@@ -153,13 +138,13 @@ The motion is `win` in `moves.js`. `honours` in `world.js` draws the scenery of 
 
 `filmCamera()` follows the middle of the two fighters and steps back until both fit. `rigs` names the camera moves and `rigFor` picks one per skill. Everything on screen follows from `film.time`, so set it and call `film.draw()` to look at any moment. With reduced motion the camera and the titles stand still.
 
-## Guest models and moves
+## Fighter models
 
 The roster index identifies the fighter. `style` selects the timing of the strikes, the kind of finisher and whether the bow or the dodge comes first. Weapon and motions belong to the fighter. Each fighter has independent maximum HP. Merve and Ferit share Yura’s style, Talha, Ahmet Hakan and Arda share Ren’s, and Enes, Haluk and Sanjar share Kaien’s. Use the hero ID for skill lookup, pose, UI, clothing and effects. Combat seats are independent of hero ID.
 
-[people.js](../v07/people.js) builds the faces, hair, hands and outfits. The eight guests start from their own proportions, while Kaien and Yura share an averaged face and Ren wears a mask. [fighters.js](../v07/fighters.js) attaches them to the animated skeleton. `portraits()` creates the picker images from the same models, or one larger picture for a fighter card.
+[people.js](../v07/people.js) builds the faces, hair, hands and outfits. The guests start from their own proportions, while Kaien and Yura share an averaged face and Ren wears a mask. [fighters.js](../v07/fighters.js) attaches them to the animated skeleton. `portraits()` creates the picker images from the same models, or one larger picture for a fighter card.
 
-`livingMaterial()` in `fighters.js` shades skin, cloth, hair and metal in one draw call. Each vertex carries its shine and material in `aux`. The CPU renderer keeps plain Lambert and gets lighter meshes. In `world.js`, `follow()` moves one small shadow map along with the fighters and turns it off for the rest of the visit when frames stay above 31 ms. Beyond 2.9 m a head draws about half of its hair. The face layout notice ships in [MEDIAPIPE.txt](../v07/MEDIAPIPE.txt) and in the generated client. See [v0.7](v0.7.md) for the matchups and test seeds.
+`livingMaterial()` in `fighters.js` shades skin, cloth, hair and metal in one draw call. Each vertex carries its shine and material in `aux`. The CPU renderer keeps plain Lambert and gets lighter meshes. In `world.js`, `follow()` moves one small shadow map along with the fighters and turns it off for the rest of the visit when frames stay above 31 ms. Beyond 2.9 m a head draws about half of its hair. The face layout notice ships in [MEDIAPIPE.txt](../v07/MEDIAPIPE.txt) and in the generated client.
 
 ### Faces
 
@@ -176,10 +161,10 @@ Any number of fighters works. Menus, lessons, Survival, saves and statistics fol
 1. Append the fighter's block to [roster.js](../v08/roster.js), after everyone else. Saves and statistics use the position, so never insert, reorder or remove one. Then run `node test/roster093.cjs` and work through the list it prints: names, colors, texts, icons, the card row in `cards.js`, the finisher lesson and the test sliders.
 2. Append the same name to `FIGHTERS` in [reconnect.py](../deploy/reconnect.py). The relay refuses fighters it does not know.
 3. Each skill needs its own ID, icon, effects and coaching line. See [Add a move](#add-a-move).
-4. Set `look` in the roster entry to borrow another fighter's body. Remove it once `people.js` and `fighters.js` have a body for the new position: a row in `who`, `FACES`, `ownWear` and the lists by fighter in [people.js](../v07/people.js), colours and build in [fighters.js](../v07/fighters.js), a weapon in [arms.js](../v08/arms.js), a block in [moves.js](../v08/moves.js) and the scenery of the celebration in `honours` in [world.js](../v08/world.js). Haluk, Arda and Sanjar have theirs. Choose a `mood` and a `cheer` for the face.
+4. Set `look` in the roster entry to borrow another fighter's body. Remove it once `people.js` and `fighters.js` have a body for the new position: a row in `who`, `FACES`, `ownWear` and the lists by fighter in [people.js](../v07/people.js), colours and build in [fighters.js](../v07/fighters.js), a weapon in [arms.js](../v08/arms.js), a block in [moves.js](../v08/moves.js) and the scenery of the celebration in `honours` in [world.js](../v08/world.js). Choose a `mood` and a `cheer` for the face.
 5. Write the fighter's `film` and add an entrance to `entrances` in [intro.js](../v08/intro.js). Run `node test/intro105.cjs` and [watch it](#introductions).
 
-A face is 468 points in the layout of MediaPipe Face Mesh and two iris centres, in the frame of the others: chin at y −0.068, 0.2435 wide, the rim at z −0.004. Each point has a tone, as a factor on the skin colour, and a share of beard. The two faces of v0.10.1 were measured from one photo each and moved 15% to 40% towards the average face, to take the expression out. Ask everyone for their consent before their face goes into the game.
+A face is 468 points in the layout of MediaPipe Face Mesh and two iris centres, in the frame of the others: chin at y −0.068, 0.2435 wide, the rim at z −0.004. Each point has a tone, as a factor on the skin colour, and a share of beard. A face measured from one photo keeps its expression, so move it 15% to 40% towards the average face. Ask everyone for their consent before their face goes into the game.
 
 A skill that stores something on a fighter must leave the others unchanged, or `node tools/same.cjs --base main` reports every old fight as different. Arda’s `encore` exists only on a fighter who has an Encore.
 
@@ -207,9 +192,9 @@ Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
 ## Network ownership
 
-The host tracks `dodgeCharges` (0–3), `dodgeRecharge` (0–180 ticks) and `dodgeLockout` (0–27 ticks) per fighter. Advance timers once per fight tick before input, including during hitstun and delayed contacts. Only an executed dash spends a charge. The cooldown `cd` still reports seconds until the next available dodge. Protocol 11 guests validate the three fields together. If all players omit them, hide the charge indicators and use the older host’s stamina rule.
+The host tracks `dodgeCharges` (0–3), `dodgeRecharge` (0–180 ticks) and `dodgeLockout` (0–27 ticks) per fighter. Advance timers once per fight tick before input, including during hitstun and delayed contacts. Only an executed dash spends a charge. The cooldown `cd` still reports seconds until the next available dodge. Guests validate the three fields together.
 
-Protocol **11** added public rooms, host reports and latency probes. Protocol **12** added venues 5 to 8 and protocol **13** fighters 8 and 9. Protocol **16** added ranked rooms and protocol **17** venues 9 and 10. Protocol **14** added fighter 10. Older clients reject them. Keep `networkVersion` in `v08/reconnect.js` aligned with `VERSION` in `deploy/reconnect.py`. Reject incompatible joins without consuming a waiting seat.
+Raise the protocol for any message, fighter or venue that an older client cannot handle. The [changelog](../CHANGELOG.md) names the protocol of each version. Keep `networkVersion` in `v08/reconnect.js` aligned with `VERSION` in `deploy/reconnect.py`. Reject incompatible joins without consuming a waiting seat.
 
 ### Public rooms and live stats
 
@@ -223,7 +208,7 @@ While visible, the lobby sends `{"op":"browse","version":17}` to `POST /duel?mat
 | `live` | Public matches with mode, venue, upgrade rule, human seat count, score, round, pause state and median round-trip time in milliseconds or `null`. No identifiers. |
 | `days` | Anonymous public starts and completions by UTC date, newest first, for today and the previous six days. |
 
-Only the host reports `k: "stats"` over the existing socket on stage changes and about every two seconds. The relay validates fields, consumes reports locally and marks the match as paused during recovery. A final ordered snapshot can also close a match. Count each rematch once and ignore duplicate results. Private and solo games never enter these arrays. Only daily counts persist under [configured storage](self-hosting.md#keep-saves-across-releases).
+Only the host reports `k: "stats"` over the existing socket on stage changes and about every two seconds. The relay validates fields, consumes reports locally and marks the match as paused during recovery. A final ordered snapshot can also close a match. Count each rematch once and ignore duplicate results. Private and solo games never enter these arrays. Only daily counts persist under [configured storage](self-hosting.md#stored-data).
 
 ### Ranked duels
 
@@ -257,7 +242,7 @@ A total cannot explain one strange death, so [matchlog.js](../v08/matchlog.js) a
 
 - **Two sources.** The browser that decides the hits passes `watchFightFor()` to `createDuel()` and learns the name of every move. A guest reads hits from the events it was shown. The host puts a random number into `g.match`, so both records name the same match. Compare them to see what a guest missed.
 - **Waits.** When the other browser is silent for more than 0.4 seconds, `waits` keeps the length and the health on this screen before and after.
-- **Controls.** The host of a duel and a solo player add `recorder.save()`, the same file the [test tools](development-mode.md#test-tools) save and play. Touch controls send two decimals, so the file stays small.
+- **Controls.** The host of a duel and a solo player add `recorder.save()`, the same file the [test tools](balance.md#test-tools) save and play. Touch controls send two decimals, so the file stays small.
 - **Sending.** `POST /duel?matches=1&record=1` carries the session cookie, and the relay adds the account name. Nothing leaves before the notice was on the screen or while **Count my matches** is off. A failed record waits in memory for the next match. A page that is put aside sends an unfinished record, which the finished one replaces.
 - **Storage.** [matchlog.py](../deploy/matchlog.py) checks every field and keeps the records in `duel-matches.sqlite3` for 30 days. No request returns them. A browser can send anything, so look for errors in them and never base a reward on them.
 
@@ -280,6 +265,15 @@ The host sends a numbered `probe` in a `world` snapshot about once a second. Gue
 Each guest `ctrl` message carries `seen`, the host time of the last frame that guest was shown. `readInput()` checks it in both modes. The engine turns it into `lag`, the number of ticks that seat is behind, capped by `DEFENSE.patience`. Local players and bots have no lag, so solo play and lessons are unaffected. A client that does not send `seen` plays by the old rules.
 
 `deliver()` keeps a blow in `held` if its target has lag and is free to defend. The target and a sword attacker stand still meanwhile, and `touch` marks the contact on every screen. `settle()` lands the blow when the target starts a defense or when `seen` passes the contact. Guard, Dodge and Jump start `lag` ticks ahead, so parries, perfect dodges and heights are judged from the press. A round cannot end while a blow waits. Send the frame with a new `touch` at once, and let the guest report it at once, to keep the pause short.
+
+This rule replaced two alternatives. The table shows how long after seeing Kaien start a swing a player can still guard it, at 120 ms of round-trip delay. `test/latency082.cjs` checks that equally fast hosts and guests get the same result at 0, 60 and 120 ms.
+
+| Rule | Host | Guest | Price |
+| --- | --- | --- | --- |
+| None | 250 ms | 117 ms | |
+| Stretch the first two swings | 250 ms | 183 ms | Arrows, skills, finishers and dodges stay unfair |
+| Delay the host's controls by 133 ms | 117 ms | 117 ms | Everyone reacts late |
+| **Let the blow wait for the guest** | 250 ms | 250 ms | An unanswered hit lands about 150 ms later |
 
 ### One-on-one rooms
 
@@ -308,27 +302,3 @@ At match start, the relay gives each connected browser a unique ticket separate 
 A connection loss freezes the host simulation and clears held controls. The first lost seat starts a single 15-second deadline. Further losses share that deadline. The original tab retries automatically using its ticket over the same endpoint. The relay checks the role and replaces stale sockets. Once every seat returns, the host resends state and pause flags. The relay clears reservations on timeout, explicit exit or match-session expiry. No reconnect is possible across a page reload or service restart.
 
 Before the match, only the host has a ticket. The invitation link holds its digest, so `invitation()` in `reconnect.py` can reopen the same link without storing anything. `DuelLink.lost()` and `search()` in `team.js` redial until the match begins. A guest who finds nobody behind the link keeps asking for up to 15 minutes. A public host is listed again the same way, under a new public ID. Guests who came from the list return to it.
-
-## Choose a regression test
-
-| Change | Checks from the repository root |
-| --- | --- |
-| Team combat | `node test/teamcombat08.cjs` checks casts, friendly fire, target locks, team scoring and parity with v0.7. |
-| Career or cloud | `node test/progress08.cjs` and `python3 test/profile08.py` cover progression and disposable account storage. |
-| Team sessions | `python3 test/teamnet08.py` and `python3 test/check05.py teamlobby08.cjs` exercise the relay and bundled client. |
-| Lobby and stats | `python3 test/directory084.py` checks privacy and counts. `python3 test/check05.py lobby084.cjs` covers the packed client. |
-| Changed values, replays, training dummy and balance lab | `node test/lab091.cjs`. `node test/hud082.cjs` checks the test tools in the page and that the live address ignores changed values. `python3 test/usage086.py` checks the feedback. |
-| Match records | `python3 test/matchlog160.py` checks the relay. `python3 test/check05.py usage086.cjs` compares the records of host and guest, also after a silent line |
-| Fighter statistics | `python3 test/usage086.py` checks the relay. `python3 test/check05.py usage086.cjs` compares every report with the pressed keys and the host's combat events. |
-| Modes or routes | `node test/modes06.cjs` for solo rules and routes. Rebuild and run `python3 test/check05.py tour06.cjs` for online World Tour. |
-| Tutorial | `node test/drills07.cjs` exercises lesson goals. Rebuild, then run `node test/tutorial07.cjs` for the interface and saved progress. |
-| Defense with delay | `node test/delay084.cjs` compares each delayed defense with the same press at the host. `node test/latency082.cjs` repeats this with the packed client. |
-| Combat or timing | `node test/combat05.cjs` exercises both slots. It and `teamcombat08.cjs` compare whole fights with older engines. `test/oldrules.cjs` takes back the bow, sword and dodge rules of v0.9.0 for that, so any other difference fails. Add detailed cases to `engine05.cjs`, `timing05.cjs` or `combos05.cjs` under `test/`. Preserve `v04/engine.js` as the comparison baseline. |
-| Introductions | `node test/intro105.cjs` checks the shots of every fighter and the player in the packed page. |
-| Match victories | `node test/victory083.cjs` checks final results, winning sides, joint motion, the repetition and preview rewind. |
-| Market, looks or weapons | `node test/market103.cjs` puts every one of the goods on two fighters and checks coins, saves and what other players see. `python3 test/profile08.py` and `python3 test/teamnet08.py` cover the service. |
-| Animation | `node test/poses05.cjs --render` samples 15, 30 and 60 fps and writes review boards under `tmp/`. Check contact at maximum reach and a miss 1 cm beyond it. It also covers jumps, falls, composed poses and scarf length. |
-| Moving or tidying code | `node tools/same.cjs --base main` replays every pairing, eight team fights and every move preview with your files and with those of `main`, and names the first step that differs. `node test/same093.cjs` checks the tool itself. |
-| Input or networking | Rebuild, then run `python3 test/check05.py --all`. This exercises online matches on a loopback relay with a stub renderer. Verify visual changes separately in the browser. |
-
-See [Contributing](../CONTRIBUTING.md) for dependencies, browser checks and seeded balance runs.
