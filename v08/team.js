@@ -112,7 +112,7 @@ const teamLobby=(()=>{
    const builds=c.picks.map((hero,i)=>cleanBuild(c.upgraded&&c.humans.includes(i)?
        (c.ws?c.builds[i]:careerBuild(hero)):null));
    beginTeam({listed:c.listed,picks:c.picks.slice(),seat:c.seat,host:c.seat===0,humans:c.humans.slice(),
-     venue:c.venue,upgraded:c.upgraded,builds,send:c.ws?msg=>send(c,msg):null})
+     venue:c.venue,upgraded:c.upgraded,builds,looks:c.picks.map((_,i)=>c.humans.includes(i)&&cleanLook(c.looks?.[i])),send:c.ws?msg=>send(c,msg):null})
  }
  function submit(c,msg){
    if(!send(c,msg))dropped(c,'Could not reach the team lobby. Please reconnect.')
@@ -158,7 +158,7 @@ const teamLobby=(()=>{
      }
      on('teamReady',()=>{
        const value=!c.ready[c.seat],hero=c.picks[c.seat];
-       submit(c,{op:'ready',seat:c.seat,hero,value,build:value&&c.upgraded?cleanBuild(careerBuild(hero)):undefined})
+       submit(c,{op:'ready',seat:c.seat,hero,value,look:myLook(hero),build:value&&c.upgraded?cleanBuild(careerBuild(hero)):undefined})
      })
    }
    c.picks.forEach((_,seat)=>on('teamSeat'+seat,()=>{

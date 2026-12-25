@@ -1,8 +1,9 @@
 const $=id=>document.getElementById(id), on=(id,fn)=>$(id).onclick=fn, icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const home=$('home'), game=$('game'), panel=$('panel'), shade=$('shade');
+const reducedMotion=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let preference=0, me=0, link=null, world=null, mode='home', sim, state, muted=false,ac, noiseBuf, toastId, cancelModal, focusBack;
 let localPause=false, peerPause=false, localReady=false, peerReady=false, nextGame=0, lastFrame=0, acc=0, lastOut=0, lastIn=0, lastFX=0, lastRound=0, frameId, timer, ping=0, pingAt=0;
-let upgraded=false,duelBuilds=[null,null],rewards='';
+let upgraded=false,duelBuilds=[null,null],rivalLook={},rewards='';
 let picks=[0,1], sparring=1, paired=false;
 const faceName=i=>roster[picks[i]].name;
 for(let j=0;j<15;j++){
@@ -23,6 +24,27 @@ function initSound(){
    if(ac.state==='suspended')ac.resume().catch(()=>{})
  }catch{}
 }
+// One row per tone: pitch, pitch at its end, seconds, loudness, delay and wave. First the hit of each weapon, then the celebrations.
+const tunes={
+ steelHit:[[165,42,.3,.3],[4200,420,.3,.44,0,'noise'],[2350,2310,.34,.035]],
+ iceHit:[[150,45,.26,.2],[6200,1900,.22,.3,0,'noise'],[2093,2070,.34,.05],[2794,2760,.32,.045,.03],[3520,3480,.4,.035,.07]],
+ hookHit:[[180,60,.2,.2],[3600,900,.1,.4,0,'noise'],[4400,1200,.12,.36,.07,'noise'],[1250,620,.16,.05,.02,'triangle']],
+ bellHit:[[170,60,.18,.16],[5200,2600,.12,.3,0,'noise'],[1568,1562,.7,.075],[3136,3120,.5,.035],[4700,4680,.3,.02]],
+ bassHit:[[96,30,.5,.5],[190,60,.2,.22,0,'triangle'],[1800,240,.16,.3,0,'noise']],
+ windHit:[[800,3800,.2,.3,0,'noise'],[3800,500,.26,.26,.08,'noise'],[240,90,.2,.18]],
+ woodHit:[[260,84,.16,.3,0,'triangle'],[120,50,.22,.28],[1500,260,.2,.4,0,'noise'],[2600,1200,.06,.2,.09,'noise']],
+ waterHit:[[330,92,.22,.22],[2800,260,.42,.4,0,'noise'],[900,1500,.09,.05,.1],[1100,1900,.08,.04,.17]],
+ bonkHit:[[620,170,.2,.34],[930,300,.12,.16,0,'triangle'],[1500,1480,.26,.03,.02],[900,300,.08,.24,0,'noise']],
+ chordHit:[[110,104,.55,.1,0,'sawtooth'],[165,160,.5,.07,0,'sawtooth'],[220,214,.5,.06,0,'sawtooth'],[330,322,.42,.04,.01,'sawtooth'],[3000,500,.16,.28,0,'noise']],
+ fanfare:[[392,392,.22,.1,0,'triangle'],[523,523,.22,.1,.13,'triangle'],[659,659,.22,.1,.26,'triangle'],[784,784,.75,.12,.39,'triangle'],[1047,1047,.75,.05,.39],[196,196,.8,.12,.39],[6000,3000,.7,.07,.39,'noise']],
+ click:[[3200,1500,.05,.4,0,'noise'],[240,120,.09,.3,0,'triangle'],[1760,1740,.9,.03,.02]],
+ beat:[[130,44,.2,.45],[2600,900,.05,.16,0,'noise']],
+ tick:[[880,880,.1,.09,0,'triangle'],[1319,1319,.2,.09,.08,'triangle']],
+ knock:[[420,150,.1,.4,0,'triangle'],[900,300,.06,.2,0,'noise']],
+ yawn:[[210,330,.5,.07,0,'triangle'],[330,150,.7,.07,.5,'triangle']],
+ clap:[[1700,900,.1,.6,0,'noise'],[1500,800,.09,.3,.012,'noise']],
+ riff:[0,3,5,7,10,12,10,7,12,15,17,19].map((n,i)=>[330*2**(n/12),330*2**(n/12),i===11?.7:.15,.055,i*.1,'sawtooth'])
+};
 function sound(type){
  if(muted||!ac)return;
  const play=(f,to,d,amp,when=0,wave='sine')=>{
@@ -35,6 +57,7 @@ function sound(type){
    }
    g.gain.setValueAtTime(.0001,start);g.gain.exponentialRampToValueAtTime(amp,start+.009);g.gain.exponentialRampToValueAtTime(.0001,start+d);g.connect(ac.destination);s.start(start);s.stop(start+d+.03)
  };
+ for(const tone of tunes[type]||[])play(...tone);
  if(type==='breaker'){
    play(195,45,.45,.23);play(170,3400,.44,.31,0,'noise');
    for(const f of [392,588,784])play(f,f*1.027,.6,.057,.05)
@@ -93,9 +116,11 @@ function sound(type){
  }
 }
 // Two finishers bring their own voice. The struck fighter reports the arrow's burst. cast lists the fighter in each seat.
-function eventSound(f,cast){
- const by=roster[cast[f.type==='ice'?(f.source??1-f.i):f.i]].finisher;
- sound({'Perfect Storm':{phantom:'storm'},'Signal Flare':{frost:'whistle',ice:'firework'}}[by]?.[f.type]||f.type);
+// A cut sounds like the weapon that made it, which is told by the trace of the same moment in fx.
+function eventSound(f,cast,fx){
+ const by=roster[cast[f.type==='ice'?(f.source??1-f.i):f.i]].finisher,
+   blow=f.type==='cut'&&fx.find(q=>q.type==='trace'&&q.at===f.at&&q.i!==f.i&&['hit','heavy'].includes(q.outcome)),voice=blow&&world.model?.(cast[blow.i]).voice;
+ sound({'Perfect Storm':{phantom:'storm'},'Signal Flare':{frost:'whistle',ice:'firework'}}[by]?.[f.type]||(voice?voice+'Hit':f.type));
  if(f.heavy)sound('heavy')
 }
 document.addEventListener('pointerdown',e=>{initSound();if(e.target.closest('button')&&!e.target.closest('#touch'))sound('tap')},true);
@@ -133,7 +158,7 @@ on('landscape',landscape);on('team',teamMenu);
 on('swapTarget',switchTarget);
 const profileReady=bootCareer();
 on('how',()=>openTutorial());
-on('select',fighters);on('cards',openCards);
+on('select',fighters);on('cards',openCards);on('market',()=>openMarket());
 function disconnect(){
  clearTimeout(timer);link?.close();link=null;paired=false;localPause=peerPause=localReady=peerReady=false;ping=pingAt=0;nextGame=0;
 }
@@ -141,9 +166,9 @@ function menu(){
  if(recorder&&mode==='match')lastFight=recorder.save(state);
  trainingRun=replayRun=recorder=null;tune(myValues);
  teamDisconnect();teamMatch=null;picks=[preference,sparring];upgraded=false;duelBuilds=[null,null];
- showTeamBoard();refreshCareer();
+ showTeamBoard();refreshCareer();dressUp();
  clearCoach();
- stopScore();solo=null;format='classic';route=[homeArena];
+ stopScore();hideVictory();solo=null;format='classic';route=[homeArena];
  endQuick();openGroup();
  cancelAnimationFrame(frameId);disconnect();mode='home';clearControls();game.hidden=true;home.hidden=$('tools').hidden=false;$('notice').hidden=true;hideModal()
 }
@@ -245,12 +270,13 @@ function openInvitation(){
      history.replaceState(null,'',location.pathname+location.search);
      browseDuels(hash==='#live');return
    }
-   if(hash.startsWith('#team=')||['#team','#career','#account','#signup'].includes(hash)){
+   if(hash.startsWith('#team=')||['#team','#career','#account','#signup','#market'].includes(hash)){
      history.replaceState(null,'',location.pathname+location.search);
      if(hash.startsWith('#team='))teamJoin(hash.slice(6));
      else if(hash==='#team')teamMenu();
      else if(hash==='#account')openAccount();
      else if(hash==='#signup')openAccount(hideModal,true);
+     else if(hash==='#market')openMarket();
      else openCareer();
      return
    }
@@ -279,7 +305,7 @@ else queueMicrotask(openInvitation);
 ;
 function confirmPick(n){
  const venue=link.host?homeArena:guestArena;
- return link.send({k:'ready',n,hero:picks[me],version:networkVersion,cast:castMark,format,venue,upgraded,build:duelBuilds[me],level:careerLevel(picks[me]),...(testing&&link.host&&{values:changedValues()})})
+ return link.send({k:'ready',n,hero:picks[me],version:networkVersion,cast:castMark,format,venue,upgraded,build:duelBuilds[me],level:careerLevel(picks[me]),look:myLook(picks[me]),...(testing&&link.host&&{values:changedValues()})})
 }
 function sendPick(n=-1){
  duelBuilds[me]=cleanBuild(upgraded?careerBuild(picks[me]):null);
@@ -293,7 +319,7 @@ function agree(m){
  if(!Number.isInteger(m.hero)||!roster[m.hero]||!validVenue(m.venue)||!['classic','tour'].includes(m.format))return;
  if(!link.host&&!paired&&m.n===-1)upgraded=m.upgraded===true;
  if(m.upgraded!==upgraded)return;
- rivalLevel=Number.isInteger(m.level)?clamp(m.level,0,30):0;
+ rivalLevel=Number.isInteger(m.level)?clamp(m.level,0,30):0;rivalLook=cleanLook(m.look);
  // The host decides every hit, so the host's values count. The live address knows only the normal ones.
  if(!link.host)tune(testing?m.values:null);
  if(m.n===-1&&mode==='lobby'&&!peerReady){
@@ -367,11 +393,11 @@ function startTraining(instant,habit){
 }
 function ensureWorld(){
  initSound();if(world)return true;
- try{world=makeWorld($('arena'));faces=world.portraits?.()||[];return true}
+ try{buildWorld();return true}
  catch(e){console.error(e);trouble('The graphics could not start. Open the game directly in an up-to-date desktop browser.');return false}
 }
 // Build the fighters while the player reads the menu, not after the first tap. A failure here is reported by that tap.
-setTimeout(()=>{if(!world)try{world=makeWorld($('arena'));faces=world.portraits()}catch{world=null}},350);
+setTimeout(()=>{if(!world)try{buildWorld()}catch{world=null}},350);
 let held={}, pulses={}, stickX=0,stickZ=0,remote=STILL(),buffer=null,previous=null,blend=0,stableDelta=.05;
 const mapKeys={KeyQ:'s0',KeyE:'s1',KeyR:'s2',Digit1:'s0',Digit2:'s1',Digit3:'s2',KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyJ:'atk',KeyK:'bow',KeyL:'guard',KeyF:'guard',ShiftLeft:'dash',ShiftRight:'dash',Space:'jump'};
 function playing(){return !recovering&&mode==='match'&&!localPause&&!peerPause&&shade.hidden}
@@ -576,7 +602,7 @@ function impactPose(g,after,now){
    Object.assign(players[f.i],{phase:spec.hits[f.part],attackYaw:f.attackYaw,x:f.x,z:f.z});
  }
  if(changed||g.stage!=='fight'||heldPose?.round!==g.round)heldPose=null;
- if(heavy&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+ if(heavy&&!reducedMotion()){
    heldPose={until:now+2*STEP*1000,round:g.round,players:players||g.players.map(p=>({...p}))}
  }
  if(heldPose&&now<heldPose.until)players=heldPose.players;
@@ -590,6 +616,9 @@ function start(i){
  hideVictory();
  clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;game.classList.toggle('watching',!!replayRun);
  resetLatency();openTally();
+ // Everyone in this match shows up in their own look. Computer players borrow yours.
+ const theirs=teamMatch?.looks||[];if(link)theirs[1-me]=rivalLook;
+ const look=[];picks.forEach((hero,seat)=>look[hero]=seat!==me&&theirs[seat]||myLook(hero));dressUp(look);
  $('arena').focus({preventScroll:true});
  const builds=teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])];
  if(solo||link||teamMatch||coach)trainingRun=replayRun=null;
@@ -610,9 +639,13 @@ function start(i){
  // A ready player may have switched tabs before the other player accepted.
  if((link||teamMatch?.send)&&document.hidden)pause()
 }
+// Seconds of the celebration whose sounds have already played
+let cheered=-1;
 function finish(){
- if(mode!=='match')return;reportDuel(true);mode='over';if(link)nextGame++;clearControls();hideVictory();
+ if(mode!=='match')return;reportDuel(true);mode='over';if(link)nextGame++;clearControls();
+ const party=!$('victoryStage').hidden;hideVictory();
  stopScore();
+ if(party)curtainCall(currentVenue());
  if(replayRun){replayOver();return}
  if(recorder)lastFight=recorder.save(state);
  const won=state.winner===(teamMatch?me>>1:me),decided=!coach&&state.winner!==-1,changed=rulesNote();
@@ -680,13 +713,13 @@ function frame(now){
  const pose=impactPose(state,lastFX,now);
  for(const f of state.fx)if(f.id>lastFX){
    lastFX=f.id;world.collision(f);countEvent(f);
-   eventSound(f,picks);
+   eventSound(f,picks,state.fx);
    if(['solar','phantom','frost'].includes(f.type)){
       const burst=$('burst'),src=roster[picks[f.i]];
       if(f.type!=='phantom'||state.players[f.i].phase<.56){
         label(burst,(f.i===me?'':src.name+' · ')+src.finisher);
         burst.style.color=tones[picks[f.i]];
-        if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+        if(!reducedMotion()){
           burst.animate([{opacity:0,transform:'translate(-50%,10px) scale(.83)'},{opacity:1,transform:'translate(-50%,0)',offset:.13},{opacity:1,offset:.62},{opacity:0,transform:'translate(-50%,-7px) scale(1.08)'}],{duration:910,easing:'ease-out'})
         }
       }
@@ -713,14 +746,14 @@ function frame(now){
    }
  }
  const venue=currentVenue();
- const progress=victoryProgress(state,solo,coach);
- if(progress!==null){
-   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-   const scene=victoryFrame(state,reduced?1:progress);
-   showVictory(scene);
-   world.draw(scene,me,reduced?0:dt,false,null,venue)
+ const party=victoryTime(state,solo,coach);
+ if(party!==null){
+   const still=reducedMotion(),scene=victoryFrame(state,still?6:party);
+   showVictory(scene);if(!still)cheer(scene,cheered);cheered=party;
+   world.draw(scene,me,still?0:dt,false,null,venue)
  }else{
    if(state.stage!=='over')hideVictory();
+   cheered=-1;
    world.draw(pose,me,dt,state.round!==lastRound,null,venue);hud()
  }
  lastRound=state.round;

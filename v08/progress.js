@@ -1,6 +1,6 @@
 // Only counters and per-fighter choices are saved. Derive every bonus locally
 // from the same tables used to show unlocks, even when loading a cloud profile.
-const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,openCareer}=(()=>{
+const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,earnedXP,openCareer}=(()=>{
  const maxCount=999999999,rankUses=[0,3,8,18,36];
  const rank=uses=>rankUses.filter(n=>uses>=n).length;
  const count=n=>Number.isSafeInteger(n)?Math.min(maxCount,Math.max(n,0)):0;
@@ -68,7 +68,7 @@ const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,op
      }
    });
    return `<div class="cResult" style="--tone:${tones[hero]}">
-     <div><strong>+${gain} XP</strong><b>${roster[hero].name} · ${advanced?'Level up! ':''}Lv ${next.level}</b><span>${next.label}</span></div>
+     <div><strong>+${gain} XP</strong><strong><span class="coin" aria-hidden="true"></span>+${gain}</strong><b>${roster[hero].name} · ${advanced?'Level up! ':''}Lv ${next.level}</b><span>${next.label}</span></div>
      ${meter(next.percent,advanced?0:before.percent)}
      ${news.map(line=>'<small>'+line+'</small>').join('')}
    </div>`
@@ -169,5 +169,5 @@ const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,op
    on('cGear',()=>{gear=true;showPage()});
    select(hero)
  }
- return {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,openCareer}
+ return {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,earnedXP:()=>total('xp'),openCareer}
 })();

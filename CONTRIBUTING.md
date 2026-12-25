@@ -37,6 +37,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | Command | Coverage |
 | --- | --- |
 | `node test/victory083.cjs` | [Victory animations](docs/victories.md) for all ten fighters |
+| `node test/market103.cjs` | [Market](docs/architecture.md#market): every one of the goods on two fighters, coins, saves and looks sent between players. Needs the test dependencies |
 | `node test/teamcombat08.cjs` | All skills in teams, loadouts, targeting, knockouts, bots and neutral duel parity against v0.7 |
 | `node test/cards087.cjs` | Card attributes against every move in the engine. Prints new rows after a balance change. |
 | `node test/training08.cjs` | Training dummy: damage per move, combos, burns, graph and log limits |

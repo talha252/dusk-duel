@@ -1,6 +1,6 @@
 # Working on Dusk Duel
 
-**Active client** [v0.10.5](docs/v0.8.md) · **Network protocol** 13 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
+**Active client** [v0.10.6](docs/v0.8.md) · **Network protocol** 13 · [Roadmap](docs/roadmap.md) · [Next releases](docs/next-releases.md) · [Testing a change](docs/development-mode.md) · [Victory animations](docs/victories.md)
 
 1. From the repository root, run `python3 tools/check.py` with Python 3.12 and Node.js 24. The baseline needs no extra packages or live account.
 2. Use the map below to find the source. Read [architecture](docs/architecture.md) before changing timing, saves or network state.
@@ -22,8 +22,9 @@
 | Training dummy and damage log | `v08/training.js`, `trainingDuel()` in `v08/modes.js` | `node test/training08.cjs`, `node test/lab091.cjs` |
 | Changed values, replays, feedback | `v08/tuning.js`, `v08/testing.js`, `deploy/usage.py` | `node test/lab091.cjs`, `node test/hud082.cjs`, `python3 test/usage086.py` |
 | Balance lab and its players | `tools/lab.cjs`, `tools/players.cjs` | `node test/lab091.cjs` |
-| Poses, movement or contact | `v07/fighters.js`, `v08/world.js` | `node test/poses05.cjs` and inspect the move viewer |
-| Victory animations | `v08/victory.js`, `v08/world.js`, `v07/fighters.js`, `v08/showcase.js` | `node test/victory083.cjs` and [visual checks](docs/victories.md) |
+| Poses, movement or contact | `v08/moves.js` for a fighter's own motions, `v07/fighters.js` for the rig, `v08/world.js` for effects | `node test/poses05.cjs` and inspect the move viewer |
+| Weapons, hats, clothes and other goods, coins and the shop | `v08/arms.js`, `v08/goods.js`, `v08/market.js`, `v08/market.css`, `deploy/profiles.py`, `deploy/teams.py` | `node test/market103.cjs`, then [read about looks](docs/architecture.md#market) |
+| Victory animations | `win` in `v08/moves.js`, `honours` in `v08/world.js`, `v08/victory.js`, `v08/showcase.js` | `node test/victory083.cjs` and [visual checks](docs/victories.md) |
 | Introductions | `v08/intro.js`, `v08/intro.css`, `film` in `v08/roster.js` | `node test/intro105.cjs`, then [watch the film](docs/architecture.md#introductions) |
 | Lessons and reference | `v07/drills.js`, `v08/handbook.js`, `v07/tutorial.js`, `v07/tutorial.css`, `v08/main.js` | `node test/drills07.cjs`, then `node test/tutorial07.cjs` and `node test/first096.cjs` on the rebuilt page |
 | A new fighter | [Steps](docs/architecture.md#add-a-fighter), `deploy/reconnect.py` | `node test/cast094.cjs` |
@@ -46,11 +47,12 @@
 ## Preserve game behavior
 
 - **Combat.** The host simulates 60 ticks per second. Resolve simultaneous contacts before applying reactions. Test both slot orders. Missing input invokes a bot. Use `STILL()` for an inactive opponent. Limits for plain arrows live in `BOW`. Arrows from skills ignore them. Pass new blows through `deliver()` so [remote players](docs/architecture.md#latency-compensation) can defend by what they see.
-- **Visuals.** Use shared moves and events. Choose celebrations by fighter ID, independent of seat or weapon style. Keep animation from changing combat, saves or network messages.
+- **Visuals.** Use shared moves and events. Choose celebrations by fighter ID or by the dance they bought, independent of seat or weapon style. Keep animation from changing combat, saves or network messages. Goods from the market change looks only, never a value the engine reads.
 - **Controls.** Only a fresh Guard press during the first ordinary strike can feint. Guard + Dodge during hitstun breaks a combo. Touch buttons fade when `unavailable()` rules a move out, so keep it in step with `player()`. Check keyboard, touch and guest inputs.
 - **Arenas.** Keep mode rules outside the shared engine. All arenas share bounds and combat rules. Use `stageKit` for scenery randomness. Match sky, scene and music to the `venues` order in `v08/modes.js`, and `VENUES` in `deploy/directory.py` to their number. Draw scenery with the vertex-coloured meshes of `stageKit`, since the CPU renderer skips shaders.
 - **Routes.** Both clients must agree on mode, homes and route through rematches. Solo starts at the chosen rival and skips the player in roster order. Tour ends after five wins. Survival cycles through nine rivals.
 - **Teams.** Use four distinct fighters. Blue occupies seats 0–1 and Red 2–3. Target living enemies only. Protect allies from damage and control effects. Score by team after elimination or timeout.
+- **Market.** Never reuse or remove the ID of a good, and leave prices alone once they are out. Only show goods of other players through `cleanLook()`.
 - **Progress.** Use base stats in Balanced, lessons and previews. Validate upgraded builds. Award XP once per decided result. Preserve guest saves and check cloud revisions.
 - **[Tutorial](docs/architecture.md#tutorial).** Keep drills local at 60 Hz and preserve saved IDs. Update `coaching`, contacts and `drillExample()` in `v07/drills.js` for new skills. Paused matches expose only the reference.
 - **[Network](CONTRIBUTING.md#pick-a-focused-test).** Update both ends, validation and tests together. Bump protocol for incompatible messages. Test rematches on WebRTC, relay and Team Duel. Preserve the shared 15-second window and keep private seat tickets in memory.

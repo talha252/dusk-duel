@@ -8,7 +8,7 @@ base = Path(__file__).resolve().parent
 prev = base.parent / 'v07'
 arenas = base.parent / 'v06'
 src, out = map(Path, sys.argv[1:])
-version = 'v0.10.5'  # The title screen and every message take it from here.
+version = 'v0.10.6'  # The title screen and every message take it from here.
 s = src.read_text()
 sys.path.insert(0, str(base.parent / 'deploy'))
 sys.dont_write_bytecode = True
@@ -19,9 +19,9 @@ made = json.dumps(guests.GUESTS, separators=(',', ':'))
 modules = [
     base / 'roster.js', base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
     *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura cappadocia egypt fjord rooftop'.split()),
-    prev / 'people.js', prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
+    base / 'arms.js', base / 'moves.js', base / 'goods.js', prev / 'people.js', prev / 'fighters.js', arenas / 'software.js', base / 'victory.js', base / 'world.js',
     base / 'showcase.js', base / 'intro.js', base / 'menu.js', arenas / 'soundscape.js',
-    base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress cards cloud usage lobby team latency squad tuning training testing main'.split())
+    base / 'handbook.js', prev / 'drills.js', prev / 'tutorial.js', *(base / (name + '.js') for name in 'progress market cards cloud usage lobby team latency squad tuning training testing main'.split())
 ]
 # All modules share one scope, so a second function of the same name would silently replace the first.
 names = [name for p in modules for name in re.findall(r'^(?:async )?function (\w+)', p.read_text(), re.M)]
@@ -39,7 +39,7 @@ def replace(old, new):
 
 replace('</style></head>', ''.join((prev / css).read_text() for css in
         ('extras.css', 'journey.css', 'tutorial.css')) + ''.join(
-            (base / css).read_text() for css in ('team.css', 'progress.css', 'edition.css', 'reconnect.css', 'victory.css', 'lobby.css', 'cards.css', 'intro.css')) + '</style></head>')
+            (base / css).read_text() for css in ('team.css', 'progress.css', 'edition.css', 'reconnect.css', 'victory.css', 'lobby.css', 'cards.css', 'market.css', 'intro.css')) + '</style></head>')
 replace('\n-->\n</body>', '\n\n' + (prev/'MEDIAPIPE.txt').read_text() + '\n-->\n</body>')
 # Messengers read only the top of the page, so keep this above the embedded fonts. They need a public
 # address for the picture. Leave out og:url, or some would open that address without the invitation.
@@ -64,7 +64,7 @@ replace('<meta name="theme-color" content="#0b151e">', f'''<meta name="descripti
 <link rel="apple-touch-icon" href="{icon}">''')
 replace('Dusk Duel · A two-player samurai game', 'Dusk Duel · Team Duel')
 replace('>v0.2</small>', f'>{version}</small>')
-replace('</svg>Fighters</button>', '''</svg>Fighters &amp; moves</button><i></i><button id="cards"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m12 6 13-3 4 20-13 3zM12 6 3 10l7 18 7-2.5M20 9l2 3-1 3-3-2z"/></svg>Cards</button>''')
+replace('</svg>Fighters</button>', '''</svg>Fighters &amp; moves</button><i></i><button id="cards"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m12 6 13-3 4 20-13 3zM12 6 3 10l7 18 7-2.5M20 9l2 3-1 3-3-2z"/></svg>Cards</button><i></i><button id="market"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13 7 5h18l3 8M4 13a4 4 0 0 0 8 0 4 4 0 0 0 8 0 4 4 0 0 0 8 0M6 17v11h20V17M13 28v-7h6v7"/></svg>Market</button>''')
 replace('</svg>How to play</button>', '</svg>Tutorial</button>')
 replace('<div id="touch">','<div id="breaker" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4 4 7v9l2 5 6 6-1-8 5-4-4-2 5-9M21 5l7 2v9l-3 6-9 7 3-10-3-2 6-5-3-2z"/></svg><span>Breaker</span><b></b></div><div id="burst"></div><div id="chain" hidden><i></i><i></i><i></i><b></b></div><div id="specials" aria-label="Special abilities"></div><div id="touch">')
 replace('id="joinbtn"><svg><use href="#join"/></svg>Join duel','id="browse"><svg><use href="#join"/></svg>Duel lobby')

@@ -193,6 +193,17 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
         for n in (7, 100):
             await self.post(self.first, "save", 400, name=NAME, revision=4, data=cast(n))
 
+    async def test_looks_from_the_market(self):
+        looks = dict(owned=["fez", "holiday"], worn=[{}, dict(hat="fez", outfit="holiday")])
+        dressed = dict(save(), looks=looks)
+        await self.post(self.first, "register", data=dressed, **self.user)
+        # An old tab sends no looks. What was bought stays.
+        await self.post(self.first, "save", name=NAME, revision=1, data=save())
+        self.assertEqual((await self.post(self.first, "state"))["data"], dressed)
+        for wrong in ([], dict(owned=[]), dict(owned=["<b>"], worn=[]), dict(owned=[1], worn=[]),
+                      dict(owned=[], worn=[dict(hat=5)]), dict(owned=[], worn=[{}]*100), dict(looks, coins=9)):
+            await self.post(self.first, "save", 400, name=NAME, revision=2, data=dict(save(), looks=wrong))
+
     async def test_conflict_reload_and_logout(self):
         original = await self.post(self.first, "register", data=save(), **self.user)
         self.assertEqual(await self.post(self.second, "login", **self.user), original)
