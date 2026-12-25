@@ -131,7 +131,7 @@ class TeamRoom:
         if self.ready[seat]:
             return True
         count = len(self.seats)
-        if op == "pick" and index(target, 4) and index(msg.get("hero"), 8):
+        if op == "pick" and index(target, 4) and index(msg.get("hero"), len(reconnect.FIGHTERS)):
             if target != seat and not (seat == 0 and target >= count):
                 return False
             hero = msg["hero"]
@@ -207,7 +207,7 @@ async def play(ws, hello, refuse, room_ttl, match_ttl, board):
                 or type(hello.get("count")) is not int or hello["count"] not in (2, 4)
                 or type(hello.get("upgraded")) is not bool or not index(hello.get("venue"), directory.VENUES)
                 or not isinstance(picks, list) or len(picks) != 4
-                or not all(index(hero, 8) for hero in picks) or len(set(picks)) != 4):
+                or not all(index(hero, len(reconnect.FIGHTERS)) for hero in picks) or len(set(picks)) != 4):
             return await refuse(ws, "invalid")
         room = TeamRoom(hello, room_ttl, match_ttl)
         if hello.get("public"):

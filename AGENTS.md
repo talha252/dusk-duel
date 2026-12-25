@@ -25,6 +25,7 @@
 | Poses, movement or contact | `v07/fighters.js`, `v08/world.js` | `node test/poses05.cjs` and inspect the move viewer |
 | Victory animations | `v08/victory.js`, `v08/world.js`, `v07/fighters.js`, `v08/showcase.js` | `node test/victory083.cjs` and [visual checks](docs/victories.md) |
 | Lessons and reference | `v07/drills.js`, `v08/handbook.js`, `v07/tutorial.js`, `v07/tutorial.css`, `v08/main.js` | `node test/drills07.cjs`, then `node test/tutorial07.cjs` on the rebuilt page |
+| A new fighter | [Steps](docs/architecture.md#add-a-fighter), `deploy/reconnect.py` | `node test/cast094.cjs` |
 | Routes, solo progress or health | `v08/modes.js`, `v08/menu.js`, `v08/main.js` | `node test/modes06.cjs` and `python3 test/check05.py tour06.cjs` |
 | Location, camera or CPU rendering | `v06/arena.js`, [nine scene modules](docs/architecture.md#arenas), `v08/world.js`, `v06/software.js` | Compare panoramas and fights in WebGL and fallback at desktop and phone sizes |
 | Menus, controls and layout | `v08/menu.js`, `v08/main.js`, `v08/edition.css`, `v07/journey.css`, `v07/extras.css` | `python3 test/check05.py defense05.cjs`, `node test/hud082.cjs` |

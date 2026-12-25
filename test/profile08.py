@@ -97,11 +97,27 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
             data = save()
             data["career"]["fighters"][0][field] = value
             await self.post(self.first, "save", 400, name=NAME, revision=1, data=data)
-        for key, value in [("best", -1), ("lessons", ["Invalid lesson"]), ("lessons", ["move"]*129),
+        for key, value in [("best", -1), ("lessons", ["Invalid lesson"]), ("lessons", ["move"]*513),
                            ("career", dict(save()["career"], v=True)),
                            ("career", dict(v=1, fighters=[])), ("extra", 1)]:
             await self.post(self.first, "save", 400, name=NAME, revision=1, data={**save(), key: value})
         self.assertEqual(await self.post(self.first, "state"), original)
+
+    async def test_new_fighters_outlive_old_pages(self):
+        """A page from before a fighter joined saves a shorter list. The rest must stay."""
+        def cast(n, **first):
+            data = save()
+            blank = data["career"]["fighters"][1]
+            data["career"]["fighters"] = [dict(blank, **first)] + [dict(blank, xp=i, matches=1) for i in range(1, n)]
+            return data
+        await self.post(self.first, "register", data=cast(8), **self.user)
+        await self.post(self.first, "save", name=NAME, revision=1, data=cast(12))
+        await self.post(self.first, "save", name=NAME, revision=2, data=cast(8, xp=500, matches=2))
+        self.assertEqual((await self.post(self.first, "state"))["data"], cast(12, xp=500, matches=2))
+        await self.post(self.first, "save", name=NAME, revision=3, data=cast(13))
+        self.assertEqual((await self.post(self.first, "state"))["data"], cast(13))
+        for n in (7, 100):
+            await self.post(self.first, "save", 400, name=NAME, revision=4, data=cast(n))
 
     async def test_conflict_reload_and_logout(self):
         original = await self.post(self.first, "register", data=save(), **self.user)

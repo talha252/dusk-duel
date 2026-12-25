@@ -1,5 +1,6 @@
 """Verify the repository from any working directory. Never contact a live room."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 from pathlib import Path
 import re
@@ -7,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -14,6 +16,27 @@ ROOT = Path(__file__).resolve().parents[1]
 def run(*args):
     print("+", *map(str, args), flush=True)
     subprocess.run(args, cwd=ROOT, check=True)
+
+
+def run_together(jobs, lanes=2):
+    """Run independent tests side by side and print each one's output in one piece. Stop at the first failure."""
+    failed = []
+
+    def work(args):
+        if failed:
+            return
+        start = time.monotonic()
+        done = subprocess.run(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        print("+", *map(str, args), f"({time.monotonic() - start:.0f} s)\n" + done.stdout.decode(errors="replace"),
+              end="", flush=True)
+        if done.returncode:
+            failed.append(" ".join(map(str, args)))
+
+    with ThreadPoolExecutor(lanes) as pool:
+        # The last one takes about as long as all others together, so it starts first.
+        list(pool.map(work, reversed(jobs)))
+    if failed:
+        raise SystemExit("Failed: " + ", ".join(failed))
 
 
 def check_docs():
@@ -85,6 +108,11 @@ def main():
     check_build()
     if args.lint:
         check_lint()
+    jobs = []
+
+    def run(*args):
+        jobs.append(args)
+
     for suite in ("engine", "combos", "timing", "combat", "poses"):
         run("node", f"test/{suite}05.cjs")
     run("node", "test/victory083.cjs")
@@ -99,7 +127,7 @@ def main():
     run("node", "test/same093.cjs")
     run("node", "test/roster093.cjs")
     if args.full:
-        for suite in ("picks082", "hud082", "latency082", "progress08"):
+        for suite in ("picks082", "hud082", "latency082", "progress08", "cast094"):
             run("node", f"test/{suite}.cjs")
         run(sys.executable, "test/directory084.py")
         run(sys.executable, "test/reconnect082.py")
@@ -109,6 +137,7 @@ def main():
         run("node", "test/tutorial07.cjs")
         run(sys.executable, "test/relay05.py")
         run(sys.executable, "test/check05.py", "--all")
+    run_together(jobs)
     print("All selected checks passed.")
 
 

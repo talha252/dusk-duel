@@ -67,10 +67,11 @@ function groupFighterStats(rows){
  const groups={};
  for(const [key,row] of Object.entries(rows)){
    const [hero,mode,rival,rules]=key.split('-');
+   if(!roster[hero])continue;
    const group=rival==='computer'?'cpu':rules==='upgraded'?'gear':mode==='team'?'team':'duel';
    const sum=(groups[group]??={})[hero]??={hero:Number(hero),rivals:roster.map(()=>[0,0])};
    for(const k in row)if(k!=='rivals')sum[k]=(sum[k]||0)+row[k];
-   row.rivals.forEach(([played,won],i)=>{sum.rivals[i][0]+=played;sum.rivals[i][1]+=won})
+   row.rivals.slice(0,roster.length).forEach(([played,won],i)=>{sum.rivals[i][0]+=played;sum.rivals[i][1]+=won})
  }
  for(const group in groups){
    groups[group]=Object.values(groups[group]).filter(s=>s.matches>=enoughMatches).sort((a,b)=>b.wins/b.matches-a.wins/a.matches);

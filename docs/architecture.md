@@ -53,7 +53,7 @@ Save only completed drill IDs. Keep IDs stable when reordering lessons and ignor
 
 For solo World Tour and Survival, `soloFormat()` owns progress between fights. `run.begin()` builds a fresh duel with the player in slot 0 and the current rival in slot 1. Its tick wrapper lets the result animation finish, then ends the duel after one round. Early rivals occasionally receive `STILL()` while idle. The pauses shorten with each win and disappear after four wins.
 
-`runResult()` asks `run.resolve()` whether to continue, retry or finish. A draw repeats the same stop. A win increments the run's win count, which selects the next arena and rival. The rival list starts at the chosen opponent, wraps in roster order and skips the player. Tour restores full health and ends at five wins. Survival carries over the winner's HP plus 20, capped at maximum health. It repeats the arenas after five wins and the rivals after seven. The current run lives in memory. `bestWave()` saves the best Survival streak to the active profile.
+`runResult()` asks `run.resolve()` whether to continue, retry or finish. A draw repeats the same stop. A win increments the run's win count, which selects the next arena and rival. The rival list starts at the chosen opponent, wraps in roster order and skips the player. Tour restores full health and ends at five wins. Survival carries over the winner's HP plus 20, capped at maximum health. It repeats the arenas after five wins and the rivals once everyone has had a turn. The current run lives in memory. `bestWave()` saves the best Survival streak to the active profile.
 
 ### Team combat
 
@@ -125,9 +125,22 @@ Host and guest draw motion from the same state. Poses and effects stay out of th
 
 The roster index identifies the fighter. `style` selects the inherited strike chain, movement and weapons. Each fighter has independent maximum HP. Merve and Ferit share Yura’s style, Talha and Ahmet Hakan share Ren’s, and Enes shares Kaien’s. Use the hero ID for skill lookup, pose, UI, clothing and effects. Combat seats are independent of hero ID.
 
-[people.js](../v07/people.js) builds the faces, hair, hands and outfits. The five guests start from their own proportions, while Kaien and Yura share an averaged face and Ren wears a mask. [fighters.js](../v07/fighters.js) attaches them to the animated skeleton. `portraits()` creates eight picker images from the same models, or one larger picture for a fighter card.
+[people.js](../v07/people.js) builds the faces, hair, hands and outfits. The five guests start from their own proportions, while Kaien and Yura share an averaged face and Ren wears a mask. [fighters.js](../v07/fighters.js) attaches them to the animated skeleton. `portraits()` creates the picker images from the same models, or one larger picture for a fighter card.
 
 `livingMaterial()` in `fighters.js` shades skin, cloth, hair and metal in one draw call. Each vertex carries its shine and material in `aux`. The CPU renderer keeps plain Lambert and gets lighter meshes. In `world.js`, `follow()` moves one small shadow map along with the fighters and turns it off for the rest of the visit when frames stay above 31 ms. Beyond 2.9 m a head draws about half of its hair. The face layout notice ships in [MEDIAPIPE.txt](../v07/MEDIAPIPE.txt) and in the generated client. See [v0.7](v0.7.md) for the matchups and test seeds.
+
+## Add a fighter
+
+Any number of fighters works. Menus, lessons, Survival, saves and statistics follow `roster`.
+
+1. Append the fighter's block to [roster.js](../v08/roster.js), after everyone else. Saves and statistics use the position, so never insert, reorder or remove one. Then run `node test/roster093.cjs` and work through the list it prints: names, colors, texts, icons, the card row in `cards.js`, the finisher lesson and the test sliders.
+2. Append the same name to `FIGHTERS` in [reconnect.py](../deploy/reconnect.py). The relay refuses fighters it does not know.
+3. Each skill needs its own ID, icon, effects and coaching line. See [Add a move](#add-a-move).
+4. Set `look` in the roster entry to borrow another fighter's body. Remove it once `people.js` and `fighters.js` have a body for the new position.
+
+[cast094.cjs](../test/cast094.cjs) checks the relay's list and plays the game with 9, 12 and 20 fighters. Its `--page` option writes such a page, to look at the menus.
+
+An open tab or an undone release may know fewer fighters than a save holds. Pages and the account service both keep the extra ones.
 
 ## Add a move
 

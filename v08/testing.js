@@ -103,7 +103,9 @@ async function showFeedback(){
  const data=await askStats({op:'votes'}).catch(()=>null),box=$('votes');
  if(!box)return;
  const rows=Object.entries(data?.votes||{}).flatMap(([release,pairs])=>Object.entries(pairs).map(([pair,n])=>{
-   const [hero,rival]=pair.split('-').map(Number),strong=strongMoves(rival);
+   const [hero,rival]=pair.split('-').map(Number);
+   if(!roster[hero]||!roster[rival])return [];
+   const strong=strongMoves(rival);
    const count=(good,bad)=>(n[good]||n[bad])?votes[good]+' '+(n[good]||0)+' of '+((n[good]||0)+(n[bad]||0)):'';
    const worst=Object.keys(strong).filter(k=>n[k]).sort((a,b)=>n[b]-n[a]).map(k=>strong[k]+' '+n[k]).join(', ');
    return '<p><b>'+roster[hero].name+' against '+roster[rival].name+'</b> '+release+'<br>'+[count('fair','unfair'),count('fun','dull'),worst&&'Too strong: '+worst].filter(Boolean).join(' · ')+'</p>'

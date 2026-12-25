@@ -56,11 +56,12 @@ roster.forEach((r,hero)=>{
    miss(!cast||happened,'does nothing when cast (v08/engine.js)')
  })
 });
-// The relay and the saves count the fighters too.
-for(const [file,pattern] of [['deploy/usage.py',/^FIGHTERS = (\d+)$/m],['deploy/profiles.py',/len\(fighters\) != (\d+)/],['deploy/teams.py',/index\(msg\.get\("hero"\), (\d+)\)/],['deploy/teams.py',/index\(hero, (\d+)\) for hero in picks/]]){
- const found=gameSource(file).match(pattern);
- if(!found)gaps.push(file+': the number of fighters is no longer where this test looks for it');
- else if(+found[1]!==roster.length)gaps.push(file+' expects '+found[1]+' fighters, the roster has '+roster.length);
+// The relay, the statistics and Team Duel read one list of names. Saves keep any number of fighters.
+{
+ const found=gameSource('deploy/reconnect.py').match(/^FIGHTERS = \((.*)\)$/m);
+ const served=found?[...found[1].matchAll(/"([^"]+)"/g)].map(m=>m[1]):[];
+ if(!found)gaps.push('deploy/reconnect.py: FIGHTERS is no longer where this test looks for it');
+ else if(served.join()!==roster.map(r=>r.name).join())gaps.push('deploy/reconnect.py: FIGHTERS must name the fighters of v08/roster.js in the same order');
 }
 if(gaps.length){console.error(gaps.join('\n')+'\n'+gaps.length+' gaps to close');process.exit(1)}
 console.log('PASS '+roster.length+' fighters and '+roster.length*3+' skills are complete, and the relay expects '+roster.length+' fighters');
