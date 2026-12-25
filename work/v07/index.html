@@ -1572,7 +1572,26 @@ function stageKit(scene,index){
       low=p;high=q;
     }
   }
-  return {T,scene,frame,box,pole,tri,quad,shade,blend,batch,rand,rnd,pick,point,PI,TAU,sin,cos,abs,min,max,sqrt,pow,floor};
+  // Flickering fire at [x,y,z,scale] in world coordinates. Call it after batching the solid scenery.
+  function flames(spots){
+    for(const [x,y,z,s=1] of spots){
+      frame(x,z);
+      for(const [w,h,c] of [[.26,.95,0xff7a2a],[.17,.62,0xffd070]]){
+        tri([-w*s,y,0],[w*s,y,0],[0,y+h*s,0],c,c,0xffe9a0);
+        tri([0,y,-w*s],[0,y,w*s],[0,y+h*s,0],c,c,0xffe9a0)
+      }
+    }
+    const fire=batch(false),at=fire.geometry.attributes.position,rest=at.array.slice();
+    at.setUsage(T.DynamicDrawUsage);
+    return time=>{
+      for(let i=2;i<at.count;i+=3){
+        const f=floor(i/12),low=rest[i*3-2];
+        at.setXYZ(i,rest[i*3]+.07*sin(time*11+f*2.3),low+(rest[i*3+1]-low)*(.82+.24*sin(time*8.3+f*1.9+i)),rest[i*3+2]+.07*cos(time*9+f))
+      }
+      at.needsUpdate=true
+    }
+  }
+  return {T,scene,frame,box,pole,tri,quad,shade,blend,batch,flames,rand,rnd,pick,point,PI,TAU,sin,cos,abs,min,max,sqrt,pow,floor};
 }
 
 // Sky colors are sRGB bytes shared with the CPU renderer.
@@ -1581,7 +1600,11 @@ const skies=[
   {low:0xffcad1,mid:0x988ccb,high:0x42539a,top:0x122343,haze:0xb6c2e0,sun:0xf2f5ff,light:0xffbfaa,fill:0xaacfff},
   {low:0xffdc8b,mid:0xf19650,high:0x9d4952,top:0x352342,haze:0xffb274,sun:0xffefae,light:0xffaf57,fill:0xf5c5b0},
   {low:0xf1e9bd,mid:0x9acac0,high:0x468da0,top:0x114363,haze:0xabcec7,sun:0xfffacf,light:0xffe693,fill:0xc5f3df},
-  {low:0xffdeda,mid:0xfca9ab,high:0x947bb3,top:0x423e7d,haze:0xf3c3c9,sun:0xfff4ce,light:0xffcca0,fill:0xe1cbf7}
+  {low:0xffdeda,mid:0xfca9ab,high:0x947bb3,top:0x423e7d,haze:0xf3c3c9,sun:0xfff4ce,light:0xffcca0,fill:0xe1cbf7},
+  {low:0xffe2b0,mid:0xf9a98a,high:0x7f8fc4,top:0x2c4a86,haze:0xf6c9a6,sun:0xfff6d2,light:0xffc890,fill:0xcfdcf5},
+  {low:0xf7c98a,mid:0xdc8a52,high:0x8a4a4e,top:0x2e1f3d,haze:0xe2a66c,sun:0xffe2a0,light:0xffb060,fill:0xe9c3a0},
+  {low:0x3b6f7a,mid:0x1d3f63,high:0x101f47,top:0x060b22,haze:0x27445c,sun:0xe8f1ff,light:0x9fd0ff,fill:0x6fa3c9},
+  {low:0x4a3a6e,mid:0x2a2456,high:0x14143a,top:0x07081c,haze:0x3a2f5e,sun:0xcfd6ff,light:0xff6fb0,fill:0x5fd0ff}
 ];
 const skyRGB=n=>[n>>16,(n>>8)&255,n&255];
 function paintSky(k,index){
@@ -1623,7 +1646,7 @@ function paintSky(k,index){
     const r=140-28*j;
     let p,q;
     for(let i=0;i<=168;i++){
-      const a=TAU*i/168,scale=[.08,.035,.03,.11,.06][index];
+      const a=TAU*i/168,scale=[.08,.035,.03,.11,.06,.05,.025,.03,.02][index];
       const y=scale*(1.1+.4*cos(a*7)+.21*sin(a*21)+.19*rnd())-.023*j;
       const u=point(r,a,r*y),v=point(r,a,-12);
       const color=blend(s.haze,s.high,.26+.15*j+.06*sin(a*16));
@@ -1638,13 +1661,17 @@ function paintSky(k,index){
 function terrace(k,index){
   const {T,scene,rand,pick,PI,TAU,sin,cos,frame,box,pole,batch}=k;
   const N=1536,canvas=document.createElement('canvas');canvas.width=canvas.height=N;
-  const c=canvas.getContext('2d'),wood=index===2||index===4;
+  const c=canvas.getContext('2d'),wood=index===2||index===4||index===7;
   const [stone,grout,ink,metal]=[
     ['#a88167','#71504a','#194756','#ffda8b'],
     ['#91a4c1','#617899','#304677','#fffadf'],
     ['#a3613a','#562f28','#4d2622','#ffd686'],
     ['#698880','#455c60','#133b3d','#ffe5a0'],
-    ['#a86b66','#593341','#641f38','#ffe4cd']
+    ['#a86b66','#593341','#641f38','#ffe4cd'],
+    ['#d9b995','#9a7458','#6b3b2e','#fff0c2'],
+    ['#d2a468','#8a6238','#1f4a55','#ffd76a'],
+    ['#6f5a4c','#33282a','#1c3044','#bfe9d8'],
+    ['#5c6274','#343849','#16182c','#ff5fa8']
   ][index];
   c.fillStyle=grout;c.fillRect(0,0,N,N);
   const h=N/(wood?47:index===1?32:24);
@@ -1707,17 +1734,38 @@ function terrace(k,index){
     repeat(4,()=>{lines([[-.94,-.94],[-.94,-1.88],[.91,-1.88],[.91,-1.24],[-.53,-1.24],[-.53,-1.54],[.56,-1.54]],.12);
       lines([[0,-.46],[-.46,-.46],[-.46,-.89],[.89,-.89],[.89,.1]],.105)});
     ring(.28,.1,metal)
-  }else{
+  }else if(index===4){
     repeat(5,()=>{c.beginPath();c.moveTo(0,-.22);c.bezierCurveTo(-1.27,-1,-.53,-1.94,-.19,-2.14);
       c.lineTo(0,-1.86);c.lineTo(.19,-2.14);c.bezierCurveTo(.53,-1.94,1.27,-1,0,-.22);c.fillStyle=metal;c.fill()});
     ring(.33,.11,ink)
+  }else if(index===5){
+    // Kilim star.
+    repeat(8,()=>{lines([[0,-.5],[-.42,-1.2],[0,-2.2],[.42,-1.2],[0,-.5]],.07);
+      c.beginPath();c.moveTo(0,-1.5);c.lineTo(-.2,-1.2);c.lineTo(0,-.9);c.lineTo(.2,-1.2);c.fillStyle=metal;c.fill()});
+    ring(.4,.09,metal);ring(1.75,.04,ink)
+  }else if(index===6){
+    // Sun disc with lotus petals.
+    repeat(16,i=>{c.beginPath();c.moveTo(0,-1);c.quadraticCurveTo(-.3,-1.6,0,i%2?-1.9:-2.25);c.quadraticCurveTo(.3,-1.6,0,-1);
+      c.fillStyle=i%2?ink:metal;c.fill()});
+    c.beginPath();c.arc(0,0,.8,0,TAU);c.fillStyle=metal;c.fill();ring(.95,.06,ink)
+  }else if(index===7){
+    // Rune compass.
+    repeat(8,i=>{lines([[0,-.3],[0,-2.2]],.07);
+      if(i%2)lines([[-.3,-1.5],[0,-1.8],[.3,-1.5]],.06);
+      else{lines([[-.32,-2.2],[.32,-2.2]],.06);lines([[-.25,-1.3],[.25,-1.3]],.06);lines([[-.25,-1.6],[.25,-1.6]],.06)}});
+    ring(.3,.08,metal)
+  }else{
+    // Helipad.
+    ring(2.1,.16,metal);
+    for(const x of [-.75,.75])lines([[x,-1.15],[x,1.15]],.3,'#f4f6ff');
+    lines([[-.75,0],[.75,0]],.3,'#f4f6ff')
   }
   c.restore();
   for(let j=0;j<13000;j++){
     c.fillStyle=pick(['#fde6b924','#28152821']);c.fillRect(rand(0,N),rand(0,N),rand(1,wood?32:5),rand(.5,2))
   }
   const glow=c.createLinearGradient(0,0,N*.38,N);
-  glow.addColorStop(0,index===1?'#f3eaff8a':'#ffd67b80');glow.addColorStop(.55,'#fcdfb409');glow.addColorStop(1,'#14203874');
+  glow.addColorStop(0,index===1||index===7?'#f3eaff8a':index===8?'#ff6fd05c':'#ffd67b80');glow.addColorStop(.55,'#fcdfb409');glow.addColorStop(1,'#14203874');
   c.fillStyle=glow;c.fillRect(0,0,N,N);
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
   const deck=new T.Mesh(new T.CircleGeometry(14.3,120),new T.MeshBasicMaterial({map:texture}));
@@ -1732,9 +1780,10 @@ function terrace(k,index){
 
 function drifting(k,index){
   const {T,rand,pick,tri,batch,cos,sin}=k;
-  const colors=[[0xfce49f,0xf79e42],[0xffffff,0xd4e9ff],[0xffb248,0xe98c51],[0xffca56,0xffef98],[0xffc8d6,0xff94b5,0xffe6ec]][index];
-  const specks=Array.from({length:[49,243,72,68,151][index]},()=>{
-    const r=rand(.45,1.26)*[.033,.044,.039,.049,.089][index],c=pick(colors);
+  const colors=[[0xfce49f,0xf79e42],[0xffffff,0xd4e9ff],[0xffb248,0xe98c51],[0xffca56,0xffef98],[0xffc8d6,0xff94b5,0xffe6ec],
+    [0xffe9b8,0xf7c48a],[0xf0c98a,0xd9a05c,0xffe0a8],[0xffffff,0xcfe8ff],[0xff8fd0,0x8fe6ff]][index];
+  const specks=Array.from({length:[49,243,72,68,151,40,260,170,24][index]},()=>{
+    const r=rand(.45,1.26)*[.033,.044,.039,.049,.089,.03,.036,.04,.03][index],c=pick(colors);
     tri([-r,0,0],[0,0,r*.5],[r,0,0],c);tri([-r,0,0],[0,0,-r*.56],[r,0,0],c);
     return {x:rand(0,36),z:rand(-18,18),y:rand(0,12),phase:rand(0,7),speed:rand(.7,1.54)}
   });
@@ -1744,8 +1793,8 @@ function drifting(k,index){
     let i=0;
     for(const l of specks){
       const t=time*l.speed+l.phase,u=sin(t),v=cos(t);
-      const x=(l.x+time*l.speed*(index===2?3:.68))%36-18+.63*u;
-      const y=12-(l.y+time*l.speed*(index===1?1.35:.65))%12;
+      const x=(l.x+time*l.speed*[.68,.68,3,.68,.68,.4,4.2,1.1,.5][index])%36-18+.63*u;
+      const y=12-(l.y+time*l.speed*[.65,1.35,.65,.65,.65,.2,.3,1.2,.4][index])%12;
       for(let j=0;j<6;j++,i+=3){
         const a=base[i],b=base[i+2];
         attr.array[i]=x+a*u;attr.array[i+1]=y+(a*v+b)*sin(t*1.6);
@@ -1755,6 +1804,8 @@ function drifting(k,index){
     attr.needsUpdate=true
   }
 }
+// Later scene modules add themselves here by venue ID, so older clients can pack this file without them.
+const sceneries=[];
 // One live environment at a time, including the setup screen. Fighter meshes and
 // combat FX remain owned by makeWorld and survive a venue change.
 function arenaManager(scene){
@@ -1774,10 +1825,10 @@ function arenaManager(scene){
     group=new THREE.Group();scene.add(group);
     const k=stageKit(group,index);
     scene.background=new THREE.Color(skies[index].low);
-    scene.fog=new THREE.FogExp2(skies[index].haze,index===3?.0105:.0078);
+    scene.fog=new THREE.FogExp2(skies[index].haze,[.0078,.0078,.0078,.0105,.0078,.0066,.0112,.0062,.0085][index]);
     scene.userData.sky=skies[index];
     sky=paintSky(k,index);
-    animate=[bosphorusScenery,winterScenery,frontierScenery,dragonScenery,sakuraScenery][index](k);
+    animate=(sceneries[index]||[bosphorusScenery,winterScenery,frontierScenery,dragonScenery,sakuraScenery][index])(k);
     terrace(k,index);weather=drifting(k,index)
   }
   function render(time,dt,camera){
@@ -6883,7 +6934,11 @@ const phrases=[
  [47,0,54,0,59,0,62,61,59,0,54,52,50,0,54,0],
  [45,52,0,57,60,0,57,0,55,52,0,48,50,0,48,0],
  [50,0,54,57,59,0,62,0,66,64,62,0,59,57,54,0],
- [52,0,0,57,59,60,0,59,57,0,0,53,52,0,47,0]
+ [52,0,0,57,59,60,0,59,57,0,0,53,52,0,47,0],
+ [57,0,60,62,64,0,62,60,59,0,57,0,55,57,0,0],
+ [52,53,56,0,57,56,53,52,0,59,60,59,56,0,53,0],
+ [50,0,0,57,0,60,59,0,55,0,57,0,0,52,50,0],
+ [54,0,57,0,61,59,0,57,54,0,52,0,57,59,0,0]
 ];
 let musicBus=null,musicAt=0,beat=0,theme=-1;
 function stopScore(){
@@ -6910,14 +6965,14 @@ function scoreMusic(index){
  }
  musicAt=Math.max(musicAt,now);
  while(musicAt<now+.12){
-   const phrase=phrases[index],n=phrase[beat%16],rate=[.34,.56,.4,.36,.55][index];
+   const phrase=phrases[index],n=phrase[beat%16],rate=[.34,.56,.4,.36,.55,.42,.38,.6,.3][index];
    if(beat%8===0){
      note(phrase[0]-12,.025,rate*9,.29);
      note(phrase[0]-5,.012,rate*8,.37)
    }
    if(n&&beat%32<24){
-     note(n,.034,rate*3,index===4?.08:.012,index===0||index===2?'triangle':'sine');
-     note(n+(index===1?19:12),.011,rate*1.6)
+     note(n,.034,rate*3,index===4||index===7?.08:.012,[0,2,5,6,8].includes(index)?'triangle':'sine');
+     note(n+(index===1||index===7?19:12),.011,rate*1.6)
    }
    if(beat%4===0)note(35,.033,.19);
    beat++;musicAt+=rate
