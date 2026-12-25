@@ -57,7 +57,7 @@ async function accountRequest(op,fields={}){
    const data=await r.json();
    if(r.ok)return data;
    if(op==='save'&&r.status===409)conflict=data;
-   throw Object.assign(Error(({400:'Check your name and passphrase.',401:op==='save'?'Session ended. Sign in again to save.':'Name or passphrase did not match.',409:op==='save'?'Another device saved changes. Choose which progress to keep.':'Name taken. Try another.',429:'Too many requests. Try again in a minute.',503:'Another sign-in is finishing. Please try again.'})[r.status]||'Account service unavailable.'),{status:r.status})
+   throw Object.assign(Error(({400:'Check your name and passphrase.',401:op==='save'?'Session ended. Sign in again to save.':'Name or passphrase did not match.',409:op==='save'?'Another device saved changes. Choose which progress to keep.':'Name taken. Try another.',429:'Too many requests. Try again in a minute.',503:'Many players are signing in right now. Try again in a moment.'})[r.status]||'Account service unavailable.'),{status:r.status})
  }catch(e){throw e.name==='Error'?e:Error('Could not reach the account service. Try again.')}
  finally{clearTimeout(timer)}
 }
@@ -112,18 +112,25 @@ async function bootCareer(){
    else toast('Playing as guest · Open Sign in to load your cloud save.')
  }catch{}
 }
-function openAccount(back=hideModal){
+// The link …#signup opens the form for a new account, so one shared link is enough to invite players.
+function inviteLink(){return location.origin+location.pathname+'#signup'}
+function openAccount(back=hideModal,create=false){
  if(!canSync()){
    modal('Guest profile','<p>Progress stays in this browser. Open the hosted game over HTTPS to sign in on another device.</p>'+action('accountBack','Back'),back);
    on('accountBack',back);return
  }
- const again=()=>openAccount(back);
+ const again=()=>openAccount(back,create);
  const exit=()=>{refreshCareer();back()};
  if(playerAccount&&!cloudWarning?.startsWith('Session ended')){
    const change=conflict?'<p>Loading the server save discards changes in this tab. Keeping this tab replaces the server save.</p>'+action('loadLatest','Load server save')+action('keepLocal','Keep this tab',true):cloudWarning?action('retrySave','Retry save'):'';
-   modal('Your account','<p id="accountDetail"></p><p class="sub">Sign in on another device with the same name and passphrase. Signing out returns to this browser’s guest save.</p><div class="error" role="alert" id="accountError"></div>'+change+action('accountBack','Back')+action('signOut','Sign out',true),back);
+   modal('Your account','<p id="accountDetail"></p><p class="sub">Sign in on another device with the same name and passphrase. Signing out returns to this browser’s guest save.</p><div class="error" role="alert" id="accountError"></div>'+change+action('accountBack','Back')+action('inviteCopy',icon('copy')+'Copy invite link',true)+action('signOut','Sign out',true),back);
    label($('accountDetail'),accountStatus());label($('accountError'),cloudWarning);
    on('accountBack',back);
+   on('inviteCopy',async()=>{
+     const url=inviteLink();
+     try{await navigator.clipboard.writeText(url);toast('Invite link copied')}
+     catch{window.prompt('Copy this link',url)}
+   });
    $('signOut').disabled=!!cloudWarning;
    const retry=async()=>{
      conflict=null;cloudWarning='';saveBlocked=false;await flushProfile();
@@ -147,13 +154,15 @@ function openAccount(back=hideModal){
  }
  const renew=playerAccount;
  function form(create){
-   modal(create?'Create account':'Sign in','<form id="authForm"><p class="sub">'+(renew?'Your session expired. Sign in to resume saving.':create?'Start with your guest progress. Keep your passphrase safe. There is no email reset.':'Load your career, equipment, lessons and best streak. Your guest save stays on this device.')+'</p>'+
-    '<label>Player name<input id="playerName" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_\\-]{3,24}" title="3–24 letters, digits, underscores or hyphens"></label>'+
+   modal(create?'Create account':'Sign in','<form id="authForm"><p class="sub">'+(renew?'Your session expired. Sign in to resume saving.':create?'Pick a name and a passphrase. No email needed. Your progress in this browser comes with you. Keep the passphrase safe, since it cannot be reset.':'Load your career, equipment, lessons and best streak. Your guest save stays on this device.')+'</p>'+
+    '<label>Player name<input id="playerName" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_\\-]{3,24}" title="3–24 letters, digits, underscores or hyphens">'+(create?'<small>3–24 letters, digits, _ or -</small>':'')+'</label>'+
     '<label>Passphrase<input id="passphrase" type="password" required minlength="10" maxlength="128" autocomplete="'+(create?'new':'current')+'-password" placeholder="At least 10 characters"></label>'+
-    '<div id="accountError" class="error" role="alert"></div>'+action('confirmAuth',create?'Save my guest progress':'Sign in')+'</form>'+
+    '<label class="showPass"><input id="showPass" type="checkbox">Show passphrase</label>'+
+    '<div id="accountError" class="error" role="alert"></div>'+action('confirmAuth',create?'Create account':'Sign in')+'</form>'+
     (renew?'':action('switchAuth',create?'I have an account':'Create account',true)),back);
    if(renew){$('playerName').value=renew.name;$('playerName').readOnly=true}
    else on('switchAuth',()=>form(!create));
+   $('showPass').onchange=e=>{$('passphrase').type=e.target.checked?'text':'password'};
    $('authForm').onsubmit=async e=>{
      e.preventDefault();const btn=$('confirmAuth');if(btn.disabled)return;
      btn.disabled=true;cancelModal=null;$('closePanel').disabled=true;
@@ -161,7 +170,7 @@ function openAccount(back=hideModal){
      try{
        const data=await accountRequest(create?'register':'login',{name:$('playerName').value.trim(),password:$('passphrase').value,...create?{data:profileData()}:{}});
        if(renew){cloudWarning='';saveBlocked=false;flushProfile()}else setAccount(data);
-       exit();toast('Signed in · '+data.name)
+       exit();toast((create?'Welcome, ':'Signed in · ')+data.name)
      }catch(err){
        btn.disabled=false;cancelModal=back;$('closePanel').disabled=false;
        if(!renew)$('switchAuth').disabled=false;
@@ -169,5 +178,5 @@ function openAccount(back=hideModal){
      }
    }
  }
- form(false)
+ form(create&&!renew)
 }

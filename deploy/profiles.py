@@ -16,6 +16,7 @@ from aiohttp import web
 LIFETIME = 30 * 86400
 HANDLE = re.compile(r"[A-Za-z0-9_-]{3,24}")
 LIMIT = 999_999_999
+QUEUE = 8
 # Older and newer copies of the game share these saves, so never require an exact number of fighters.
 FEWEST, MOST = 8, 99
 
@@ -67,6 +68,8 @@ def handler(origin):
     limits = {}
     # Limit memory and CPU use on the shared play server. Never hash on the game loop.
     worker = asyncio.Semaphore(1)
+    # When a link is shared, many people sign up at once. A few wait in line instead of being sent away.
+    line = [0]
 
     def allowed(ip, auth):
         now = time.monotonic()
@@ -121,16 +124,23 @@ def handler(origin):
             if not (isinstance(name, str) and HANDLE.fullmatch(name) and isinstance(password, str)
                     and 10 <= len(password) <= 128 and password.isprintable()):
                 return reply(400)
-            if worker.locked():
+            if line[0] >= QUEUE:
                 return reply(503)
             with closing(connect()) as db:
                 user = db.execute("SELECT * FROM players WHERE name=?", (name,)).fetchone()
+            if user and op == "register":
+                return reply(409)
             salt = user["salt"] if user else secrets.token_bytes(16)
-            async with worker:
-                verifier = await asyncio.to_thread(password_hash, password, salt)
+            line[0] += 1
+            try:
+                async with worker:
+                    verifier = await asyncio.to_thread(password_hash, password, salt)
+            finally:
+                line[0] -= 1
             with closing(connect()) as db, db:
                 if op == "register":
-                    if user:
+                    # Somebody else in the line may have taken the name meanwhile.
+                    if db.execute("SELECT 1 FROM players WHERE name=?", (name,)).fetchone():
                         return reply(409)
                     db.execute("INSERT INTO players(name,salt,verifier,data) VALUES(?,?,?,?)",
                                (name, salt, verifier, json.dumps(data["data"])))
