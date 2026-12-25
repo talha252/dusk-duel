@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const source=['engine','modes'].map(name=>require('../tools/source.cjs')('v08/'+name+'.js')).join('\n;');
+const source=['engine','modes'].map(name=>require('../tools/source.cjs')(name+'.js')).join('\n;');
 const {trainingDuel,roster,STILL}=Function(source+';return {trainingDuel,roster,STILL}')();
 function advance(run,n,input={}){
  for(let i=0;i<n;i++)run.tick([{...STILL(),...(i===0?input:{})}])

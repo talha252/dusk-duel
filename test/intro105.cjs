@@ -3,7 +3,7 @@
 // Every fighter has a complete introduction, and its player starts, pauses, ends and leaves cleanly.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {JSDOM,VirtualConsole}=require('jsdom');
-const page=fs.readFileSync(process.argv[2]||path.join(__dirname,'../work/v08/index.html'),'utf8');
+const page=fs.readFileSync(process.argv[2]||path.join(__dirname,'../dist/index.html'),'utf8');
 const html=page.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'').replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/,'').replace(/src="data:image\/[^"]+"/gi,'src=""');
 const errors=[],log=new VirtualConsole();
 log.on('jsdomError',e=>errors.push(e.detail||e));log.on('error',e=>errors.push(e));

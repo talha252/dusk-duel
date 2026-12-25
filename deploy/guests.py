@@ -87,7 +87,7 @@ def problem(c, placed=True):
 
 
 def joined(written, guests=None):
-    """Everyone's name by number. Hand-written fighters added after a guest come behind it, as in v08/roster.js."""
+    """Everyone's name by number. Hand-written fighters added after a guest come behind it, as in src/combat/roster.js."""
     names = list(written)
     for c in GUESTS if guests is None else guests:
         names.insert(c["at"], c["name"])

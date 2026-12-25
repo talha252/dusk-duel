@@ -3,7 +3,7 @@
 // A press must count by what its player saw. Compare a defender at the simulation with one whose
 // screen runs several ticks late, who presses at the same moment of their own picture.
 const assert=require('node:assert/strict');
-const source=require('../tools/source.cjs')('v08/engine.js');
+const source=require('../tools/source.cjs')('engine.js');
 const {createDuel,roster,STILL,STEP,DEFENSE}=Function(source+';return {createDuel,roster,STILL,STEP,DEFENSE}')();
 const [Kaien,Yura,Ren,Merve,Talha,Enes,,Ahmet]=roster.keys();
 const guard={guard:true},dodge={dash:true,x:-1},back={dash:true,z:-1},jump={jump:true};

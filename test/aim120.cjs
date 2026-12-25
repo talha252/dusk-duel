@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {JSDOM}=require('jsdom');
 const {leadAngle}=require('../tools/players.cjs');
-const source=['engine','modes'].map(name=>require('../tools/source.cjs')('v08/'+name+'.js')).join('\n;');
+const source=['engine','modes'].map(name=>require('../tools/source.cjs')(name+'.js')).join('\n;');
 const {createDuel,trainingDuel,STILL,maxAim,roster}=Function(source+';return {createDuel,trainingDuel,STILL,maxAim,roster}')();
 const near=(a,b,by=1e-6)=>assert.ok(Math.abs(a-b)<by,a+' is not '+b);
 
@@ -73,7 +73,7 @@ console.log('PASS a rival walking sideways at 8 m: '+100*simple+'% hits for the 
 }
 
 // The packed page with real pointer events.
-const html=fs.readFileSync(path.join(__dirname,'../work/v08/index.html'),'utf8')
+const html=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8')
  .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'').replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/,'').replace(/src="data:image\/[^"]+"/gi,'src=""');
 const {window:w}=new JSDOM(html,{url:'https://duel.invalid/',runScripts:'outside-only',pretendToBeVisual:true});
 w.Element.prototype.animate=()=>({});w.HTMLElement.prototype.setPointerCapture=()=>{};

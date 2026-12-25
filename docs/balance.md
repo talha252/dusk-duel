@@ -13,7 +13,7 @@ How to change a value, measure what it does to every matchup, and feel it in a f
 
 1. **Lab.** Try the change with `node tools/lab.cjs --try`. Change one value at a time.
 2. **Test tools.** Play it yourself with the same values.
-3. **Release.** Put the value into `v08/roster.js`, or into `v08/engine.js` for a rule such as `BOW` or `strikeCost`. Run `node test/cards087.cjs`, which prints new card values if they changed. Then follow the [release steps](../CONTRIBUTING.md#release).
+3. **Release.** Put the value into `src/combat/roster.js`, or into `src/combat/engine.js` for a rule such as `BOW` or `strikeCost`. Run `node test/cards087.cjs`, which prints new card values if they changed. Then follow the [release steps](../CONTRIBUTING.md#release).
 4. **Test address.** Play ten matches or more with friends and read their feedback.
 5. **Publish.** Compare the [fighter statistics](player-guide.md#fighter-statistics) after a week.
 

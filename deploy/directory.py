@@ -16,7 +16,7 @@ def today():
     return datetime.now(timezone.utc).date()
 
 
-VENUES = 11  # Keep in step with venues in v08/modes.js.
+VENUES = 11  # Keep in step with venues in src/combat/modes.js.
 
 
 def number(value, low, high):

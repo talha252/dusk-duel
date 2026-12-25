@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const src=require('../tools/source.cjs')('v08/engine.js');
+const src=require('../tools/source.cjs')('engine.js');
 const math=Object.create(Math);
 let seed=0x89abcdef;
 math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);

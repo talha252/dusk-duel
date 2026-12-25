@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "deploy"))
 import rooms
 
-GAME = ROOT / "work" / "v08" / "index.html"
+GAME = ROOT / "dist" / "index.html"
 
 
 async def page(request):
@@ -47,7 +47,7 @@ def main():
     if not 1 <= args.port <= 65535:
         parser.error("Choose a port between 1 and 65535")
     if not GAME.is_file():
-        parser.error("Build work/v08/index.html first")
+        parser.error("Build dist/index.html first")
     port_suffix = "" if args.port == 443 else f":{args.port}"
     origin = f"https://{address}{port_suffix}"
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

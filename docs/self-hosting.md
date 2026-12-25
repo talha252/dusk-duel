@@ -1,6 +1,6 @@
 # Self-hosting
 
-How to run your own server for online matches and account saves. To play solo, you only need to open `work/v08/index.html` in a browser.
+How to run your own server for online matches and account saves. To play solo, you only need to open `dist/index.html` in a browser.
 
 | Goal | What you need |
 | --- | --- |
@@ -10,7 +10,7 @@ How to run your own server for online matches and account saves. To play solo, y
 For hosting with Python 3.12, run these commands from the project root. They build the page, create an isolated environment and install the server dependency. On Windows, use `.venv\Scripts\python.exe` instead of `.venv/bin/python`.
 
 ```sh
-python3 v08/pack.py deploy/template.html work/v08/index.html
+python3 tools/pack.py
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
@@ -33,7 +33,7 @@ To try a match, open the address on two devices or in two browser profiles, host
 
 ## Put the game behind a reverse proxy
 
-1. Serve only the built page at `/`. Review the [asset terms](../ASSETS.md) before distributing a build. The page contains its own icon. Messengers load the [preview picture](invite.jpg) from this repository, so point `og:image` in [pack.py](../v08/pack.py) to a public address of your own when you change the artwork. iPhones before iOS 26 ignore the embedded icon and show a screenshot of the page.
+1. Serve only the built page at `/`. Review the [asset terms](../ASSETS.md) before distributing a build. The page contains its own icon. Messengers load the [preview picture](invite.jpg) from this repository, so point `og:image` in [pack.py](../tools/pack.py) to a public address of your own when you change the artwork. iPhones before iOS 26 ignore the embedded icon and show a screenshot of the page.
 2. Install [rooms.py](../deploy/rooms.py), [teams.py](../deploy/teams.py), [reconnect.py](../deploy/reconnect.py), [directory.py](../deploy/directory.py), [ranked.py](../deploy/ranked.py), [matchlog.py](../deploy/matchlog.py), [usage.py](../deploy/usage.py), [guests.py](../deploy/guests.py) and [profiles.py](../deploy/profiles.py) together outside the web root. Keep the backend private.
 3. Forward **all methods** on the exact path `/duel` to one relay process. Preserve query strings, WebSocket upgrades, the browser's `Origin`, cookies and `Set-Cookie`. Overwrite `X-Duel-IP` with the actual client address for rate limiting.
 

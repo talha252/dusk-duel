@@ -2,9 +2,9 @@
 // Run from the repository root with node test/victory083.cjs.
 const assert=require('node:assert/strict');
 const read=require('../tools/source.cjs');
-const T={},library=read('work/v08/index.html').match(/<script>([\s\S]*?)<\/script>/)[1];
+const T={},library=read('dist/index.html').match(/<script>([\s\S]*?)<\/script>/)[1];
 Function('module','exports',library)({exports:T},T);
-const modules=['v08/engine','v08/modes','v08/arms','v08/moves','v08/goods','v07/people','v07/fighters','v08/victory','v08/showcase'].map(f=>read(f+'.js')).join('\n;\n');
+const modules=['engine','modes','arms','moves','goods','people','fighters','victory','showcase'].map(f=>read(f+'.js')).join('\n;\n');
 const {createDuel,createFighter,moves,roster,sequence,soloFormat,victoryDuration,victoryFrame,victoryTime,victoryMoves}=
  Function('THREE',modules+'\n;return {createDuel,createFighter,moves,roster,sequence,soloFormat,victoryDuration,victoryFrame,victoryTime,victoryMoves}')(T);
 const result=(g,w,s=2)=>Object.assign(g,{stage:'result',count:1.1,winner:w,score:w===0?[s,0]:[0,s]});

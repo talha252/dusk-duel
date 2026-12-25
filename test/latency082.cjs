@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const {JSDOM, VirtualConsole} = require('jsdom');
-const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '../work/v08/index.html'), 'utf8')
+const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '../dist/index.html'), 'utf8')
   .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
   .replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/, '')
   .replace(/src="data:image\/[^"]+"/gi, 'src=""');
@@ -16,7 +16,7 @@ let now = 1000;
 const errors = [];
 function bounds(){
   const source = ['engine','latency'].map(file =>
-    require('../tools/source.cjs')('v08/'+file+'.js')).join('\n;\n');
+    require('../tools/source.cjs')(file+'.js')).join('\n;\n');
   const {makeLatencyMeter} = Function(source+';return {makeLatencyMeter}')();
   const meter = makeLatencyMeter([1,2,3]);
   const first = meter.probe(0);
