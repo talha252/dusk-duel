@@ -42,7 +42,7 @@ To try a match, open the address on two devices or in two browser profiles, host
 | WebSocket `GET /duel` | One-on-one rooms, private signaling and relay traffic |
 | WebSocket `GET /duel?teams=1` | Team lobby and all 2v2 traffic |
 | JSON `POST /duel?matches=1` | Public waiting rooms, live stats, anonymous daily totals and fighter statistics |
-| JSON `POST /duel?matches=1&record=1` | [Match records](architecture.md#match-records) of up to 600 KB. If your proxy limits request bodies, allow that much |
+| JSON `POST /duel?profile=1&record=1` | [Match records](architecture.md#match-records) of up to 600 KB. If your proxy limits request bodies, allow that much |
 | JSON `POST /duel?profile=1` | Registration, sign-in, save, session check and sign-out |
 
 The visible lobby sends `{"op":"browse","version":17}` every five seconds with `Content-Type: application/json` and no cookies. Preserve `Cache-Control: no-store` on responses. The relay limits browsing to 120 requests per IP per minute, separately from joins and saves.

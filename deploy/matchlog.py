@@ -8,6 +8,7 @@ import asyncio
 from collections import Counter
 from contextlib import closing
 import json
+import logging
 from pathlib import Path
 import os
 import re
@@ -27,6 +28,7 @@ else:
     from reconnect import FIGHTERS
 
 KEEP = 30 * 86400
+log = logging.getLogger(__name__)
 LARGEST = 600_000  # Bytes of one record. The host's holds the controls of the whole match.
 MOST = 300 * 2**20  # Bytes of the whole file. The oldest records make room.
 PER_HOUR = 240
@@ -43,17 +45,18 @@ def amount(value, low=0, high=10**6):
     return type(value) in (int, float) and low <= value <= high
 
 
-def valid(r):
-    """A record as this version writes it. The admin panel relies on these shapes."""
+def wrong(r):
+    """The first part of a record that is not as this version writes it, or None. The admin panel relies on these shapes."""
     if not isinstance(r, dict) or set(r) != FIELDS:
-        return False
-    text = all(isinstance(r[k], str) for k in ("id", "match", "release", "mode", "role", "result", "ended"))
-    if (not text or not HEX.fullmatch(r["id"]) or r["match"] and not HEX.fullmatch(r["match"])
-            or not RELEASE.fullmatch(r["release"]) or r["mode"] not in MODES or r["role"] not in ("solo", "host", "guest")
-            or r["result"] not in ("won", "lost", "draw", "open") or r["ended"] not in ("done", "left", "hidden")):
-        return False
+        return "fields"
     heroes = r["heroes"]
     size = 4 if r["mode"] == "team" else 2
+
+    def text(key, pattern):
+        return isinstance(r[key], str) and pattern.fullmatch(r[key])
+
+    def one_of(key, *names):
+        return isinstance(r[key], str) and r[key] in names
 
     def health(row):
         return isinstance(row, list) and len(row) == size and all(amount(n, 0, 999) for n in row)
@@ -61,20 +64,34 @@ def valid(r):
     def rows(key, check):
         return isinstance(r[key], list) and len(r[key]) <= ROWS and all(isinstance(row, list) and check(row) for row in r[key])
 
-    return (isinstance(heroes, list) and len(heroes) == size and all(number(h, 0, len(FIGHTERS) - 1) for h in heroes)
-            and number(r["seat"], 0, size - 1) and all(type(r[k]) is bool for k in ("ranked", "upgraded"))
-            and number(r["venue"], 0, 98) and number(r["wave"], 0, 10**6) and number(r["seconds"], 0, 10**6)
-            and number(r["frames"], 0, 10**9) and isinstance(r["builds"], list) and len(r["builds"]) <= 4
-            and isinstance(r["score"], list) and len(r["score"]) == 2 and all(number(n, 0, 9) for n in r["score"])
-            and rows("rounds", lambda x: len(x) == 5 and amount(x[0]) and amount(x[1]) and health(x[2])
-                     and (x[3] is None or health(x[3])) and x[4] in (-1, 0, 1))
-            and rows("hits", lambda x: len(x) == 6 and amount(x[0]) and amount(x[1]) and number(x[2], 0, size - 1)
-                     and isinstance(x[3], str) and MOVE.fullmatch(x[3]) and amount(x[4]) and amount(x[5]))
-            and rows("waits", lambda x: len(x) == 5 and all(amount(n, 0, 10**8) for n in x[:3]) and health(x[3]) and health(x[4]))
-            and rows("slow", lambda x: len(x) == 3 and all(amount(n, 0, 10**8) for n in x))
-            and isinstance(r["errors"], list) and len(r["errors"]) <= 10
-            and all(isinstance(e, str) and len(e) <= 300 for e in r["errors"])
-            and (r["replay"] is None or isinstance(r["replay"], dict)))
+    checks = {
+        "id": lambda: text("id", HEX),
+        "match": lambda: r["match"] == "" or text("match", HEX),
+        "release": lambda: text("release", RELEASE),
+        "mode": lambda: one_of("mode", *MODES),
+        "role": lambda: one_of("role", "solo", "host", "guest"),
+        "result": lambda: one_of("result", "won", "lost", "draw", "open"),
+        "ended": lambda: one_of("ended", "done", "left", "hidden"),
+        "heroes": lambda: isinstance(heroes, list) and len(heroes) == size and all(number(h, 0, len(FIGHTERS) - 1) for h in heroes),
+        "seat": lambda: number(r["seat"], 0, size - 1),
+        "rules": lambda: all(type(r[k]) is bool for k in ("ranked", "upgraded")),
+        "venue": lambda: number(r["venue"], 0, 98),
+        "wave": lambda: number(r["wave"], 0, 10**6),
+        "seconds": lambda: number(r["seconds"], 0, 10**6),
+        "frames": lambda: number(r["frames"], 0, 10**9),
+        "builds": lambda: isinstance(r["builds"], list) and len(r["builds"]) <= 4,
+        "score": lambda: isinstance(r["score"], list) and len(r["score"]) == 2 and all(number(n, 0, 9) for n in r["score"]),
+        "rounds": lambda: rows("rounds", lambda x: len(x) == 5 and amount(x[0]) and amount(x[1]) and health(x[2])
+                               and (x[3] is None or health(x[3])) and x[4] in (-1, 0, 1)),
+        "hits": lambda: rows("hits", lambda x: len(x) == 6 and amount(x[0]) and amount(x[1]) and number(x[2], 0, size - 1)
+                             and isinstance(x[3], str) and MOVE.fullmatch(x[3]) and amount(x[4]) and amount(x[5])),
+        "waits": lambda: rows("waits", lambda x: len(x) == 5 and all(amount(n, 0, 10**8) for n in x[:3]) and health(x[3]) and health(x[4])),
+        "slow": lambda: rows("slow", lambda x: len(x) == 3 and all(amount(n, 0, 10**8) for n in x)),
+        "errors": lambda: isinstance(r["errors"], list) and len(r["errors"]) <= 10
+        and all(isinstance(e, str) and len(e) <= 300 for e in r["errors"]),
+        "replay": lambda: r["replay"] is None or isinstance(r["replay"], dict),
+    }
+    return next((name for name, check in checks.items() if not check()), None)
 
 
 def fall(r):
@@ -129,8 +146,11 @@ class MatchLog:
                     db.execute("DELETE FROM matches WHERE id IN (SELECT id FROM matches ORDER BY at LIMIT 100)")
 
     async def handle(self, req, origin):
-        """Shares the lobby's address, so a proxy needs no new rule. Its records are larger than any other request."""
-        def reply(status):
+        """Shares the address of the accounts, so a proxy needs no new rule and passes the cookie on."""
+        def reply(status, why=""):
+            if status != 200:
+                # Why a match is missing, never what the record says or who sent it.
+                log.warning("Match record not saved: %s %s", status, why)
             return web.json_response({}, status=status, headers={"Cache-Control": "no-store"})
 
         if req.headers.get("Origin") != origin:
@@ -140,18 +160,20 @@ class MatchLog:
         if req.content_type != "application/json":
             return reply(415)
         try:
-            raw = await req.clone(client_max_size=LARGEST).read()
+            # Records are larger than any other request. A small body may have been read before, and then only req still has it.
+            small = req.content_length is not None and req.content_length <= req.client_max_size
+            raw = await (req if small else req.clone(client_max_size=LARGEST)).read()
             data = json.loads(raw, parse_constant=float)
         except web.HTTPRequestEntityTooLarge:
             return reply(413)
         except (ValueError, RecursionError):
-            return reply(400)
-        if not valid(data):
-            return reply(400)
+            return reply(400, "not JSON")
+        if (field := wrong(data)):
+            return reply(400, field)
         if self.path:
             try:
                 async with self.busy:
                     await asyncio.to_thread(self.save, data, req.cookies.get("dusk_session", ""))
-            except (OSError, sqlite3.Error):
-                return reply(503)  # The page tries again after its next match.
+            except (OSError, sqlite3.Error) as error:
+                return reply(503, error)  # The page tries again after its next match.
         return reply(200)
