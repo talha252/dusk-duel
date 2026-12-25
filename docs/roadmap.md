@@ -2,7 +2,7 @@
 
 [Play](https://duel.021c3e6c.nip.io/) · [Player guide](v0.8.md) · [Contribute](../CONTRIBUTING.md) · [How the game works](architecture.md)
 
-**Current release · v0.12.0**
+**Current release · v0.13.0**
 
 Find and host public games in the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby). Follow scores in [Live stats](v0.8.md#duel-lobby-and-live-stats) or select **Private match** for invite-only play.
 
@@ -20,7 +20,7 @@ v0.9.0 separated dodging from stamina, weakened arrows and made sword strikes ch
 
 Removing stamina is [not planned](next-releases.md#not-planned). It would upset the balance between the fighters.
 
-[Ranked duels and cups](competitive.md) plans a rating, a leaderboard and small tournaments.
+[Ranked duels and cups](competitive.md): ranked duels shipped in v0.13.0. Cups and seasons come next.
 
 ## Checks that need people and devices
 
@@ -46,7 +46,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 | New arenas | The four arenas of v0.10.0 were checked in desktop Chrome, in phone emulation and in the CPU renderer only. Nobody has heard their music yet. | Play each on a physical phone. Check that fighters and cues stay readable at night and in the rain, and listen to each theme. |
 | Motion and mobile play | Small screens and slow rendering can obscure cues. | Compare physical phones in both orientations, WebGL and software rendering, reduced motion, camera stability and the shortest victory poses. |
 | Connection recovery | Rejoining needs the original tab within 15 seconds. | Test a switch between Wi-Fi and mobile data on real phones. Host on an iPhone and on an Android phone, send the link from another app and return. Verify that the preview picture appears and that the friend joins without a new link. Repeat from the home screen icon. |
-| Progression and saves | Guest progress belongs to one browser. Accounts have no passphrase reset or automatic conflict merge. | Check whether new players understand rank 3 choices, gear effects, guest import and the two save-conflict options. |
+| Progression and saves | Guest progress belongs to one browser. Accounts have no passphrase reset or automatic conflict merge, and a rating depends on the account. | Check whether new players understand rank 3 choices, gear effects, guest import and the two save-conflict options. |
 | Lessons and discovery | Players need to find controls without interrupting a match. | Ask a first-time player to queue a dodge, invite a friend, target a rival and replay a victory without help. |
 | First match | A first-time player found sword against block random and the title screen crowded and still. | [v0.11.0](next-releases.md#v0110--first-impressions) plans the answer. Afterwards time a new player from opening the page to the first strike, and ask how to stop a sword strike. |
 
@@ -62,6 +62,7 @@ These are candidates for playtesting. A finding needs evidence before it becomes
 
 | Release | Main changes | Reference |
 | --- | --- | --- |
+| v0.13.0 | Ranked duels with an Elo rating, a leaderboard and the same fighter for both players. Protocol 16 | [Ranked duels](v0.8.md#ranked-duels) |
 | v0.12.0 | Hold **Bow** and drag to aim yourself, an aim line and a dummy that sidesteps. Protocol 15 | [Aim the bow yourself](v0.8.md#aim-the-bow-yourself) |
 | v0.10.8 | One more fighter: Sanjar with Fair Trade, Horon and Done Properly. Protocol 14 | [Fighters](v0.8.md#fighters) |
 | v0.10.7 | Heavier strikes and stronger hit reactions for all fighters, with timing and damage unchanged | [Poses](architecture.md) |

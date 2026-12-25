@@ -95,6 +95,7 @@ class Listing:
         self.venue = hello["venue"]
         self.count = hello["count"] if mode == "team" else 2
         self.upgraded = hello["upgraded"]
+        self.ranked = hello.get("ranked") is True
         self.totals = totals
         self.serial = -1
         self.permitted = 0
@@ -147,7 +148,7 @@ class Listing:
             self.live = None
             self.totals.record("completed")
         else:
-            self.live = dict(mode=self.mode, venue=venue, count=self.count, upgraded=self.upgraded,
+            self.live = dict(mode=self.mode, venue=venue, count=self.count, upgraded=self.upgraded, ranked=self.ranked,
                              round=round_no, score=score, latency=latency, paused=paused)
 
 
@@ -195,7 +196,7 @@ class Directory:
             filled = sum(peer is not None for peer in seats)
             if seats[0] is not None and not seats[0].closed and filled < row.count:
                 waiting.append(dict(id=row.id, mode=row.mode, count=row.count, filled=filled,
-                                    venue=row.venue, upgraded=row.upgraded))
+                                    venue=row.venue, upgraded=row.upgraded, ranked=row.ranked))
         self.totals.roll()
         return dict(waiting=waiting, live=live,
                     days=[dict(date=day, **row) for day, row in self.totals.rows.items()])

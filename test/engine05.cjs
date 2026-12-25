@@ -41,7 +41,9 @@ check('33 unique skills, safe roster selection and two seat identities',()=>{
  for(const hero of roster){assert.equal(hero.skills.length,3);for(const s of hero.skills){
   assert.ok(s.desc&&s.name&&s.cost>0&&s.cd>s.duration&&s.range>0&&s.impact>0&&s.impact<1)
  }}
- for(const pair of [[2,2],[5,5],[1,'1'],[roster.length,0],[3,-1],[4,1.5],[NaN,0],null,[9],[]])assert.deepEqual(createDuel(pair).g.players.map(v=>v.hero),[0,1]);
+ // Ranked duels allow the same fighter twice. The relay and the lobby keep other duels to two different ones.
+ for(const pair of [[2,2],[5,5]])assert.deepEqual(createDuel(pair).g.players.map(v=>v.hero),pair);
+ for(const pair of [[1,'1'],[roster.length,0],[3,-1],[4,1.5],[NaN,0],null,[9],[]])assert.deepEqual(createDuel(pair).g.players.map(v=>v.hero),[0,1]);
  start(1,2);assert.deepEqual([p.i,q.i,p.hero,q.hero,p.hp,q.hp],[0,1,1,2,yuraHP,renHP]);
 });
 check('Mirror Edge reflects a full charged shot, preserving damage',()=>{

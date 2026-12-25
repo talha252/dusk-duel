@@ -175,13 +175,14 @@ function menu(){
  showTeamBoard();refreshCareer();dressUp();
  clearCoach();
  stopScore();hideVictory();solo=null;format='classic';route=[homeArena];
- endQuick();openGroup();
+ endQuick();endRanked();openGroup();
  cancelAnimationFrame(frameId);disconnect();mode='home';clearControls();game.hidden=true;home.hidden=$('tools').hidden=false;$('notice').hidden=true;hideModal()
 }
 function trouble(msg){
  // Nothing has ended for a player who never got into a match.
  const title=['match','over'].includes(mode)?'Duel ended':'Could not start';
- menu();modal(title,'<p id="ending"></p>'+action('back','Main menu'));$('ending').textContent=msg;on('back',hideModal)
+ const news=rankedNews;
+ menu();modal(title,'<p id="ending"></p>'+news+action('back','Main menu'));$('ending').textContent=msg;on('back',hideModal)
 }
 function hostMenu(){setup('classic',true)}
 on('tour',()=>offerFirst(()=>setup('tour')));
@@ -204,6 +205,7 @@ function joinMenu(key=''){
    pair(false,token)
  })
 }
+on('ranked',()=>rankedMenu());
 on('host',hostMenu);on('browse',()=>browseDuels());
 on('play',()=>offerFirst(quickMatch));
 // With friends and Solo each open a short list in place. Only one is open at a time.
@@ -221,16 +223,17 @@ function pair(host,key,listed=false){
  if(quick)modal('Play','<p id="quickNote" class="quickNote" role="status">Looking for a rival…</p>',menu);
  else modal(host?'Host duel':'Join duel','<p role="status">Connecting to the arena…</p>',menu);
  let peer;
- try{peer=link=new DuelLink(host,preference===1?1:0,key,listed)}
+ try{peer=link=new DuelLink(host,preference===1?1:0,key,listed,ranked)}
  catch{trouble('Connection unavailable. Open the game in a full browser and try again.');return}
  const waiting='Waiting for a friend · Expires in 15 minutes';
  peer.invited=url=>{
    if(peer!==link)return;
    if(quick){quickWait();return}
    if(listed){
-     modal('Waiting for a rival','<div class="postedGame"><span>Listed in Duel lobby</span><strong>'+modeNames[format]+'</strong>'+
+     if(ranked)lookAgain(peer);
+     modal('Waiting for a rival','<div class="postedGame"><span>Listed in Duel lobby</span><strong>'+(ranked?'Ranked duel':modeNames[format])+'</strong>'+
        '<div>'+venueName(homeArena)+' · '+(upgraded?'Full upgrades':'Balanced')+'</div></div>'+
-       '<p id="waiting" role="status">Anyone can join from Open matches. Keep this tab open for up to 15 minutes.</p>'+action('stopHosting','Cancel match',true),menu);
+       '<p id="waiting" role="status">'+(ranked?'Whoever presses Ranked next meets you.':'Anyone can join from Open matches.')+' Keep this tab open for up to 15 minutes.</p>'+action('stopHosting','Cancel match',true),menu);
      on('stopHosting',menu);return
    }
    if($('code')?.value===url){label($('waiting'),waiting);return}
@@ -256,6 +259,10 @@ function pair(host,key,listed=false){
  peer.opened=()=>{
    if(peer!==link)return;
    me=host?peer.seat:1-peer.seat;
+   if(ranked){
+     clearTimeout(seeking?.timer);rivals=validRivals(peer.rivals);
+     if(roster[preference].made)selectFighter(0)
+   }
    if(!ensureWorld())return;
    mode='lobby';lastIn=performance.now();paired=localReady=peerReady=false;
    modal('Choosing fighters','<p role="status">Waiting for the other player…</p>',menu);
@@ -265,13 +272,20 @@ function pair(host,key,listed=false){
  peer.failed=msg=>{
    if(peer!==link)return;
    if(quick&&!['match','over'].includes(mode))quickBot();
-   else if(listed&&!peer.started){menu();browseDuels(false,msg)}else trouble(msg)
+   else if(listed&&!peer.started){const points=ranked;menu();if(points)rankedMenu(msg);else browseDuels(false,msg)}else trouble(msg)
  };
+ // The room behind a link turned out to be ranked. Ask before anybody plays for points.
+ peer.asked=()=>{if(peer===link){disconnect();rankedGate(()=>{ranked=true;pair(false,key,listed)},!listed)}};
+ peer.scored=msg=>{if(peer===link)rankedResult(msg)};
  peer.message=msg=>{if(peer===link)receive(msg)}
 }
 function openInvitation(){
  if(mode==='home'&&!link){
    const hash=location.hash;
+   if(hash==='#ranked'){
+     history.replaceState(null,'',location.pathname+location.search);
+     rankedMenu();return
+   }
    if(hash==='#lobby'||hash==='#live'){
      history.replaceState(null,'',location.pathname+location.search);
      browseDuels(hash==='#live');return
@@ -310,8 +324,9 @@ else queueMicrotask(openInvitation);
 
 ;
 function confirmPick(n){
- const venue=link.host?homeArena:guestArena;
- return link.send({k:'ready',n,hero:picks[me],version:networkVersion,cast:castMark,format,venue,upgraded,build:duelBuilds[me],level:careerLevel(picks[me]),look:myLook(picks[me]),...(testing&&link.host&&{values:changedValues()})})
+ const venue=link.host?homeArena:guestArena,secret=ranked&&n<0,mine=secret?0:picks[me];
+ // In a ranked duel nobody learns the other's fighter before both are ready.
+ return link.send({k:'ready',n,hero:mine,version:networkVersion,cast:castMark,format,venue,upgraded,build:duelBuilds[me],level:careerLevel(mine),look:secret?{}:myLook(mine),...(testing&&link.host&&{values:changedValues()})})
 }
 function sendPick(n=-1){
  duelBuilds[me]=cleanBuild(upgraded?careerBuild(picks[me]):null);
@@ -330,13 +345,15 @@ function agree(m){
  if(!link.host)tune(testing?m.values:null);
  if(m.n===-1&&mode==='lobby'&&!peerReady){
    if(link.host){
-     if(m.hero===picks[me]||m.format!==format||(format==='tour'&&m.venue===homeArena))return;
+     if(!ranked&&m.hero===picks[me]||m.format!==format||(format==='tour'&&m.venue===homeArena))return;
      guestArena=m.venue
    }else{
      if(paired)return;
      format=m.format;homeArena=m.venue;guestArena=(homeArena+1)%venues.length;
-     if(preference===m.hero)preference=m.hero===0?1:0;
-     if(preference===sparring)sparring=m.hero;
+     if(!ranked){
+       if(preference===m.hero)preference=m.hero===0?1:0;
+       if(preference===sparring)sparring=m.hero
+     }
      picks[me]=preference
    }
    duelBuilds[1-me]=cleanBuild(upgraded?m.build:null);
@@ -344,19 +361,20 @@ function agree(m){
    if(paired){checkReady();return}
    paired=true;clearTimeout(timer);readyScreen(false);return
  }
- if(paired&&m.n===nextGame&&m.hero===picks[1-me]&&m.format===format&&m.venue===(link.host?guestArena:homeArena)){
+ if(paired&&m.n===nextGame&&(ranked||m.hero===picks[1-me])&&m.format===format&&m.venue===(link.host?guestArena:homeArena)){
+   picks[1-me]=m.hero;
    duelBuilds[1-me]=cleanBuild(upgraded?m.build:null);peerReady=true;checkReady()
  }
 }
 function readyScreen(rematch){
- const title=rematch?(state.winner===me?'Victory':'Defeat'):quick?'Rival found':(link.host?'Duel ready':'Choose your fighter');
+ const title=rematch?(state.winner===me?'Victory':'Defeat'):quick?'Rival found':ranked?'Ranked duel':(link.host?'Duel ready':'Choose your fighter');
  const result=rematch?'<p class="title">'+state.score[me]+' – '+state.score[1-me]+'</p>':'';
- const selecting=!rematch&&!link.host,chooseHome=selecting&&format==='tour';
+ const selecting=!rematch&&(ranked||!link.host),chooseHome=selecting&&format==='tour';
  const ready=action('ready',rematch?'Rematch':'Ready to fight');
  const status='<p id="rival" class="sub" role="status"></p>';
- const controls=result+(rematch?status+ready+rewards:'')+
+ const controls=result+(rematch?rankedStrip()+status+ready+rewards:facePair())+
   '<div class="ruleFlag">'+(upgraded?'Full upgrades · Equipped gear and skills':'Balanced · Base stats')+'</div>'+rulesNote()+
-  (selecting?chooseMarkup(picks[1-me])+moveDetails():'')+
+  (selecting?chooseMarkup(ranked?-1:picks[1-me])+moveDetails():'')+
   '<div id="plan"></div><p id="pairNames"></p>'+(rematch?'':status+ready)+action('leave','Leave duel',true);
  modal(title,chooseHome?'<div class="atlas">'+arenaMarkup('Choose your home arena',homeArena)+'<div class="settings">'+controls+'</div></div>':controls,null);
  if(chooseHome)showVenues(guestArena,i=>{if(!localReady){guestArena=i;if(sendPick())checkReady()}});
@@ -366,7 +384,7 @@ function readyScreen(rematch){
  });
  // Whoever pressed Play wants to fight, not to confirm. A fighter can still be changed in that moment.
  if(quick&&!rematch){const q=quick;clearInterval(q.clock);clearTimeout(q.peek);q.timer=setTimeout(()=>{if(quick===q&&mode==='lobby'&&!localReady)$('ready')?.click()},quickPause)}
- if(selecting)chooser(()=>{picks[me]=preference;quickProfile();if(sendPick())checkReady()});
+ if(selecting)chooser(()=>{picks[me]=preference;quickProfile();if(ranked&&link.host||sendPick())checkReady()});
  else checkReady()
 }
 function checkReady(){
@@ -379,7 +397,8 @@ function checkReady(){
  }
  if($('rival')){
    $('plan').innerHTML=format==='tour'?'<div class="eyebrow">World Tour · First to two</div>'+routeBar(plan.slice(0,3)):'<div class="eyebrow">Classic Duel</div>'+venueName(homeArena);
-   $('pairNames').innerHTML='You play <b style="color:'+tones[picks[me]]+'">'+faceName(me)+'</b> against <b style="color:'+tones[picks[1-me]]+'">'+faceName(1-me)+'</b>.';
+   if(ranked&&mode!=='over')$('pairNames').innerHTML='You play <b style="color:'+tones[picks[me]]+'">'+faceName(me)+'</b>. Your rival’s choice stays hidden until the duel starts.';
+   else $('pairNames').innerHTML='You play <b style="color:'+tones[picks[me]]+'">'+faceName(me)+'</b> against <b style="color:'+tones[picks[1-me]]+'">'+faceName(1-me)+'</b>.';
    const rematch=mode==='over';
    $('rival').textContent=rematch?((Number(localReady)+Number(peerReady))+' / 2 ready · '+(peerReady?'Your rival wants a rematch.':'Same fighters and room.')):
      peerReady?'Your rival is ready.':'Waiting for your rival.';
@@ -521,11 +540,13 @@ stick.onpointermove=stickMove;
 stick.onlostpointercapture=()=>{stickX=stickZ=0;stickID=null;stick.firstChild.style.transform=''};
 function pauseMenu(){
  reportDuel(true);
- if(!peerPause&&!localPause){hideModal();lastFrame=performance.now();lastIn=lastFrame;return}
+ if(!peerPause&&!localPause){runPauseClock();hideModal();lastFrame=performance.now();lastIn=lastFrame;return}
  stopScore();
  if(coach){coachPause();return}
  modal(localPause?'Paused':teamMatch?'Player paused':'Rival paused','<p>'+modeNames[format]+' · '+venueName(currentVenue())+'</p>'+
- (localPause?action('resume','Resume'):'<p class="sub">Waiting for everyone to resume.</p>')+action('showHelp','How to play',true)+action('toggle',muted?'Enable sound':'Mute sound',true)+action('rotateNow','Landscape mode',true)+(link||teamMatch?'':action('repeat',solo?(format==='survival'?'Restart run':'Retry this stop'):'Restart practice',true))+action('quit','Leave duel',true),localPause?resume:null);
+ (localPause&&ranked?'<p id="pauseLeft" class="sub"></p>':'')+
+ (localPause?action('resume','Resume'):'<p class="sub">Waiting for everyone to resume.</p>')+action('showHelp','How to play',true)+action('toggle',muted?'Enable sound':'Mute sound',true)+action('rotateNow','Landscape mode',true)+(link||teamMatch?'':action('repeat',solo?(format==='survival'?'Restart run':'Retry this stop'):'Restart practice',true))+action('quit',ranked?'Leave and lose the duel':'Leave duel',true),localPause?resume:null);
+ runPauseClock();
  if(localPause)on('resume',resume);
  on('showHelp',()=>openTutorial('keys',true));
  on('toggle',()=>{toggleSound();$('toggle').textContent=muted?'Enable sound':'Mute sound'});
@@ -534,7 +555,10 @@ function pauseMenu(){
  else if(!link&&!teamMatch)on('repeat',solo?(format==='survival'?()=>startSolo(format):continueRun):practice);
  on('quit',menu)
 }
-function pause(){if(!playing())return;clearControls();localPause=true;if(teamMatch)syncPause();link?.send({k:'pause',v:true});pauseMenu()}
+function pause(){
+ if(!playing())return;
+ if(ranked&&pauseLeft<=0&&!document.hidden){toast('You have used your 30 seconds of pause.');return}
+ clearControls();localPause=true;if(teamMatch)syncPause();link?.send({k:'pause',v:true});pauseMenu()}
 function resume(){lastIn=performance.now();localPause=false;if(teamMatch)syncPause();link?.send({k:'pause',v:false});pauseMenu()}
 on('pauseGame',pause);
 // Protocol 11 hosts before the rework send only a cooldown in seconds.
@@ -637,7 +661,10 @@ function start(i){
  resetLatency();openTally();
  // Everyone in this match shows up in their own look. Computer players borrow yours.
  const theirs=teamMatch?teamLooks:[];if(link)theirs[1-me]=rivalLook;
- const look=[];picks.forEach((hero,seat)=>look[hero]=seat!==me&&theirs[seat]||myLook(hero));dressUp(look);
+ const look=[];picks.forEach((hero,seat)=>look[hero]=seat!==me&&theirs[seat]||myLook(hero));
+ const same=!teamMatch&&picks[0]===picks[1];if(same)look[picks[me]]=myLook(picks[me]);
+ dressUp(look);world.double?.(...same?[1-me,picks[me],rivalLook]:[]);
+ if(ranked){rankedNews='';stopPauseClock();pauseLeft=pauseTotal}
  $('arena').focus({preventScroll:true});
  const builds=teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])];
  if(solo||link||teamMatch||coach)trainingRun=replayRun=null;
@@ -649,7 +676,7 @@ function start(i){
  $('locationName').hidden=!!trainingRun;
  if(!trainingRun)faceOff();
  if(!teamMatch)for(const [id,k] of [['mine',me],['theirs',1-me]]){
-   $(id).className='bar';$(id).style.setProperty('--tone',tones[picks[k]]);
+   $(id).className='bar';$(id).style.setProperty('--tone',same&&k!==me?'#ff8a78':tones[picks[k]]);
    $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(replayRun?'':me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'+dodgeMeter
  }
  if(trainingRun)trainingMeter();
@@ -661,7 +688,10 @@ function start(i){
 // Seconds of the celebration whose sounds have already played
 let cheered=-1;
 function finish(){
- if(mode!=='match')return;reportDuel(true);mode='over';if(link)nextGame++;clearControls();
+ if(mode!=='match')return;reportDuel(true);mode='over';
+ // The relay compares what both browsers saw before it changes a rating.
+ if(ranked&&link&&!link.host)link.relay({k:'result',n:nextGame,score:state.score});
+ if(link)nextGame++;clearControls();
  const party=!$('victoryStage').hidden;hideVictory();
  stopScore();
  if(party)curtainCall(currentVenue());

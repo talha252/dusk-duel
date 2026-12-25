@@ -33,7 +33,7 @@ function browseDuels(live=false,notice=''){
    '<div id="lobbyStats" hidden><div id="liveDuels"></div><div id="matchHistory"></div>'+
    '<div class="lobbyFootnote">Public matches only. Scores and median round-trip delay come from the host. Daily totals contain no player details.</div><div id="fighterTotals"></div></div>'+
    '<div id="lobbyStatus" role="status">Looking for matches…</div>'+
-   '<div class="lobbyActions">'+action('postDuel','Host 1v1')+action('postTeam','Host 2v2',true)+
+   '<div class="lobbyActions">'+action('postDuel','Host 1v1')+action('postTeam','Host 2v2',true)+action('openRanked','Ranked',true)+
    '<button id="joinbtn">'+icon('join')+'Private link</button></div></div>',menu);
  const visit=directoryVisit={};
  if(notice){$('lobbyNotice').hidden=false;label($('lobbyNotice'),notice)}
@@ -46,10 +46,12 @@ function browseDuels(live=false,notice=''){
  on('openTab',()=>tab(false));on('liveTab',()=>tab(true));
  on('postDuel',hostMenu);
  on('postTeam',()=>{teamMenu();$('teamPvP')?.click()});
+ on('openRanked',()=>rankedMenu());
  on('joinbtn',()=>joinMenu());
  function enter(room){
    if(visit!==directoryVisit)return;
    if(room.mode==='team')teamLobby.joinPublic(room.id);
+   else if(room.ranked===true)rankedGate(()=>{ranked=true;pair(false,room.id,true)});
    else pair(false,room.id,true)
  }
  // Rebuild the list only when a room has changed. A refresh must not move the
@@ -77,7 +79,7 @@ function browseDuels(live=false,notice=''){
        const kind=r.mode==='team'?(r.count===2?'Co-op vs AI':'Team Duel'):(r.mode==='tour'?'World Tour':'Classic Duel');
        row.className=playing?'liveRoom':'openRoom';
        row.innerHTML='<div class="venueStamp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+arena.glyph+'"/></svg></div>'+
-         '<div class="roomInfo"><strong>'+kind+' <small>'+(r.mode==='team'?'2v2':'1v1')+'</small></strong>'+
+         '<div class="roomInfo"><strong>'+kind+' <small>'+(r.mode==='team'?'2v2':'1v1')+'</small>'+(r.ranked===true?'<small class="pointsMark">Ranked</small>':'')+'</strong>'+
          '<span>'+arena.country+' · '+arena.name+'</span><small>'+(r.upgraded?'Full upgrades':'Balanced')+'</small></div>';
        if(playing){
          const ping=Number.isInteger(r.latency)&&r.latency>=0?r.latency+' ms':'Measuring';
@@ -148,15 +150,15 @@ function endQuick(){
  if(!quick)return;
  clearTimeout(quick.timer);clearTimeout(quick.peek);clearInterval(quick.clock);quick.controller?.abort();quick=null
 }
-// Balanced 1v1 rooms with a free seat. null if the lobby cannot be reached.
-async function openDuelRooms(q){
+// Balanced 1v1 rooms with a free seat, either ranked or not. null if the lobby cannot be reached.
+async function openDuelRooms(q,points=false){
  if(!['https:','http:'].includes(location.protocol))return null;
  const ctl=q.controller=new AbortController(),timeout=setTimeout(()=>ctl.abort(),4000);
  try{
    const response=await fetch('/duel?matches=1',{method:'POST',credentials:'omit',cache:'no-store',
      headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'browse',version:networkVersion}),signal:ctl.signal});
    if(!response.ok)return null;
-   return (await response.json()).waiting.filter(r=>r?.mode==='classic'&&r.count===2&&r.filled===1&&r.upgraded===false&&
+   return (await response.json()).waiting.filter(r=>r?.mode==='classic'&&r.count===2&&r.filled===1&&r.upgraded===false&&(r.ranked===true)===points&&
      validVenue(r.venue)&&typeof r.id==='string'&&/^[A-Za-z0-9_-]{22}$/.test(r.id))
  }catch{return null}
  finally{clearTimeout(timeout);if(q.controller===ctl)q.controller=null}

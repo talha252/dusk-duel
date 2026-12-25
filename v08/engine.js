@@ -92,7 +92,7 @@ function skillCooldown(p,j){
 function createDuel(pair=[0,1],builds=[],watch=null){
  const valid=n=>Number.isInteger(n)&&n>=0&&n<roster.length;
  const heroes=Array.isArray(pair)&&[2,4].includes(pair.length)&&[...pair].every(valid)&&
-   new Set(pair).size===pair.length?[...pair]:[0,1];
+   (pair.length===2||new Set(pair).size===4)?[...pair]:[0,1];
  const size=heroes.length/2,team=size===2,teamOf=i=>Math.floor(i/size);
  const loadouts=heroes.map((_,i)=>cleanBuild(builds?.[i])),uses=heroes.map(()=>[0,0,0]);
  const strikes=[],releases=[],contacts=[];

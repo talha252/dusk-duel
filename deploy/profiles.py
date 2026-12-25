@@ -1,4 +1,4 @@
-"""Optional same-origin cloud saves. Match rooms never receive account data."""
+"""Optional same-origin cloud saves. Only ranked rooms learn who plays, and only the name."""
 import asyncio
 from contextlib import closing
 import hashlib
@@ -81,8 +81,41 @@ def password_hash(password, salt):
                           maxmem=48 * 1024 * 1024, dklen=32)
 
 
+def folder():
+    return Path(os.environ.get("STATE_DIRECTORY") or Path.home()/".local"/"share"/"dusk-duel")
+
+
+def connect(directory):
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    db = sqlite3.connect(directory/"profiles.sqlite3", timeout=0.5)
+    db.row_factory = sqlite3.Row
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS players(
+          id INTEGER PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE,
+          salt BLOB, verifier BLOB, data TEXT, revision INTEGER DEFAULT 1);
+        CREATE TABLE IF NOT EXISTS sessions(
+          id BLOB PRIMARY KEY, player INTEGER, expires INTEGER);
+        CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
+        CREATE TABLE IF NOT EXISTS ranked(
+          id INTEGER PRIMARY KEY, at INTEGER, version INTEGER, host INTEGER, guest INTEGER,
+          host_fighter INTEGER, guest_fighter INTEGER, host_score INTEGER, guest_score INTEGER,
+          winner INTEGER, ended TEXT, state TEXT);
+    """)
+    return db
+
+
+def signed_in(directory, cookie):
+    """The player of a session cookie, as (id, name), or None."""
+    if not cookie:
+        return None
+    with closing(connect(directory)) as db:
+        user = db.execute("""SELECT players.id,name FROM sessions JOIN players ON players.id=sessions.player
+                             WHERE sessions.id=? AND expires>?""", (digest(cookie), int(time.time()))).fetchone()
+    return tuple(user) if user else None
+
+
 def handler(origin):
-    directory = Path(os.environ.get("STATE_DIRECTORY") or Path.home()/".local"/"share"/"dusk-duel")
+    directory = folder()
     limits = {}
     # Limit memory and CPU use on the shared play server. Never hash on the game loop.
     worker = asyncio.Semaphore(1)
@@ -102,20 +135,6 @@ def handler(origin):
             return False
         limits[key] = (start, used + 1)
         return True
-
-    def connect():
-        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        db = sqlite3.connect(directory/"profiles.sqlite3", timeout=0.5)
-        db.row_factory = sqlite3.Row
-        db.executescript("""
-            CREATE TABLE IF NOT EXISTS players(
-              id INTEGER PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE,
-              salt BLOB, verifier BLOB, data TEXT, revision INTEGER DEFAULT 1);
-            CREATE TABLE IF NOT EXISTS sessions(
-              id BLOB PRIMARY KEY, player INTEGER, expires INTEGER);
-            CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
-        """)
-        return db
 
     async def profile(req):
         if req.headers.get("Origin") != origin() or req.query.get("profile") != "1":
@@ -144,7 +163,7 @@ def handler(origin):
                 return reply(400)
             if line[0] >= QUEUE:
                 return reply(503)
-            with closing(connect()) as db:
+            with closing(connect(directory)) as db:
                 user = db.execute("SELECT * FROM players WHERE name=?", (name,)).fetchone()
             if user and op == "register":
                 return reply(409)
@@ -155,12 +174,15 @@ def handler(origin):
                     verifier = await asyncio.to_thread(password_hash, password, salt)
             finally:
                 line[0] -= 1
-            with closing(connect()) as db, db:
+            with closing(connect(directory)) as db, db:
                 if op == "register":
                     # Somebody else in the line may have taken the name meanwhile.
                     if db.execute("SELECT 1 FROM players WHERE name=?", (name,)).fetchone():
                         return reply(409)
-                    db.execute("INSERT INTO players(name,salt,verifier,data) VALUES(?,?,?,?)",
+                    # Ranked results outlive a deleted account, so never give its number to somebody else.
+                    db.execute("""INSERT INTO players(id,name,salt,verifier,data) VALUES(1+max(
+                                  (SELECT ifnull(max(id),0) FROM players), (SELECT ifnull(max(host),0) FROM ranked),
+                                  (SELECT ifnull(max(guest),0) FROM ranked)),?,?,?,?)""",
                                (name, salt, verifier, json.dumps(data["data"])))
                 # Read the player again: the passphrase may have changed while this sign-in waited.
                 user = db.execute("SELECT * FROM players WHERE name=?", (name,)).fetchone()
@@ -184,7 +206,7 @@ def handler(origin):
                 return reply(503)
             who = """SELECT players.* FROM sessions JOIN players ON players.id=sessions.player
                      WHERE sessions.id=? AND expires>?"""
-            with closing(connect()) as db:
+            with closing(connect(directory)) as db:
                 user = db.execute(who, (token_id, now)).fetchone()
             if not user:
                 return reply(401)
@@ -198,7 +220,7 @@ def handler(origin):
                     verifier = await asyncio.to_thread(password_hash, fresh, salt)
             finally:
                 line[0] -= 1
-            with closing(connect()) as db, db:
+            with closing(connect(directory)) as db, db:
                 # Nothing may have changed while the line moved: same session, same passphrase.
                 still = db.execute(who, (token_id, int(time.time()))).fetchone()
                 if not still or still["verifier"] != user["verifier"]:
@@ -207,7 +229,7 @@ def handler(origin):
                 # Every other device signs in again with the new passphrase. The save is untouched.
                 db.execute("DELETE FROM sessions WHERE player=? AND id<>?", (user["id"], token_id))
             return reply(name=user["name"])
-        with closing(connect()) as db, db:
+        with closing(connect(directory)) as db, db:
             if op == "logout":
                 db.execute("DELETE FROM sessions WHERE id=?", (token_id,))
                 response = reply(name=None)

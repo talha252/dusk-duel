@@ -43,7 +43,7 @@ function showVictory(scene){
  for(const p of scene.players.filter(q=>!q.hidden)){
    const name=document.createElement('div'),move=document.createElement('small');
    name.style.setProperty('--accent',tones[p.hero]);
-   name.textContent=roster[p.hero].name;move.textContent=(world.model?.(p.hero)||{}).celebration?.name||victoryMoves[p.hero].name;
+   name.textContent=roster[p.hero].name;move.textContent=(world.model?.(p.hero,p.i)||{}).celebration?.name||victoryMoves[p.hero].name;
    name.append(move);cast.append(name)
  }
  game.classList.add('celebrating');$('victoryStage').hidden=false;
@@ -51,7 +51,7 @@ function showVictory(scene){
 }
 // Sounds of a celebration, each at its moment and only once
 function cheer(scene,before){
- for(const p of scene.players)if(!p.hidden)for(const [at,type] of (world.model?.(p.hero)||{}).celebration?.win.cues||[])if(at/10>before&&at/10<=p.salute)sound(type)
+ for(const p of scene.players)if(!p.hidden)for(const [at,type] of (world.model?.(p.hero,p.i)||{}).celebration?.win.cues||[])if(at/10>before&&at/10<=p.salute)sound(type)
 }
 // The winners celebrate on beside the results. start() and menu() cancel the frame.
 function curtainCall(venue){

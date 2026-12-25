@@ -14,6 +14,7 @@ The host browser runs combat at 60 ticks per second. Guests send inputs and draw
 | Damage, timing, movement, defense or bots | [engine.js](../v08/engine.js) · `createDuel(pair, builds, watch)` returns mutable state `g` and `tick(inputs)`. The optional `watch` hears every hit in `damage()` and the controls of every tick in `moves()`. |
 | Team setup, lobby and gameplay | [team.js](../v08/team.js), [team.css](../v08/team.css), [squad.js](../v08/squad.js) and [teams.py](../deploy/teams.py) |
 | Public rooms and live stats | [lobby.js](../v08/lobby.js), [lobby.css](../v08/lobby.css) and [directory.py](../deploy/directory.py) |
+| Ranked duels | [ranked.js](../v08/ranked.js) and [ranked.py](../deploy/ranked.py) |
 | Fighter statistics | [usage.js](../v08/usage.js) and [usage.py](../deploy/usage.py) |
 | Changed values, replays and [test tools](development-mode.md) | [tuning.js](../v08/tuning.js), [testing.js](../v08/testing.js) and [usage.py](../deploy/usage.py) |
 | Balance lab | [lab.cjs](../tools/lab.cjs) and [players.cjs](../tools/players.cjs). The game never loads them. |
@@ -63,7 +64,7 @@ For solo World Tour and Survival, `soloFormat()` owns progress between fights. `
 
 ### Team combat
 
-`createDuel()` accepts two or four distinct roster indices. For teams, seats 0 and 1 form Blue and 2 and 3 form Red. `g.score` and `g.winner` always use side indices 0 and 1, with −1 for a draw. `p.i` is the seat, `p.hero` is the roster index and `p.target` is an opposing seat. A missing input selects a bot. `teamStep()` supplies neutral inputs when an online human stops sending packets.
+`createDuel()` accepts two roster indices, or four distinct ones. For teams, seats 0 and 1 form Blue and 2 and 3 form Red. `g.score` and `g.winner` always use side indices 0 and 1, with −1 for a draw. `p.i` is the seat, `p.hero` is the roster index and `p.target` is an opposing seat. A missing input selects a bot. `teamStep()` supplies neutral inputs when an online human stops sending packets.
 
 At spawn each player faces the opponent in the same lane. A one-tick `swap` pulse changes the lock before movement. Selecting a health bar requests a specific living enemy. Ignore allies, eliminated seats and attempts to switch away by tapping the current target again. A committed `attackYaw` survives the switch. Bots prefer another opponent when it is at least 1.25 m closer at their next decision. After damage, `retarget()` replaces a fallen target with the surviving rival. The eliminated player watches their teammate. A body can finish its fall without blocking movement.
 
@@ -203,21 +204,39 @@ Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
 The host tracks `dodgeCharges` (0–3), `dodgeRecharge` (0–180 ticks) and `dodgeLockout` (0–27 ticks) per fighter. Advance timers once per fight tick before input, including during hitstun and delayed contacts. Only an executed dash spends a charge. The cooldown `cd` still reports seconds until the next available dodge. Protocol 11 guests validate the three fields together. If all players omit them, hide the charge indicators and use the older host’s stamina rule.
 
-Protocol **11** added public rooms, host reports and latency probes. Protocol **12** added venues 5 to 8 and protocol **13** fighters 8 and 9. Protocol **14** added fighter 10. Older clients reject them. Keep `networkVersion` in `v08/reconnect.js` aligned with `VERSION` in `deploy/reconnect.py`. Reject incompatible joins without consuming a waiting seat.
+Protocol **11** added public rooms, host reports and latency probes. Protocol **12** added venues 5 to 8 and protocol **13** fighters 8 and 9. Protocol **16** added ranked rooms. Protocol **14** added fighter 10. Older clients reject them. Keep `networkVersion` in `v08/reconnect.js` aligned with `VERSION` in `deploy/reconnect.py`. Reject incompatible joins without consuming a waiting seat.
 
 ### Public rooms and live stats
 
 The UI defaults to public hosting. The relay lists a room only when the host explicitly sends `public: true`. Guests join by a random public `id` on the matching WebSocket endpoint. Private rooms accept an invitation `key` instead. Keep both separate from reconnect tickets. Public rooms use the relay exclusively and reject WebRTC signaling.
 
-While visible, the lobby sends `{"op":"browse","version":15}` to `POST /duel?matches=1` every five seconds. The same-origin response contains three arrays.
+While visible, the lobby sends `{"op":"browse","version":16}` to `POST /duel?matches=1` every five seconds. The same-origin response contains three arrays.
 
 | Array | Contents |
 | --- | --- |
-| `waiting` | Joinable rooms with a public ID, mode, venue, upgrade rule, occupied human seats and capacity. |
+| `waiting` | Joinable rooms with a public ID, mode, venue, upgrade rule, whether they are ranked, occupied human seats and capacity. |
 | `live` | Public matches with mode, venue, upgrade rule, human seat count, score, round, pause state and median round-trip time in milliseconds or `null`. No identifiers. |
 | `days` | Anonymous public starts and completions by UTC date, newest first, for today and the previous six days. |
 
 Only the host reports `k: "stats"` over the existing socket on stage changes and about every two seconds. The relay validates fields, consumes reports locally and marks the match as paused during recovery. A final ordered snapshot can also close a match. Count each rematch once and ignore duplicate results. Private and solo games never enter these arrays. Only daily counts persist under [configured storage](self-hosting.md#keep-saves-across-releases).
+
+### Ranked duels
+
+[ranked.py](../deploy/ranked.py) decides, [ranked.js](../v08/ranked.js) shows. A room is ranked if the host's first message has `ranked: true`. The relay finds the account of each seat from the sign-in cookie that the browser sends with the socket, and refuses guests (`signin`), the same account twice (`self`) and a join without `ranked: true` (`ranked`), so nobody plays for points without having agreed. `paired` then carries both names, ratings and numbers of duels, host first.
+
+A ranked room never uses WebRTC. `Contest` follows its messages:
+
+1. `ready` must name an allowed fighter, `classic` and base stats. `start` must repeat what both players confirmed. Before that, `confirmPick()` sends fighter 0, so that a rival's choice is not even in the page.
+2. Each `world` carries the score. A score that jumps or falls, or a duel shorter than eight seconds, makes it `disputed`.
+3. After the last point the guest sends `{"k":"result", n, score}`. The relay keeps this message. A different score makes the duel `disputed`. No answer within five seconds counts as agreement.
+4. Whoever sends `bye`, breaks the protocol, stays away for 15 seconds, pauses for more than 40 or hosts without sending pictures for 35 loses. If both are away, or a player leaves while the rival is away, there is no result.
+5. `{"op":"ranked", …}` tells each player the outcome, before the room closes.
+
+**Only results are stored.** `Ladder.standings()` plays the whole list through Elo again, so a duel that is dropped or counted later corrects everyone. The table lives in `profiles.sqlite3`. Registration never reuses the number of a deleted account that has ranked results. `{"op":"ranking"}` and `{"op":"ranked","name":…}` at the lobby's address return the leaderboard and one player.
+
+Two players may take the same fighter here, and only here. `double()` in `world.js` builds the second model. Look models up with the seat, as in `world.model(hero, seat)`.
+
+To try it, start [tools/serve.py](../tools/serve.py) with a fresh `STATE_DIRECTORY` and create two accounts in two browser profiles.
 
 ### Fighter statistics
 
