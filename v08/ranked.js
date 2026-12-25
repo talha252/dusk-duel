@@ -101,6 +101,7 @@ function stopPauseClock(){
 function runPauseClock(){
  if(!ranked||!localPause){stopPauseClock();return}
  pausedAt||=Date.now();clearInterval(pauseClock);
+ $('resume').insertAdjacentHTML('beforebegin','<p id="pauseLeft" class="sub"></p>');$('quit').textContent='Leave and lose the duel';
  const tick=()=>{
    const left=Math.ceil((pauseLeft-(Date.now()-pausedAt))/1000);
    if($('pauseLeft'))label($('pauseLeft'),'The duel goes on in '+Math.max(0,left)+' s.');

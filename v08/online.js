@@ -38,10 +38,10 @@ class DuelLink {
  handle(m){
     if(!m||typeof m!=='object')return;
     if(m.op==='error'){
+      if(this.listed&&m.reason==='expired'){this.fail('This duel has filled up or closed. Choose another open match.');return}
       if(m.reason==='ranked'){this.asked?.();return}
       if(m.reason==='signin'){this.fail('Ranked duels need an account. Sign in and try again.');return}
       if(m.reason==='self'){this.fail('Both players are signed in to the same account. Each needs their own.');return}
-      if(this.listed&&m.reason==='expired'){this.fail('This duel has filled up or closed. Choose another open match.');return}
       if(m.reason==='expired'&&!this.host){this.until??=Date.now()+inviteLife;this.lost('This link has expired or someone already joined. Ask your friend to create a new link.');return}
       this.fail(m.reason==='version'?'Both players need Dusk Duel '+gameVersion+'. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
     }

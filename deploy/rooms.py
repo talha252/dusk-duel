@@ -26,12 +26,12 @@ class Room:
         self.seat = seat
         self.host = host
         self.guest = None
+        self.ranked = None  # The host's account in a ranked room.
+        self.contest = None
         self.expires = time.monotonic()+ROOM_TTL
         self.done = False
         self.recovery = None
         self.listing = None
-        self.ranked = None  # The host's account in a ranked room.
-        self.contest = None
     async def close(self):
         if self.recovery:
             return await self.recovery.end()
@@ -99,19 +99,21 @@ async def duel(req):
         elif host and type(hello.get("seat")) is int and hello["seat"] in (0,1):
             if type(hello.get("public", False)) is not bool:
                 return await refuse(ws, "invalid")
-            ticket,key=reconnect.invitation(hello)
-            room=Room(hello["seat"],ws,key)
-            room.version = hello.get("version")
             if type(hello.get("ranked", False)) is not bool:
                 return await refuse(ws, "invalid")
+            player = None
             if hello.get("ranked"):
-                if type(room.version) is not int or room.version != reconnect.VERSION:
+                if type(hello.get("version")) is not int or hello["version"] != reconnect.VERSION:
                     return await refuse(ws, "version")
                 if hello.get("public") and (hello.get("mode") != "classic" or hello.get("upgraded") is not False):
                     return await refuse(ws, "invalid")
-                room.ranked = req.app[LADDER].who(req)
-                if not room.ranked:
+                player = req.app[LADDER].who(req)
+                if not player:
                     return await refuse(ws, "signin")
+            ticket,key=reconnect.invitation(hello)
+            room=Room(hello["seat"],ws,key)
+            room.ranked = player
+            room.version = hello.get("version")
             if hello.get("public"):
                 if type(room.version) is not int or room.version != reconnect.VERSION:
                     return await refuse(ws, "version")
@@ -196,6 +198,11 @@ async def duel(req):
                 continue
             if not isinstance(data,dict) or data.get("k") not in kinds or "op" in data:
                 return await refuse(ws,"invalid")
+            if data["k"] == "result":
+                lost = True
+                if room.contest and not host:
+                    await room.contest.confirm(data)
+                continue
             if data["k"]=='bye':
                 break
             lost = True
@@ -204,10 +211,6 @@ async def duel(req):
                 room.recovery = reconnect.Seats(room, [room.host, room.guest], False)
                 for peer, key in zip(room.recovery.peers, room.recovery.keys):
                     await peer.send_json({"op":"seat","ticket":key})
-            if data["k"] == "result":
-                if room.contest and not host:
-                    await room.contest.confirm(data)
-                continue
             if room.recovery:
                 if data["k"] == "ping" and data.get("heartbeat") is True:
                     await ws.send_json({"op":"pulse"})
@@ -236,13 +239,15 @@ async def duel(req):
         if not counts[ip]:
             del counts[ip]
         if room is not None:
+            # A room that is already closed, also by its operator, blames nobody.
+            back = room.recovery and (lost or ws not in room.recovery.peers)
+            if room.contest and blame and not back and not room.done:
+                await asyncio.shield(room.contest.left(int(not host)))
             if room.recovery and ws not in room.recovery.peers:
                 pass
             elif room.recovery and lost:
                 await asyncio.shield(room.recovery.lost(ws))
             else:
-                if room.contest and blame:
-                    await asyncio.shield(room.contest.left(int(not host)))
                 await asyncio.shield(room.close())
         if not ws.closed:
             await ws.close()

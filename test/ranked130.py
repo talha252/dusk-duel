@@ -217,6 +217,16 @@ class Ranked(unittest.IsolatedAsyncioTestCase):
             await self.closed(pair[1 - leaver])
             self.assertEqual(self.rows()[-1][2:], (1, 0, 1 - leaver, "left", "ok"))
 
+    async def test_a_room_closed_by_its_operator_blames_nobody(self):
+        await self.pair()
+        await self.begin()
+        await self.show(1, 0)
+        room = list(reconnect.tickets.values())[-1][0].room
+        await room.close()
+        await self.closed(self.host)
+        await self.closed(self.guest)
+        self.assertEqual(self.rows(), [])
+
     async def test_breaking_the_rules_is_leaving(self):
         await self.pair()
         await self.begin()

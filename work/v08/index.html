@@ -2828,10 +2828,10 @@ class DuelLink {
  handle(m){
     if(!m||typeof m!=='object')return;
     if(m.op==='error'){
+      if(this.listed&&m.reason==='expired'){this.fail('This duel has filled up or closed. Choose another open match.');return}
       if(m.reason==='ranked'){this.asked?.();return}
       if(m.reason==='signin'){this.fail('Ranked duels need an account. Sign in and try again.');return}
       if(m.reason==='self'){this.fail('Both players are signed in to the same account. Each needs their own.');return}
-      if(this.listed&&m.reason==='expired'){this.fail('This duel has filled up or closed. Choose another open match.');return}
       if(m.reason==='expired'&&!this.host){this.until??=Date.now()+inviteLife;this.lost('This link has expired or someone already joined. Ask your friend to create a new link.');return}
       this.fail(m.reason==='version'?'Both players need Dusk Duel '+gameVersion+'. Refresh both tabs and try again.':m.reason==='expired'?'This link has expired or someone already joined. Ask your friend to create a new link.':m.reason==='limit'?'This session has reached its limit. Start another duel.':'This invitation is invalid. Try a new link.');return
     }
@@ -12832,6 +12832,7 @@ function stopPauseClock(){
 function runPauseClock(){
  if(!ranked||!localPause){stopPauseClock();return}
  pausedAt||=Date.now();clearInterval(pauseClock);
+ $('resume').insertAdjacentHTML('beforebegin','<p id="pauseLeft" class="sub"></p>');$('quit').textContent='Leave and lose the duel';
  const tick=()=>{
    const left=Math.ceil((pauseLeft-(Date.now()-pausedAt))/1000);
    if($('pauseLeft'))label($('pauseLeft'),'The duel goes on in '+Math.max(0,left)+' s.');
@@ -14424,8 +14425,7 @@ function pauseMenu(){
  stopScore();
  if(coach){coachPause();return}
  modal(localPause?'Paused':teamMatch?'Player paused':'Rival paused','<p>'+modeNames[format]+' · '+venueName(currentVenue())+'</p>'+
- (localPause&&ranked?'<p id="pauseLeft" class="sub"></p>':'')+
- (localPause?action('resume','Resume'):'<p class="sub">Waiting for everyone to resume.</p>')+action('showHelp','How to play',true)+action('toggle',muted?'Enable sound':'Mute sound',true)+action('rotateNow','Landscape mode',true)+(link||teamMatch?'':action('repeat',solo?(format==='survival'?'Restart run':'Retry this stop'):'Restart practice',true))+action('quit',ranked?'Leave and lose the duel':'Leave duel',true),localPause?resume:null);
+ (localPause?action('resume','Resume'):'<p class="sub">Waiting for everyone to resume.</p>')+action('showHelp','How to play',true)+action('toggle',muted?'Enable sound':'Mute sound',true)+action('rotateNow','Landscape mode',true)+(link||teamMatch?'':action('repeat',solo?(format==='survival'?'Restart run':'Retry this stop'):'Restart practice',true))+action('quit','Leave duel',true),localPause?resume:null);
  runPauseClock();
  if(localPause)on('resume',resume);
  on('showHelp',()=>openTutorial('keys',true));
