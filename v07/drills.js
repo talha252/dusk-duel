@@ -63,7 +63,10 @@ const drillList=(()=>{
    sauce:['Sweep through the held guard. Your rival sticks to the spot.'],
    crescendo:['Stay close. One press plays all three cuts, each harder than the last.'],
    note:['Fake first, then cut past the held guard. A late parry would stop you.'],
-   encore:['Play Crescendo, then Encore while it recharges. Land all three cuts of the repeat.']
+   encore:['Play Crescendo, then Encore while it recharges. Land all three cuts of the repeat.'],
+   deal:['Stand firm just before the swing. You take half, and Kaien pays the full price.',60,true],
+   horon:['Dance into your rival and land all three stamps. They could jump over them.'],
+   proper:['Break the held guard with the first cut. If you miss, a second one follows by itself.']
  };
  roster.forEach((fighter,hero)=>{
    const rival=hero?0:1;
@@ -114,7 +117,7 @@ function drillExample(index,t,riposte=false){
    case 'breaker':a.guard=a.guardTap=a.dash=t===116;break;
    default:
      if(slot===3)a.atk=[20,39,70].includes(t);
-     else if(t===({mirror:73,veil:93,rollback:145,calm:83,called:83,afloat:75,encore:90}[id]??20))a.skill=slot;
+     else if(t===({mirror:73,veil:93,rollback:145,calm:83,called:83,afloat:75,deal:75,encore:90}[id]??20))a.skill=slot;
      if(id==='encore'&&t===20)a.skill=0;
      if(id==='promotion')a.atk=t===78;
      if(id==='calm'||id==='called')a.atk=t===116;
@@ -136,11 +139,11 @@ function createDrill(index,riposte=false){
  function opponent(){
    const b=STILL();
    switch(id){
-     case 'guard':case 'counter':case 'rollback':case 'calm':case 'called':case 'veil':case 'afloat':b.atk=t===90;break;
+     case 'guard':case 'counter':case 'rollback':case 'calm':case 'called':case 'veil':case 'afloat':case 'deal':b.atk=t===90;break;
      case 'dodge':case 'jump':case 'breaker':if(t===90)b.skill=2;break;
      case 'parry':case 'buffer':if(t===90)b.skill=0;break;
      case 'mirror':b.bow=t>=45&&t<90;break;
-     case 'cleave':case 'drift':case 'sauce':case 'note':b.guard=true;break
+     case 'cleave':case 'drift':case 'sauce':case 'note':case 'proper':b.guard=true;break
    }
    return b
  }
@@ -216,6 +219,7 @@ function createDrill(index,riposte=false){
      camp:'Light the fire and stay within two steps of it.',
      afloat:'Use Unsinkable before the swing lands.',
      called:'Use Called It just before the hit.',
+     deal:'Use Fair Trade just before the hit.',
      nap:'Start the nap and touch nothing until he gets up.',
      encore:'Use Crescendo first. Press Encore as soon as it ends, and stay close.'
    }[id]||'Stay at the starting distance and use '+skill.name+'.'
@@ -288,7 +292,7 @@ function createDrill(index,riposte=false){
        if(event('reflect'))setup=true;
        win=setup&&event('hit',1);
        break;
-     case 'cleave':win=cut(id)&&event('break',1);break;
+     case 'cleave':case 'proper':win=cut(id)&&event('break',1);break;
      case 'fan':case 'recoil':case 'quarters':
        if(event('draw')&&p.action==='skill'&&p.skill===slot){hits=0;setup=false}
        if(event('loose'))setup=p.action==='skill'&&p.skill===slot;
@@ -306,6 +310,7 @@ function createDrill(index,riposte=false){
      case 'deadline':win=event('deadline')&&q.rooted>0;break;
      case 'drift':case 'note':win=guarding&&cut(id);break;
      case 'sauce':win=cut(id)&&event('break',1)&&q.rooted>0;break;
+     case 'deal':win=event('paid',1);late=!!incoming&&!win;break;
      case 'nap':
        if(event('warm'))hits++;
        win=hits===4;

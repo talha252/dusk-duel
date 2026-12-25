@@ -165,7 +165,7 @@ const roster=[
    {id:"nap",name:"Power Nap",desc:"Sit down in the middle of the fight and win back up to 16 health. A hit wakes you.",cd:18,cost:8,amount:16,duration:1.9,impact:0.3,range:8},
    {id:"sauce",name:"Secret Sauce",desc:"Sweep through a guard. A rival who is hit sticks to the spot for 1.2 seconds.",cd:9,cost:30,amount:1.2,duration:1.05,impact:0.6,range:2.8,reach:3.3,cone:34,damage:24,push:5,breaker:true}
   ]},
- // rise multiplies the damage of each cut of a Crescendo.
+ // rise multiplies the damage of each contact.
  {name:"Arda",title:"The Virtuoso",style:2,life:102,
   finisher:"Final Chord",finisherIcon:"chord",finisherText:"Two crossing cuts ring out like the last chord of the night.",
   counter:"Offbeat",tone:"#5fd8c0",tint:0x4fd6b8,light:0xd4fff4,flair:0x4fd6b8,portrait:[0.125,2.02],mood:"smug",cheer:"joy",
@@ -182,6 +182,24 @@ const roster=[
    {id:"crescendo",name:"Crescendo",desc:"Cut three times. Each cut hits harder than the last.",cd:5,cost:24,duration:0.95,impact:0.25,range:2.5,hits:[0.25,0.47,0.7],reach:3.1,cone:40,damage:7,push:3,rise:[1,1.5,2.5]},
    {id:"note",name:"False Note",desc:"Fake a cut, then strike from the other side. It slips past a held guard. A timed parry stops it.",cd:7,cost:22,duration:0.85,impact:0.68,range:3.6,reach:3.1,cone:40,damage:24,push:6},
    {id:"encore",name:"Encore",desc:"Play your last skill again at once, even while it recharges.",cd:10,cost:22,duration:0.95,impact:0.25,range:2.5}
+  ]},
+ // Slow, and never satisfied with his own work: that is his flaw, and Done Properly is built on it.
+ {name:"Sanjar",title:"The Craftsman",style:0,life:122,speed:4.9,
+  finisher:"Signed Off",finisherIcon:"signed",finisherText:"One clean overhead cut. The job is finished.",
+  counter:"No Shortcuts",tone:"#f0647c",tint:0xe8405f,light:0xffd9df,flair:0x3f8fe0,portrait:[0.1,1.95],mood:"calm",cheer:"joy",
+  victory:{name:"Clean Hands",desc:"Sanjar dusts off his hands, bows with one on his heart and dances the horon in front of green hills."},
+  film:{venue:0,rival:8,faces:["calm","joy"],lines:["From Trabzon. First one in, last one out.","He is slow. He checks everything twice.","Good work. He will still redo it tomorrow."]},
+  guide:{plan:"Take a blow on Fair Trade and let the rival pay for it. Dance in with Horon, then use Done Properly on a rival who blocks.",
+   defend:"Keep your distance, because nobody is slower. Hold your blows while Fair Trade lasts. Jump over the stamps of Horon. If the first cut of Done Properly misses you, a second one is coming.",
+   finish:"A heavy overhead cut that breaks Guard. Stay close, since you are too slow to chase.",
+   skills:[
+    "For just over a second you take half of every blow and stay on your feet. The rival pays the full price for each one, arrows included.",
+    "Dance forward and stamp three times for 8, 8 and 14 damage. The stamps hit all around you. A rival can jump over them.",
+    "An overhead cut for 27 damage that breaks Guard. If it misses, you do the job again at once. If it lands, you are finished early."]},
+  skills:[
+   {id:"deal",name:"Fair Trade",desc:"Stand firm and take half of every blow. The rival pays the full price for it.",cd:8,cost:18,duration:1.25,impact:0.5,range:2.6},
+   {id:"horon",name:"Horon",desc:"Dance forward and stamp three times. The ground shakes all around. Jump over it.",cd:8,cost:28,duration:1.15,impact:0.3,range:3.2,hits:[0.3,0.54,0.78],reach:2.7,cone:180,damage:8,push:3,rise:[1,1,1.75],mobile:true},
+   {id:"proper",name:"Done Properly",desc:"Break through a guard with one careful cut. If it misses, do it again.",cd:9,cost:32,duration:1.35,impact:0.38,range:2.7,hits:[0.38,0.8],reach:3.3,cone:30,damage:27,push:10,breaker:true}
   ]}
 ];
 roster.forEach((fighter,i)=>{

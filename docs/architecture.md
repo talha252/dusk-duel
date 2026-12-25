@@ -149,9 +149,9 @@ The motion is `win` in `moves.js`. `honours` in `world.js` draws the scenery of 
 
 ## Guest models and moves
 
-The roster index identifies the fighter. `style` selects the timing of the strikes, the kind of finisher and whether the bow or the dodge comes first. Weapon and motions belong to the fighter. Each fighter has independent maximum HP. Merve and Ferit share Yura’s style, Talha, Ahmet Hakan and Arda share Ren’s, and Enes and Haluk share Kaien’s. Use the hero ID for skill lookup, pose, UI, clothing and effects. Combat seats are independent of hero ID.
+The roster index identifies the fighter. `style` selects the timing of the strikes, the kind of finisher and whether the bow or the dodge comes first. Weapon and motions belong to the fighter. Each fighter has independent maximum HP. Merve and Ferit share Yura’s style, Talha, Ahmet Hakan and Arda share Ren’s, and Enes, Haluk and Sanjar share Kaien’s. Use the hero ID for skill lookup, pose, UI, clothing and effects. Combat seats are independent of hero ID.
 
-[people.js](../v07/people.js) builds the faces, hair, hands and outfits. The seven guests start from their own proportions, while Kaien and Yura share an averaged face and Ren wears a mask. [fighters.js](../v07/fighters.js) attaches them to the animated skeleton. `portraits()` creates the picker images from the same models, or one larger picture for a fighter card.
+[people.js](../v07/people.js) builds the faces, hair, hands and outfits. The eight guests start from their own proportions, while Kaien and Yura share an averaged face and Ren wears a mask. [fighters.js](../v07/fighters.js) attaches them to the animated skeleton. `portraits()` creates the picker images from the same models, or one larger picture for a fighter card.
 
 `livingMaterial()` in `fighters.js` shades skin, cloth, hair and metal in one draw call. Each vertex carries its shine and material in `aux`. The CPU renderer keeps plain Lambert and gets lighter meshes. In `world.js`, `follow()` moves one small shadow map along with the fighters and turns it off for the rest of the visit when frames stay above 31 ms. Beyond 2.9 m a head draws about half of its hair. The face layout notice ships in [MEDIAPIPE.txt](../v07/MEDIAPIPE.txt) and in the generated client. See [v0.7](v0.7.md) for the matchups and test seeds.
 
@@ -170,7 +170,7 @@ Any number of fighters works. Menus, lessons, Survival, saves and statistics fol
 1. Append the fighter's block to [roster.js](../v08/roster.js), after everyone else. Saves and statistics use the position, so never insert, reorder or remove one. Then run `node test/roster093.cjs` and work through the list it prints: names, colors, texts, icons, the card row in `cards.js`, the finisher lesson and the test sliders.
 2. Append the same name to `FIGHTERS` in [reconnect.py](../deploy/reconnect.py). The relay refuses fighters it does not know.
 3. Each skill needs its own ID, icon, effects and coaching line. See [Add a move](#add-a-move).
-4. Set `look` in the roster entry to borrow another fighter's body. Remove it once `people.js` and `fighters.js` have a body for the new position: a row in `who`, `FACES`, `ownWear` and the lists by fighter in [people.js](../v07/people.js), colours and build in [fighters.js](../v07/fighters.js), a weapon in [arms.js](../v08/arms.js), a block in [moves.js](../v08/moves.js) and the scenery of the celebration in `honours` in [world.js](../v08/world.js). Haluk and Arda have theirs. Choose a `mood` and a `cheer` for the face.
+4. Set `look` in the roster entry to borrow another fighter's body. Remove it once `people.js` and `fighters.js` have a body for the new position: a row in `who`, `FACES`, `ownWear` and the lists by fighter in [people.js](../v07/people.js), colours and build in [fighters.js](../v07/fighters.js), a weapon in [arms.js](../v08/arms.js), a block in [moves.js](../v08/moves.js) and the scenery of the celebration in `honours` in [world.js](../v08/world.js). Haluk, Arda and Sanjar have theirs. Choose a `mood` and a `cheer` for the face.
 5. Write the fighter's `film` and add an entrance to `entrances` in [intro.js](../v08/intro.js). Run `node test/intro105.cjs` and [watch it](#introductions).
 
 A face is 468 points in the layout of MediaPipe Face Mesh and two iris centres, in the frame of the others: chin at y −0.068, 0.2435 wide, the rim at z −0.004. Each point has a tone, as a factor on the skin colour, and a share of beard. The two faces of v0.10.1 were measured from one photo each and moved 15% to 40% towards the average face, to take the expression out. Ask everyone for their consent before their face goes into the game.
@@ -203,13 +203,13 @@ Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
 The host tracks `dodgeCharges` (0–3), `dodgeRecharge` (0–180 ticks) and `dodgeLockout` (0–27 ticks) per fighter. Advance timers once per fight tick before input, including during hitstun and delayed contacts. Only an executed dash spends a charge. The cooldown `cd` still reports seconds until the next available dodge. Protocol 11 guests validate the three fields together. If all players omit them, hide the charge indicators and use the older host’s stamina rule.
 
-Protocol **11** added public rooms, host reports and latency probes. Protocol **12** added venues 5 to 8 and protocol **13** fighters 8 and 9. Older clients reject both. Keep `networkVersion` in `v08/reconnect.js` aligned with `VERSION` in `deploy/reconnect.py`. Reject incompatible joins without consuming a waiting seat.
+Protocol **11** added public rooms, host reports and latency probes. Protocol **12** added venues 5 to 8 and protocol **13** fighters 8 and 9. Protocol **14** added fighter 10. Older clients reject them. Keep `networkVersion` in `v08/reconnect.js` aligned with `VERSION` in `deploy/reconnect.py`. Reject incompatible joins without consuming a waiting seat.
 
 ### Public rooms and live stats
 
 The UI defaults to public hosting. The relay lists a room only when the host explicitly sends `public: true`. Guests join by a random public `id` on the matching WebSocket endpoint. Private rooms accept an invitation `key` instead. Keep both separate from reconnect tickets. Public rooms use the relay exclusively and reject WebRTC signaling.
 
-While visible, the lobby sends `{"op":"browse","version":13}` to `POST /duel?matches=1` every five seconds. The same-origin response contains three arrays.
+While visible, the lobby sends `{"op":"browse","version":15}` to `POST /duel?matches=1` every five seconds. The same-origin response contains three arrays.
 
 | Array | Contents |
 | --- | --- |

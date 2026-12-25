@@ -36,7 +36,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 
 | Command | Coverage |
 | --- | --- |
-| `node test/victory083.cjs` | [Victory animations](docs/victories.md) for all ten fighters |
+| `node test/victory083.cjs` | [Victory animations](docs/victories.md) for all eleven fighters |
 | `node test/market103.cjs` | [Market](docs/architecture.md#market): every one of the goods on two fighters, coins, saves and looks sent between players. Needs the test dependencies |
 | `node test/teamcombat08.cjs` | All skills in teams, loadouts, targeting, knockouts, bots and neutral duel parity against v0.7 |
 | `node test/cards087.cjs` | Card attributes against every move in the engine. Prints new rows after a balance change. |
@@ -62,7 +62,7 @@ On Windows, use `py -3.12 -m venv .venv` and replace `.venv/bin/python` with `.v
 | `.venv/bin/python test/check05.py tour06.cjs` | Two-client World Tour, arena agreement, draws and rematches |
 | `.venv/bin/python test/check05.py --all` | Duel and team suites against loopback relays |
 | `node test/engine05.cjs` | Skills, damage, arrows by distance, both seats, knockout, timeout and bots |
-| `node test/combos05.cjs` | Chaining, stamina and all ten finishers |
+| `node test/combos05.cjs` | Chaining, stamina and all eleven finishers |
 | `node test/bowplan.cjs` | Report on [bow against sword](docs/v0.8.md#bow-against-sword) under the rules of v0.8 and today: arrows in Survival, sword against quick shots and fighter balance. Compares each weapon set with stamina dodges and charge dodges, and shots aimed by the game with shots aimed by hand. Use `400 300` for the full comparison. Not part of the suite. |
 | `node test/aim120.cjs` | Shots aimed by hand: angle, limits and both seats in the engine, then the drag by finger and mouse on the packed page. Needs the test dependencies |
 | `node test/timing05.cjs` | Dodge buffer, stun, breaker timing, recovery and counters |
@@ -85,7 +85,7 @@ Check the affected rows in a browser. For touch, camera or layout changes, inclu
 | Change | What to try |
 | --- | --- |
 | Animation | Watch windup, contact and recovery from both sides. Distinguish hits, blocks, parries and misses. |
-| [Victories](docs/victories.md) | Preview all ten in **Fighters & moves → Victory**. Win a 2v2 match with one teammate down. Check both winners appear. Try a draw, an intermediate round and a rematch. |
+| [Victories](docs/victories.md) | Preview all eleven in **Fighters & moves → Victory**. Win a 2v2 match with one teammate down. Check both winners appear. Try a draw, an intermediate round and a rematch. |
 | Introductions | Watch the film of the fighter you changed, on a wide and on a tall screen. Check that nobody leaves the picture and that every line can be read in time. |
 | Graphics or sound | Rotate all nine previews. Check both spawn directions and the edge of the arena. Compare WebGL and software rendering. Try reduced motion and mute. |
 | Touch | Rotate between portrait and landscape. Try fullscreen from home and pause. Tap Strike rapidly, switch targets and check that the camera stays steady. |

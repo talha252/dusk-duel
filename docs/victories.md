@@ -2,9 +2,9 @@
 
 **Watch one now.** Open [Dusk Duel](https://duel.021c3e6c.nip.io/), select **Fighters & moves**, choose a fighter and press **Victory**. Switch fighters to compare their celebrations. Drag the scene to rotate, drag the timeline to rewind or change the playback speed.
 
-![The ten celebrations, from Kaien in front of a rising sun to Arda playing a solo on his knees.](victories.jpg)
+![Ten of the celebrations, from Kaien in front of a rising sun to Arda playing a solo on his knees.](victories.jpg)
 
-## The ten celebrations
+## The eleven celebrations
 
 | Fighter | Victory | What to watch for |
 | --- | --- | --- |
@@ -18,6 +18,7 @@
 | Ahmet Hakan | High Tide | Strikes the deck with his trident, and the sea stands up behind him. |
 | Haluk | Slow Clap | Yawns, claps three slow times for the loser and falls asleep on his ladle. |
 | Arda | Curtain Call | Leaps into a solo on his knees and takes a small bow. |
+| Sanjar | Clean Hands | Dusts off his hands, bows with one on his heart and dances the horon in front of the green hills of Trabzon. |
 
 The [market](v0.8.md#market) sells seven more dances that any fighter can use instead.
 

@@ -287,7 +287,7 @@ class Matches(TeamRelay):
             await self.reject(dict(op="join", version=15, id=row["id"]), "expired", DUEL)
             await host.close()
         for origin, op, version, status in (("https://else.invalid", "browse", 15, 403),
-                                              (ORIGIN, "browse", 12, 409), (ORIGIN, "bogus", 15, 400)):
+                                              (ORIGIN, "browse", 14, 409), (ORIGIN, "bogus", 15, 400)):
             res = await self.client.post(BOARD, headers={"Origin": origin},
                                          json=dict(op=op, version=version))
             self.assertEqual(res.status, status)

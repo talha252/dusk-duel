@@ -89,7 +89,7 @@ for(const [hero,fighter] of roster.entries()){
     assert.equal(skillCost(p,slot),skill.cost-7);
     assert.equal(skillCooldown(p,slot),skill.cd*90/100);
     // A loadout is opt-in. An ordinary duel still uses only base stats.
-    const pair=[hero,hero^1],duel=createDuel(pair,[p.build]);
+    const pair=[hero,+!hero],duel=createDuel(pair,[p.build]);
     assert.deepEqual(createDuel(pair).g.players[0].build,standard);
     duel.g.stage='fight';
     duel.tick([{...STILL(),skill:slot},STILL()]);
@@ -101,7 +101,7 @@ for(const [hero,fighter] of roster.entries()){
     assert.equal(active.uses[slot],1,'A rejected input does not award a use')
   }
 }
-console.log('PASS all 24 skills, every rank threshold, both paths, balanced vs upgraded cast costs and cooldowns');
+console.log('PASS all 33 skills, every rank threshold, both paths, balanced vs upgraded cast costs and cooldowns');
 
 const maxed=readCareer(),f=maxed.fighters[0];
 f.xp=999999999;

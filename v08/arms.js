@@ -211,5 +211,18 @@ const arms=[
    for(let i=0;i<4;i++)for(const s of [-1,1])box(.0024,1.2,.0028,0xf6fbff,'glow',{at:[s*.05,.2,-.018+.012*i]});
    edge(curve([[0,.4,-.225],[0,.54,-.205],[0,.63,-.18],[0,.74,-.22],[0,.87,-.29],[0,1.02,-.2],[0,1.06,-.06]],20),t=>.062*Math.sin(PI*(.08+.84*t))**.5,.04,0xffffff,0x8ff0dc);
    return bake(g,'Blade')
+ }},
+ {id:'surmene',name:'Sürmene Blade',long:1.24,trail:[.4,1.35],voice:'steel',build({V,curve,tube,edge,rod,ring,ball,box,lathe,bake,PI},g){
+   // The knife his coast is known for, forged as long as a sword: walnut and brass, a straight back and a full belly
+   tube(curve([[0,-.23,.05],[0,-.17,.012],[0,-.06,0],[0,.06,0],[0,.13,0]],12),t=>.034-.02*Math.sin(PI*t)**2,0x5b321d,'wood',{rest:{size:[.85,1,1.15]}});
+   ball(.044,0x3a1f12,'wood',{at:[0,-.235,.055],size:[.8,.85,1.2]});
+   for(const y of [-.12,-.03,.06])for(const s of [-1,1])ball(.0085,0xf0c878,'gold',{at:[s*.018,y,0],size:[.6,1,1]});
+   lathe([[.02,0],[.04,.004],[.046,.02],[.04,.036],[.02,.04]],0xcf9f4e,'gold',{at:[0,.125,0],size:[.8,1,1.35]});
+   ring(.013,.004,0xcf9f4e,'gold',{at:[0,-.29,.06],turn:[0,PI/2,0]});
+   // Claret and blue, as on every balcony at home
+   for(const [k,c] of [0x9a1f3f,0x3f8fe0].entries())tube(curve([[0,-.3,.06],[.012-.024*k,-.38,.07],[.02-.04*k,-.47,.05+.03*k]],8),t=>.006+.007*t,c,'cloth',{sides:6});
+   edge(curve([[0,.155,-.004],[0,.5,.0],[0,.85,-.012],[0,1.08,-.004],[0,1.24,.05]],20),t=>t<.62?.095+.055*t/.62:.15*(1-((t-.62)/.38)**2.2)+.002,.036,0xfbfdff,0x9aa7b8);
+   for(let j=0;j<5;j++)box(.026,.012,.012,0xcf9f4e,'gold',{at:[0,.26+.075*j,.022],turn:[PI/4,0,0]});
+   return bake(g,'Blade')
  }}
 ];
