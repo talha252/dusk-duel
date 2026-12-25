@@ -102,7 +102,7 @@ function runFilm(index,venue){
      while(elapsed>=STEP&&!run.done&&!run.miss){advance();elapsed-=STEP}
    }
    for(const f of run.g.fx)if(f.id>seen){world.collision(f);seen=f.id}
-   const view=exhibitView(run.g,w/h,{id:d.id,combo:d.slot===3});
+   const view=exhibitView(run.g,w/h,{id:d.move||d.id,combo:d.slot===3});
    world.draw(run.g,0,reset?0:run.g.t-start,reset,view,venue);reset=false;
    label($('tDemoCue'),run.done?d.keys:run.cue)
  }

@@ -156,6 +156,14 @@ A skill that stores something on a fighter must leave the others unchanged, or `
 
 An open tab or an undone release may know fewer fighters than a save holds. Pages and the account service both keep the extra ones.
 
+### Fighters from the admin panel
+
+A server can add fighters that nobody wrote by hand. Each is one line of data in [guests.py](../deploy/guests.py), and the public game has none. `problem()` there is the whole format: name, title, health, colour, `mood`, the fighter whose weapon and body they borrow (`like`), three existing skills of the same style and slot, and a look. The look holds the measured face, colours, and the numbers of the guests whose hair, beard and clothes to use.
+
+[pack.py](../v08/pack.py) refuses a bad file and puts the good ones into the page as `madeFighters`. `madeFighter()` in [roster.js](../v08/roster.js) turns each into a roster entry with `made`, which `people.js` and `fighters.js` read. `at` is the fighter's number in saves and messages and never changes, so a hand-written fighter added later goes behind the made ones. Use `roster[hero].like`, not the number, to tell whose victory or body a fighter has. A made fighter shares skill IDs with others, so look a skill up by fighter and ID. Duelists compare `castMark`, so a tab that is older than a new fighter is asked to refresh.
+
+[cast094.cjs](../test/cast094.cjs) plays with one made fighter per style, and [guests100.py](../test/guests100.py) covers the format. Other tests must pass with any number of them, because a server runs the full suite with its own.
+
 ## Add a move
 
 Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.

@@ -273,7 +273,7 @@ else queueMicrotask(openInvitation);
 ;
 function confirmPick(n){
  const venue=link.host?homeArena:guestArena;
- return link.send({k:'ready',n,hero:picks[me],version:networkVersion,format,venue,upgraded,build:duelBuilds[me],level:careerLevel(picks[me]),...(testing&&link.host&&{values:changedValues()})})
+ return link.send({k:'ready',n,hero:picks[me],version:networkVersion,cast:castMark,format,venue,upgraded,build:duelBuilds[me],level:careerLevel(picks[me]),...(testing&&link.host&&{values:changedValues()})})
 }
 function sendPick(n=-1){
  duelBuilds[me]=cleanBuild(upgraded?careerBuild(picks[me]):null);
@@ -283,7 +283,7 @@ function sendPick(n=-1){
  return true
 }
 function agree(m){
- if(m.version!==networkVersion){trouble('Both players need the newest Dusk Duel '+gameVersion+'. Refresh both tabs and create a new invitation.');return}
+ if(m.version!==networkVersion||(m.cast||0)!==castMark){trouble('Both players need the newest Dusk Duel '+gameVersion+'. Refresh both tabs and create a new invitation.');return}
  if(!Number.isInteger(m.hero)||!roster[m.hero]||!validVenue(m.venue)||!['classic','tour'].includes(m.format))return;
  if(!link.host&&!paired&&m.n===-1)upgraded=m.upgraded===true;
  if(m.upgraded!==upgraded)return;

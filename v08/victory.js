@@ -28,6 +28,7 @@ function victoryFrame(g,progress){
 // Pose in local rig coordinates. A planted foot remains in the leg solver.
 // Each clip anticipates its accent, follows through, then holds a readable pose.
 function victoryPose(hero,t,b,aim,V){
+ hero=roster[hero].like??hero;
  const ramp=(a,z)=>{const k=Math.max(0,Math.min(1,(t-a)/(z-a)));return k*k*(3-2*k)};
  const beat=(a,z,c,d)=>ramp(a,z)*(1-ramp(c,d));
  const open=ramp(0,.21);

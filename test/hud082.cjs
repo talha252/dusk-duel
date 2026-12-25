@@ -24,7 +24,7 @@ w.eval([...w.document.scripts].at(-1).textContent+`
    return {sim,hud,button,paint(){frame(lastFrame+1)}}
  };
  window.testCards={openCards,loadCareer,get picked(){return preference},level(level){
-   link={host:true};agree({version:networkVersion,hero:1,venue:0,format:'classic',upgraded,level});link=null;return rivalLevel
+   link={host:true};agree({version:networkVersion,cast:castMark,hero:1,venue:0,format:'classic',upgraded,level});link=null;return rivalLevel
  }};
 `);
 const el=id=>w.document.getElementById(id);
@@ -206,7 +206,7 @@ function testMark(){
  window.t={openTestTools,startSolo,menu,frame,get run(){return sim},get last(){return lastFight},get replay(){return replayRun},get note(){return rulesNote()},
    pick(a,b){selectFighter(a);sparring=b},drift:()=>skillById.drift.damage,
    agree(values,host){picks=[1,0];me=host?0:1;link={host,send(m){this.sent=m}};confirmPick(0);const {sent}=link;
-     agree({version:networkVersion,hero:0,venue:0,format:'classic',upgraded,level:0,values});link=null;return sent.values},
+     agree({version:networkVersion,cast:castMark,hero:0,venue:0,format:'classic',upgraded,level:0,values});link=null;return sent.values},
    end(){sim.g.score=[1,0];sim.g.players[1].hp=0;for(let n=0;n<600&&mode==='match';n++)frame(lastFrame+16)}};
 `;
  const t=open('test-duel.invalid',tools),at=id=>t.document.getElementById(id),text=()=>at('panel').textContent;
