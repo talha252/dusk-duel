@@ -14,14 +14,15 @@ roster.forEach((fighter,hero)=>{
  add(who+'.arrow','Full draw',...value(fighter,'arrow'));
  add(who+'.draw','Seconds to draw',...value(fighter,'draw'),.05);
  for(const skill of fighter.skills){
-   if(skill.damage)add(skill.id+'.damage','Damage',...value(skill,'damage'));
-   else if(skill.id==='camp')add('camp.healing','Healing',...value(skill,'amount'),10);
-   else if(skill.id==='rollback')add('rollback.healing','Healing',...value(skill,'amount'));
+   const own=fighter.made?who+skill.id:skill.id;
+   if(skill.damage)add(own+'.damage','Damage',...value(skill,'damage'));
+   else if(skill.id==='camp')add(own+'.healing','Healing',...value(skill,'amount'),10);
+   else if(skill.id==='rollback')add(own+'.healing','Healing',...value(skill,'amount'));
    // The other player's browser refuses effects that last longer than usual.
-   else if(['snare','promotion','afloat'].includes(skill.id))add(skill.id+'.seconds','Seconds',...value(skill,'amount'),.1,1);
-   else if(skill.amount)add(skill.id+'.damage','Damage',...value(skill,'amount'));
-   add(skill.id+'.cooldown','Cooldown',...value(skill,'cd'),.5);
-   add(skill.id+'.stamina','Stamina',...value(skill,'cost'))
+   else if(['snare','promotion','afloat'].includes(skill.id))add(own+'.seconds','Seconds',...value(skill,'amount'),.1,1);
+   else if(skill.amount)add(own+'.damage','Damage',...value(skill,'amount'));
+   add(own+'.cooldown','Cooldown',...value(skill,'cd'),.5);
+   add(own+'.stamina','Stamina',...value(skill,'cost'))
  }
 });
 // Sets the given values and puts every other one back to normal. Ignores unknown names and anything but numbers.

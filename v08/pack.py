@@ -1,6 +1,7 @@
 """Pack the offline v0.8 client with the nine arenas and protocol 13."""
 from base64 import b64encode
 from pathlib import Path
+import json
 import re
 import sys
 base = Path(__file__).resolve().parent
@@ -9,6 +10,12 @@ arenas = base.parent / 'v06'
 src, out = map(Path, sys.argv[1:])
 version = 'v0.10.2'  # The title screen and every message take it from here.
 s = src.read_text()
+sys.path.insert(0, str(base.parent / 'deploy'))
+sys.dont_write_bytecode = True
+import guests  # noqa: E402
+wrong = [f"{g.get('name')}: {why}" for g in guests.GUESTS if (why := guests.problem(g))]
+assert not wrong, wrong
+made = json.dumps(guests.GUESTS, separators=(',', ':'))
 modules = [
     base / 'roster.js', base / 'engine.js', base / 'reconnect.js', base / 'online.js', base / 'modes.js',
     *(arenas / (name + '.js') for name in 'arena bosphorus winter frontier dragon sakura cappadocia egypt fjord rooftop'.split()),
@@ -22,7 +29,7 @@ twice = {name for name in names if names.count(name) > 1}
 assert not twice, f'Rename one of the functions that share a name: {twice}'
 a, b = s.index('// World units are metres.'), s.index('</script>\n<!-- LICENSES')
 # The name above each file's lines tells test/lint.cjs, and anyone who reads the page, where a line comes from.
-s = s[:a] + f"const gameVersion='{version}';\n" + '\n;\n'.join(
+s = s[:a] + f"const gameVersion='{version}',madeFighters={made};\n" + '\n;\n'.join(
     f'// {p.parent.name}/{p.name}\n{p.read_text()}' for p in modules) + '\n' + s[b:]
 
 def replace(old, new):

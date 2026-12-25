@@ -1388,7 +1388,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script>
 <script>
 'use strict';
-const gameVersion='v0.10.2';
+const gameVersion='v0.10.2',madeFighters=[];
 // v08/roster.js
 // The fighters and their skills, one block each. Values only: no rules, nothing a data file could not hold.
 // A fighter's place in this list is its number in saves, statistics and network messages. Add new ones at the end.
@@ -1567,6 +1567,22 @@ roster.forEach((fighter,i)=>{
  const {speed,power,arrow,draw,reach}=roster[fighter.style];
  roster[i]={speed,power,arrow,draw,reach,...fighter}
 });
+// Fighters made in the admin panel, from deploy/guests.py. pack.py puts them into the page as madeFighters.
+// Each keeps the number it got when it was added (at), so a hand-written fighter who arrives later goes behind it.
+// That is why like, and not the place in this list, says whose victory and body a fighter has.
+roster.forEach((fighter,i)=>{fighter.like=i});
+function madeFighter(m){
+ const written=roster.filter(r=>!r.made),base=written[m.like],owners=m.skills.map((id,j)=>written.find(r=>r.skills[j].id===id));
+ const mixed=(c,to,t)=>[16,8,0].reduce((n,b)=>n|Math.round((c>>b&255)*(1-t)+(to>>b&255)*t)<<b,0),tint=parseInt(m.tone.slice(1),16);
+ const skills=owners.map((r,j)=>({...r.skills[j]})),[a,b,c]=skills.map(s=>s.name);
+ return {...base,name:m.name,title:m.title,life:m.life,tone:m.tone,tint,light:mixed(tint,0xffffff,.75),flair:tint,
+  portrait:written[m.look.hair].portrait,made:m.look,skills,
+  victory:{...base.victory,desc:base.victory.desc.replaceAll(base.name,m.name).replace(/\b(his|her)\b/g,'their')},
+  guide:{plan:'Open with '+a+'. Use '+b+' when the rival changes the distance, and save '+c+' for the moment they run out of stamina.',
+   defend:['Bait the heavy swing and step aside.','Keep moving sideways and close the gap between arrows.','Guard through the quick cuts and answer after the last one.'][base.style]+' Watch for '+c+'.',
+   finish:base.finisherText,skills:owners.map((r,j)=>r.guide.skills[j])}}
+}
+for(const m of typeof madeFighters==='undefined'?[]:madeFighters)roster.splice(m.at,0,madeFighter(m));
 
 ;
 // v08/engine.js
@@ -5098,7 +5114,9 @@ sceneries[8]=rooftopScenery;
    beards (FACES, below). Kaien and Yura wear a face averaged from all of them, and Ren wears a mask.
    Skin is one smooth mesh. Brows, lashes, beards and hair are drawn strand by
    strand, so the detail is geometry and both renderers show it. */
-function createPerson(index,mat,lite=false){
+// made is the look of a fighter from the admin panel: a face measured from a photo, colours, and the number of the
+// guest whose hair, beard and clothes to use. Everything else follows from those.
+function createPerson(index,mat,lite=false,made=null){
   const T=THREE,{sin,cos,min,max,abs,sqrt,PI,exp,acos,atan2}=Math,TAU=PI*2,
     V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),C=h=>new T.Color(h),
     sat=x=>max(0,min(x,1)),mix=(a,b,t)=>a+(b-a)*t,ease=x=>{x=sat(x);return x*x*(3-2*x)};
@@ -5110,7 +5128,10 @@ function createPerson(index,mat,lite=false){
   const curve=(x,q)=>{let k=1;while(k<q.length-1&&q[k][0]<x)k++;return mix(q[k-1][1],q[k][1],sat((x-q[k-1][0])/(q[k][0]-q[k-1][0])))};
   // The faces were measured before the first three got theirs. Later ones follow in order.
   const face=index<3?index+5:index<8?index-3:index;
-  const who=[
+  const deep=(c,k)=>C(c).multiplyScalar(k),between=(a,b,t)=>C(a).lerp(C(b),t);
+  const who=made?{skin:made.skin,flush:between(made.skin,0xc8503c,.3),shade:between(made.skin,0x4a1e14,.45),lip:made.lip,brow:made.brow,
+    iris:[C(made.iris),deep(made.iris,.35)],hair:deep(made.hairTone,.75),lock:between(made.hairTone,0xffffff,.07),tip:between(made.hairTone,0xffe2c4,.24),
+    beard:[deep(made.beardTone,.8),between(made.beardTone,0xffffff,.05),between(made.beardTone,0xffe2c4,.25)],lash:made.lashes?.0078:.0036,ear:1.02}:[
     {skin:0xe9b592,flush:0xdd8f72,shade:0x9c5f45,lip:0xc67c6a,brow:0x432b1c,iris:[0x8a7348,0x46341f],
       hair:0x321e13,lock:0x74492c,tip:0xbb8857,lash:.0078,ear:.94},
     {skin:0xecb395,flush:0xe08a72,shade:0x9d5b46,lip:0xc4706a,brow:0x2b1c16,iris:[0x452c20,0x1a0f0b],
@@ -5130,7 +5151,7 @@ function createPerson(index,mat,lite=false){
       hair:0x432c1e,lock:0x6b4a30,tip:0x9a7450,beard:[0x8a4a2a,0xa8623a,0xcf9060],lash:.0036,ear:1.02},
     {skin:0xdca585,flush:0xcf8068,shade:0x8a5440,lip:0xb86a62,brow:0x1c1512,iris:[0x4a3020,0x1c100a],
       hair:0x1c1a1b,lock:0x3d3b3c,tip:0x959292,lash:.0036,ear:1}
-  ][face],twin=index===4||index===7||index===9,jacket=index>5,hoodie=index===4,sailor=index===7;
+  ][face],twin=made?made.twin:index===4||index===7||index===9,jacket=index>5,hoodie=index===4,sailor=index===7;
   const skin=C(who.skin),flush=C(who.flush),shade=C(who.shade),lip=C(who.lip),white=C(0xffffff);
   const blend=(a,b,t)=>a.clone().lerp(b,sat(t)),vary=(c,k)=>c.clone().multiplyScalar(1+rand(-k,k));
 
@@ -5190,22 +5211,32 @@ function createPerson(index,mat,lite=false){
   const spline=(q,n)=>new T.CatmullRomCurve3(q.map(p=>p.isVector3?p:V(...p)),false,'centripetal').getPoints(n);
 
   function head(parent){
-    const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),read=s=>new Int16Array(bytes(s).buffer),list=read(FACES.tris),k0=face,mine=index>7?index-3:k0;
+    if(made)return build(made.hair,made.hair<8?made.hair-3:made.hair);
+    return build(index,face);
+    // Hair, hairline and skull belong together, so they all come from the guest who wears that hair.
+    function build(index,k0){
+    const beard=made?made.beard:index>3?index:0,k1=made?(beard<8?max(0,beard-3):beard):k0,soft=made?made.lashes:index===3||index===1,crowned=made?made.crown:index===3;
+    const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),read=s=>new Int16Array(bytes(s).buffer),list=read(FACES.tris),mine=index>7?index-3:k0;
     // A face of nobody in particular: everyone, weighted
-    const share=[[0,.25,.25,.25,.25],[.28,.12,.2,.2,.2]][index],pool=(q,f)=>share?f(q[0]).map((_,i)=>share.reduce((t,w,j)=>t+w*f(q[j])[i],0)):f(q[mine]);
+    const share=made?!made.points&&[.16,.14,.14,.14,.14,.14,.14]:[[0,.25,.25,.25,.25],[.28,.12,.2,.2,.2]][index],pool=(q,f)=>share?f(q[0]).map((_,i)=>share.reduce((t,w,j)=>t+w*f(q[j])[i],0)):f(q[mine]);
     const once=f=>{const seen=new Map();return x=>seen.get(x)||(seen.set(x,f(x)),seen.get(x))};
-    const raw=pool(FACES.points,once(read)),paint=pool(FACES.tones,once(bytes)),P=[],F=[],
-      brow=[[[.05,.08,.12,.18,.24,.24,.18],[.62,.7,.76,.84,.88,.84,.7],[.6,.85,1,1,1,.9,.55]],[[.7,.62,.52,.45,.4,.36,.32],[.2,.27,.34,.39,.4,.38,.28],[.3,.55,.8,.95,.95,.85,.5]]][index]||FACES.brows[mine];
+    const raw=made?.points?read(made.points):pool(FACES.points,once(read)),paint=made?madeTones():pool(FACES.tones,once(bytes)),P=[],F=[],
+      brow=[[[.05,.08,.12,.18,.24,.24,.18],[.62,.7,.76,.84,.88,.84,.7],[.6,.85,1,1,1,.9,.55]],[[.7,.62,.52,.45,.4,.36,.32],[.2,.27,.34,.39,.4,.38,.28],[.3,.55,.8,.95,.95,.85,.5]]][index]||FACES.brows[made?made.lashes?0:3:mine];
+    // The photo gives the colours. Where a beard grows comes from the guest who wears it.
+    function madeTones(){
+      const rgb=made.tones&&bytes(made.tones),grown=beard&&bytes(FACES.tones[k1>7?k1-3:k1]);
+      return Array.from({length:1872},(_,i)=>i%4<3?rgb?rgb[(i>>2)*3+i%4]:200:grown?grown[i]:0)
+    }
     // Every measured point carries its tone (a factor on the skin colour) and how much beard grows there.
     const put=(p,t,b)=>{p.t=t;p.b=b;return P.push(p)-1};
-    for(let i=0,j=0;i<raw.length;i+=3,j+=4)put(V(raw[i]/1e4,raw[i+1]/1e4,raw[i+2]/1e4),i<1404?[paint[j]/200,paint[j+1]/200,paint[j+2]/200]:[1,1,1],i<1404&&index!==3&&index!==1?paint[j+3]/255:0);
+    for(let i=0,j=0;i<raw.length;i+=3,j+=4)put(V(raw[i]/1e4,raw[i+1]/1e4,raw[i+2]/1e4),i<1404?[paint[j]/200,paint[j+1]/200,paint[j+2]/200]:[1,1,1],i<1404&&(made||index!==3&&index!==1)?paint[j+3]/255:0);
     for(let i=0;i<list.length;i+=3)F.push([list[i],list[i+1],list[i+2]]);
     const at=(q,t)=>{const x=sat(t)*(q.length-1),k=min(q.length-2,x|0);return P[q[k]].clone().lerp(P[q[k+1]],x-k)};
 
     // Skull: carry the outline of the face back over an ellipsoid.
     const oval=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109],
       core=V(0,.127,.012),size=V([.122,.1265,.128,.122,.124,.124,.121,0,.123,.124][k0],[.15,.141,.167,.143,.168,.148,.148,0,.152,.156][k0],.156),fade=[1,1,.75,.25,0,0,0,0],
-      dome=[.1,.24,0,.12,0,.1,.1,0,.1,.08][k0],jowl=[.003,.0095,.009,.009,.018,.01,.004,0,.011,.012][k0],reach0=[.022,.045,.07];
+      dome=[.1,.24,0,.12,0,.1,.1,0,.1,.08][k0],jowl=[.003,.0095,.009,.009,.018,.01,.004,0,.011,.012][k1],reach0=[.022,.045,.07];
     const polar=oval.map(i=>{const q=P[i].clone().sub(core).divide(size),l=q.length();return [acos(-q.z/l),atan2(q.y,q.x),l]});
     const over=(t,f,k)=>{const q=V(sin(t)*cos(f),sin(t)*sin(f),-cos(t)).multiplyScalar(k);q.x*=1-dome*max(0,q.y)**2;return q.multiply(size).add(core)};
     let ring=oval;
@@ -5239,7 +5270,7 @@ function createPerson(index,mat,lite=false){
     const veiled=index<2,hem=p=>.097-.42*max(0,abs(p.x)-.02)*(abs(p.x)<.09)-.029*(abs(p.x)>=.09),veil=p=>veiled?ease((hem(p)-p.y)/.007):0;
     const normals=()=>{const N=P.map(()=>V()),n=V(),m=V();for(const [a,b,c] of F){n.copy(P[b]).sub(P[a]).cross(m.copy(P[c]).sub(P[a]));N[a].add(n);N[b].add(n);N[c].add(n)}return N.map(q=>q.normalize())};
     let N=normals();
-    const bulk=[0,.0125,.0105,.004,.001,0,0,0,.006,.0015][k0],under=p=>ease((.022-p.y)/.07);
+    const bulk=[0,.0125,.0105,.004,.001,0,0,0,.006,.0015][k1],under=p=>ease((.022-p.y)/.07);
     P.forEach((p,i)=>{if(p.b&&!p.lip){p.addScaledVector(N[i],bulk*p.b*(.45+.55*under(p)));p.y-=bulk*.35*p.b*under(p)}
       const w=veil(p);if(!w)return;
       // Stretched from the nose to the chin, so nothing of the mouth shows through
@@ -5281,7 +5312,7 @@ function createPerson(index,mat,lite=false){
       :p=>ease(.5+above(p)/.014);
 
     const toned=p=>{
-      const c=C(who.skin),k=p.b?[1,1.05,1.05,1,1.9,1,1,1,1,1.3][k0]:1,grey=(p.t[0]+p.t[1]+p.t[2])/3,[r,g,b]=p.t.map((x,i)=>mix(x,grey*[1.06,.98,.96][i],sat(p.b*1.6)*.75)**k);
+      const c=C(who.skin),k=p.b?[1,1.05,1.05,1,1.9,1,1,1,1,1.3][k1]:1,grey=(p.t[0]+p.t[1]+p.t[2])/3,[r,g,b]=p.t.map((x,i)=>mix(x,grey*[1.06,.98,.96][i],sat(p.b*1.6)*.75)**k);
       c.r*=r;c.g*=g;c.b*=b;return c
     };
     const wash=[[4,.021,flush,.2],[205,.032,flush,.16],[425,.032,flush,.16],[9,.03,white,.04]],dark=C(0x240d08);
@@ -5331,7 +5362,7 @@ function createPerson(index,mat,lite=false){
         for(let i=0;i<=8;i++){const e=vert(V(eye.x+x+r*cos(TAU*i/8),eye.y+y+r*sin(TAU*i/8),front(eye.x+x,eye.y+y,.0009)),white,V(0,.3,-1));if(i)idx.push(m,last,e);last=e}
       }
       // Lash line, lashes, the wet lower rim and the fold above the lid
-      const line=C(0x24140f),out=V(0,.2,-1).normalize(),female=index===3||index===1,heavy=female?1:.6;
+      const line=C(0x24140f),out=V(0,.2,-1).normalize(),female=soft,heavy=female?1:.6;
       sheet(16,1,(u,v)=>{const p=at(upper,u);return V(p.x+d*.003*v*(1-u)**4*heavy,p.y+(.0008+.0027*heavy*sin(PI*min(1,u*.8+.16)))*v-.0006,p.z-.0009)},line,false);
       finish(.7,1);
       sheet(16,1,(u,v)=>{const p=at(lower,u);return V(p.x,p.y+mix(.0012,-.0006,v),p.z-.0004)},(u,v)=>blend(blend(skin,wet,.7),shade,v*.35),false);
@@ -5378,10 +5409,10 @@ function createPerson(index,mat,lite=false){
         hair(p,V(w((_,n)=>n.x),w((_,n)=>n.y),w((_,n)=>n.z)).normalize())
       }
     }
-    if(index>3){
+    if(beard){
       // [hairs, cheek length, chin length, moustache length, width, share of light hairs]
       const [count,cheek,chin,tash,wide,grey]={4:[13500,.0125,.022,.0165,.0011,.13],5:[13000,.0112,.0235,.0155,.0011,.1],6:[10500,.0042,.012,.0115,.0011,.06],7:[15000,.004,.005,.0062,.0011,.02],
-        8:[13500,.0068,.012,.0098,.0011,.03],9:[14000,.0036,.0052,.0056,.0011,.1]}[index];
+        8:[13500,.0068,.012,.0098,.0011,.03],9:[14000,.0036,.0052,.0056,.0011,.1]}[beard];
       const coat=(who.beard||[who.hair,who.lock,who.tip]).map(C),tache=p=>p.y>.012&&abs(p.x)<.062;
       finish(.16,.6);
       grow(count,p=>p.lip?0:p.b**1.35*(tache(p)?1.7:1),(p,n)=>{
@@ -5397,8 +5428,9 @@ function createPerson(index,mat,lite=false){
     finish(.13,.6);
     ({0:tied,1:framed,3:longHair,4:shaved,5:ruffled,6:buzz,7:swept,8:swept,9:ruffled})[index]();
     const hairs=bake(parent,true);
-    if(index===9){headset();bake(parent)}
-    if(index!==3)return {hairs};
+    const [glasses,phones]=made?[made.glasses,made.phones]:[index===9,index===9];
+    if(glasses||phones){headset();bake(parent)}
+    if(!crowned)return {hairs};
     // The queen's crown: five points, pearls on the tips, stones around the band.
     const gold=C(0xffc648),deep=C(0x9a6114),peak=u=>abs(cos(2.5*TAU*u))**1.4,at3=(u,v,lift=0)=>{
       const a=TAU*u,r=.097+.016*v+lift;return V(r*sin(a),mix(.266,.306+.07*peak(u)*(.8+.2*cos(a)),v)-.012*cos(a),.004-r*1.14*cos(a))};
@@ -5414,14 +5446,15 @@ function createPerson(index,mat,lite=false){
     function headset(){
       const frame=C(0x17171a),pad=C(0xb9b3ac),shell=C(0x1d1d21);
       finish(.45,.04);
-      const rims=eyes.map(({d,eye})=>{
+      const rims=glasses&&eyes.map(({d,eye})=>{
         const c=V(eye.x*1.03,eye.y-.003,eye.z-.047),r=.0355;
         tube(Array.from({length:29},(_,i)=>c.clone().add(V(r*cos(TAU*i/28),r*.94*sin(TAU*i/28),.5*(r*cos(TAU*i/28)*d)**2/.06))),.0026,frame,6);
         // The arm runs from the hinge back over the ear.
         tube([c.clone().add(V(d*r,.008,.001)),V(d*(size.x-.004),c.y+.012,-.07),V(d*(size.x+.002),earY+.034,.0)],.002,frame,5);
         return c
       });
-      tube([rims[0].clone().add(V(-.034,.012,.004)),V(0,rims[0].y+.017,rims[0].z-.004),rims[1].clone().add(V(.034,.012,.004))],.0026,frame,6);
+      if(rims)tube([rims[0].clone().add(V(-.034,.012,.004)),V(0,rims[0].y+.017,rims[0].z-.004),rims[1].clone().add(V(.034,.012,.004))],.0026,frame,6);
+      if(!phones)return;
       // Open-backed cups with velour pads, and a band over the curls.
       for(const d of [1,-1]){
         sheet(28,5,(u,v)=>{
@@ -5535,6 +5568,7 @@ function createPerson(index,mat,lite=false){
       for(const d of [1,-1])sheet(12,8,(u,v)=>V(d*.127+.0082*sin(PI*v)*cos(TAU*u),.036+.0082*cos(PI*v),.004+.0082*sin(PI*v)*sin(TAU*u)),(u,v)=>blend(C(0xfffaf0),C(0xd9c6b8),v-.2))
     }
   }
+  }
   // Clothes from the photos: a white tee, a grey hoodie, a dark button-up shirt, a striped knit under
   // a hooded jacket, a navy coat over a black tee, here with brass buttons, rope and an anchor,
   // an olive fleece over a black tee, and a navy zip jacket over a grey-green tee.
@@ -5558,6 +5592,7 @@ function createPerson(index,mat,lite=false){
       lining:0x141b2a,knit:[[-1,0x8c9788]],
       rows:[[.02,.204,.154],[.09,.218,.168],[.17,.228,.175],[.27,.236,.176],[.37,.25,.181],[.46,.262,.176],[.53,.266,.161],[.575,.252,.148],[.61,.204,.134],[.64,.144,.118],[.66,.116,.106]],dip:.016}
   ][index-3]||{cloth:0,fold:0,light:0,arm:1,guard:0,band:0xd9b062,pants:0,plate:0,boot:[0x0f1c24,0x24233a,0x1d1228][index]};
+  if(made)Object.assign(wear,{cloth:C(made.cloth),fold:deep(made.cloth,.45),light:between(made.cloth,0xffffff,.28)});
   const cloth=C(wear.cloth),crease=C(wear.fold),sheen=C(wear.light);
   // Fabric gathers in ridges with a lit crest and a dark valley.
   const ridge=x=>(1-abs(sin(x)))**1.6,fabric=f=>{finish(.03,hoodie?.32:.14);return f<.5?blend(crease,cloth,f*2):blend(cloth,sheen,f*2-1)};
@@ -5583,12 +5618,12 @@ function createPerson(index,mat,lite=false){
     const N=wear.neck,neck=[[.3,.18,.12,0],[.42,.17,.115,0],[.55,.17,.112,0],[.6,.142,.104,.004],[.635,.104,.092,.01],[.665,N*1.12,N*1.08,.014],[.71,N,N,.018],[.77,N*.98,N,.022],[.83,N*1.04,N*1.08,.022]];
     sheet(36,30,(u,v)=>{
       const y=mix(.3,.83,v),a=TAU*u,s=abs(atan2(sin(a),cos(a))),k=i=>curve(y,neck.map(r=>[r[0],r[i]]));
-      const cord=.0055*exp(-(((s-mix(.16,1.25,sat((y-.63)/.17)))/.17)**2))*sat((y-.61)/.03),bone=.006*exp(-(((y-.607-.022*sat(s/1.2))/.009)**2))*exp(-(((s-.75)/.55)**2)),apple=index>3?.0045*exp(-((s/.17)**2)-(((y-.725)/.018)**2)):0;
+      const cord=.0055*exp(-(((s-mix(.16,1.25,sat((y-.63)/.17)))/.17)**2))*sat((y-.61)/.03),bone=.006*exp(-(((y-.607-.022*sat(s/1.2))/.009)**2))*exp(-(((s-.75)/.55)**2)),apple=index>3&&!made?.lashes?.0045*exp(-((s/.17)**2)-(((y-.725)/.018)**2)):0;
       return V((k(1)+cord+bone)*sin(a),y,k(3)-(k(2)+cord+bone+apple)*cos(a))
     },(u,v)=>{
       const y=mix(.3,.83,v),a=TAU*u,s=abs(atan2(sin(a),cos(a))),notch=exp(-((s/.16)**2)-(((y-.628)/.016)**2)),under=ease((y-.7)/.07)*.5,groove=exp(-(((s-mix(.4,1.55,sat((y-.63)/.17)))/.15)**2))*.16*sat((y-.62)/.03);
       const c=blend(blend(skin,flush,.12),shade,notch*.35+under+groove);
-      return index>3?c.lerp(C(who.hair),[.5,.55,.3,.26,.34,.3][index-4]*ease((y-(hoodie?.69:.725))/.05)*max(0,cos(a))**.6):c
+      return index>3&&(!made||made.beard)?c.lerp(C(who.hair),[.5,.55,.3,.26,.34,.3][index-4]*ease((y-(hoodie?.69:.725))/.05)*max(0,cos(a))**.6):c
     });
     if(shirt){
       // Stand collar with folded points, a placket and pale buttons
@@ -5767,8 +5802,8 @@ function createPerson(index,mat,lite=false){
     bake(foot)
   }
   // Loose lengths down the back, for the cloth solver in fighters.js. Two columns make one strand.
-  const tresses=index===3?[-.12,-.09,-.06,-.03,0,.03,.06,.09,.12].map((x,j)=>({hair:true,pin:V(x,-.05,.152-abs(x)*.62),side:x*1.5,long:.5+.05*((j*3)%4)-abs(x)*.9,wide:.036,tip:.35,weight:46,clear:.2,
-    cols:Array.from({length:18},(_,m)=>{const k=m>>1;return [(k-4)/4,...[[0x40281a,0x7d5133],[0x5a3824,0x9a6d47],[0x4a2e1e,0x8b5f3d]][(k+j)%3],((k*5)%9-4)*.0035,(m%2*2-1)*(.0052+.0012*(k%3))]})})):null;
+  const tresses=(made?made.hair:index)===3?[-.12,-.09,-.06,-.03,0,.03,.06,.09,.12].map((x,j)=>({hair:true,pin:V(x,-.05,.152-abs(x)*.62),side:x*1.5,long:.5+.05*((j*3)%4)-abs(x)*.9,wide:.036,tip:.35,weight:46,clear:.2,
+    cols:Array.from({length:18},(_,m)=>{const k=m>>1;return [(k-4)/4,...(made?[[who.hair,who.lock],[who.lock,who.tip],[who.hair,who.tip]].map(q=>q.map(c=>c.getHex())):[[0x40281a,0x7d5133],[0x5a3824,0x9a6d47],[0x4a2e1e,0x8b5f3d]])[(k+j)%3],((k*5)%9-4)*.0035,(m%2*2-1)*(.0052+.0012*(k%3))]})})):null;
   // Ren's kitsune: one porcelain shell with a muzzle, cut eyes, painted strokes and tall ears
   function fox(parent){
     const pearl=C(0xf6eee6),blush=C(0xd3244b),black=C(0x130c16),glow=C(0xd9b4ff),gold=C(0xe6bd62),mid=.096;
@@ -5899,13 +5934,14 @@ function livingMaterial(lite) {
 }
 function createFighter(hero,lite,celebrate) {
   // A fighter without a body of their own yet borrows one: set look in the roster.
-  const index=roster[hero].look??hero;
+  // One from the admin panel wears a guest's clothes over a look of their own.
+  const {look,like,made,skills}=roster[hero],index=made?made.wear:look??like??hero;
   const T=THREE, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), PI=Math.PI, TAU=PI*2,
     {sin,cos,min,max}=Math, sat=x=>max(0,min(x,1)), mix=(a,b,t)=>a+(b-a)*t;
   const ease=x=>{x=sat(x);return x*x*(3-2*x)};
   // Style decides weapon and motion. Everything about the person follows index.
   const {style}=roster[hero],kaien=style===0,yura=style===1,ren=style===2,guest=index>2,
-    ink=0x111626, leather=0x37273a,wood=0x823f29;
+    ink=0x111626, leather=0x37273a,wood=0x823f29,glow=roster[hero].tint;
   const [dark,mid,cloth,silk,shade,steel,trim,gold,ribbon,sun,shadow]=[
     [0x152835,0x20515a,0x26707a,0x4296a0,0x19444d,0x3b5463,0xf3ae53,0xffdc84,0xe02a16,0xff5c25,0x951827],
     [0x2a2944,0x4b4970,0xe8e2d5,0xfff8eb,0x998fab,0x647198,0xe3d6ab,0xffefc6,0x28cef3,0x85faff,0x126095],
@@ -5917,7 +5953,7 @@ function createFighter(hero,lite,celebrate) {
     [0x1b2230,0x33445a,0x46607c,0x7e9ab8,0x202c3c,0x66707e,0xcaa257,0xffe3a4,0x2f7fe0,0x86c2ff,0x143f7d],
     [0x25271c,0x4a4d36,0x6f7458,0x9a9f80,0x33352a,0x6a6c62,0xb9a05a,0xf0dc9a,0xa8bd3a,0xd9ec7a,0x55641a],
     [0x161c2b,0x2a3852,0x33415c,0x6f86a8,0x1a2233,0x626c7c,0x9fb8c8,0xe4f4ff,0x2fbfa5,0x8ff0dc,0x136b5c]
-  ][index];
+  ][index].map((c,i)=>made&&i>7?new T.Color(glow).lerp(new T.Color([0,0xffffff,0][i-8]),[.12,.4,.55][i-8]).getHex():c);
   function group(parent,x=0,y=0,z=0){
     const g=new T.Group();g.position.set(x,y,z);if(parent)parent.add(g);return g
   }
@@ -5980,7 +6016,7 @@ function createFighter(hero,lite,celebrate) {
   function patch(x,y,z,w,h,c){
     quad(V(x-w,y,z),V(x,y+h,z),V(x+w,y,z),V(x,y-h,z),c)
   }
-  const person=createPerson(index,mat,lite);
+  const person=createPerson(index,mat,lite,made&&{...made,twin:ren,crown:skills[1].id==='promotion'});
   // Silk cords hold the plates together.
   function lace(y,h,w,d,n,x=0,w2=w,d2=d){
     if(!lite)for(let i=0;i<n;i++){const a=TAU*(i+.5)/n,p=(k,r,q)=>V(x+(r+.0045)*sin(a),y+k*h,(q+.0045)*cos(a));rod(p(0,w,d),p(1,w2,d2),.0068,ribbon,.0068,4)}
@@ -6190,7 +6226,7 @@ function createFighter(hero,lite,celebrate) {
   // them behind the fighter. Dashes, spins and falls pull them along.
   // Each column across a strand: offset, colour, colour at the tip, depth.
   const cloth4=[[-1,shadow],[-.78,ribbon],[.77,ribbon],[1,sun]];
-  const strands=index===3?person.tresses.map(q=>({...q,on:head})):guest?[
+  const strands=person.tresses?person.tresses.map(q=>({...q,on:head})):guest?[
     {side:.3,long:.84,wide:.058,x:.09},{side:-.1,long:.66,wide:.05,x:.06}
   ].map(({x,...q})=>({...q,on:pelvis,pin:V(x,.07,.173),cols:cloth4,tip:.12,weight:20,clear:0})):[0,1].map(j=>(
     {on:chest,pin:V(-.121,.687,.166),side:index===2&&j?.52:-.38,long:index===2?(j?1.316:1.524):(j?.878:1.19),
@@ -6272,7 +6308,7 @@ function createFighter(hero,lite,celebrate) {
       pos.needsUpdate=true;if(nor)nor.needsUpdate=true
     }
   }
-  const hues=[0xff9f3c,0x57dcff,0xcc79ff,0xff7ba2,0xffcb3d,0x86e060,0xff8040,0x3fb4ff,0xb5c94a,0x4fd6b8];
+  const hues=made?{[index]:glow}:[0xff9f3c,0x57dcff,0xcc79ff,0xff7ba2,0xffcb3d,0x86e060,0xff8040,0x3fb4ff,0xb5c94a,0x4fd6b8];
   // Sweep the actual weapon through time. The narrow bright edge tapers
   // into a longer fading ribbon. Samples stay in root space while spinning.
   function sweep(side){
@@ -7467,6 +7503,7 @@ function victoryFrame(g,progress){
 // Pose in local rig coordinates. A planted foot remains in the leg solver.
 // Each clip anticipates its accent, follows through, then holds a readable pose.
 function victoryPose(hero,t,b,aim,V){
+ hero=roster[hero].like??hero;
  const ramp=(a,z)=>{const k=Math.max(0,Math.min(1,(t-a)/(z-a)));return k*k*(3-2*k)};
  const beat=(a,z,c,d)=>ramp(a,z)*(1-ramp(c,d));
  const open=ramp(0,.21);
@@ -9448,7 +9485,8 @@ const drillList=(()=>{
      const [tip,go=0,timed=false]=coaching[id];
      const follow=['promotion','calm','called','afloat','riptide'].includes(id);
      const startRange={promotion:2.4,rollback:2.6}[id]??range;
-     list.push({id,group:'fighter',hero,rival,slot,range:startRange,go,timed,
+     // A fighter from the admin panel shares skills with others, but each has a lesson of their own.
+     list.push({id:fighter.made?id+'-'+hero:id,move:id,group:'fighter',hero,rival,slot,range:startRange,go,timed,
        title:name,tip,keys:id==='encore'?'Q → R':'QER'[slot]+(follow?' → J':''),touch:id==='encore'?'Crescendo → Encore':name+(follow?' → Strike':'')})
    });
    const ending=[
@@ -9465,7 +9503,7 @@ const drillList=(()=>{
 // Inputs are indexed from zero. Replays and tests use this same learner,
 // without setting positions or forcing any action once the duel has begun.
 function drillExample(index,t){
- const {id,slot}=drillList[index],a=STILL();
+ const {id:key,move:id=key,slot}=drillList[index],a=STILL();
  switch(id){
    case 'move':a.z=+(t>=20);break;
    case 'strike':a.atk=t===20;break;
@@ -9492,7 +9530,7 @@ function drillExample(index,t){
 }
 
 function createDrill(index){
- const {id,hero,rival,slot,range,go}=drillList[index],duel=createDuel([hero,rival]),g=duel.g;
+ const {id:key,move:id=key,hero,rival,slot,range,go}=drillList[index],duel=createDuel([hero,rival]),g=duel.g;
  const [p,q]=g.players,skill=roster[hero].skills[slot];
  g.stage='fight';g.count=0;p.z=range/2;q.z=-range/2;
  if(id==='promotion')p.sp=40;
@@ -9820,7 +9858,7 @@ function runFilm(index,venue){
      while(elapsed>=STEP&&!run.done&&!run.miss){advance();elapsed-=STEP}
    }
    for(const f of run.g.fx)if(f.id>seen){world.collision(f);seen=f.id}
-   const view=exhibitView(run.g,w/h,{id:d.id,combo:d.slot===3});
+   const view=exhibitView(run.g,w/h,{id:d.move||d.id,combo:d.slot===3});
    world.draw(run.g,0,reset?0:run.g.t-start,reset,view,venue);reset=false;
    label($('tDemoCue'),run.done?d.keys:run.cue)
  }
@@ -10153,6 +10191,38 @@ const measured=[
  [89,23.81,5.55,128,0.72,1.35],
  [153,23.91,7.07,102,0.3,1.48]
 ];
+// Take a wound, then use a move once against a rival who stands still. Watch both fighters.
+function useMove(hero,range,input,seconds){
+ const {g,tick}=createDuel([hero,hero?0:1]),[p,q]=g.players,seen=new Set();
+ g.stage='fight';p.z=range/2;q.z=-range/2;
+ for(let i=0;i<60;i++){if(i===40)p.hp-=30;tick([STILL(),STILL()])}
+ const start={hp:p.hp,x:p.x,z:p.z,life:q.hp,rx:q.x,rz:q.z},o={cut:0,arrow:0,held:0,safe:0,travel:0,boost:false};
+ for(let i=0;i<seconds*60;i++){
+   const a=STILL();input(a,i,p);tick([a,STILL()]);
+   const id=p.action==='skill'?roster[hero].skills[p.skill].id:'';
+   if(q.action==='stun'||q.rooted>0)o.held+=1/60;
+   if(p.inv>0||id==='mirror'||(id==='calm'||id==='called')&&p.phase<.88)o.safe+=1/60;
+   if(p.afloat>0)o.safe+=.5/60; // Half the damage still gets through.
+   o.travel=Math.max(o.travel,Math.hypot(p.x-start.x,p.z-start.z));
+   o.boost||=p.boost>0;
+   for(const f of g.fx)if(!seen.has(f.id)){
+     seen.add(f.id);
+     if(f.i===1&&f.type==='cut')o.cut+=f.amount;
+     if(f.i===1&&f.type==='hit'&&f.source===0)o.arrow+=f.amount
+   }
+ }
+ return {...o,damage:start.life-q.hp,heal:p.hp-start.hp,push:Math.hypot(q.x-start.rx,q.z-start.rz)}
+}
+function measureFighter(hero){
+ const r=roster[hero],combo=useMove(hero,2.3,(a,i)=>{a.atk=[0,19,50].includes(i)},2.5);
+ const skills=r.skills.map((k,j)=>useMove(hero,k.range,(a,i)=>{if(!i)a.skill=j},k.duration+(k.id==='camp'?5:3.2)));
+ const sum=f=>skills.reduce((n,s)=>n+f(s),0);
+ return [combo.cut+sum(s=>s.arrow?0:s.damage)+(skills.some(s=>s.boost)?.2*combo.damage:0),
+   r.arrow/r.draw+combo.arrow+sum(s=>s.arrow?s.damage:0),r.speed+sum(s=>s.travel)/10,
+   r.life+sum(s=>s.heal),sum(s=>s.safe),sum(s=>s.held+s.push/5)].map(n=>Math.round(n*100)/100)
+}
+// A fighter from the admin panel has no written row, so the page measures it once at the start.
+roster.forEach((r,hero)=>{if(r.made)measured.splice(hero,0,measureFighter(hero))});
 const attributes=['Power','Bow','Speed','Health','Guard','Control'];
 // The best fighter at something gets 95, the weakest 55. Equipment adds its own percent on top.
 function cardStats(hero,build){
@@ -11276,14 +11346,15 @@ roster.forEach((fighter,hero)=>{
  add(who+'.arrow','Full draw',...value(fighter,'arrow'));
  add(who+'.draw','Seconds to draw',...value(fighter,'draw'),.05);
  for(const skill of fighter.skills){
-   if(skill.damage)add(skill.id+'.damage','Damage',...value(skill,'damage'));
-   else if(skill.id==='camp')add('camp.healing','Healing',...value(skill,'amount'),10);
-   else if(skill.id==='rollback')add('rollback.healing','Healing',...value(skill,'amount'));
+   const own=fighter.made?who+skill.id:skill.id;
+   if(skill.damage)add(own+'.damage','Damage',...value(skill,'damage'));
+   else if(skill.id==='camp')add(own+'.healing','Healing',...value(skill,'amount'),10);
+   else if(skill.id==='rollback')add(own+'.healing','Healing',...value(skill,'amount'));
    // The other player's browser refuses effects that last longer than usual.
-   else if(['snare','promotion','afloat'].includes(skill.id))add(skill.id+'.seconds','Seconds',...value(skill,'amount'),.1,1);
-   else if(skill.amount)add(skill.id+'.damage','Damage',...value(skill,'amount'));
-   add(skill.id+'.cooldown','Cooldown',...value(skill,'cd'),.5);
-   add(skill.id+'.stamina','Stamina',...value(skill,'cost'))
+   else if(['snare','promotion','afloat'].includes(skill.id))add(own+'.seconds','Seconds',...value(skill,'amount'),.1,1);
+   else if(skill.amount)add(own+'.damage','Damage',...value(skill,'amount'));
+   add(own+'.cooldown','Cooldown',...value(skill,'cd'),.5);
+   add(own+'.stamina','Stamina',...value(skill,'cost'))
  }
 });
 // Sets the given values and puts every other one back to normal. Ignores unknown names and anything but numbers.

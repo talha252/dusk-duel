@@ -175,3 +175,19 @@ roster.forEach((fighter,i)=>{
  const {speed,power,arrow,draw,reach}=roster[fighter.style];
  roster[i]={speed,power,arrow,draw,reach,...fighter}
 });
+// Fighters made in the admin panel, from deploy/guests.py. pack.py puts them into the page as madeFighters.
+// Each keeps the number it got when it was added (at), so a hand-written fighter who arrives later goes behind it.
+// That is why like, and not the place in this list, says whose victory and body a fighter has.
+roster.forEach((fighter,i)=>{fighter.like=i});
+function madeFighter(m){
+ const written=roster.filter(r=>!r.made),base=written[m.like],owners=m.skills.map((id,j)=>written.find(r=>r.skills[j].id===id));
+ const mixed=(c,to,t)=>[16,8,0].reduce((n,b)=>n|Math.round((c>>b&255)*(1-t)+(to>>b&255)*t)<<b,0),tint=parseInt(m.tone.slice(1),16);
+ const skills=owners.map((r,j)=>({...r.skills[j]})),[a,b,c]=skills.map(s=>s.name);
+ return {...base,name:m.name,title:m.title,life:m.life,tone:m.tone,tint,light:mixed(tint,0xffffff,.75),flair:tint,
+  portrait:written[m.look.hair].portrait,made:m.look,skills,
+  victory:{...base.victory,desc:base.victory.desc.replaceAll(base.name,m.name).replace(/\b(his|her)\b/g,'their')},
+  guide:{plan:'Open with '+a+'. Use '+b+' when the rival changes the distance, and save '+c+' for the moment they run out of stamina.',
+   defend:['Bait the heavy swing and step aside.','Keep moving sideways and close the gap between arrows.','Guard through the quick cuts and answer after the last one.'][base.style]+' Watch for '+c+'.',
+   finish:base.finisherText,skills:owners.map((r,j)=>r.guide.skills[j])}}
+}
+for(const m of typeof madeFighters==='undefined'?[]:madeFighters)roster.splice(m.at,0,madeFighter(m));

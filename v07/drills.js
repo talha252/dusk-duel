@@ -71,7 +71,8 @@ const drillList=(()=>{
      const [tip,go=0,timed=false]=coaching[id];
      const follow=['promotion','calm','called','afloat','riptide'].includes(id);
      const startRange={promotion:2.4,rollback:2.6}[id]??range;
-     list.push({id,group:'fighter',hero,rival,slot,range:startRange,go,timed,
+     // A fighter from the admin panel shares skills with others, but each has a lesson of their own.
+     list.push({id:fighter.made?id+'-'+hero:id,move:id,group:'fighter',hero,rival,slot,range:startRange,go,timed,
        title:name,tip,keys:id==='encore'?'Q → R':'QER'[slot]+(follow?' → J':''),touch:id==='encore'?'Crescendo → Encore':name+(follow?' → Strike':'')})
    });
    const ending=[
@@ -88,7 +89,7 @@ const drillList=(()=>{
 // Inputs are indexed from zero. Replays and tests use this same learner,
 // without setting positions or forcing any action once the duel has begun.
 function drillExample(index,t){
- const {id,slot}=drillList[index],a=STILL();
+ const {id:key,move:id=key,slot}=drillList[index],a=STILL();
  switch(id){
    case 'move':a.z=+(t>=20);break;
    case 'strike':a.atk=t===20;break;
@@ -115,7 +116,7 @@ function drillExample(index,t){
 }
 
 function createDrill(index){
- const {id,hero,rival,slot,range,go}=drillList[index],duel=createDuel([hero,rival]),g=duel.g;
+ const {id:key,move:id=key,hero,rival,slot,range,go}=drillList[index],duel=createDuel([hero,rival]),g=duel.g;
  const [p,q]=g.players,skill=roster[hero].skills[slot];
  g.stage='fight';g.count=0;p.z=range/2;q.z=-range/2;
  if(id==='promotion')p.sp=40;

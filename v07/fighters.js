@@ -56,13 +56,14 @@ function livingMaterial(lite) {
 }
 function createFighter(hero,lite,celebrate) {
   // A fighter without a body of their own yet borrows one: set look in the roster.
-  const index=roster[hero].look??hero;
+  // One from the admin panel wears a guest's clothes over a look of their own.
+  const {look,like,made,skills}=roster[hero],index=made?made.wear:look??like??hero;
   const T=THREE, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), PI=Math.PI, TAU=PI*2,
     {sin,cos,min,max}=Math, sat=x=>max(0,min(x,1)), mix=(a,b,t)=>a+(b-a)*t;
   const ease=x=>{x=sat(x);return x*x*(3-2*x)};
   // Style decides weapon and motion. Everything about the person follows index.
   const {style}=roster[hero],kaien=style===0,yura=style===1,ren=style===2,guest=index>2,
-    ink=0x111626, leather=0x37273a,wood=0x823f29;
+    ink=0x111626, leather=0x37273a,wood=0x823f29,glow=roster[hero].tint;
   const [dark,mid,cloth,silk,shade,steel,trim,gold,ribbon,sun,shadow]=[
     [0x152835,0x20515a,0x26707a,0x4296a0,0x19444d,0x3b5463,0xf3ae53,0xffdc84,0xe02a16,0xff5c25,0x951827],
     [0x2a2944,0x4b4970,0xe8e2d5,0xfff8eb,0x998fab,0x647198,0xe3d6ab,0xffefc6,0x28cef3,0x85faff,0x126095],
@@ -74,7 +75,7 @@ function createFighter(hero,lite,celebrate) {
     [0x1b2230,0x33445a,0x46607c,0x7e9ab8,0x202c3c,0x66707e,0xcaa257,0xffe3a4,0x2f7fe0,0x86c2ff,0x143f7d],
     [0x25271c,0x4a4d36,0x6f7458,0x9a9f80,0x33352a,0x6a6c62,0xb9a05a,0xf0dc9a,0xa8bd3a,0xd9ec7a,0x55641a],
     [0x161c2b,0x2a3852,0x33415c,0x6f86a8,0x1a2233,0x626c7c,0x9fb8c8,0xe4f4ff,0x2fbfa5,0x8ff0dc,0x136b5c]
-  ][index];
+  ][index].map((c,i)=>made&&i>7?new T.Color(glow).lerp(new T.Color([0,0xffffff,0][i-8]),[.12,.4,.55][i-8]).getHex():c);
   function group(parent,x=0,y=0,z=0){
     const g=new T.Group();g.position.set(x,y,z);if(parent)parent.add(g);return g
   }
@@ -137,7 +138,7 @@ function createFighter(hero,lite,celebrate) {
   function patch(x,y,z,w,h,c){
     quad(V(x-w,y,z),V(x,y+h,z),V(x+w,y,z),V(x,y-h,z),c)
   }
-  const person=createPerson(index,mat,lite);
+  const person=createPerson(index,mat,lite,made&&{...made,twin:ren,crown:skills[1].id==='promotion'});
   // Silk cords hold the plates together.
   function lace(y,h,w,d,n,x=0,w2=w,d2=d){
     if(!lite)for(let i=0;i<n;i++){const a=TAU*(i+.5)/n,p=(k,r,q)=>V(x+(r+.0045)*sin(a),y+k*h,(q+.0045)*cos(a));rod(p(0,w,d),p(1,w2,d2),.0068,ribbon,.0068,4)}
@@ -347,7 +348,7 @@ function createFighter(hero,lite,celebrate) {
   // them behind the fighter. Dashes, spins and falls pull them along.
   // Each column across a strand: offset, colour, colour at the tip, depth.
   const cloth4=[[-1,shadow],[-.78,ribbon],[.77,ribbon],[1,sun]];
-  const strands=index===3?person.tresses.map(q=>({...q,on:head})):guest?[
+  const strands=person.tresses?person.tresses.map(q=>({...q,on:head})):guest?[
     {side:.3,long:.84,wide:.058,x:.09},{side:-.1,long:.66,wide:.05,x:.06}
   ].map(({x,...q})=>({...q,on:pelvis,pin:V(x,.07,.173),cols:cloth4,tip:.12,weight:20,clear:0})):[0,1].map(j=>(
     {on:chest,pin:V(-.121,.687,.166),side:index===2&&j?.52:-.38,long:index===2?(j?1.316:1.524):(j?.878:1.19),
@@ -429,7 +430,7 @@ function createFighter(hero,lite,celebrate) {
       pos.needsUpdate=true;if(nor)nor.needsUpdate=true
     }
   }
-  const hues=[0xff9f3c,0x57dcff,0xcc79ff,0xff7ba2,0xffcb3d,0x86e060,0xff8040,0x3fb4ff,0xb5c94a,0x4fd6b8];
+  const hues=made?{[index]:glow}:[0xff9f3c,0x57dcff,0xcc79ff,0xff7ba2,0xffcb3d,0x86e060,0xff8040,0x3fb4ff,0xb5c94a,0x4fd6b8];
   // Sweep the actual weapon through time. The narrow bright edge tapers
   // into a longer fading ribbon. Samples stay in root space while spinning.
   function sweep(side){
