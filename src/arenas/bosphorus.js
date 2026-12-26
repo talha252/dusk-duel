@@ -17,7 +17,7 @@ function bosphorusScenery(k){
     tri([x-s,sea+.014,z],[x,sea+.014,z+h],[x+s,sea+.014,z],
        pick([0x307990,0x8cc7cc,0x4898a7,0x327b94,0x9fced1]))
   }
-  batch(false);
+  batch(false).name='Reflecting water';
   for(let i=0;i<270;i++){
     const r=rand(13,61),x=-.317*r+rand(-1,1)*rand(.7,.14*r),s=rand(.25,1.64);
     tri([x-s,sea+.052,-r],[x+s,sea+.051,-r],[x+.13,sea+.048,-r+rand(.07,.4)],
@@ -66,7 +66,7 @@ function bosphorusScenery(k){
     for(let i=-40;i<40;i++){
       const x=i*1.25,y=cable(x),X=x+1.25,Y=cable(X);
       quad([x,y,z],[x,y+.18,z],[X,Y+.18,z],[X,Y,z],steel);
-      if(y>road+.5)quad([x,road,z],[x+.063,road,z],[x+.063,y,z],[x,y,z],slate);
+      if(y>road+.5)quad([x,road,z],[x+.127,road,z],[x+.127,y,z],[x,y,z],slate);
       if(i%2===0)box(x,road+.59,z,.21,.16,.2,0xffd67d)
     }
   }

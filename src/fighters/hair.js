@@ -16,8 +16,11 @@ function makeHair(kit){
         const u=k/steps*long,p=line.getPoint(u),n=out(p);
         return p.addScaledVector(off,mix(.38,1,ease(u*2.6))*(1-gather*u*u)).addScaledVector(n,swing(u)*sin(own+turn*u)).add(V(-n.z,0,n.x).multiplyScalar(.7*swing(u)*cos(own*1.3+turn*.8*u)))
       });
-      // Crests face the sky and catch light, troughs fall into shade.
-      strand(q,width*rand(.7,1.25),u=>tone(u).multiplyScalar(1+light),(p,k)=>{const u=k*long;return out(p).add(jitter).add(V(0,2.2*swing(u)*turn*cos(own+turn*u),0)).normalize()})
+      // Dark roots and a narrow band of light across the bend of a lock.
+      // Its location varies with the clump, keeping neighbouring strands together.
+      const sheen=.42+.17*sin(phase)+.04*light;
+      strand(q,width*rand(.7,1.25),u=>tone(u).multiplyScalar((1+light)*(.56+.37*ease(u*4)+.32*exp(-(((u-sheen)/.135)**2)))),
+        (p,k)=>{const u=k*long;return out(p).add(jitter).add(V(0,2.2*swing(u)*turn*cos(own+turn*u),0)).normalize()})
     }
   }
   function crown(x,z){return core.y+size.y*sqrt(max(0,1-(x/size.x)**2-((z-core.z)/size.z)**2))}
@@ -26,12 +29,23 @@ function makeHair(kit){
     grow(count,growth,(p,n)=>{
       const soft=mix(.35,1,ease(growth(p)*1.3)),l=rand(l0,l1)*soft,flow=way(p);flow.addScaledVector(n,-flow.dot(n)).normalize();
       const root=p.clone().addScaledVector(n,-.001),tip=p.clone().addScaledVector(flow,l).addScaledVector(n,l*stand);
-      strand(l<.01?[root,tip]:[root,p.clone().addScaledVector(flow,l*.45).addScaledVector(n,l*stand*1.1),tip],rand(w0,w1)*mix(.7,1,soft),vary(blend(a,b,rnd()),.17),()=>n)
+      const width=rand(w0,w1)*mix(.7,1,soft),tone=vary(blend(a,b,rnd()),.17);
+      strand(l<.01?[root,tip]:[root,p.clone().addScaledVector(flow,l*.45).addScaledVector(n,l*stand*1.1),tip],width,
+        u=>tone.clone().multiplyScalar(.55+.61*ease(u*1.55)),()=>n)
     })
   }
 
   // Kaien ties his hair up under the hat. Yura's frames her face inside the hood.
-  function tied(){crop(1900,p=>scalp(p),[.012,.024],[.0014,.0026],p=>V(p.x*.5,.8,1),C(who.hair),C(who.lock),.3)}
+  function tied(){
+    crop(1900,p=>scalp(p),[.012,.024],[.0014,.0026],p=>V(p.x*.5,.8,1),C(who.hair),C(who.lock),.3);
+    // Swept-back sideburns emerge below the hat without covering the scar.
+    const out=p=>p.clone().sub(core).normalize();
+    for(const d of [-1,1])for(let j=0;j<4;j++){
+      const x=.104+.004*j,z=-.09+.013*j;
+      clump([[d*x,.195,z+.025],[d*(x+.009),.155,z],[d*(x+.012),.12,z+.014],[d*(x+.008),.061+j*.008,z+.019]],
+        {count:9,spread:.008,width:.0026,gather:.8,steps:6,wave:.002,out,tone:u=>blend(C(who.hair),C(who.lock),.75*u)})
+    }
+  }
   function framed(){
     const out=p=>p.clone().sub(core).normalize();
     crop(1500,p=>scalp(p),[.016,.03],[.0014,.0026],p=>V(p.x*1.4,-1,.4),C(who.hair),C(who.lock),.3);

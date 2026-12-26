@@ -6,7 +6,10 @@ function makeCloth(kit){
   // Scarves, sashes and long hair are chains in arena space. A breeze streams
   // them behind the fighter. Dashes, spins and falls pull them along.
   // Each column across a strand: offset, colour, colour at the tip, depth.
-  const cloth4=[[-1,shadow],[-.78,ribbon],[.77,ribbon],[1,sun]];
+  // A turned hem, a raised seam and a folded centre. The back of each
+  // sash catches the same light as the costume to which it is attached.
+  const cloth4=[[-1,shadow],[-.9,sun,ribbon,.003],[-.74,ribbon,shadow,.004],
+    [.06,ribbon,ribbon,-.006],[.76,ribbon,shadow,.004],[.91,sun,ribbon,.003],[1,shadow]];
   const strands=person.tresses?person.tresses.map(q=>({...q,on:head})):guest?[
     {side:.3,long:.84,wide:.058,x:.09},{side:-.1,long:.66,wide:.05,x:.06}
   ].map(({x,...q})=>({...q,on:pelvis,pin:V(x,.07,.173),cols:cloth4,tip:.12,weight:20,clear:0})):[0,1].map(j=>(
@@ -17,16 +20,19 @@ function makeCloth(kit){
   banner.matrixAutoUpdate=false;
   for(const [j,strand] of strands.entries()){
     const geo=new T.BufferGeometry(), steps=14, n=strand.cols.length, count=(steps+1)*n;
-    const pos=new T.BufferAttribute(new Float32Array(count*3),3), nor=strand.hair&&new T.BufferAttribute(new Float32Array(count*3),3), tint=[],ind=[];
+    const pos=new T.BufferAttribute(new Float32Array(count*3),3), nor=new T.BufferAttribute(new Float32Array(count*3),3), tint=[],ind=[],aux=[];
     for(let i=0;i<=steps;i++){
       for(const [,c,end=c] of strand.cols){
-        const soft=strand.hair||strand.flat,h=new T.Color(!soft&&i===steps-2?sun:c).lerp(new T.Color(end),soft?i/steps:0);tint.push(h.r,h.g,h.b)
+        const soft=strand.hair||strand.flat,h=new T.Color(!soft&&i===steps-2?sun:c).lerp(new T.Color(end),i/steps);
+        h.multiplyScalar(strand.hair?1:.76+.22*i/steps);tint.push(h.r,h.g,h.b);
+        if(strand.hair)aux.push(.13,.6);else aux.push(.09,.12)
       }
-      if(i>0)for(let k=0;k<n-1;k+=nor?2:1){const a=n*i+k;ind.push(a-n,a-n+1,a,a-n+1,a+1,a)}
+      if(i>0)for(let k=0;k<n-1;k+=strand.hair?2:1){const a=n*i+k;ind.push(a-n,a-n+1,a,a-n+1,a+1,a)}
     }
     geo.setAttribute('position',pos);geo.setAttribute('color',new T.Float32BufferAttribute(tint,3));
-    geo.setIndex(ind);if(nor)geo.setAttribute('normal',nor);
-    const m=new T.Mesh(geo,nor?mat:new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+    geo.setIndex(ind);geo.setAttribute('normal',nor);
+    geo.setAttribute('aux',new T.Float32BufferAttribute(aux,2));
+    const m=new T.Mesh(geo,mat);
     m.frustumCulled=false;banner.add(m);
     const nodes=()=>Array.from({length:steps+1},()=>V());
     tails.push({...strand,j,pos,nor,steps,link:strand.long/steps,at:nodes(),vel:nodes(),live:false})
@@ -80,14 +86,21 @@ function makeCloth(kit){
         flat.lerp(move,.5).normalize();wide.crossVectors(flat,along).normalize();
         const roll=(q.flat?.2:.75)*u*sin(3.1*time-.5*k+2*j);
         // Cloth flies edge on like a flag. Hair and capes hang flat against the back.
-        const lies=nor||q.flat,over=lies?flat:wide,through=lies?wide:flat;
+        const lies=q.hair||q.flat,over=lies?flat:wide,through=lies?wide:flat;
         for(let m=0;m<n4;m++){
-          const [o,,,deep=0,edge=0]=cols[m],h=o*q.wide*(1-q.tip*u)+edge*(1-u**4)+(nor?.016*u*sin(9*u+(m>>1)*.45+j*1.7):0);
+          const [o,,,deep=0,edge=0]=cols[m],h=o*q.wide*(1-q.tip*u)+edge*(1-u**4)+(q.hair?.016*u*sin(9*u+(m>>1)*.45+j*1.7):0);
           move.copy(at[k]).addScaledVector(over,h*cos(roll)).addScaledVector(through,h*sin(roll)+deep*(1-.6*u)).toArray(pos.array,3*(n4*k+m));
-          if(nor)move.copy(through).multiplyScalar(-1).addScaledVector(over,.5*o+deep*50).normalize().toArray(nor.array,3*(n4*k+m))
+          if(q.hair)move.copy(through).multiplyScalar(-1).addScaledVector(over,.5*o+deep*50).normalize().toArray(nor.array,3*(n4*k+m));
+          else{
+            const a=cols[max(0,m-1)],b=cols[min(n4-1,m+1)];
+            const slope=((b[3]||0)-(a[3]||0))*(1-.6*u)/max(.001,(b[0]-a[0])*q.wide*(1-q.tip*u));
+            // Normal to the spun strip, including the changing fold across it.
+            move.copy(through).multiplyScalar(cos(roll)).addScaledVector(over,-sin(roll)-slope)
+              .multiplyScalar(lies?-1:1).normalize().toArray(nor.array,3*(n4*k+m))
+          }
         }
       }
-      pos.needsUpdate=true;if(nor)nor.needsUpdate=true
+      pos.needsUpdate=true;nor.needsUpdate=true
     }
   }
   return {tails,drape}

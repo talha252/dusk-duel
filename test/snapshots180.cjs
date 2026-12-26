@@ -5,12 +5,12 @@ const read=require('../tools/source.cjs');
 let seed=180;
 const math=Object.create(Math);
 math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
-const {createDuel,roster,take,link,claims}=Function('Math',read('engine.js')+read('snapshots.js')+`
+const {createDuel,roster,take,link,claims,viewers}=Function('Math',read('engine.js')+read('snapshots.js')+`
 const link={judged:false},playerAccount={name:'Test'},claims=[];
 function queueReceipt(entry){claims.push(entry)}
 let teamMatch,picks,duelBuilds=[],buffer,previous,stableDelta,blend,state,lastFX=0;
-function take(g,heroes,team){picks=heroes;teamMatch=team;buffer=state=null;takeSnapshot(g);return state===g&&g!==null}
-return {createDuel,roster,take,link,claims}`)(math);
+function take(g,heroes,team,count){picks=heroes;teamMatch=team;buffer=state=null;takeSnapshot(g,count);return state===g&&g!==null}
+return {createDuel,roster,take,link,claims,viewers:()=>liveViewers}`)(math);
 const teams={builds:[]},copy=g=>JSON.parse(JSON.stringify(g));
 const good=[],seen=new Set();
 // Fights between computer players leave every kind of trap, arrow and effect behind.
@@ -105,3 +105,20 @@ assert(visit({}));assert(visit({}));
 assert(visit({score:[5,0],receipt:stop.match,stop:4,stage:'over'}));
 assert.deepEqual(claims.map(({name,id})=>[name,id]),[['Test',stop.receipt]]);
 console.log('PASS only a verified Tour stop queues a receipt, once, apart from the final result');
+
+// Viewers are presentation metadata. Only trust a public referee, for duels and teams alike.
+for(const [picture,heroes,team] of [good[0],good.at(-1)]){
+  const room=team||link;
+  const check=(n,expected)=>{
+    const g=copy(picture);
+    assert(take(g,heroes,team,n));
+    assert.equal(viewers(),expected);
+    assert.equal('viewers' in g,false)
+  };
+  room.judged=true;room.listed=false;check(12,null);
+  room.listed=true;room.judged=false;check(12,null);
+  room.judged=true;
+  for(const n of [1,32,0])check(n,n);
+  for(const n of [...nan,33,-1,.1])check(n,null)
+}
+console.log('PASS only a public referee can set a bounded viewer count, outside the simulation');

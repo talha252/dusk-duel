@@ -10,9 +10,9 @@ const FEELINGS={
   calm:{},
   stern:{inner:-.55,outer:.3,knit:.6,slant:.25,shut:.1,low:.1},
   angry:{inner:-1.15,outer:.95,knit:1.2,slant:.45,shut:.08,low:.22,iris:.88,up:-1.05,wide:.4,sneer:.6,drop:.85,jaw:.05,flush:.45},
-  smug:{inner:[-.35,.75],outer:[-.1,1.35],shut:[.38,.02],low:.25,up:[.35,1.25],wide:[0,.6],sneer:[0,.35]},
-  proud:{inner:.35,outer:1.15,shut:.22,up:.75,wide:.3},
-  grin:{inner:.35,outer:.5,low:.35,up:1,wide:.75,jaw:.16,sneer:.35,drop:.15},
+  smug:{inner:[-.23,.5],outer:[-.08,.86],shut:[.22,.02],low:.14,up:[.18,.86],wide:[0,.45],sneer:[0,.24]},
+  proud:{inner:.25,outer:.81,shut:.13,up:.51,wide:.24},
+  grin:{inner:.22,outer:.32,low:.12,up:.72,wide:.52,jaw:.095,sneer:.23,drop:.11},
   rage:{inner:-1.35,outer:1.2,knit:1.3,slant:.4,shut:-.35,low:-.1,iris:.72,jaw:.95,up:-.1,wide:.75,sneer:1.25,drop:1,flush:.75},
   grit:{inner:-1,outer:.4,knit:1,slant:.25,shut:.2,low:.4,jaw:.12,up:-.25,wide:1.15,sneer:1.05,drop:1.15,flush:.3},
   pain:{inner:[-.9,-.5],outer:[-.5,-.1],knit:1.2,shut:[.6,.42],low:[.4,.3],jaw:.6,up:-.7,wide:.8,sneer:1.1,drop:.9,flush:.35},
@@ -135,7 +135,7 @@ function createPerson(index,mat,lite=false,made=null,outfit=null){
   const spline=(q,n)=>new T.CatmullRomCurve3(q.map(p=>p.isVector3?p:V(...p)),false,'centripetal').getPoints(n);
 
   const {ridge,torso,limb,palm,skirt,leg,shoe,tresses,fox,hood}=
-    makeClothes({index,made,outfit,TAU,V,C,sat,mix,ease,curve,face,deep,between,who,twin,cut,jacket,hoodie,sailor,skin,flush,
+    makeClothes({index,lite,made,outfit,TAU,V,C,sat,mix,ease,curve,face,deep,between,who,twin,cut,jacket,hoodie,sailor,skin,flush,
       shade,white,blend,finish,drawn,bake,sheet,tube,spline});
   const {head}=makeHead({index,lite,made,T,TAU,V,C,sat,mix,ease,rnd,rand,few,curve,face,who,skin,flush,shade,lip,white,blend,vary,
       follow,finish,vert,facet,u3,v3,tri,bake,sheet,tube,strand,spline,ridge});

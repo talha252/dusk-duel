@@ -12,7 +12,7 @@ function watchDuel(code){
  function draw(now){
    if(d!==demo||!latest)return;
    const {g,paused,venue}=latest;
-   world.draw(g,seat,paused?0:Math.min(.1,(now-previous)/1000),reset||g.round!==round,null,venue);
+   world.draw(g,seat,paused?0:Math.min(.1,(now-previous)/1000),reset||g.round!==round,null,venue,latest.viewers??0);
    reset=false;previous=now;round=g.round;
    d.animation=requestAnimationFrame(draw)
  }
@@ -30,8 +30,10 @@ function watchDuel(code){
      });
      d.animation=requestAnimationFrame(draw)
    }
+   packet.viewers=viewerCount(packet.viewers);
    latest=packet;
-   label(score,(packet.paused?'Paused · waiting for players':g.stage==='over'?'Final':g.tour?'Stop '+(g.stop+1)+'/5':'Round '+g.round)+'   ·   '+g.score.join(' – '));
+   const audience=packet.viewers===null||g.stage==='over'?'':' · '+packet.viewers+' watching';
+   label(score,(packet.paused?'Paused · waiting for players':g.stage==='over'?'Final':g.tour?'Stop '+(g.stop+1)+'/5':'Round '+g.round)+'   ·   '+g.score.join(' – ')+audience);
    g.players.forEach((p,i)=>label(seats.children[i],roster[p.hero].name+' · '+Math.ceil(p.hp)+' HP'))
  };
  socket.onclose=()=>{

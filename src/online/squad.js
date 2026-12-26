@@ -62,7 +62,7 @@ function receiveTeam(from,m){
    clearControls();if(teamMatch)pauseMenu();return
  }
  if((!t.host||t.judged)&&m.k==='world'){
-   takeSnapshot(m.g);
+   takeSnapshot(m.g,m.viewers);
    if(state.stage==='over'){
      t.rematchAvailable=t.rematchAvailable&&m.rematchAvailable===true;
      finish()

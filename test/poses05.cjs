@@ -15,8 +15,14 @@ const V=(...a)=>new T.Vector3(...a),rate=60;
 const models=roster.map((_,i)=>createFighter(i));
 // Every surface is finite. The CPU renderer gets lighter guests.
 const triangles=m=>{let n=0;m.root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,a=g.attributes;n+=(g.index||a.position).count/3;
-  for(const k of ['position','normal'])assert.ok(!a[k]||a[k].array.every(Number.isFinite),'nonfinite '+k)});return n};
-models.forEach((m,i)=>{const full=triangles(m);assert.ok(i<3||triangles(createFighter(i,true))<full*.5,'light guest '+i)});
+  for(const k of ['position','normal','color','aux'])if(a[k]){
+    assert.equal(a[k].count,a.position.count,'attribute size '+k);
+    assert.ok(a[k].array.every(Number.isFinite),'nonfinite '+k+' in '+o.name)
+  }});return n};
+models.forEach((m,i)=>{
+  const full=triangles(m),light=triangles(createFighter(i,true));
+  assert.ok(light<full*(i<3?.9:.5),'light fighter '+i);
+});
 // Every feeling moves every face, stays finite and leaves no trace once the face is calm again.
 models.forEach((m,i)=>{
   const skin=()=>{const all=[];m.root.getObjectByName('Head').traverse(o=>{if(o.isMesh)all.push(o.geometry.attributes.position.array.slice())});return all};

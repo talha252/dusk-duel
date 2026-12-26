@@ -31,6 +31,7 @@ function nameBars(){
 }
 function start(i){
  closeRecord('left');
+ liveViewers=null;viewerBadge.hidden=true;
  heldPose=null;shown=undefined;
  cancelAnimationFrame(frameId);mode='match';me=i;localPause=peerPause=localReady=peerReady=false;
  hideVictory();
@@ -178,11 +179,11 @@ function frame(now){
  if(party!==null){
    const still=reducedMotion(),scene=victoryFrame(state,still?6:party);
    showVictory(scene);if(!still)cheer(scene,cheered);cheered=party;
-   world.draw(scene,me,still?0:dt,false,null,venue)
+   world.draw(scene,me,still?0:dt,false,null,venue,liveViewers??0)
  }else{
    if(state.stage!=='over')hideVictory();
    cheered=-1;
-   world.draw(pose,me,dt,state.round!==lastRound,null,venue);hud()
+   world.draw(pose,me,dt,state.round!==lastRound,null,venue,liveViewers??0);hud()
  }
  lastRound=state.round;
  reportDuel();
@@ -193,8 +194,17 @@ function frame(now){
  frameId=requestAnimationFrame(frame)
 }
 function label(el,v){if(el.textContent!==String(v))el.textContent=v}
+const viewerBadge=document.createElement('span');
+viewerBadge.id='liveViewers';viewerBadge.hidden=true;viewerBadge.setAttribute('role','img');
+viewerBadge.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg><b></b>';
+$('hud').append(viewerBadge);
 function hud(){
  const g=state,p=g.players[me],o=g.players[p.target??1-me];
+ if(viewerBadge.hidden!==(liveViewers===null))viewerBadge.hidden=liveViewers===null;
+ if(liveViewers!==null&&viewerBadge.lastChild.textContent!==String(liveViewers)){
+   label(viewerBadge.lastChild,liveViewers);
+   viewerBadge.setAttribute('aria-label',liveViewers+' watching')
+ }
  const round=trainingRun?'Dummy':solo?(format==='tour'?'Stop '+(solo.wins+1)+'/5':'Wave '+(solo.wins+1)):g.tour?'Stop '+(g.stop+1)+'/5':'Round '+g.round;
  if(!quick?.practice)label($('locationName'),venues[currentVenue()].country+' · '+venues[currentVenue()].name);
  $('board').classList.toggle('single',!!solo||!!trainingRun);

@@ -411,6 +411,33 @@ const moves=[
 ];
 // Skills may change hands, their motion comes along.
 const skillMoves=Object.assign({},...moves.map(m=>m.skills));
+// Visual movement personalities, in roster order. All distances are in metres
+// and angles in radians. These values never change an engine position, speed,
+// hit window, stamina cost or input.
+const movementStyle=[
+ // Kaien: rooted, measured advance and compact two-handed guard.
+ {pace:1.02,plant:.39,back:.89,side:.87,weight:.041,rock:.032,breath:1.8,head:.06,brace:.075,guardLean:-.08,carry:.70,settle:.70},
+ // Yura: light heel-to-toe steps, mobile shoulders and a watchful bow stance.
+ {pace:.89,plant:.32,back:.84,side:.81,weight:.055,rock:.049,breath:2.5,head:.105,brace:.035,guardLean:-.03,carry:.83,settle:.60},
+ // Ren: close to the ground, quick short steps and a coiled guard.
+ {pace:.84,plant:.31,back:.78,side:.81,weight:.036,rock:.043,breath:3.4,head:.045,brace:.096,guardLean:-.18,carry:1.10,settle:.85},
+ // Merve: side-on fencing, tiny advances and retreats with a lifted chin.
+ {pace:.91,plant:.42,back:.78,side:.76,weight:.073,rock:.026,breath:2.1,head:.090,brace:.048,guardLean:.045,carry:.57,settle:.63},
+ // Talha: rhythmic steps, broad shoulders and a firm hammer guard.
+ {pace:1.05,plant:.35,back:.89,side:.91,weight:.057,rock:.050,breath:2.7,head:.075,brace:.100,guardLean:-.11,carry:1.24,settle:1.12},
+ // Enes: almost still, economical steps and a composed high guard.
+ {pace:1.03,plant:.45,back:.91,side:.84,weight:.022,rock:.012,breath:1.45,head:.040,brace:.021,guardLean:.035,carry:.35,settle:.32},
+ // Ferit: long, heavy strides, moving his weight with the axe.
+ {pace:1.12,plant:.39,back:.84,side:.83,weight:.065,rock:.054,breath:2.0,head:.075,brace:.105,guardLean:-.11,carry:1.05,settle:1.16},
+ // Ahmet Hakan: wide sea-leg stance and deliberate lateral transfers.
+ {pace:1.03,plant:.44,back:.83,side:.83,weight:.078,rock:.033,breath:1.85,head:.06,brace:.089,guardLean:-.06,carry:.70,settle:.88},
+ // Haluk: upright, relaxed steps and an unhurried weight shift.
+ {pace:.98,plant:.42,back:.92,side:.91,weight:.045,rock:.018,breath:1.65,head:.095,brace:.026,guardLean:.08,carry:.46,settle:.47},
+ // Arda: syncopated bounce and loose shoulders, bracing the guitar.
+ {pace:.90,plant:.33,back:.84,side:.80,weight:.068,rock:.066,breath:2.9,head:.125,brace:.062,guardLean:-.065,carry:1.17,settle:.92},
+ // Sanjar: square shoulders, steady deliberate weight transfer.
+ {pace:1.06,plant:.40,back:.88,side:.90,weight:.046,rock:.025,breath:1.9,head:.048,brace:.085,guardLean:-.09,carry:.76,settle:.95}
+];
 // Whose weapon and motion a fighter has. In a borrowed body of another style the blows would not land in time, so that
 // fighter moves like the first one of the style.
 function whoseMoves(hero){

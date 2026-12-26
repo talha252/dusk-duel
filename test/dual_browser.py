@@ -12,7 +12,7 @@ import sys
 import tempfile
 from unittest.mock import patch
 
-from aiohttp import web
+from aiohttp import ClientSession, web
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -82,6 +82,15 @@ async def run(browser, tmp):
         assert room.contest.shown and room.contest.running
         assert room.judged and all(person is None for person in room.accounts)
         print("Rendered both arenas, server match active", flush=True)
+        async with ClientSession(headers={"Origin": origin}) as viewer:
+            path = f"/duel?watch={room.listing.id}&version={serve.rooms.reconnect.VERSION}"
+            async with viewer.ws_connect(origin + path, ssl=False) as feed:
+                assert (await feed.receive_json(timeout=8))["viewers"] == 1
+                for tab in (page, guest):
+                    await tab.wait_for_selector('#liveViewers[aria-label="1 watching"]')
+            for tab in (page, guest):
+                await tab.wait_for_selector('#liveViewers[aria-label="0 watching"]')
+        print("Both players see the viewer join and leave", flush=True)
         await page.tap("#pauseGame")
         await guest.wait_for_selector("#quit")
         assert any(room.contest.since)

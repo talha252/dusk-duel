@@ -27,22 +27,44 @@ function cappadociaScenery(k){
   }
   batch();
 
-  // A chimney is a tapering tuff column under a darker basalt hat. Windows face the arena.
+  // The same vertical flutes continue through each tuff layer. The basalt
+  // cap overhangs the softer rock and darkens the neck immediately below it.
   function chimney(x,z,s,rooms){
     const lean=rand(-.25,.25)*s,h=rand(5.2,9.4)*s,r=rand(1.15,1.7)*s,c=blend(tuff,rose,rnd());
-    pole(x,-1.2,z,r*1.55,r,h*.45+1.2,shade(c,.9),8);
-    pole(x+lean*.5,h*.45,z,r,r*.58,h*.4,c,8);
-    pole(x+lean,h*.85,z,r*.58,r*.44,h*.15,shade(c,1.07),8);
-    pole(x+lean,h,z,r*.98,0,h*.24,shade(cap,rand(.85,1.2)),8);
+    const basalt=shade(cap,rand(.85,1.2)),N=10,phase=h*4.6,dip=.09+.055*sin(phase);
+    const flutes=Array.from({length:N},(_,i)=>{
+      const a=TAU*i/N;
+      return {u:sin(a),v:cos(a),groove:.1*sin(phase+3*a)+.064*cos(phase-4*a),
+        tilt:.035*sin(a+phase)+.014*cos(3*a),light:.84+.23*cos(a+.94)+.13*sin(phase+4*a)}
+    });
+    let below;
+    for(const [y,w,tint] of [[-1.2,1.72,shade(c,.62)],[.22*h,1.19,c],[.43*h,.99,shade(c,.94)],
+      [.48*h,.91,shade(c,1.14)],[.76*h,.66,c],[.91*h,.54,shade(c,.9)],[h,.47,shade(c,.4)],
+      [h,.88,shade(basalt,.46)],[h*(1+dip*.52),.91,basalt],[h*(1+dip),.53,shade(basalt,1.3)]]){
+      const f=Math.max(0,y/h),cx=x+lean*f*2+.085*r*sin(phase+f*5);
+      const ring=flutes.map(({u,v,groove,tilt})=>{
+        const R=w*r*(1+groove*(y>=h?1.4:1));
+        return [cx+u*R,y+h*tilt,z+v*R]
+      });
+      if(below)for(let i=0;i<N;i++){
+        const j=(i+1)%N,t=shade(tint,flutes[i].light);
+        quad(below[i],below[j],ring[j],ring[i],t,t,shade(t,1.12),shade(t,1.12))
+      }
+      below=ring
+    }
+    for(let i=0;i<N;i++)tri(below[i],below[(i+1)%N],[x+lean*2.5,h*(1.055+dip),z+.21*r],shade(basalt,1.35*flutes[i].light));
     for(let n=0;n<rooms;n++){
-      const y=rand(.6,h*.42),R=r*(1.55-.55*(y+1.2)/(h*.45+1.2)),u=rand(-.45,.45)*R,front=z+Math.sqrt(R*R-u*u)-.1;
-      box(x+u,y,front,.34*s,.56*s,.3,n?lamp:dark);
-      box(x+u,y+.36*s,front,.5*s,.1*s,.34,shade(c,.7))
+      const y=rand(.6,h*.42),R=r*(1.52-1.22*y/h),u=rand(-.41,.41)*R,front=z+Math.sqrt(R*R-u*u)-.1;
+      const X=x+u+2*lean*y/h;
+      box(X,y,front-.16,.48*s,.76*s,.66,shade(c,.62));
+      box(X,y,front+.16,.36*s,.56*s,.12,n?lamp:dark);
+      box(X,y+.36*s,front,.55*s,.106*s,.56,shade(c,.86))
     }
   }
   for(let i=0;i<30;i++){
     const a=TAU*i/30+rand(-.06,.06),r=rand(21.5,27)+(i%3)*4.2;
-    face(a,r);
+    // Leave a sightline to the stepped village in the middle of the valley.
+    face(a,i===15?48:r);
     chimney(0,0,rand(.8,1.25),i%2?3:1);
     if(i%2)chimney(rand(2.2,3.4),rand(-1.5,1.5),rand(.5,.8),1);
     if(i%4===0)chimney(-rand(2.4,3.6),rand(-2,1),rand(.55,.9),2);

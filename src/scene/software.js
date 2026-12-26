@@ -128,9 +128,23 @@ function makeSoftwareRenderer(canvas) {
       }
     }
   }
+  // For close-ups, interpolate each fighter's lit vertex colours over the
+  // projected triangle. Tiny features use the usual single-colour path.
+  const lit=new Float64Array(9),ramp=new Float64Array(9);
+  function lightVertex(slot,i,colors,normal,n,sign,mat,fog){
+    const x=normal[i],y=normal[i+1],z=normal[i+2];
+    let nx=n[0]*x+n[3]*y+n[6]*z,ny=n[1]*x+n[4]*y+n[7]*z,nz=n[2]*x+n[5]*y+n[8]*z;
+    const unit=sign/(sqrt(nx*nx+ny*ny+nz*nz)||1);
+    nx*=unit;ny*=unit;nz*=unit;
+    const key=max(0,-.26*nx+.52*ny-.81*nz),fill=max(0,.38*nx+.76*ny+.53*nz);
+    const r=channel(colors[i]*mat.color.r*(.48+.15*ny+.86*key+.19*fill)+mat.emissive.r);
+    const g=channel(colors[i+1]*mat.color.g*(.48+.14*ny+.66*key+.25*fill)+mat.emissive.g);
+    const b=channel(colors[i+2]*mat.color.b*(.54+.11*ny+.52*key+.31*fill)+mat.emissive.b);
+    lit[slot]=r+(mist[0]-r)*fog;lit[slot+1]=g+(mist[1]-g)*fog;lit[slot+2]=b+(mist[2]-b)*fog
+  }
   // Sort triangle endpoints top to bottom, then interpolate reciprocal
   // camera-space depth across contiguous pixel spans.
-  function triangle(x0,y0,z0,x1,y1,z1,x2,y2,z2,color,alpha){
+  function triangle(x0,y0,z0,x1,y1,z1,x2,y2,z2,color,alpha,gradient=false){
     let swap;
     if(y0>y1){swap=x0;x0=x1;x1=swap;swap=y0;y0=y1;y1=swap;swap=z0;z0=z1;z1=swap}
     if(y0>y2){swap=x0;x0=x2;x2=swap;swap=y0;y0=y2;y2=swap;swap=z0;z0=z2;z2=swap}
@@ -147,6 +161,14 @@ function makeSoftwareRenderer(canvas) {
       const b=y<middle?x0+(y+.5-y0)*bx:x1+(y+.5-y1)*cx2;
       const l=max(0,ceil(min(a,b)-.5)),r=min(W,ceil(max(a,b)-.5));
       let d=z+dzdx*(l+.5-a),end=y*W+r;
+      if(gradient){
+        const x=l+.5,v=y+.5;
+        let red=ramp[0]+x*ramp[1]+v*ramp[2],green=ramp[3]+x*ramp[4]+v*ramp[5],blue=ramp[6]+x*ramp[7]+v*ramp[8];
+        for(let i=y*W+l;i<end;i++,d+=dzdx,red+=ramp[1],green+=ramp[4],blue+=ramp[7]){
+          if(d>=depth[i]){depth[i]=d;pixels[i]=pack(red,green,blue)}
+        }
+        continue
+      }
       for(let i=y*W+l;i<end;i++,d+=dzdx)if(d>=depth[i]){
         if(additive)tint(i,color,clip(alpha+alphaSlopeX*(i-y*W+.5)+alphaSlopeY*(y+.5)),true);
         else if(alpha>=.999){depth[i]=d;pixels[i]=color}
@@ -182,6 +204,7 @@ function makeSoftwareRenderer(canvas) {
     const cr=mat.color.r,cg=mat.color.g,cb=mat.color.b;
     const er=mat.emissive?.r||0,eg=mat.emissive?.g||0,eb=mat.emissive?.b||0;
     const fog=mat.fog,opacity=mat.opacity;
+    const smoothFighter=normal&&colors&&attr.aux&&!additive&&!rgba&&opacity===1;
     const px=cx/fx,py=cy/fy;
     for(let j=0;j<count;j+=3){
       const i=index?index[j]*3:j*3,k=index?index[j+1]*3:i+3,l=index?index[j+2]*3:i+6;
@@ -196,6 +219,18 @@ function makeSoftwareRenderer(canvas) {
       const area=(xb-xa)*(yc-ya)-(yb-ya)*(xc-xa);
       const cut=a<near||b<near||c<near;
       if(!cut&&(abs(area)<.051||ceil(min(ya,yb,yc)-.5)===ceil(max(ya,yb,yc)-.5)))continue;
+      if(smoothFighter&&!cut&&abs(area)>10){
+        const sign=area<0?1:-1,d=a+b+c,t=fog?min(.78,d*d*.00000723):0;
+        lightVertex(0,i,colors,normal,n,sign,mat,t);
+        lightVertex(3,k,colors,normal,n,sign,mat,t);
+        lightVertex(6,l,colors,normal,n,sign,mat,t);
+        for(let ch=0;ch<3;ch++){
+          const ab=lit[ch+3]-lit[ch],ac=lit[ch+6]-lit[ch];
+          const sx=(ab*(yc-ya)-ac*(yb-ya))/area,sy=(ac*(xb-xa)-ab*(xc-xa))/area;
+          ramp[3*ch]=lit[ch]-sx*xa-sy*ya;ramp[3*ch+1]=sx;ramp[3*ch+2]=sy
+        }
+        triangle(xa,ya,ia,xb,yb,ib,xc,yc,ic,0,1,true);continue
+      }
       let r=cr,g=cg,bv=cb,alpha=opacity;
       if(rgba){
         const ii=i/3*4,kk=k/3*4,ll=l/3*4;
@@ -219,9 +254,15 @@ function makeSoftwareRenderer(canvas) {
         const inv=(area<0?1:-1)/(sqrt(nx*nx+ny*ny+nz*nz)||1);
         nx*=inv;ny*=inv;nz*=inv;
         const key=max(0,-.26*nx+.52*ny-.81*nz),fill=max(0,.38*nx+.76*ny+.53*nz);
-        r=r*(.52+.15*ny+.96*key+.19*fill)+er;
-        g=g*(.52+.14*ny+.58*key+.25*fill)+eg;
-        bv=bv*(.59+.11*ny+.28*key+.31*fill)+eb;
+        if(smoothFighter){
+          r=r*(.48+.15*ny+.86*key+.19*fill)+er;
+          g=g*(.48+.14*ny+.66*key+.25*fill)+eg;
+          bv=bv*(.54+.11*ny+.52*key+.31*fill)+eb
+        }else{
+          r=r*(.52+.15*ny+.96*key+.19*fill)+er;
+          g=g*(.52+.14*ny+.58*key+.25*fill)+eg;
+          bv=bv*(.59+.11*ny+.28*key+.31*fill)+eb
+        }
       }
       let R=channel(r),G=channel(g),B=channel(bv);
       if(fog){

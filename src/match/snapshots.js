@@ -45,11 +45,16 @@ function validEffect(f,players){
  return f.type!=='trace'||numbers(f,'attackYaw','reach','cone')&&f.reach>0&&f.reach<=5&&f.cone>=0&&f.cone<=180&&
    [0,1,2].includes(f.part)&&['hit','heavy','block','parry','miss'].includes(f.outcome)
 }
-function takeSnapshot(g){
+// Only a public referee can report a crowd. The count is never part of the simulation.
+let liveViewers=null;
+const viewerCount=n=>Number.isInteger(n)&&n>=0&&n<=32?n:null;
+function takeSnapshot(g,viewers){
  const count=teamMatch?4:2;
  if(!g||!validMatch(g,count)||!validPlayers(g.players,count)||!list(g.arrows,40,b=>validArrow(b,count))||
     !list(g.traps,16,t=>validTrap(t,count))||!list(g.fx,24,f=>validEffect(f,g.players)))return;
  if(g.tour&&(!Number.isInteger(g.stop)||g.stop<0||g.stop>4))return;
+ const room=teamMatch||link;
+ liveViewers=room?.listed&&room.judged?viewerCount(viewers):null;
  if(link?.judged&&g.verified&&g.tour&&playerAccount&&g.receipt!==g.match&&
     /^[0-9a-f]{20}$/.test(g.receipt)&&link.receipt!==g.receipt){
    link.receipt=g.receipt;
@@ -88,7 +93,7 @@ function receive(m){
  if(m.k==='world'&&!decides(link)){
    // The server adds the controls of the whole duel to its last picture, for the match record.
    if(link.host&&m.replay)recorder={save:()=>m.replay};
-   takeSnapshot(m.g);if(state.stage==='over')finish()}
+   takeSnapshot(m.g,m.viewers);if(state.stage==='over')finish()}
 }
 function interp(dt){
  if(!previous||!buffer)return state;

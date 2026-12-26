@@ -99,6 +99,7 @@ class Listing:
         self.ranked = hello.get("ranked") is True
         self.totals = totals
         self.serial = -1
+        self.viewers = 0
         self.permitted = 0
         self.live = None
 
@@ -142,6 +143,7 @@ class Listing:
             return
         if serial == self.serial + 1 and serial == self.permitted and self.live is None:
             self.serial = serial
+            self.viewers = 0  # A rematch has a fresh audience, even while the old sockets close.
             self.totals.record("started")
         elif (serial != self.serial or self.live is None or round_no < self.live["round"]
               or any(value < old for value, old in zip(score, self.live["score"]))):
@@ -195,6 +197,7 @@ class Directory:
                     live.append(dict(row.live, paused=held or row.live["paused"]))
                     if getattr(getattr(room, "contest", None), "shown", None):
                         live[-1]["watch"] = row.id
+                        live[-1]["viewers"] = row.viewers
                 continue
             seats = room.seats if row.mode == "team" else [room.host, room.guest]
             filled = sum(peer is not None for peer in seats)

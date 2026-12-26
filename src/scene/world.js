@@ -1,3 +1,35 @@
+// Resize the drawing buffer only. Measure wall time so a replay speed or a
+// slow-motion lesson cannot change the quality decision. A long pause resets
+// the sample. Two bad windows drop one step, five good ones restore it.
+function frameBudget(touch){
+ let level=0,previous=null,count=0,slow=0,fast=0,windows=0,choice;
+ return function ratio(w,h,detail,now,dpr){
+   if(choice!==detail){choice=detail;level=0;previous=null}
+   const elapsed=previous===null||now===null?0:now-previous;
+   previous=now;
+   if(!elapsed||elapsed<0||elapsed>500){
+     count=slow=fast=windows=0
+   }else if(detail==='auto'||detail==='auto-light'){
+     if(elapsed>30)slow++;
+     if(elapsed<21)fast++;
+     if(++count===24){
+       if(slow>=14)windows=Math.max(0,windows)+1;
+       else if(fast>=22)windows=Math.min(0,windows)-1;
+       else windows=0;
+       if(windows>=2){level=Math.min(level+1,2);windows=0}
+       if(windows<=-5){level=Math.max(level-1,0);windows=0}
+       count=slow=fast=0
+     }
+   }
+   const native=Math.min(dpr||1,1.55);
+   if(detail==='high')return native;
+   const lite=detail==='light'||detail==='auto-light';
+   const base=Math.min(native,lite?1:touch?1.35:1.55);
+   const cap=lite?480000:touch?780000:Infinity;
+   return Math.min(base,Math.max(.8,Math.min(base,Math.sqrt(cap/(w*h)))*(level===0?1:level===1?.82:.67)))
+ }
+}
+
 // The simulation owns all hit tests. This layer only interpolates and draws them.
 function makeWorld(canvas,looks=[]){
  const T=THREE,V=(...v)=>new T.Vector3(...v),scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.06,300);
@@ -13,7 +45,10 @@ function makeWorld(canvas,looks=[]){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'})||canvas.getContext('webgl',{alpha:false,antialias:true});
  if(gl){renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.55))}
  else {soft=true;renderer=makeSoftwareRenderer(canvas)}
- const env=arenaManager(scene),models=soft?Array(roster.length):roster.map((_,i)=>createFighter(i,soft,looks[i])),arrows=[],worn=roster.map((_,i)=>JSON.stringify(looks[i]||{}));
+ const touch=!!globalThis.matchMedia?.('(pointer: coarse)').matches;
+ const budget=frameBudget(touch);
+ let scale=Math.min(globalThis.devicePixelRatio||1,1.55);
+ const env=arenaManager(scene,soft),models=Array(roster.length),arrows=[],worn=roster.map((_,i)=>JSON.stringify(looks[i]||{}));
  let width=0,height=0,camAngle=0,orbit=0,clock=0,lastT=-1;
  const kick={age:1,amount:0,yaw:0};
  const reduceMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -23,24 +58,22 @@ function makeWorld(canvas,looks=[]){
  c.fillStyle=gr;c.fillRect(0,0,96,96);
  const sg=new T.PlaneGeometry(2.36,1.62),map=new T.CanvasTexture(shade);
  map.colorSpace=T.SRGBColorSpace;
- // Reserve the original draw order with inexpensive shadows. On the software
- // renderer, build a fighter only when it joins a scene or needs a portrait.
+ // Reserve the original draw order with inexpensive shadows. Build a fighter
+ // only when it joins a scene or needs a portrait.
  const shadows=roster.map(()=>{
    const shadow=new T.Mesh(sg,new T.MeshBasicMaterial({map,transparent:true,opacity:.95,depthWrite:false}));
    shadow.rotation.x=-PI/2;
-   if(soft){shadow.visible=false;scene.add(shadow)}
+   shadow.visible=false;scene.add(shadow)
    return shadow
  });
  function attach(f,hero){
    f.shadow=shadows[hero];f.path=[];f.ribbons=[];f.composure=0;
-   if(!soft){scene.add(f.root,f.shadow);return}
    f.root.visible=false;scene.add(f.root);
    // The painter draws equal-depth surfaces in scene order. Keep each root
    // immediately before its shadow, even when the arena already exists.
    const children=scene.children;
    children.splice(children.indexOf(f.shadow),0,children.pop())
  }
- models.forEach(attach);
  function modelFor(hero,look=looks[hero]){
    if(!models[hero])attach(models[hero]=createFighter(hero,soft,look),hero);
    return models[hero]
@@ -124,9 +157,14 @@ function makeWorld(canvas,looks=[]){
  const {victoryEffects}=
    makeHonours({V,camera,TAU,up,tmp,unit,eased,tint,add,over,gem,puff,ring,fine,disk,crescent,band,frost,teeth,faults,splash,
      flame,hearth,note,star,tick,tile,zed,half,leaf,cone,pieces,bolts,flair,fx,ground,shard,sigil,beam,flames,breaker});
- function resize(size){
+ function resize(size,playing=false){
     const w=size||canvas.clientWidth||globalThis.innerWidth||canvas.width||960;
     const h=size||canvas.clientHeight||globalThis.innerHeight||canvas.height||540;
+    if(!soft){
+      const choice=sceneryChoice==='auto'&&lightScenery(false)?'auto-light':sceneryChoice;
+      const next=budget(w,h,choice,playing?performance.now():null,globalThis.devicePixelRatio);
+      if(next!==scale){scale=next;renderer.setPixelRatio(scale)}
+    }
     if(width!==w||height!==h){
       width=w;height=h;renderer.setSize(width,height,false);
       camera.aspect=width/height;camera.fov=width<height?68:57;camera.updateProjectionMatrix();
@@ -136,7 +174,7 @@ function makeWorld(canvas,looks=[]){
     env.select(index);resize();clearFX();
     camera.fov=43;camera.updateProjectionMatrix();
     camera.position.set(0,2.25,0);camera.lookAt(32*sin(turn),4.7,-32*cos(turn));
-    env.render(time,0,camera);renderer.render(scene,camera)
+    env.render(time,0,camera,null,0,!!reduceMotion?.matches);renderer.render(scene,camera)
  }
  let curtain=false;
  // What the poses need to know about a blow: when this fighter was last hit, and whether their own strike has connected.
@@ -147,8 +185,8 @@ function makeWorld(canvas,looks=[]){
    return {struck:last&&(clock-last.at<.8||q.action==='dead')?{at:last.at,heavy:last.heavy,arrow:last.type==='hit',blocked:last.type==='block',attackYaw:last.attackYaw}:null,
      landed:own&&['hit','heavy','block'].includes(own.outcome)?own.outcome:''}
  }
- function draw(state,me,dt,reset,exhibit,index=0){
-    env.select(index);resize(exhibit?.size);
+ function draw(state,me,dt,reset,exhibit,index=0,viewers=0){
+    env.select(index);resize(exhibit?.size,!exhibit&&dt>0&&!reset);
     // Panoramas and introductions bring their own lens.
     const lens=exhibit?.fov||(width<height?68:57);
     if(camera.fov!==lens){camera.fov=lens;camera.updateProjectionMatrix()}
@@ -169,7 +207,7 @@ function makeWorld(canvas,looks=[]){
     lastT=clock;
     for(const q of players)if(q){
       owner[q.i]=which(q);seats[q.i]=q;
-      if(soft&&!models[owner[q.i]])modelFor(owner[q.i])
+      if(!models[owner[q.i]])modelFor(owner[q.i])
     }
     // Advance old effects before consuming a new event. A 180ms frame
     // must not discard its own contact animation before it can be seen.
@@ -278,7 +316,7 @@ function makeWorld(canvas,looks=[]){
       }
     }
     contacts();
-    env.render(reduceMotion?.matches?0:clock,dt,camera);renderer.render(scene,camera);
+    env.render(reduceMotion?.matches?0:clock,dt,camera,state,viewers,!!reduceMotion?.matches);renderer.render(scene,camera);
  }
  function place(el,x,y,z){
    const pos=tmp.set(x,y,z).project(camera);el.style.left=((pos.x+1)*width/2)+'px';el.style.top=((1-pos.y)*height/2)+'px';
@@ -289,7 +327,6 @@ function makeWorld(canvas,looks=[]){
  // Keep the indexed, writable face list used by the picker and market. A player
  // going straight into a duel only needs two portraits. Draw the rest on demand.
  function portraits(size=240,only=-1,card=only>=0){
-   if(!soft)return renderPortraits(size,only,card);
    if(only>=0){modelFor(only);return renderPortraits(size,only,card)}
    const faces=Array(roster.length);
    for(const hero of roster.keys()){
