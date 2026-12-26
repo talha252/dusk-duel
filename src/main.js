@@ -32,7 +32,7 @@ function disconnect(){
 function menu(){
  closeRecord('left');sendRecords();
  if(testing&&recorder&&mode==='match')lastFight=recorder.save(state);
- trainingRun=replayRun=recorder=null;tune(myValues);
+ closeReplay();trainingRun=recorder=null;tune(myValues);
  teamDisconnect();teamMatch=null;picks=[preference,sparring];upgraded=false;duelBuilds=[null,null];
  showTeamBoard();refreshCareer();dressUp();world?.double?.(); // The second model of a mirror duel leaves with it.
  clearCoach();
@@ -145,6 +145,10 @@ function pair(host,key,listed=false){
 function openInvitation(){
  if(mode==='home'&&!link){
    const hash=location.hash;
+   if(hash.startsWith('#replay=')){
+     history.replaceState(null,'',location.pathname+location.search);
+     openReplayLink(hash.slice(8));return
+   }
    if(hash==='#ranked'){
      history.replaceState(null,'',location.pathname+location.search);
      rankedMenu();return
@@ -298,12 +302,13 @@ function pauseMenu(){
  on('showHelp',()=>openTutorial('keys',true));
  on('toggle',()=>{toggleSound();$('toggle').textContent=muted?'Enable sound':'Mute sound'});
  on('rotateNow',landscape);
- if(replayRun||trainingRun)specialPause(replayRun||trainingRun);
+ if(trainingRun)trainingPause(trainingRun);
  else if(!link&&!teamMatch)on('repeat',solo?(format==='survival'?()=>startSolo(format):continueRun):practice);
  on('quit',menu)
 }
 function pause(){
  if(!playing())return;
+ if(replayRun){playReplay(false);return}
  if(ranked&&pauseLeft<=0&&!document.hidden){toast('You have used your 30 seconds of pause.');return}
  clearControls();localPause=true;if(teamMatch)syncPause();link?.send({k:'pause',v:true});pauseMenu()}
 function resume(){lastIn=performance.now();localPause=false;if(teamMatch)syncPause();link?.send({k:'pause',v:false});pauseMenu()}

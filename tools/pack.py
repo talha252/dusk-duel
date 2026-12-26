@@ -32,12 +32,12 @@ fighters/people fighters/faces fighters/clothes fighters/heads fighters/hair fig
 scene/shapes scene/effects scene/honours scene/portraits scene/world scene/showcase scene/intro menus/menu scene/soundscape
 lessons/handbook lessons/drills lessons/tutorial
 menus/progress menus/market menus/cards menus/cloud reports/usage reports/matchlog online/ranked online/lobby online/team
-online/latency online/squad reports/tuning online/referee lessons/training reports/testing
+online/latency online/squad reports/tuning online/referee lessons/training reports/testing reports/replay
 match/state scene/sounds main match/controls match/snapshots match/loop
 """.split()]
 styles = [src / (name + '.css') for name in """
 menus/extras menus/journey lessons/tutorial online/team menus/progress menus/edition online/reconnect fighters/victory
-online/lobby menus/cards menus/market scene/intro online/ranked
+online/lobby menus/cards menus/market scene/intro online/ranked reports/replay
 """.split()]
 listed, found = {*modules, *styles}, {*src.rglob('*.js'), *src.rglob('*.css')}
 assert listed == found, f'Not in the lists above, or missing: {sorted(str(p) for p in listed ^ found)}'
