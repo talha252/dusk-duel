@@ -2,7 +2,7 @@
 // The game's source as text, for tests and tools. The game itself never loads this file.
 // gameSource('engine.js') finds the file in src/ by its name, so moving it breaks no test. A path such as
 // 'dist/index.html' is read as it is. A second argument names another commit: 'main'.
-// The engine comes with the fighters it needs: roster.js first, where there is one.
+// A file that was split comes with the files it needs, as far as the commit has them.
 const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
 const root=path.join(__dirname,'..');
 const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',maxBuffer:1e8});
@@ -19,4 +19,8 @@ function read(name,commit){
  if(!file)throw Error('No '+name+' in '+(commit||'src'));
  return commit?git('show',commit+':'+file):fs.readFileSync(path.join(root,file),'utf8')
 }
-module.exports=(name,commit)=>(name==='engine.js'&&find('roster.js',commit)?read('roster.js',commit)+'\n;\n':'')+read(name,commit);
+const before={'engine.js':['roster.js','bot.js','techniques.js'],
+ 'fighters.js':['poses.js','costume.js','cloth.js','trails.js'],
+ 'people.js':['clothes.js','heads.js','hair.js'],
+ 'world.js':['shapes.js','effects.js','honours.js','portraits.js']};
+module.exports=(name,commit)=>[...(before[name]||[]).filter(f=>find(f,commit)),name].map(f=>read(f,commit)).join('\n;\n');

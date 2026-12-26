@@ -42,7 +42,7 @@ roster.forEach((r,hero)=>{
    miss(text(glyphs[k.id]),'has no icon (glyphs in src/scene/showcase.js)');
    miss(drillList.some(d=>d.id===k.id&&d.hero===hero&&text(d.tip)),'has no lesson (coaching in src/lessons/drills.js)');
    miss(tunables.has(k.id+'.cooldown')&&tunables.has(k.id+'.stamina'),'has no test sliders (src/reports/tuning.js)');
-   miss(poses.includes("'"+k.id+"'")||new RegExp('\\b'+k.id+':motion').test(own),'has no pose (src/fighters/fighters.js) or motion (src/fighters/moves.js)');
+   miss(poses.includes("'"+k.id+"'")||new RegExp('^ +'+k.id+'\\(b','m').test(poses)||new RegExp('\\b'+k.id+':motion').test(own),'has no pose (src/fighters/poses.js) or motion (src/fighters/moves.js)');
    // Cast it once in a real duel. Something has to happen.
    const {g,tick}=createDuel([hero,hero?0:1]),[p,q]=g.players;
    g.stage='fight';p.z=(k.range||2)/2;q.z=-(k.range||2)/2;
@@ -55,7 +55,7 @@ roster.forEach((r,hero)=>{
        Math.hypot(p.x-start[0],p.z-start[1])>.2||g.fx.some(f=>f.i===0&&!['fight','jump'].includes(f.type))
    }
    miss(cast,'cannot be cast');
-   miss(!cast||happened,'does nothing when cast (src/combat/engine.js)')
+   miss(!cast||happened,'does nothing when cast (src/combat/techniques.js or engine.js)')
  })
 });
 // The relay, the statistics and Team Duel read one list of names. Saves keep any number of fighters.

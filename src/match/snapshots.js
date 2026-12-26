@@ -10,22 +10,45 @@ function validDodges(players){
      (n===DODGE.max)===(r===0)&&cd===dodgeCooldown(p)
  })
 }
+// One check for each part of a picture. count is the number of seats. validPlayers() goes first, since the others ask for its seats.
+const numbers=(o,...keys)=>keys.every(k=>Number.isFinite(o[k])),
+ seated=(i,count)=>Number.isInteger(i)&&i>=0&&i<count,
+ // Up to `most` entries, none of them empty.
+ list=(a,most,valid)=>Array.isArray(a)&&a.length<=most&&a.every(x=>x&&valid(x));
+function validMatch(g,count){
+ return Number.isInteger(g.round)&&g.round>=1&&g.round<=999&&[-1,0,1].includes(g.winner)&&
+   ['ready','fight','result','over'].includes(g.stage)&&numbers(g,'t','clock','count')&&
+   Array.isArray(g.score)&&g.score.length===2&&g.score.every(x=>Number.isInteger(x)&&x>=0&&x<=2)&&
+   Array.isArray(g.players)&&g.players.length===count
+}
+function validPlayer(p,i,count){
+ const side=seat=>Math.floor(seat/(count/2));
+ return p.i===i&&p.hero===picks[i]&&
+   numbers(p,'yaw','x','y','z','vy','hp','sp','hit','moveX','moveZ','phase','charge','chainTime','rooted','breakCd','counter','reactTime')&&
+   ['feint','recover','skill','idle','swing','guard','dash','jump','draw','shoot','stun','dead'].includes(p.action)&&
+   [0,1,2,3].includes(p.combo)&&(p.action!=='skill'||[0,1,2].includes(p.skill))&&
+   Array.isArray(p.cool)&&p.cool.length===3&&p.cool.every(Number.isFinite)&&
+   Array.isArray(p.uses)&&p.uses.length===3&&p.uses.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=9999)&&
+   numbers(p,'boost')&&p.boost>=0&&p.boost<=4&&p.afloat>=0&&p.afloat<=3&&
+   typeof p.hitStun==='boolean'&&typeof p.dodgeQueued==='boolean'&&(p.attackYaw===null||Number.isFinite(p.attackYaw))&&
+   [-1,1].includes(p.reactSide)&&['','hit','heavy','block','parry','deflect','rebound'].includes(p.react)&&
+   (p.stunId===undefined||Number.isSafeInteger(p.stunId)&&p.stunId>=0)&&
+   seated(p.target,count)&&side(p.target)!==side(i)
+}
+const validPlayers=(players,count)=>players.every((p,i)=>p&&validPlayer(p,i,count))&&validDodges(players);
+const validArrow=(b,count)=>seated(b.i,count)&&numbers(b,'x','y','z','vx','vy','vz');
+const validTrap=(t,count)=>seated(t.i,count)&&numbers(t,'x','z','age','life')&&(!t.wave||numbers(t,'dx','dz'))&&
+ ['late','wave','tide','held','fire','camp'].every(k=>t[k]===undefined||typeof t[k]==='boolean');
+function validEffect(f,players){
+ if(!seated(f.i,players.length)||f.hero!==players[f.i].hero||!numbers(f,'at','id','amount','x','y','z'))return false;
+ if(f.type==='ice')return seated(f.source,players.length);
+ return f.type!=='trace'||numbers(f,'attackYaw','reach','cone')&&f.reach>0&&f.reach<=5&&f.cone>=0&&f.cone<=180&&
+   [0,1,2].includes(f.part)&&['hit','heavy','block','parry','miss'].includes(f.outcome)
+}
 function takeSnapshot(g){
- const count=teamMatch?4:2,seat=i=>Number.isInteger(i)&&i>=0&&i<count;
- if(!g||!Number.isInteger(g.round)||g.round<1||g.round>999||![-1,0,1].includes(g.winner)||!Array.isArray(g.players)||g.players.length!==count||!Array.isArray(g.arrows)||!Array.isArray(g.fx)||g.arrows.length>40||g.fx.length>24||!Array.isArray(g.score)||g.score.length!==2||g.score.some(x=>!Number.isInteger(x)||x<0||x>2))return;
- if(!['ready','fight','result','over'].includes(g.stage)||!['t','clock','round','count','winner'].every(k=>Number.isFinite(g[k]))||g.players.some((p,i)=>!p||p.i!==i||p.hero!==picks[i]||![0,1,2,3].includes(p.combo)||!Number.isFinite(p.chainTime)||!Array.isArray(p.cool)||p.cool.length!==3||!p.cool.every(Number.isFinite)||!Number.isFinite(p.rooted)||!Number.isFinite(p.boost)||p.boost<0||p.boost>4||!(p.afloat>=0&&p.afloat<=3)||(p.action==='skill'&&![0,1,2].includes(p.skill))||!Number.isFinite(p.breakCd)||!Number.isFinite(p.counter)||typeof p.hitStun!=='boolean'||typeof p.dodgeQueued!=='boolean'||(p.attackYaw!==null&&!Number.isFinite(p.attackYaw))||!['feint','recover','skill','idle','swing','guard','dash','jump','draw','shoot','stun','dead'].includes(p.action)||!['yaw','x','y','z','vy','hp','sp','hit','moveX','moveZ','phase','charge'].every(k=>Number.isFinite(p[k]))))return;
- if(!validDodges(g.players))return;
- if(g.players.some(p=>!Number.isFinite(p.reactTime)||![-1,1].includes(p.reactSide)||
-    !['','hit','heavy','block','parry','deflect','rebound'].includes(p.react)))return;
- if(g.players.some(p=>p.stunId!==undefined&&(!Number.isSafeInteger(p.stunId)||p.stunId<0)))return;
- if(!Array.isArray(g.traps)||g.traps.length>16||g.traps.some(t=>!t||['late','wave','tide','held','fire','camp'].some(k=>t[k]!==undefined&&typeof t[k]!=='boolean')||!seat(t.i)||!['x','z','age','life',...t.wave?['dx','dz']:[]].every(k=>Number.isFinite(t[k]))))return;
- if(g.arrows.some(b=>!b||!seat(b.i)||!['x','y','z','vx','vy','vz'].every(k=>Number.isFinite(b[k])))||g.fx.some(f=>!f||f.hero!==g.players[f.i]?.hero||!seat(f.i)||!Number.isFinite(f.at)||!Number.isFinite(f.id)||!Number.isFinite(f.amount)||!['x','y','z'].every(k=>Number.isFinite(f[k]))))return;
- if(g.fx.some(f=>f.type==='trace'&&(!Number.isFinite(f.attackYaw)||!Number.isFinite(f.reach)||
-    f.reach<=0||f.reach>5||!Number.isFinite(f.cone)||f.cone<0||f.cone>180||
-    ![0,1,2].includes(f.part)||!['hit','heavy','block','parry','miss'].includes(f.outcome))))return;
- if(g.players.some((p,i)=>!seat(p.target)||Math.floor(p.target/(count/2))===Math.floor(i/(count/2))||
-   !Array.isArray(p.uses)||p.uses.length!==3||p.uses.some(n=>!Number.isSafeInteger(n)||n<0||n>9999)))return;
- if(g.fx.some(f=>f.type==='ice'&&!seat(f.source)))return;
+ const count=teamMatch?4:2;
+ if(!g||!validMatch(g,count)||!validPlayers(g.players,count)||!list(g.arrows,40,b=>validArrow(b,count))||
+    !list(g.traps,16,t=>validTrap(t,count))||!list(g.fx,24,f=>validEffect(f,g.players)))return;
  // The winner portrait is always built locally from the validated score.
  delete g.celebration;
  for(const p of g.players)p.build=(teamMatch?teamMatch.builds:duelBuilds)[p.i];
