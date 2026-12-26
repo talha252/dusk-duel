@@ -11,7 +11,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 src = root / 'src'
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist/index.html'
-version = 'v0.16.3'  # The title screen and every message take it from here.
+version = 'v0.16.4'  # The title screen and every message take it from here.
 s = (src / 'template.html').read_text()
 sys.path.insert(0, str(root / 'deploy'))
 sys.dont_write_bytecode = True
