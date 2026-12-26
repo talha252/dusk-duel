@@ -7461,6 +7461,9 @@ const arms=[
 //              ahead) · nod · look · open (fan) · roll (weapon around its own axis) · rf and lf move the right and left foot · pick
 //              (right hand up and down while the weapon stays) · free (100: weapon on the back) · home (100: sword in its
 //              sheath, crown on the head)
+// more holds a second pair for the first two strikes. The pairs take turns, and the finisher stays the same.
+// dodge names how a fighter gets out of the way forwards, backwards and to the side, jump what they do in the air: see
+// reactions.js. walk scales the sway, bob, twist and knees of the gait. lean tilts it back and low lowers it.
 // flair is a gesture now and then while a fighter waits. intro ends in the pose before the fight, and runs backwards when it begins.
 // win is the celebration. Its times are tenths of a second, and it repeats the part between the two times of loop for as long as anyone
 // looks. cues are its sounds, faces its feelings (people.js) from a time on, else the fighter's cheer. Its light and scenery are
@@ -7522,6 +7525,14 @@ const moves=[
   run:still([45,3,17,158,-11],[10,-8,0,-3],[-31,27,-27]),
   guard:still([17,41,-46,-78,32],[-17,-8,0,-7,-8],17),
   flair:motion([[24,[19,9,-36,10,30],[8,2],[-13,85,-29],{nod:5}],[62,[19,9,-36,10,30],[6,1],[-11,86,-29],{nod:-7}]],{time:1.7}),
+  dodge:['slide','hop','spin'],walk:{},
+  // From low on the right, then back down from the left
+  more:[
+   motion([[13,[30,2,-8,130,-48],[-42,-8,4,-10,6,3],-17],[27,[30,0,-4,138,-46],[-44,-9,5,-11,5,3]],
+    [40,[8,38,-58,0,0],[2,-6,-4,-8,-20,2]],[54,[-24,78,-34,-70,52],[34,8,-5,2,-18,-3]],[74,[-26,82,-26,-84,58],[36,9,-5,3,-14,-3]]]),
+   motion([[10,[-20,80,-18,-110,56],
+    [40,6,-5,2,-6,-4],-17],[24,[-22,84,-10,-124,60],[42,8,-5,3,-5,-4]],
+    [38,[8,38,-58,0,0],[0,-14,4,-9,-22]],[52,[32,0,-34,84,-38],[-36,-20,6,-14,-18,5]],[74,[34,-2,-28,96,-34],[-38,-16,5,-12,-13,5]]],{lead:0})],
   strikes:[
    motion([[14,[28,74,4,146,56],[-40,6,4,3,6,2],-17],[28,[28,76,-6,120,62],[-42,8,5,4,5,2]],[40,[8,42,-58,0,2],[4,-14,-5,-9,-20,2]],
     [54,[-26,2,-36,-80,-38],[36,-20,-6,-13,-22,-3]],[74,[-28,-2,-30,-92,-34],[38,-16,-5,-11,-18,-3]]]),
@@ -7540,6 +7551,13 @@ const moves=[
   guard:still([9,30,-46,4,84],[-14,-6,0,-6,-8],34),
   flair:motion([[0,[33,14,-18,8,76],[-18,-3],[-30,24,-35]],[22,[33,27,-36,4,30],[-14,-3],[-30,30,-30]],[80,[33,27,-36,4,-284],[-14,-3],[-30,30,-30]],[100,[33,14,-18,8,-284],[-18,-3],[-30,24,-35]]],{time:1.25}),
   intro:motion([[30,[34,24,-20,4,86],[-12,-6,0,-18],[-28,10,-26]],[100,[33,38,-22,2,88],[-10,-10,2,-44],[-24,2,-34],{rf:[2,0,22],lf:[0,0,-20],nod:-4}]]),
+  dodge:['roll','hop','cartwheel'],jump:'split',walk:{bob:1.2,knee:1.25},
+  // The lower end sweeps up, then the bow tips over her head
+  more:[
+   motion([[13,[42,10,4,140,-30],[-44,-8,4,-10,4,3],[-34,36,-20]],[27,[44,8,-2,126,-32],[-45,-9,4,-11,3,3]],
+    [40,[9,42,-61,0,0],[8,-8,-6,-7,-18],[-42,30,8]],[55,[-34,70,-28,-100,44],[42,6,-8,0,-14,-4],[-38,30,22]],[74,[-36,72,-18,-128,40],[44,6,-6,0,-10,-5]]]),
+   motion([[8,[-24,64,-14,-60,70],[30,4,-4,-1,-2,-4],[-38,34,20]],[22,[6,102,4,-10,128],[4,12,0,4,3],[-34,44,-18]],
+    [38,[11,42,-60,0,0],[-2,-14,-2,-11,-20],[-42,22,12]],[53,[16,6,-48,20,-48],[-16,-26,3,-18,-20,2],[-40,24,20]],[74,[18,8,-42,26,-40],[-16,-20,3,-14,-15,2]]],{lead:0})],
   strikes:[
    motion([[13,[42,42,8,146,22],[-46,4,3,0,4,3],[-34,32,-22]],[27,[45,45,-6,116,18],[-46,4,3,0,2,3]],[40,[9,42,-61,0,0],[8,-10,-6,-6,-18],[-42,30,8]],
     [55,[-38,38,-28,-118,-8],[46,-8,-8,-6,-14,-4],[-38,36,22]],[74,[-38,42,-14,-156,-2],[50,-6,-6,-5,-10,-5]]]),
@@ -7560,6 +7578,14 @@ const moves=[
   flair:motion([[0,[40,8,4,44,40],[14,-11,0,-8],[-37,26,-38,-34,36]],[100,[40,8,4,44,-320],[14,-11,0,-8],[-37,26,-38,-34,36]]],{time:.5}),
   intro:motion([[8,[36,16,-10,60,20],[14,-10],[-36,16,-10,-60,20],{tumble:0}],[34,[30,10,-30,80,30],[10,-24,0,-14],[-30,10,-30,-80,30],{tumble:180,hop:62}],[62,[36,16,-10,70,30],[20,-26,4,-30],[-26,-20,-40,-70,0],{tumble:360,hop:6}],
    [100,[50,40,20,46,50],[26,-34,6,-44],[-20,-42,-46,-70,4],{tumble:360,stance:8,rf:[20,0,8],nod:8}]]),
+  dodge:['flip','flip','cartwheel'],walk:{lean:-.16,low:.05,bob:.6},
+  // Hooks upwards with the right, then the left one drops from above
+  more:[
+   motion([[13,[44,0,-6,120,-46],[-40,-14,6,-16,6,5],[-34,24,-34,-36,34]],[26,[46,-2,0,130,-44],[-42,-15,6,-17,4,5]],
+    [40,[12,38,-60,0,0],[10,-12,-6,-14,-22],[-44,18,2,-110,10]],[54,[-20,74,-36,-70,50],
+    [38,4,-10,-4,-22,-5],[-50,16,14,-140,10]],[74,[-22,72,-30,-80,48],[36,2,-8,-6,-17,-5]]]),
+   motion([[10,[-20,60,-36,-76,46],[34,0,-8,-6,-8,-5],[-42,74,4,-60,90]],[24,[-22,66,-34,-76,46],[32,6,-8,-2,-6,-5],[-36,84,0,-10,118]],
+    [38,[30,40,-14,60,30],[-4,-20,6,-18,-24],[-12,38,-60,0,0]],[52,[42,20,6,120,10],[-18,-34,8,-26,-26,4],[-2,0,-48,10,-44]],[74,[42,20,8,122,12],[-18,-28,7,-22,-20,4],[0,2,-42,14,-38]]],{hand:[0],lead:0})],
   strikes:[
    motion([[13,[56,50,14,136,22],[-46,0,8,-6,6,6],[-32,20,-32,-30,24]],[26,[58,50,2,112,18],[-46,-2,8,-7,4,6]],[40,[12,38,-60,0,0],[12,-20,-8,-18,-22],[-44,16,2,-120,10]],
     [54,[-34,22,-36,-104,-16],[46,-22,-12,-20,-24,-6],[-50,20,22,-150,16]],[74,[-36,22,-30,-114,-12],[44,-18,-10,-17,-19,-6]]]),
@@ -7581,6 +7607,13 @@ const moves=[
   guard:still([4,24,-46,-16,78],[30,2,0,0,5],[-14,5,20]),
   flair:motion([[20,[7,48,-31,0,87],[28,2,0,2],[-14,5,20],{nod:3}],[48,[7,49,-31,0,87],[28,2,0,2],0,{nod:3}],[66,[46,16,-30,58,-32],[16,1,0,2],0,{nod:6}],[78,[45,16,-30,56,-30],[16,1,0,2],0,{nod:6}]],{time:1.9}),
   intro:motion([[40,[8,46,-32,0,86],[24,2,0,3],[-20,20,8]],[100,[35,17,-18,44,-52],[12,4,0,4],[-29,8,4],{nod:7}]]),
+  dodge:['spin','hop','spin'],jump:'twirl',walk:{sway:2.6,twist:.5,lean:.07},
+  // A cut across for a change, then the long lunge
+  more:[
+   motion([[13,[44,58,-8,110,40],[10,4,3,0,4],[-28,30,28]],[27,[46,60,-2,122,44],[6,5,3,1,5],[-30,34,28]],
+    [40,[10,45,-66,0,0],[34,-8,-2,-10,-26],[-38,42,34],{stride:26}],[54,[-24,40,-40,-84,-10],[54,-4,-4,-6,-24],[-34,42,32],{stride:24,nod:4}],[74,[-24,42,-34,-94,0],[54,-1,-3,-3,-16],[-24,26,26],{stride:16}]]),
+   motion([[10,[24,26,-22,-4,6],[26,-2,0,-8,4],[-28,30,28]],[24,[28,28,-12,-2,6],[18,-2,0,-12,9],[-32,38,26]],
+    [38,[9,42,-72,0,0],[60,-18,2,-28,-36],[-42,30,38],{stride:36,nod:12}],[53,[9,42,-71,0,0],[60,-18,2,-28,-36],[-42,28,38],{stride:36,nod:12}],[75,[17,34,-48,-4,10],[44,-4,0,-8,-16],[-26,22,26],{stride:16}]],{swing:.16})],
   strikes:[
    motion([[14,[26,36,-12,-3,4],[24,4,0,-3,8],[-30,46,26]],[27,[27,38,-6,-1,3],[20,6,0,-5,11],[-32,52,24]],[40,[9,45,-74,0,0],[60,-13,-2,-20,-36],[-44,44,40],{stride:34,nod:4}],
     [55,[9,45,-73,0,0],[60,-13,-2,-20,-36],[-46,42,42],{stride:34,nod:4}],[76,[17,36,-48,-4,10],[44,-4,0,-8,-16],[-26,24,28],{stride:14}]],{swing:.16}),
@@ -7605,6 +7638,13 @@ const moves=[
   flair:motion([[10,[32,22,-30,8,84],[0,-4],[-32,10,-34,-8,26]],[24,[32,8,-36,8,18],[4,-9,0,-3],[-32,24,-30,-8,84]],[38,[32,24,-30,8,88],[-4,-5],[-32,8,-36,-8,16]],[52,[32,8,-36,8,18],[4,-9,0,-3],[-32,24,-30,-8,88]],[66,[32,26,-28,8,96],[-2,-2,0,2],[-32,26,-28,-8,96]],
    [78,[30,6,-38,6,12],[0,-12,0,-5],[-30,6,-38,-6,12],{nod:-6}],[86,[30,8,-37,6,16],[0,-10,0,-4],[-30,8,-37,-6,16]]],{time:1.9}),
   intro:motion([[45,[34,4,-24,20,10],[4,-4],[-34,4,-24,-20,10]],[100,[33,-17,-17,20,-84],[2,2,0,2],[-33,-17,-17,-20,-84],{stance:5,nod:4}]]),
+  dodge:['roll','slide','spin'],jump:'star',walk:{bob:2.2,knee:1.3},
+  // Around from the side, then down with the left
+  more:[
+   motion([[13,[50,30,6,120,8],[-44,-4,5,-7,6,4],[-40,20,-20,-40,50]],[27,[52,32,10,132,6],[-47,-4,6,-8,5,4]],
+    [40,[12,36,-60,0,0],[10,-16,-4,-13,-24],[-46,22,4,-110,40]],[52,[-28,26,-40,-96,-6],[42,-14,-7,-14,-24,-4],[-48,24,14,-130,40]],[74,[-28,26,-34,-102,-2],[40,-10,-6,-11,-18,-4]]],{step:1.2}),
+   motion([[10,[-22,24,-40,-84,0],[26,4,-5,-1,0,-2],[-36,88,-4,0,118]],[24,[-20,24,-38,-80,0],[28,12,-6,6,4,-2],[-34,96,2,0,132],{hop:3}],
+    [38,[24,30,-10,60,30],[-6,-24,4,-15,-25],[-12,36,-60,0,0]],[50,[44,24,12,126,40],[-14,-36,5,-23,-27],[-8,-2,-52,4,-46]],[74,[44,24,16,130,40],[-12,-28,4,-18,-21],[-10,2,-46,4,-38]]],{hand:[0],lead:0})],
   strikes:[
    motion([[13,[34,92,8,0,124],[-24,10,6,4,8,2],[-40,16,-10,-30,50],{lf:[0,0,0]}],[27,[32,98,4,0,134],[-28,14,8,8,8,2],[-42,18,2,-40,56],{hop:4}],[40,[12,36,-60,0,0],[8,-28,-4,-16,-26],[-44,24,22,-130,40]],
     [50,[8,-2,-52,-4,-46],[14,-38,-5,-24,-28],[-44,28,26,-140,44]],[74,[10,2,-46,-4,-38],[10,-28,-4,-18,-22],[-42,24,12,-110,50]]],{step:1.2}),
@@ -7627,6 +7667,13 @@ const moves=[
   guard:still([5,18,-47,0,86],[0,0,0,2,4],[-6,5,20],{roll:90}),
   flair:motion([[12,[24,40,-30,-58,62],[-6,3,0,3],[-6,5,20],{nod:5}],[24,[22,40,-32,-58,34],[-6,3,0,3]],[36,[24,41,-30,-58,64],[-6,4,0,3],0,{nod:7}],[48,[22,40,-32,-58,34],[-6,3,0,3]],[60,[24,41,-30,-58,64],[-6,4,0,3],0,{nod:7}],[72,[22,40,-32,-58,36],[-6,3,0,3]],[84,[23,40,-31,-56,52],[-6,3,0,3],0,{open:6}]],{time:2.3}),
   intro:motion([[40,[34,10,2,90,-10],[-4,2,0,3],[-6,5,20],{open:4}],[100,[7,3,21,-120,-34],[0,3,0,4],[-9,5,21],{open:4,nod:-8}]]),
+  dodge:['lean','lean','lean'],jump:'calm',walk:{bob:.3,sway:.5,twist:.4,lean:.08},
+  // A tap from above, then a flick from below
+  more:[
+   motion([[14,[24,78,-14,10,96],[-12,4,3,4,3,2],[-6,5,20],{open:5}],[27,[24,82,-8,6,108],[-13,5,3,5,2,2],0,{open:5}],
+    [40,[11,42,-63,0,0],[8,-7,-1,-4,-15],0,{open:50}],[54,[4,14,-52,-10,-36],[14,-10,-2,-6,-14,-1],0,{open:100}],[76,[4,18,-46,-14,-26],[12,-6,-1,-3,-9],0,{open:100}]],{step:.7}),
+   motion([[10,[-20,6,-34,-60,-40],[24,-6,-2,-5,-4,-3],[-6,5,20],{open:80}],[24,[-24,4,-26,-80,-44],[26,-6,-3,-6,-3,-3],0,{open:8}],
+    [38,[10,42,-63,0,0],[4,-4,0,-3,-16],0,{open:50}],[53,[30,84,-34,40,64],[-16,8,3,5,-14,3],0,{open:100}],[76,[30,86,-28,48,70],[-15,7,2,5,-9,2],0,{open:100}]],{lead:0,step:.7})],
   strikes:[
    motion([[14,[40,44,-8,96,30],[-26,2,2,3,3,2],[-6,5,20],{open:5}],[27,[43,46,-4,110,26],[-28,2,2,3,2,2],0,{open:5}],[40,[12,42,-63,0,0],[14,-5,-2,-2,-14],0,{open:60}],
     [54,[-32,44,-38,-94,12],[34,-3,-3,-1,-14,-3],0,{open:100}],[76,[-34,42,-30,-106,16],[32,-1,-2,0,-9,-3],0,{open:100}]],{step:.7}),
@@ -7654,6 +7701,13 @@ const moves=[
   // Back of the hand over the forehead
   flair:motion([[20,[28,-4,-22,-40,20],[12,2,0,-1],[-16,90,-20],{nod:4}],[42,[28,-4,-22,-40,20],[4,3,0,-1],[8,92,-22],{nod:6}],[60,[28,-4,-22,-40,20],[10,2,0,-1],[-34,60,-26],{nod:2}],[80,[25,0,-25,-60,32],[15,-3,0,-3],[-14,20,-36]]],{time:1.9}),
   intro:motion([[45,[40,36,-20,-88,10],[4,0],[-36,40,-18],{roll:45}],[100,[46,60,8,-90,1,-30],[2,3,0,2],66,{stance:3,nod:5,roll:90}]]),
+  dodge:['roll','hop','slide'],jump:'star',walk:{sway:2.2,bob:1.5,twist:1.4},
+  // Out of the undergrowth, then straight down on the block
+  more:[
+   motion([[14,[30,-2,-4,140,-44],[-44,-12,6,-16,6,4],34],[28,[30,-4,0,148,-42],[-46,-13,7,-17,6,4],32],
+    [40,[8,34,-58,0,0],[0,-10,-5,-12,-22],18],[54,[-18,80,-30,-60,58],[32,10,-8,3,-18,-3],16],[76,[-18,82,-24,-68,64],[32,10,-7,3,-13,-3],20]]),
+   motion([[10,[-6,70,-18,-20,84],[16,4,-3,-2,-2,-3],24],[24,[6,94,2,0,130],[4,14,0,5,6],24],
+    [38,[6,36,-58,0,0],[0,-22,2,-16,-22],16],[50,[4,-6,-52,0,-54],[-2,-38,2,-25,-24],14],[75,[6,0,-44,-6,-40],[-2,-28,2,-18,-17],20]],{lead:0})],
   strikes:[
    motion([[14,[24,58,4,152,58],[-46,8,7,2,9,4],34],[28,[24,66,4,146,66],[-48,10,8,4,9,4],30],[40,[8,34,-58,0,0],[0,-22,-6,-16,-22],16],
     [50,[-10,-10,-50,-34,-56],[24,-34,-9,-24,-24,-2],14],[66,[-10,-12,-48,-36,-58],[24,-34,-9,-25,-24,-2],14],[80,[2,-4,-40,-46,-20],[20,-22,-5,-16,-14],22]],{step:1.1}),
@@ -7674,6 +7728,14 @@ const moves=[
   // He looks for the horizon
   flair:motion([[16,[37,14,-16,0,87],[-8,2,0,0],[-7,88,-25],{look:6}],[36,[37,14,-16,0,87],[-2,2,0,0],[-4,89,-25],{look:34,nod:3}],[64,[37,14,-16,0,87],[-14,2,0,0],[-9,89,-25],{look:-34,nod:3}],[80,[36,13,-14,0,80],[-20,0,0,-2],[-20,60,-28]]],{time:2.6}),
   intro:motion([[45,[34,14,-14,0,70],[-16,0,0,-2],[-26,20,-20]],[100,[39,15,-13,0,89],[2,5,0,3],[-31,5,2],{stance:3,nod:7}]]),
+  dodge:['slide','hop','roll'],walk:{sway:3,bob:.8},
+  // A wide sweep, then the thrust
+  more:[
+   motion([[14,[34,50,10,130,30],[-46,4,5,-4,6,4],46],[27,[36,54,14,140,34],[-49,5,6,-4,8,4],44],
+    [40,[10,36,-50,0,0],[2,-12,-3,-12,-24],34],[54,[-26,14,-28,-90,-22],[40,-14,-7,-15,-20,-4],34],[76,[-24,14,-24,-92,-14],
+    [38,-9,-5,-11,-14,-4],40]],{lead:0}),
+   motion([[10,[20,50,14,-4,10],[-40,4,0,-2,8],44],[24,[22,58,24,0,8],[-46,7,0,0,12],42],
+    [38,[16,38,-34,0,0],[4,-18,-2,-14,-28],34],[53,[15,38,-35,0,0],[8,-18,-2,-14,-29],34],[75,[25,14,0,-4,9],[-22,-3,0,-7,-10],50]],{swing:.16})],
   strikes:[
    motion([[14,[30,16,30,-3,8],[-46,5,0,-5,14,2],46],[27,[30,20,34,-1,6],[-50,6,0,-7,17,2],42],[40,[16,34,-34,0,0],[4,-15,-2,-14,-28],36,{stride:-26}],
     [53,[14,35,-36,0,0],[8,-16,-2,-15,-30],34,{stride:-26}],[76,[26,14,2,-4,8],[-22,-3,0,-7,-10],50]],{lead:0,swing:.16}),
@@ -7701,6 +7763,13 @@ const moves=[
   // A yawn, and a look that says he had better plans
   flair:motion([[16,[27,25,-20,-174,55],[4,6,-3,2],[-2,75,-22],{nod:12}],[46,[28,27,-18,-174,58],[4,10,-4,3],[0,79,-17],{nod:22}],[64,[27,25,-20,-174,54],[4,4,-3,1],[-14,60,-24],{nod:4}],[80,[27,24,-20,-174,53],[4,2,-3,0],[-25,-6,-3],{nod:-6,look:16}]],{time:2.6}),
   intro:motion([[45,[36,24,-24,60,30],[2,2,-4,0,2,-3],[-25,-8,-3]],[100,[37,13,-12,42,-55,-24],[-6,4,-9,0,2,4],[-25,-8,-3],{lf:[6,0,-8],nod:8,look:-10}]]),
+  dodge:['lean','hop','lean'],jump:'calm',walk:{lean:.12,sway:1.6,bob:.6,knee:.7},
+  // A flick from under the table, then a knock on the head
+  more:[
+   motion([[14,[-14,10,-34,-70,-30],[24,0,-4,-1,3,-2],[-25,-8,-3]],[28,[-18,12,-28,-88,-28],[28,1,-5,-1,3,-3]],
+    [40,[12,40,-62,0,0],[4,-6,1,-4,-14]],[55,[30,78,-36,50,60],[-16,4,4,3,-12,3]],[78,[28,76,-30,60,64],[-14,4,3,3,-8,3]]],{lead:0,step:.7}),
+   motion([[10,[26,74,-12,20,96],[-10,4,0,2,0,1],[-25,-8,-3]],[24,[24,82,-6,8,116],[-12,6,0,3,2,1],0,{nod:6}],
+    [38,[10,40,-62,0,0],[4,-6,0,-5,-14]],[54,[6,14,-54,-6,-40],[10,-10,0,-7,-14]],[78,[8,16,-48,-14,-30],[8,-7,0,-4,-9]]],{step:.7})],
   strikes:[
    motion([[14,[34,48,-4,168,62],[-20,6,4,2,4,3],[-25,-8,-3]],[28,[36,54,0,156,66],[-24,8,5,3,4,3]],[40,[12,40,-62,0,0],[8,-7,-3,-5,-14]],
     [55,[-16,-6,-46,-46,-46],[26,-10,-5,-7,-15,-3]],[78,[-10,0,-42,-40,-36],[22,-5,-4,-4,-10,-3]]],{step:.7}),
@@ -7731,6 +7800,13 @@ const moves=[
   flair:motion([[10,[17,8,-29,92,-20,68],[8,5,2,1],10,{roll:90,nod:10}],[20,[17,8,-29,92,-20,68],[6,6,4,1],16,{roll:90,nod:14,pick:9}],[30,[17,8,-29,92,-19,68],[6,6,4,1],22,{roll:90,nod:14,pick:-8}],[40,[17,9,-29,92,-18,68],[4,7,5,2],26,{roll:90,nod:16,pick:9}],[50,[17,9,-29,92,-18,68],[4,8,5,2],30,{roll:90,nod:18,pick:-8}],
    [64,[17,12,-29,90,-10,68],[2,11,6,3],14,{roll:90,nod:20,pick:12}],[82,[17,7,-29,92,-24,68],[8,3,0,1],10,{roll:90,nod:4,pick:-6}]],{time:2}),
   intro:motion([[100,[17,5,-28,92,-22,68],[4,4,-2,2],14,{roll:90,nod:-12}]]),
+  dodge:['knees','hop','spin'],jump:'twirl',walk:{bob:1.8,sway:1.8,twist:1.5},
+  // From the other side, then the way a guitar ends a concert
+  more:[
+   motion([[15,[-24,10,-30,-104,-20],
+    [40,-8,-5,-8,6,-4],-17],[28,[-27,14,-22,-118,-16],[44,-7,-6,-8,6,-4]],[40,[8,38,-58,0,0],[0,-12,3,-9,-20]],[53,[32,66,-28,80,38],[-36,4,7,0,-18,5]],[75,[33,66,-22,92,42],[-36,5,6,1,-13,5]]],{lead:0}),
+   motion([[10,[16,80,-16,10,88],[-10,6,0,1,0,1],-17],[24,[12,100,0,0,126],[-10,14,0,6,6,1]],
+    [38,[6,37,-59,0,0],[2,-18,0,-14,-22]],[50,[4,0,-53,0,-48],[4,-34,0,-22,-24]],[76,[5,6,-45,0,-34],[4,-24,0,-16,-17]]])],
   strikes:[
    motion([[15,[27,64,6,150,58],[-42,8,6,3,8,3],-17],[28,[28,68,2,132,64],[-46,10,7,5,8,3]],[40,[8,38,-58,0,0],[2,-16,-5,-10,-20]],[53,[-24,4,-38,-80,-34],[34,-22,-7,-15,-22,-3]],[75,[-24,2,-32,-90,-30],[34,-16,-6,-12,-17,-3]]]),
    // Up again from the other side, one knee in the air
@@ -7759,6 +7835,13 @@ const moves=[
   // He runs his thumb along the edge, holds it to the light and finds something to improve.
   flair:motion([[18,[21,47,-34,-78,6],[0,2,0,0],26,{nod:-14}],[34,[21,47,-34,-78,6],[0,2,0,0],70,{nod:-14,look:-10}],[52,[24,56,-34,-70,16],[-4,5,0,1],70,{nod:6,look:-12}],[62,[24,56,-34,-70,16],[-4,5,0,1],70,{nod:4,look:4}],[72,[24,56,-34,-70,16],[-4,5,0,1],66,{nod:4,look:-16}],[84,[27,30,-28,-30,48],[-6,2,0,-1],[-27,20,-26],{nod:-4}]],{time:2.4}),
   intro:motion([[45,[24,34,-28,6,20],[-2,-2,0,-1],[-20,24,-30]],[100,[5,36,-33,0,-87],[0,3,0,2],-7,{stance:7,nod:4}]]),
+  dodge:['roll','slide','hop'],jump:'star',walk:{bob:1.4,lean:-.05,knee:1.2},
+  // Level, as if along a ruler, then across from the left shoulder
+  more:[
+   motion([[14,[44,38,2,130,12],[-42,0,6,-5,6,4],[-32,30,-28]],[28,[46,40,8,140,12],[-45,0,7,-6,5,4],[-34,32,-24]],
+    [40,[9,38,-60,0,0],[4,-12,-5,-11,-21,2],[-40,16,2]],[53,[-32,36,-34,-98,0],[40,-12,-6,-13,-20,-3],[-42,14,16]],[75,[-32,34,-28,-106,2],[40,-9,-5,-10,-15,-3],[-38,14,8]]],{step:1.1}),
+   motion([[10,[-20,70,-24,-90,48],
+    [38,2,-5,0,-5,-4],[-40,16,14]],[24,[-24,78,-14,-116,54],[42,5,-6,1,-3,-5],[-42,18,18]],[38,[8,37,-60,0,0],[2,-13,3,-10,-22],[-38,26,-10]],[53,[30,2,-38,78,-34],[-32,-20,6,-15,-18,5],[-36,30,-22]],[76,[32,2,-32,90,-30],[-33,-15,5,-12,-13,5],[-34,28,-22]]],{lead:0})],
   strikes:[
    motion([[14,[31,76,0,14,114],[-32,9,5,2,7,3],[-34,34,-30]],[28,[33,82,4,8,126],[-36,11,6,3,6,3],[-36,38,-26]],[40,[9,38,-60,0,0],[6,-18,-5,-13,-21,2],[-40,14,4]],
     [53,[-16,-4,-44,-44,-50],[30,-28,-7,-20,-23,-3],[-42,12,18]],[75,[-18,-4,-38,-54,-44],[30,-22,-6,-16,-18,-3],[-38,12,10]]],{step:1.1}),
@@ -8467,6 +8550,117 @@ const skillPoses=(()=>{
 })();
 
 ;
+// src/fighters/reactions.js for fighters.js
+// What a body does between its own blows: getting out of the way, taking a hit, falling and jumping. Pictures only.
+// b is the body in numbers and aim() moves a hand, see pose() in fighters.js. feet are offsets from where the feet stand.
+const reactions=(()=>{
+  const {sin,cos,max,min,abs,round,PI}=Math,TAU=2*PI,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),mix=(a,b,t)=>a+(b-a)*t,
+    sat=x=>max(0,min(x,1)),ease=x=>{x=sat(x);return x*x*(3-2*x)},smooth=(a,b,x)=>ease((x-a)/(b-a));
+  const both=(aim,v,d,w)=>{for(const i of [0,1]){const s=2*i-1;aim(i,V(s*v[0],v[1],v[2]),V(s*d[0],d[1],d[2]).normalize(),w)}};
+  // A whole turn towards x (right) or z (back), whichever is the longer way.
+  const turnOver=(b,x,z,turn)=>{if(abs(x)>abs(z))b.flip-=Math.sign(x)*TAU*turn;else b.over+=(z<0?-1:1)*TAU*turn};
+  // Ways to dodge. t runs from 0 to 1, w fades the pose in and out, x and z are the direction. A slide is the plain way.
+  const dodges={
+    roll(b,{t,w,x,z,aim,feet}){
+      turnOver(b,x,z,smooth(.02,.9,t));
+      b.lift-=.6*w;b.pitch-=1.3*w;b.snap-=.5*w;b.hop+=.1*w+.62*smooth(0,.24,t)*(1-smooth(.36,.66,t));
+      both(aim,[.3,.02,-.4],[.75,.1,-.6],w);
+      for(const f of feet){f.y+=.3*w;f.z-=.2*w}
+    },
+    flip(b,{t,w,x,z,aim,feet}){
+      turnOver(b,x,z,smooth(.02,.92,t));
+      b.lift-=.34*w;b.pitch-=.8*w;b.hop+=.5*sin(PI*sat(t));
+      both(aim,[.34,.1,-.3],[.85,.1,.45],w);
+      for(const f of feet){f.y+=.34*w;f.z-=.1*w}
+    },
+    cartwheel(b,{t,w,x,z,aim,feet}){
+      b.flip-=(x<0?-1:1)*TAU*smooth(0,.94,t);
+      b.hop+=.42*sin(PI*sat(t));b.stance+=.26*w;b.pitch=mix(b.pitch,0,w);
+      both(aim,[.42,1.02,-.04],[.6,.8,0],w);
+      feet[0].y+=.1*w;feet[1].y+=.1*w
+    },
+    spin(b,{t,w,x,z,aim,feet}){
+      const s=x<0||abs(x)<.35&&z>0?1:-1;
+      b.spin+=s*TAU*smooth(.02,.94,t);b.lift-=.12*w;b.hop+=.05*w;b.roll+=.16*s*w;b.pitch-=.08*w;
+      both(aim,[.52,.34,-.06],[.86,.12,-.3],w);
+      feet[0].y+=.16*w;feet[0].x+=.12*w
+    },
+    hop(b,{t,w,x,z,aim,feet}){
+      const up=sin(PI*sat(t));
+      b.hop+=.24*up;b.lift-=.12*w;b.pitch-=(.4+.12*z)*w;b.roll-=.24*x*w;
+      both(aim,[.44,.36,-.24],[.7,.45,-.5],w);
+      for(const f of feet){f.y+=.12*up;f.z-=.3*z*w;f.x-=.2*x*w}
+    },
+    // Just far enough, and not a step further
+    lean(b,{t,w,x,z}){
+      b.pitch+=(z<-.35?-.3:.52)*w;b.roll-=.55*x*w;b.twist+=.34*x*w;b.lift-=.13*w;b.drive+=.1*w;b.snap-=.22*w;b.stance+=.05*w
+    },
+    knees(b,{w,aim,feet}){
+      b.lift-=.62*w;b.pitch+=.12*w;b.snap+=.25*w;b.drive-=.06*w;b.stance+=.1*w;
+      aim(1,V(.36,.42,-.2),V(.3,.9,-.2).normalize(),w);
+      for(const f of feet){f.z+=.36*w;f.y+=.02*w}
+    }
+  };
+  // Ways to fall. t counts seconds, side is where the blow came from, down goes from 0 to 1 when the body reaches the deck.
+  // feet get the place where the legs come to rest. prone fighters lie on their front.
+  const falls={
+    back:{hits:.45,down:t=>sat((t-.09)/.36)**2},
+    prone:{prone:true,hits:.45,down:t=>sat((t-.09)/.36)**2,pose(b,t,side,down){b.pitch=mix(b.pitch-.5*ease(t/.12),b.pitch,down)}},
+    // Turned around by the blow and down on the face
+    whirl:{prone:true,hits:.5,down:t=>sat((t-.14)/.36)**2,pose(b,t,side){b.spin+=side*PI*smooth(0,.4,t);b.hop+=.12*sin(PI*sat(t/.42))}},
+    // Knees first. For a moment it looks as if they might get up again.
+    knees:{prone:true,hits:.94,down:t=>sat((t-.62)/.3)**2,pose(b,t,side,down,feet,aim){
+      const w=smooth(.02,.26,t)*(1-down);
+      b.lift=mix(b.lift,.5,w);b.pitch+=(.18-.4*smooth(.3,.6,t))*w;b.roll+=.08*side*sin(9*t)*w;b.snap-=.4*smooth(.25,.5,t)*w;
+      both(aim,[.34,-.12,-.1],[.5,-.2,-.8],w);
+      for(const f of feet)f.z+=.4*w
+    }},
+    // Head over heels
+    tumble:{hits:.55,down:t=>sat((t-.16)/.39)**2,pose(b,t){b.over+=TAU*smooth(0,.52,t);b.hop+=.5*sin(PI*sat(t/.52))}}
+  };
+  // What a hit does to the body. now is the blow, late follows it, side is where it came from, away is 1 for a push backwards.
+  const flinches={
+    snap(b,{now,late,side,away}){
+      b.pitch+=.42*now*away;b.twist+=.42*side*now;b.snap+=.62*late*away-.3*max(0,now-late)*away
+    },
+    // Folded around the blow, hips first
+    fold(b,{now,late,side,away,aim}){
+      if(away<.3)return flinches.snap(b,{now,late,side,away});
+      b.pitch-=1.05*max(0,now)-.2*min(0,now);b.drive+=.2*now;b.lift-=.06*max(0,now);b.snap+=.35*late;b.twist+=.15*side*now;
+      aim(0,V(-.16,.16,-.3),V(-.6,.3,-.7).normalize(),.75*sat(late))
+    },
+    // Half turned away
+    turn(b,{now,late,side,away}){
+      b.pitch+=.16*now*away;b.twist+=1.15*side*now;b.roll-=.3*side*now;b.snap+=.2*late;b.look+=.5*side*late
+    },
+    // One knee gives way
+    buckle(b,{now,late,side,away,feet}){
+      b.lift-=.24*max(0,late);b.pitch+=.12*now*away;b.roll+=.42*side*now;b.twist+=.3*side*now;b.snap-=.3*late;
+      feet[side>0?1:0].z+=.2*max(0,late)
+    }
+  };
+  // The same blow always gives the same picture, on both screens and in a paused replay.
+  const pick=(list,at,i)=>list[(abs(round(at*60))+3*i)%list.length];
+  return {
+    dodge([front,back,side],o,b){
+      const name=abs(o.x)>abs(o.z)?side:o.z<0?front:back;
+      if(!dodges[name])return false;
+      // The general pose crouches for a slide. The others start from a straight back.
+      b.lift+=.25*o.w;b.pitch+=.4*o.w;dodges[name](b,o);return true
+    },
+    // From behind a body falls on its face. A heavy blow sends it flying.
+    fall(p,yaw){
+      const s=p.struck;
+      if(!s)return falls.back;
+      if(cos((s.attackYaw??yaw+PI)-yaw)>.3)return falls.prone;
+      return falls[pick(s.heavy?['tumble','whirl','back']:['back','knees','whirl'],s.at,p.i||0)]
+    },
+    flinch(s,i,b,o){flinches[s.blocked||s.arrow?'snap':s.heavy?pick(['snap','turn'],s.at,i):pick(['snap','fold','turn','buckle'],s.at,i)](b,o)},
+    dodges,falls,flinches
+  }
+})();
+
+;
 // src/fighters/costume.js for fighters.js
 // Everything solid on a fighter: armour and hats of the first three, goods of the market, limbs, weapon, bow and arrow.
 // The faces and clothes of the guests come from people.js. createFighter() hands over the joints and the tools that build a mesh.
@@ -9111,7 +9305,9 @@ function createFighter(hero,lite,look={}) {
   const corners=[box.max.y,box.min.y].flatMap(y=>[V(0,y,box.min.z),V(0,y,box.max.z)]),corner=V();
   const spring=()=>({x:0,v:0}),leanX=spring(),leanZ=spring(),flareX=spring(),flareZ=spring(),cue={dust:0};
   let gait=0,motion=0,headingX=0,headingZ=0,land=0,airborne=false,clock=0,previous='',blend=1,from=null,lastTime=-1,previousPhase=-1,
-    rush=0,flow=0,fell=0,hard=false,tumble=0,flipping=0,lastSpin=0;
+    rush=0,flow=0,fell=0,hard=false,fall=reactions.falls.back,tumble=0,flipping=0,lastSpin=0,pairing=0;
+  // What is left of a whole turn when a blow or a strike cuts it short
+  const left={spin:0,flip:0,over:0};
   const lastHands=[V(),V()],lastDir=[V(),V()],turn=new T.Matrix4(),key=new Float64Array(channels),ahead=new Float64Array(channels);
   // How far a celebration is, in tenths of a second. It goes round in its loop for as long as anyone looks.
   const partyTime=p=>{const {loop:[start,end]}=(p.party||celebration).win,now=p.salute*10;return now<end?now:start+(now-start)%(end-start)};
@@ -9133,12 +9329,19 @@ function createFighter(hero,lite,look={}) {
     if(a==='guard'||a==='dash')return 'grit';
     return p.hp<roster[hero].life*.25?'worry':mood
   }
+  // The two pairs of first strikes take turns. The second strike belongs to the first one.
+  // A jump in time, as in the move viewer, starts with the first pair again. p.pairing asks for one.
+  function pairOf(p,n){
+    if(n===1&&previous&&!previous.startsWith('swing-1:1'))pairing^=1;
+    return p.pairing??pairing
+  }
   function pose(p,time,dt=.016,composure=0,seekSample=false){
     const cut=dt===0||time<lastTime-.13;
     if(!seekSample&&(dt===0||time<lastTime-.13)){
       // The move viewer can scrub to arbitrary frames in either direction.
       // Rebuild a short sweep from authored poses, never from a future frame.
-      previous='';previousPhase=-1;blend=1;gait=motion=headingX=headingZ=land=rush=flow=fell=tumble=lastSpin=0;airborne=false;flipping=0;
+      previous='';previousPhase=-1;blend=1;gait=motion=headingX=headingZ=land=rush=flow=fell=tumble=lastSpin=left.spin=left.flip=left.over=0;airborne=false;flipping=0;
+      if(!(Math.abs(time-lastTime)<.13))pairing=0;
       // Seek samples advance the springs before the requested frame is drawn.
       // Start them from neutral even if the last frame was a moving dodge.
       for(const s of [leanX,leanZ,flareX,flareZ])s.x=s.v=0;
@@ -9157,8 +9360,9 @@ function createFighter(hero,lite,look={}) {
     }
     lastTime=time;dt=max(0,min(.18,dt));clock+=dt;
     fell=p.action==='dead'?(p.phase<1?p.phase*.62:max(.62,fell+dt)):0;
-    if(fell<.1)hard=p.react==='heavy';
     const spec=typeof moveSpec==='function'?moveSpec(p.hero==null?{...p,hero}:p):null;
+    if(fell<.1)hard=p.react==='heavy';
+    if(fell<.1||cut)fall=reactions.fall(p,p.yaw??0);
     const raw=sat(p.phase||0), a=p.action, yaw=p.attackYaw??p.yaw??0,vx=p.moveX||0,vz=p.moveZ||0,
       speed=Math.hypot(vx,vz),dx=(cos(yaw)*vx-sin(yaw)*vz)/max(1,speed),dz=(sin(yaw)*vx+cos(yaw)*vz)/max(1,speed),
       skill=a==='skill'?p.skill:-1,
@@ -9172,9 +9376,9 @@ function createFighter(hero,lite,look={}) {
       nap=act==='nap',horon=act==='horon',torch=act==='ember',camp=act==='camp',zip=act==='zip',
       attack=chainHit>0&&!finisher,counter=attack&&!!p.counterStrike,feint=a==='feint',
       // The fighter's own motion from moves.js. It covers strikes, counters, finishers and most skills of the friends.
-      script=counter?kit.counter:chainHit?kit.strikes[chainHit-1]:skillMoves[act],
+      script=counter?kit.counter:attack?(pairOf(p,chainHit)?kit.more:kit.strikes)[chainHit-1]:finisher?kit.strikes[2]:skillMoves[act],
       firing=a==='shoot',aiming=a==='draw'||firing||volley||recoil||quarters||torch,
-      hit=sat(p.hit||0),stun=a==='stun'?sin(PI*raw):hit*.18,dead=sat((fell-.09)/.36)**2,
+      hit=sat(p.hit||0),stun=a==='stun'?sin(PI*raw):hit*.18,dead=fall.down(fell),
       air=smooth(0,.47,p.y||0),breath=sin(time*(style===2?3.69:2.95)+index);
     // Timings are normalized to the same clip as damage. Map the first
     // displayed frame crossing a contact to the precise authored instant.
@@ -9212,16 +9416,18 @@ function createFighter(hero,lite,look={}) {
       }else blend=1;
       previous=kind
     }
-    blend=min(1,blend+dt/(a==='stun'||firing||counter||feint?.047:finisher?.15:a==='idle'?.13:second?.1:.078));
+    blend=min(1,blend+dt/(a==='stun'||a==='dash'||firing||counter||feint?.047:finisher?.15:a==='idle'?.13:second?.1:.078));
     const fade=ease(blend);
     // Normalized vertical speed separates takeoff, apex and descent.
     const free=air*(skill<0&&!finisher&&!dead?1:0),rise=max(-1,min(1,(p.vy||0)/8.2)),
       tuck=free*(1-rise*rise),drop=free*max(0,-rise);
     if(airborne&&!(p.y>0)){land=1;cue.dust=1}
-    // The full jump of a fast fighter is a somersault. An attack or a hit unwinds it at once.
-    if(!airborne&&style===2&&a==='idle'&&p.vy>6)flipping=dz>.4?1:-1;
+    // The full jump of a fast fighter is a somersault, unless they have a jump of their own. An attack or a hit unwinds it at once.
+    if(!airborne&&(kit.jump==='twirl'||style===2&&!kit.jump)&&a==='idle'&&p.vy>6)flipping=dz>.4?1:-1;
     if(a!=='idle'||!(p.y>0))flipping=0;
-    if(flipping)tumble=flipping*TAU*smooth(-.74,.62,-rise);
+    // Others turn around their own axis instead.
+    if(flipping&&kit.jump==='twirl')left.spin=flipping*TAU*smooth(-.8,.7,-rise);
+    else if(flipping)tumble=flipping*TAU*smooth(-.74,.62,-rise);
     else{const whole=TAU*Math.round(tumble/TAU);tumble=whole+(tumble-whole)*Math.exp(-dt*20);if(Math.abs(tumble-whole)<.01)tumble=0}
     airborne=p.y>0;land*=Math.exp(-dt*9);
     flow=mix(flow,+(attack&&!!p.queued),dt?1-Math.exp(-dt*26):1);
@@ -9243,15 +9449,16 @@ function createFighter(hero,lite,look={}) {
     gait=(gait+dt*min(3.8,speed/stride)*locomotion)%1;
     const rhythm=TAU*gait,sway=sin(rhythm)*motion,step=cos(rhythm)*motion;
     const neutral=stand[6];
+    const {sway:wide=1,bob=1,twist:hips=1,knee=1,lean=0,low=0}=kit.walk||{};
     // The whole body in numbers. Every motion below adds its part, skillPoses in poses.js too.
     const b={
-      lift:.896+stand[9]+.012*breath-.042*motion-.04*motion*cos(2*rhythm-.72)-.045*rush
+      lift:.896+stand[9]+.012*breath-(.042+low)*motion-.04*bob*motion*cos(2*rhythm-.72)-.045*rush
       -.21*land-.071*(mirror?guard:0)-.25*dash-.115*stun+.016*air+(style===2?.02*Math.abs(sin(time*4.4))*calm:0),
-      shift:stand[11]+.026*sway+.05*leanX.x+.034*drift*calm,drive:stand[10]+.075*leanZ.x+.05*stun-.081*(mirror?guard:0)+.016*roam*calm,
-      pitch:stand[7]-.1*motion+(leanZ.x<0?.2:.11)*leanZ.x-.1*rush-.4*dash+.27*stun
+      shift:stand[11]+.026*wide*sway+.05*leanX.x+.034*drift*calm,drive:stand[10]+.075*leanZ.x+.05*stun-.081*(mirror?guard:0)+.016*roam*calm,
+      pitch:stand[7]+(lean-.1)*motion+(leanZ.x<0?.2:.11)*leanZ.x-.1*rush-.4*dash+.27*stun
         -.14*(mirror?guard:0)+.014*breath-.3*land-(style===2?.75:.42)*tuck+.12*free*max(0,rise),
-      twist:neutral+.27*step-.21*stun+.07*roam*calm,
-      roll:stand[8]-.16*leanX.x-.06*sway-.13*stun-.034*drift*calm,spin:0,flip:0,over:0,hop:0,look:0,freed:0,home:0,stance:.042*guard,
+      twist:neutral+.27*hips*step-.21*stun+.07*roam*calm,
+      roll:stand[8]-.16*leanX.x-.06*wide*sway-.13*stun-.034*drift*calm,spin:0,flip:0,over:0,hop:0,look:0,freed:0,home:0,stance:.042*guard,
       strideBias:0,snap:stand[25],sheathed:0,
       // Where the left hand holds the weapon and how firmly, where the right one does, and how the weapon lies in it.
       along:stand[12],holds:pair?0:stand[13],grip:stand[5],turned:stand[27],open:stand[26],pick:0
@@ -9310,9 +9517,31 @@ function createFighter(hero,lite,look={}) {
       const w=free*(1-(style===2?.75:0)*sat(Math.abs(tumble)));
       aim(1,V(.5,.24+.2*rise,.03+.1*drop),V(.62,.42+.3*rise,.55),w);
       aim(0,V(-.5,.33+.17*rise,-.14-.12*tuck),V(-.75,.5,-.3),w);
+      if(kit.jump==='star'){
+        for(let i=0;i<2;i++){const d=2*i-1;aim(i,V(d*.5,.86,-.02),V(d*.5,.86,.1),tuck);feet[i].x+=.16*d*tuck;feet[i].y+=.18*tuck}
+        b.pitch+=.3*tuck
+      }else if(kit.jump==='split'){
+        feet[1].z-=.34*tuck;feet[0].z+=.3*tuck;feet[0].y+=.12*tuck;feet[1].y+=.12*tuck;b.pitch+=.2*tuck
+      }else if(kit.jump==='calm'){
+        // Hands stay where they were. It is only a jump.
+        aim(1,V(stand[0],stand[1],stand[2]),ray(stand[3],stand[4]),free*.85);aim(0,V(stand[14],stand[15],stand[16]),ray(stand[17],stand[18]),free*.85);
+        b.pitch+=.25*tuck
+      }else if(flipping&&kit.jump==='twirl'){for(let i=0;i<2;i++){const d=2*i-1;aim(i,V(d*.24,.4,-.3),V(d*.5,.8,-.1),tuck);feet[i].y+=.12*tuck}b.pitch+=.25*tuck}
       if(tumble)for(let i=0;i<2;i++){const d=2*i-1;aim(i,V(d*.3,.1,-.3),V(d*.85,.1,.45),free*sat(Math.abs(sin(tumble/2))*1.6))}
     }
-    if(dash>0){
+    // Each fighter gets out of the way in their own manner. Skills with a dash keep the slide.
+    const dodging=a==='dash'&&reactions.dodge(kit.dodge,{t:raw,w:dash,x:dx,z:dz,aim,feet},b);
+    if(dodging)for(const k of ['spin','flip','over'])left[k]=b[k];
+    else if(!(flipping&&kit.jump==='twirl'))for(const k of ['spin','flip','over']){
+      left[k]=(left[k]-TAU*Math.round(left[k]/TAU))*Math.exp(-dt*30);
+      if(Math.abs(left[k])<.01)left[k]=0
+    }
+    if(!dodging){
+      for(const k of ['spin','flip','over'])b[k]+=left[k];
+      // Nobody lands on their head: what is left of a roll finishes in the air.
+      b.hop+=.6*sat(max(Math.abs(left.flip),Math.abs(left.over))/PI)
+    }
+    if(dash>0&&!dodging){
       const x=dx||.002;
       b.shift+=.138*x*dash;b.roll-=.54*x*dash;b.pitch+=.351*max(0,dz)*dash;
       b.twist+=.482*x*dash;b.drive+=.102*dz*dash;b.strideBias+=.21*dash;
@@ -9405,20 +9634,24 @@ function createFighter(hero,lite,look={}) {
       }
     }
     if(fell){
-      // Thrown off both feet, flat on the back, one bounce, then still.
-      const knock=ease(fell/.1),bounce=(hard?.1:.055)*sin(PI*sat((fell-.45)/.24));
-      b.lift=mix(b.lift+(hard?.2:.06)*sin(PI*sat(fell/.4)),.2,dead)+bounce;
-      b.drive=mix(b.drive+.1*knock,.3,dead);b.shift=mix(b.shift,0,dead);
-      b.pitch=mix(b.pitch+.6*knock,1.46,dead)-1.5*bounce;
-      b.twist=mix(b.twist-.34*side*knock,.16*side,dead);b.roll=mix(b.roll-.22*side*knock,-.12*side,dead);
+      // Off both feet, down in one of several ways, one bounce, then still.
+      const {prone,hits:lands}=fall,knock=ease(fell/.1)*(1-dead),bounce=(hard?.1:.055)*sin(PI*sat((fell-lands)/.24)),face=prone?-1:1;
+      const quiet=fall===reactions.falls.knees?.25:1;
+      b.pitch+=.6*knock*quiet;b.twist-=.34*side*knock*quiet;b.roll-=.22*side*knock*quiet;b.drive+=.1*knock*quiet;
+      b.lift+=(hard?.2:.06)*quiet*sin(PI*sat(fell/.4));
+      if(quiet===1)for(let i=0;i<2;i++){const d=2*i-1;aim(i,V(d*.43,.5,-.4),V(d*.6,.62,-.5),ease(fell/.1))}
+      fall.pose?.(b,fell,side,dead,feet,aim);
+      b.lift=mix(b.lift,.2,dead)+bounce;b.drive=mix(b.drive,.3*face,dead);b.shift=mix(b.shift,0,dead);
+      b.pitch=mix(b.pitch,1.46*face,dead)-1.5*bounce*face;
+      b.twist=mix(b.twist,.16*side,dead);b.roll=mix(b.roll,-.12*side,dead);
+      if(prone){b.look=mix(b.look,.8*side,dead);b.snap=mix(b.snap,0,dead)}
       for(let i=0;i<2;i++){
         const d=2*i-1;
-        aim(i,V(d*.43,.5,-.4),V(d*.6,.62,-.5),knock);
-        aim(i,V(d*.6,.085-b.lift,.4+.16*i),V(d*.94,0,-.34),dead)
+        aim(i,V(d*(prone?.5:.6),.085-b.lift,prone?-.5-.2*i:.4+.16*i),V(d*.94,0,-.34),dead)
       }
       // The weapon drops flat on the deck.
       b.turned=mix(b.turned,PI/2,dead);
-      if(fell>.45&&fell-dt<=.45)cue.dust=1.5
+      if(fell>lands&&fell-dt<=lands)cue.dust=1.5
     }
     // The celebration of a match winner runs for as long as anyone looks. salute counts its seconds.
     if(ceremony){
@@ -9472,14 +9705,14 @@ function createFighter(hero,lite,look={}) {
         // Where the blow pushes: across, and back (+1) or forward when it came from behind.
         across=-sin(turn),away=-cos(turn);
       b.drive+=.13*now*away;b.shift+=.13*now*across+shake;b.lift-=.13*max(0,late);
-      b.pitch+=.42*now*away;b.roll-=.3*now*across;b.twist+=side*.42*now;
-      b.snap+=.62*late*away-.3*max(0,now-late)*away;b.stance+=.05*max(0,now);
+      b.roll-=.3*now*across;b.stance+=.05*max(0,now);
       const loose=max(0,late)*(blocked?0:1);
       for(let i=0;i<2;i++){
         const d=2*i-1;
         hands[i].x+=.13*d*loose;hands[i].y+=(.1+.12*(d===side))*loose;hands[i].z+=(blocked?.2:.1)*late
       }
-      b.holds*=1-min(1,1.5*loose);b.pitch=min(b.pitch,.95)
+      reactions.flinch(p.struck,p.i||0,b,{now,late,side,away,aim,feet});
+      b.holds*=1-min(1,1.5*loose);b.pitch=max(-.95,min(b.pitch,.95))
     }
     hip.position.set(b.shift,b.lift,b.drive);
     base.rotation.set(tumble+b.over,b.spin,b.flip,'YXZ');
@@ -9529,9 +9762,9 @@ function createFighter(hero,lite,look={}) {
         toe=.32*motion*(phase<planted?1-sat(phase/.07):smooth(.66,1,swing))-1.05*liftFoot*(1-.55*swing);
       const width=.218+stand[23]+b.stance;
       const ankle=V(d*width+travel*headingX*.57,
-        .12+liftFoot*(.144+.094*motion)+.17*rush*sin(PI*sat(swing*1.3)),
+        .12+liftFoot*(.144+.094*motion)*knee+.17*rush*sin(PI*sat(swing*1.3)),
         -d*(stand[24]*(1-motion)+b.strideBias)+travel*headingZ).add(feet[i]);
-      if(dash){
+      if(dash&&!dodging){
         // Push off one foot and slide on the other, split along the escape line.
         const lead=(Math.abs(dx)>.35?d*dx>0:i===1)?1:-1;
         ankle.x+=.35*dx*lead*dash;ankle.z+=(.37*dz*lead+.05*d)*dash;if(lead<0)ankle.y+=.11*dash
@@ -9564,8 +9797,8 @@ function createFighter(hero,lite,look={}) {
       if(zip){const k=pulse(.34,primary-.04,.75,.95);ankle.z-=(i?.88:.76)*k;ankle.y+=(i?.5:.37)*k;ankle.x*=1-.4*k}
       if(snare&&i===0)ankle.z+=.244*pulse(0,.26,.61,.928);
       if(fell){
-        ankle.y+=.42*sin(PI*sat((fell-.08)/.4))*(1-.4*dead);ankle.z-=.2*sat(fell/.3)*(1-dead);
-        ankle.lerp(V(.2*d,i?.11:.115,i?-.5:-.26),dead)
+        if(fall!==reactions.falls.knees){ankle.y+=.42*sin(PI*sat((fell-.08)/.4))*(1-.4*dead);ankle.z-=(fall.prone?-.1:.2)*sat(fell/.3)*(1-dead)}
+        ankle.lerp(fall.prone?V(.17*d,.12,i?.62:.56):V(.2*d,i?.11:.115,i?-.5:-.26),dead)
       }
       // Keep a planted sole at a fixed arena coordinate through torso
       // rotation and root motion. Release on toe-off or beyond leg reach.
@@ -9607,9 +9840,9 @@ function createFighter(hero,lite,look={}) {
           legPart.pin.x=p.x+u*c+v*s;legPart.pin.z=p.z+v*c-u*s
         }
       }
-      chain(thigh,shin,socket,ankle,V(.363*d,0,-1).lerp(V(.25*d,1,-.1),dead),.438,.414);
+      chain(thigh,shin,socket,ankle,V(.363*d,0,-1).lerp(fall.prone?V(d,.15,-.1):V(.25*d,1,-.1),dead),.438,.414);
       foot.position.copy(ankle);
-      foot.rotation.set(toe-.405*(air-free)-.75*free*max(0,rise)-.3*tuck+.2*drop+(i?1.15:.05)*dead,localYaw,0,'YXZ');
+      foot.rotation.set(toe-.405*(air-free)-.75*free*max(0,rise)-.3*tuck+.2*drop+(fall.prone?-1.2:i?1.15:.05)*dead,localYaw,0,'YXZ');
       foot.userData.planted=!!legPart.pin&&!legPart.pin.turn;
     }
     // The right hand first: it carries the weapon that the left one may hold on to.
@@ -11683,7 +11916,7 @@ function makeWorld(canvas,looks=[]){
  function blows(q,events){
    const last=events?.findLast(e=>e.i===q.i&&(e.type==='cut'||e.type==='hit'||e.type==='block')&&e.at<=clock);
    const own=q.action==='swing'&&events?.findLast(e=>e.i===q.i&&e.type==='trace'&&e.at<=clock&&e.at>=clock-(q.elapsed||0)-1e-6);
-   return {struck:last&&clock-last.at<.8?{at:last.at,heavy:last.heavy,arrow:last.type==='hit',blocked:last.type==='block',attackYaw:last.attackYaw}:null,
+   return {struck:last&&(clock-last.at<.8||q.action==='dead')?{at:last.at,heavy:last.heavy,arrow:last.type==='hit',blocked:last.type==='block',attackYaw:last.attackYaw}:null,
      landed:own&&['hit','heavy','block'].includes(own.outcome)?own.outcome:''}
  }
  function draw(state,me,dt,reset,exhibit,index=0){
