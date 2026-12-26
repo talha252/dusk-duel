@@ -3,9 +3,9 @@
 const assert=require('node:assert/strict'),path=require('node:path'),{execFileSync}=require('node:child_process');
 const {players,styles}=require('../tools/players.cjs');
 const source=['engine','modes','tuning'].map(name=>require('../tools/source.cjs')(name+'.js')).join('\n;');
-const names='roster,skillById,moveSpec,moveNames,unavailable,skillCost,mobility,canBreak,canFeint,createDuel,STILL,tunables,tune,changedValues,recordFight,openReplay,trainingDuel,dummyHabits';
+const names='roster,skillById,moveSpec,moveNames,unavailable,skillCost,mobility,canBreak,canFeint,createDuel,STILL,tunables,tune,changedValues,recordFight,openReplay,studyReplay,trainingDuel,dummyHabits';
 const game=Function('gameVersion',source+';return {'+names+'}')('v0.9.1');
-const {roster,skillById,createDuel,STILL,tunables,tune,changedValues,recordFight,openReplay,trainingDuel,dummyHabits}=game;
+const {roster,skillById,createDuel,STILL,tunables,tune,changedValues,recordFight,openReplay,studyReplay,trainingDuel,dummyHabits}=game;
 let n=1;Math.random=()=>(n=Math.imul(n,16807)%2147483647,(n>>>0)/4294967296);
 
 // Values stay in range, forget nothing and go back to normal.
@@ -31,12 +31,40 @@ for(let k=0;k<16;k++){
  const replay=openReplay(file);while(replay.g.stage!=='over')replay.tick();
  assert(replay.exact(),'fight '+k);assert.deepEqual(changedValues(),file.values);
  assert.deepEqual(Object.keys(file).sort(),['builds','end','game','health','heroes','rows','score','seat','ticks','values','version'].sort());
- if(!k)for(const bad of [null,{},{...file,version:'<b>'},{...file,heroes:[0]},{...file,heroes:[99,0],values:{'drift.damage':25}},{...file,heroes:[1,1]},{...file,rows:[[1,0]]},{...file,ticks:'9'}]){
+ if(!k)for(const bad of [null,{},{...file,version:'<b>'},{...file,heroes:[0]},{...file,heroes:[99,0],values:{'drift.damage':25}},{...file,heroes:[1,99]},{...file,rows:[[1,0]]},{...file,ticks:'9'},{...file,ticks:1e9}]){
    tune();assert.throws(()=>openReplay(bad),/not a Dusk Duel replay/);assert.deepEqual(changedValues(),{},'a refused file changes no rules')
  }
 }
 tune();
 console.log('PASS sixteen fights replay exactly, and other files are refused');
+
+// The study of a replay adds up to the fight, and other values change it round by round.
+const sample=(pair,end)=>{const film=recordFight(pair,[]),{g,tick}=createDuel(pair,[],film);film.begin(g);while(!end(g))tick();return JSON.parse(JSON.stringify(film.save(g)))};
+let turned=0,cut=0;
+for(let k=0;k<12;k++){
+ const pair=[k%11,k===5?5:(k+4)%11],file=sample(pair,g=>g.stage==='over'),real=studyReplay(file);
+ assert(real.exact);assert.deepEqual(real.score,file.score);assert.equal(real.rounds.at(-1).to,file.ticks);
+ real.rounds.forEach((r,n)=>{
+   const lost=[0,1].map(i=>roster[pair[i]].life-r.hp[i]),hits=real.log.filter(e=>e.kind==='hit'&&e.round===n+1);
+   for(const i of [0,1]){const sum=hits.filter(e=>e.i===1-i).reduce((a,e)=>a+e.amount,0);assert(sum>=lost[i],'round '+n)}
+   const run=openReplay(file);while(run.at<r.at)run.tick();assert.equal(run.g.stage,'fight','at names the first tick of the round')
+ });
+ // Splitting the controls by round changes nothing while the values are the same.
+ const again=studyReplay(file,{plan:real.rounds});
+ assert.deepEqual([again.score,again.samples,again.log],[real.score,real.samples,real.log]);
+ const name=roster[pair[0]].name.toLowerCase().replaceAll(' ',''),t=tunables.get(name+'.health');
+ const weak=studyReplay(file,{values:{[t.name]:t.min},plan:real.rounds});
+ assert.equal(weak.samples[1][0],t.min);assert(weak.rounds.length<=real.rounds.length);
+ assert(weak.rounds.every((r,n)=>r.from===real.rounds[n].from&&r.to<=real.rounds[n].to&&r.done));
+ const strong=studyReplay(file,{values:{[t.name]:t.max},plan:real.rounds});
+ for(const r of strong.rounds)if(r.cut){cut++;assert.equal(r.winner,Math.sign(r.hp[1]/roster[pair[1]].life-r.hp[0]/roster[pair[0]].life)>0?1:0)}
+ if(String(weak.score)!==String(real.score))turned++;
+ tune()
+}
+assert(turned>2&&cut>2,turned+' results changed, '+cut+' rounds ran out of controls');
+// A match that somebody left ends where it was left, also right after a round.
+for(const end of [g=>g.stage==='fight'&&g.t>12,g=>g.round===2&&g.stage==='ready'])assert(studyReplay(sample([0,1],end)).exact);
+console.log('PASS a study adds up to its fight, and changed values keep every round at its own controls');
 
 // The dummy does what the menu says. The player never dies, and learns who can act first.
 const seen={};

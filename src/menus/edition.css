@@ -242,14 +242,13 @@
 }
 
 /* Test address only: other values, replays and feedback. */
-#game.watching :is(#touch,#specials){visibility:hidden}
 #panel:has(#tuneRows){width:min(100%,720px)}
 #panel:has(#tuneRows) .switch{grid-template-columns:repeat(3,1fr)}
-#tuneRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 18px}
-#tuneRows h3{grid-column:1/-1;margin:10px 0 0;color:#ffe1a7;font:700 16px Dusk,serif}
-#tuneRows label{display:grid;grid-template-columns:1fr auto;gap:0;margin:0;padding:0;font-size:13px;color:#d5e0e4}
-#tuneRows output{font-weight:700;font-variant-numeric:tabular-nums}#tuneRows output.changed{color:#8ff0b4}
-#tuneRows input{grid-column:1/-1;width:100%;height:28px;accent-color:#d5ae68;touch-action:pan-y}
+.tuneRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 18px}
+.tuneRows h3{grid-column:1/-1;margin:10px 0 0;color:#ffe1a7;font:700 16px Dusk,serif}
+.tuneRows label{display:grid;grid-template-columns:1fr auto;gap:0;margin:0;padding:0;font-size:13px;color:#d5e0e4}
+.tuneRows output{font-weight:700;font-variant-numeric:tabular-nums}.tuneRows output.changed{color:#8ff0b4}
+.tuneRows input{grid-column:1/-1;width:100%;height:28px;accent-color:#d5ae68;touch-action:pan-y}
 .changedRules{color:#8ff0b4!important}.changedRules b{display:block}
 #tuneSummary code{user-select:all;overflow-wrap:anywhere}
 #panel .filePick{display:grid;place-items:center;cursor:pointer}.filePick input{position:absolute;opacity:0;width:1px;height:1px}.filePick:focus-within{outline:2px solid #ffe1a7}

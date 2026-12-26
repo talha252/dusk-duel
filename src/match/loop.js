@@ -22,6 +22,13 @@ function impactPose(g,after,now){
 }
 // A blow waits for another player's screen. Show it at once, and report it at once.
 function touching(){return state.fx.some(f=>f.type==='touch'&&f.id>lastFX)}
+const seatTone=k=>k!==me&&picks[0]===picks[1]?'#ff8a78':tones[picks[k]];
+function nameBars(){
+ for(const [id,k] of [['mine',me],['theirs',1-me]]){
+   $(id).className='bar';$(id).style.setProperty('--tone',seatTone(k));
+   $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(replayRun?'':me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'+dodgeMeter
+ }
+}
 function start(i){
  closeRecord('left');
  heldPose=null;shown=undefined;
@@ -47,10 +54,7 @@ function start(i){
  showTeamBoard();
  $('locationName').hidden=!!trainingRun;
  if(!trainingRun)faceOff();
- if(!teamMatch)for(const [id,k] of [['mine',me],['theirs',1-me]]){
-   $(id).className='bar';$(id).style.setProperty('--tone',same&&k!==me?'#ff8a78':tones[picks[k]]);
-   $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(replayRun?'':me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'+dodgeMeter
- }
+ if(!teamMatch)nameBars();
  if(trainingRun)trainingMeter();
  frameId=requestAnimationFrame(frame)
  reportDuel(true);
@@ -65,7 +69,6 @@ function finish(){
  const party=!$('victoryStage').hidden;hideVictory();
  stopScore();
  if(party)curtainCall(currentVenue());
- if(replayRun){replayOver();return}
  recordFrame(performance.now());closeRecord('done');
  if(testing&&recorder)lastFight=recorder.save(state);
  const won=state.winner===(teamMatch?me>>1:me),decided=!coach&&state.winner!==-1,changed=rulesNote();
@@ -181,7 +184,8 @@ function frame(now){
  reportDuel();
  scoreMusic(venue);
  if(coach&&updateCoach(now))return;
- if(state.stage==='over'){finish();return}
+ if(replayRun)paintReplay();
+ else if(state.stage==='over'){finish();return}
  frameId=requestAnimationFrame(frame)
 }
 function label(el,v){if(el.textContent!==String(v))el.textContent=v}

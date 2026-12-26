@@ -30,8 +30,23 @@ With 100 matches, a fighter who wins half of them can show anything from 40% to 
 Select **TEST** on the title screen. The button only exists on addresses that start with `test-` and on `localhost`.
 
 - **Values.** Sliders set the health, speed, first strike and bow of every fighter, and the damage, cooldown and stamina of every skill, from half to one and a half times the normal value. They count from the next fight. A friend you host gets the same values, and both of you see **Changed rules**. These fights give no XP and stay out of the statistics and the feedback. Team Duels with more than one person use the normal values. **Copy for the lab** gives the command that tries the same values in the lab.
-- **Replays.** Watch the last fight again from both sides and in slow motion, or save it as a small file. The file holds the version, fighters, values and controls, but no names. It plays back correctly only in the version it comes from.
+- **Replays.** [Watch the last fight again](#watch-a-replay), save it as a small file or open a saved one. The file holds the version, fighters, values and controls, but no names.
 - **Feedback.** After a match with normal values the game asks whether it was fair, whether it was fun and what felt too strong. **Feedback** shows the sums for every version and matchup.
+
+### Watch a replay
+
+The player shows both fighters' health, stamina, dodges, cooldowns, current move and pressed controls in every tick. The chart below has health as thick lines, stamina as thin ones and a stroke at the bottom for every hit. Drag on it to go anywhere.
+
+| Control | What it does |
+| --- | --- |
+| **−1**, **+1** and the speed | One tick (1/60 s) back or forward, and playing at 0.1 to 4 times the speed. Space plays and pauses. The arrow keys go one second back or forward, with Shift one tick |
+| **Moves** | Every hit, block, parry and dodge with its time. Choose a line to go there |
+| **Damage** | What each move did in the whole fight |
+| **What if** | Sliders for the values of both fighters. The fight runs again at once, and a table compares every round with the real one |
+
+**What if** keeps the controls: both fighters press the same buttons at the same moments of each round. Real players would react to the change, so use it to understand one fight and the [balance lab](#balance-lab) to judge a value. If a round lasts longer than it did, its recorded controls run out, and more health wins.
+
+A replay plays correctly only in the version it comes from. In another one the player says that the fight comes out differently. The admin panel of the hosted game opens [match records](architecture.md#match-records) here with a link that also works on the live address.
 
 ## Balance lab
 

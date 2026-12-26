@@ -24,7 +24,8 @@ The game version is in `tools/pack.py`. Only the release commit [changes it](CON
 | Career, equipment or accounts | `src/menus/progress.js`, `src/menus/progress.css`, `src/menus/cloud.js`, `deploy/profiles.py` | `node test/progress08.cjs`, `node test/saves083.cjs`, `node test/signup095.cjs`, `python3 test/profile08.py`, then check saves in separate profiles |
 | Fighter cards and attributes | `src/menus/cards.js`, `src/menus/cards.css` | `node test/cards087.cjs` after every balance change, `node test/hud082.cjs` |
 | Training dummy and damage log | `src/lessons/training.js`, `trainingDuel()` in `src/combat/modes.js` | `node test/training08.cjs`, `node test/lab091.cjs` |
-| Changed values, replays, feedback, the feedback link | `src/reports/tuning.js`, `src/reports/testing.js`, `deploy/usage.py` | `node test/lab091.cjs`, `node test/hud082.cjs`, `python3 test/usage086.py` |
+| Changed values, feedback, the feedback link | `src/reports/tuning.js`, `src/reports/testing.js`, `deploy/usage.py` | `node test/lab091.cjs`, `node test/hud082.cjs`, `python3 test/usage086.py` |
+| Replays and their player | `openReplay()` and `studyReplay()` in `src/reports/tuning.js`, `src/reports/replay.js`, `src/reports/replay.css` | `node test/lab091.cjs`, `node test/hud082.cjs`, then open a replay at desktop and phone sizes |
 | Balance lab and its players | `tools/lab.cjs`, `tools/players.cjs` | `node test/lab091.cjs` |
 | Poses, movement or contact | `src/fighters/moves.js` for a fighter's own motions, `src/fighters/poses.js` for other skills, `src/fighters/fighters.js` for the rig and everything between skills, `src/scene/effects.js` for effects | `node test/poses05.cjs` and inspect the move viewer |
 | Faces, hair, clothes and weapons in the hand | `src/fighters/people.js`, `src/fighters/heads.js`, `src/fighters/hair.js`, `src/fighters/clothes.js`, `src/fighters/costume.js`, `src/fighters/cloth.js` | `node test/cast094.cjs`, then look at the fighter from all sides |

@@ -1063,14 +1063,13 @@ kbd{display:inline-block;min-width:25px;text-align:center;font:700 14px/1.3 DM,s
 }
 
 /* Test address only: other values, replays and feedback. */
-#game.watching :is(#touch,#specials){visibility:hidden}
 #panel:has(#tuneRows){width:min(100%,720px)}
 #panel:has(#tuneRows) .switch{grid-template-columns:repeat(3,1fr)}
-#tuneRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 18px}
-#tuneRows h3{grid-column:1/-1;margin:10px 0 0;color:#ffe1a7;font:700 16px Dusk,serif}
-#tuneRows label{display:grid;grid-template-columns:1fr auto;gap:0;margin:0;padding:0;font-size:13px;color:#d5e0e4}
-#tuneRows output{font-weight:700;font-variant-numeric:tabular-nums}#tuneRows output.changed{color:#8ff0b4}
-#tuneRows input{grid-column:1/-1;width:100%;height:28px;accent-color:#d5ae68;touch-action:pan-y}
+.tuneRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 18px}
+.tuneRows h3{grid-column:1/-1;margin:10px 0 0;color:#ffe1a7;font:700 16px Dusk,serif}
+.tuneRows label{display:grid;grid-template-columns:1fr auto;gap:0;margin:0;padding:0;font-size:13px;color:#d5e0e4}
+.tuneRows output{font-weight:700;font-variant-numeric:tabular-nums}.tuneRows output.changed{color:#8ff0b4}
+.tuneRows input{grid-column:1/-1;width:100%;height:28px;accent-color:#d5ae68;touch-action:pan-y}
 .changedRules{color:#8ff0b4!important}.changedRules b{display:block}
 #tuneSummary code{user-select:all;overflow-wrap:anywhere}
 #panel .filePick{display:grid;place-items:center;cursor:pointer}.filePick input{position:absolute;opacity:0;width:1px;height:1px}.filePick:focus-within{outline:2px solid #ffe1a7}
@@ -1465,6 +1464,51 @@ nav button:hover,nav button:focus-visible{color:#ffd9a0;transform:translateY(-2p
 }
 /* An open group needs the room of this button on a phone held sideways. */
 @media(max-height:480px){.choices:has([aria-expanded=true]) #ranked{display:none}}
+/* The player of replays. The fight stays in the middle, both fighters' numbers under their bars, time and controls below. */
+#game.watching :is(#touch,#specials,#breaker,#shortcuts,#status,#locationName,#pauseGame,#chain){display:none!important}
+#replay,#replayCards{font:600 13px/1.4 DM,sans-serif;color:#e7edef;font-variant-numeric:tabular-nums;touch-action:manipulation}
+#replayCards{position:absolute;top:calc(clamp(14px,4vh,52px) + 78px);left:50%;transform:translateX(-50%);width:min(94%,1250px);display:flex;justify-content:space-between;pointer-events:none}
+#replayCards>div{width:min(47%,235px);background:#081520d9;border-top:3px solid var(--tone);border-radius:4px;padding:7px 10px}
+#replayCards .numbers{display:flex;justify-content:space-between;flex-wrap:wrap;column-gap:8px;color:#b9c7cf}#replayCards b{color:#fff}
+#replayCards .now{font-weight:700;color:#ffe1a7;min-height:20px}#replayCards small{color:#b9c7cf;font-size:12px}
+#replayCards ul{list-style:none;margin:3px 0;padding:0}#replayCards li{display:flex;justify-content:space-between}
+#replayCards li b{color:#8ff0b4}#replayCards .wait b{color:#b9c7cf}#replayCards .tired b{color:#ffb492}
+#replayCards :is(.flags,.pressed){display:flex;flex-wrap:wrap;gap:4px;min-height:22px}
+#replayCards i{font-style:normal;color:#9effe5}#replayCards kbd{font:700 11px/18px DM,sans-serif;padding:0 6px;background:#ffe1a7;color:#0b1822;border-radius:3px}
+#replay{position:absolute;inset:auto 0 0;padding:8px max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:#07121bee;border-top:1px solid #d5ae6866}
+#replayNote{margin:0 0 6px;color:#ffd08a}
+#replayTrack{position:relative;height:clamp(44px,9vh,84px)}
+#replayTrack svg{position:absolute;inset:0;width:100%;height:100%;background:#0d1c27;border-radius:4px}
+#replayTrack path{fill:none;stroke:var(--tone);vector-effect:non-scaling-stroke}
+#replayTrack .hp{stroke-width:2.5}#replayTrack .sp{stroke-width:1;opacity:.5}#replayTrack .blow{stroke-width:3}#replayTrack .round{stroke:#ffffff55;stroke-dasharray:3 3}
+#replayTrack::after{content:'';position:absolute;top:0;bottom:0;left:calc(100%*var(--at));width:2px;margin-left:-1px;background:#fff;pointer-events:none}
+/* The native slider lies over the chart. Its thumb has no width, so it points exactly at the line. */
+#replayAt{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;background:none;cursor:pointer;touch-action:none}
+#replayAt::-webkit-slider-thumb{appearance:none;width:1px;height:1px;opacity:0}#replayAt::-moz-range-thumb{width:1px;height:1px;border:0;opacity:0}
+#replayAt:focus-visible{outline:2px solid #ffe1a7}
+#replayKeys{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}
+#replayKeys button,#replaySpeed,#replayReset{min-height:40px;min-width:40px;padding:4px 11px;border:1px solid #d9bd8666;border-radius:4px;background:#101f2a;color:#f3ead6;font:700 14px DM,sans-serif;display:grid;place-items:center}
+#replayKeys [aria-pressed=true]{background:#ffe1a7;color:#0b1822}#replayKeys svg{width:20px;height:20px}
+#replayTime{flex:1;min-width:92px;color:#ffe1a7;font-weight:700}
+#replaySheet{position:absolute;right:14px;bottom:calc(100% + 10px);width:min(380px,calc(100% - 28px));max-height:clamp(190px,100vh - 450px,460px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:12px;background:#07121bf5;border:1px solid #d5ae6866;border-radius:6px;touch-action:pan-y}
+#replaySheet[data-tab=log]{overflow:hidden;display:flex;flex-direction:column}#replaySheet[hidden]{display:none}
+#replaySheet p{color:#b9c7cf;margin:8px 0}#replaySheet h3{margin:12px 0 6px;font:700 16px Dusk,serif}#replaySheet .tuneRows h3{font-size:14px;margin-bottom:0}
+.replayAll{display:flex;gap:7px;align-items:center;margin-bottom:8px}.replayAll input{accent-color:#d5ae68}
+.replayRows{overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.replayRows button{display:grid;grid-template-columns:74px 1fr auto;gap:8px;align-items:baseline;width:100%;padding:6px;border:0;border-bottom:1px solid #ffffff12;font:inherit;text-align:left;justify-content:stretch}
+.replayRows time,.replayRows small{color:#b9c7cf}.replayRows .move span{opacity:.75}.replayRows .here{background:#ffe1a72b}
+#replaySheet .share{display:grid;grid-template-columns:1fr auto 44px;gap:8px;padding:5px 7px;margin-bottom:4px;background:linear-gradient(to right,color-mix(in srgb,var(--tone) 35%,transparent) var(--share),#ffffff0a var(--share))}
+#replaySheet .share strong{text-align:right}
+#replaySheet table{width:100%;border-collapse:collapse;text-align:left}#replaySheet :is(td,th){padding:4px 6px 4px 0;vertical-align:top;border-bottom:1px solid #ffffff1c}#replaySheet td small{white-space:nowrap;color:#b9c7cf}
+@media(max-aspect-ratio:4/5){
+ #replayCards{top:calc(3% + 66px);font-size:12px}#replayCards>div{width:48%;box-sizing:border-box;padding:5px 7px}
+ #replaySheet{max-height:36vh}#replayKeys button,#replaySpeed{padding:4px 9px}#replayKeys :is([data-sheet],#replayTurn,#replaySave){order:1}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #replayCards{top:calc(2% + 46px);font-size:11px;width:98%}#replayCards>div{width:180px;padding:4px 7px}#replayCards .flags{min-height:0}
+ #replay{padding-top:4px}#replayTrack{height:34px}#replayKeys{margin-top:4px;flex-wrap:nowrap}#replayKeys button,#replaySpeed{min-height:34px;padding:2px 8px;font-size:12px}
+ #replaySheet{max-height:50vh;right:auto;left:50%;transform:translateX(-50%);width:min(380px,calc(100% - 400px))}
+}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -15090,32 +15134,86 @@ function recordFight(heroes,builds,seat=0){
      score:[...g.score],end:g.players.map(p=>p.hp)})
  }
 }
-// Runs a saved fight under its own values. tick() ignores controls, so it fits wherever a duel does.
-function openReplay(file){
+// Runs a saved fight. tick() ignores controls, so it fits wherever a duel does.
+// With other values than its own, a round may end earlier or later than it did. plan is then `rounds` of the real fight,
+// so that every round starts with its own controls. If they run out before a knockout, more health wins, as when time is up.
+function openReplay(file,{values=file?.values,plan=null,watch=null}={}){
  const pair=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite);
- const fighters=a=>pair(a)&&a[0]!==a[1]&&a.every(n=>Object.hasOwn(roster,n));
+ const fighters=a=>pair(a)&&a.every(n=>Object.hasOwn(roster,n));
  if(file?.game!=='Dusk Duel'||!/^v[\d.]{1,12}$/.test(file.version)||!fighters(file.heroes)||![file.health,file.score,file.end].every(pair)||
-   !Number.isInteger(file.ticks)||!Array.isArray(file.rows)||!file.rows.every(r=>Array.isArray(r)&&(r.length===9||r.length===8)&&r.every(Number.isFinite)&&(r[1]===0||r[1]===1)))
+   !(Number.isInteger(file.ticks)&&file.ticks<=longestReplay)||!Array.isArray(file.rows)||!file.rows.every(r=>Array.isArray(r)&&(r.length===9||r.length===8)&&r.every(Number.isFinite)&&(r[1]===0||r[1]===1)))
    throw Error('This is not a Dusk Duel replay.');
- tune(file.values);
- const {g,tick}=createDuel(file.heroes,file.builds),now=[STILL(),STILL()];
+ tune(values);
+ const {g,tick}=createDuel(file.heroes,file.builds,watch),now=[STILL(),STILL()],rounds=[];
  let n=0,at=0;
  g.players.forEach((p,i)=>{p.hp=clamp(file.health[i],1,roster[p.hero].life)});
- return {g,file,speed:1,
-   exact:()=>String([g.score,g.players.map(p=>p.hp)])===String([file.score,file.end]),
+ // What both fighters hold down in tick n of all fighting.
+ const read=()=>{
+   for(;file.rows[at]?.[0]<=n;at++){
+     const [,i,keys,x,z,skill,lag,hitToken,aim=0]=file.rows[at];
+     now[i]={x,z,skill,lag,hitToken,aim};replayKeys.forEach((k,bit)=>{now[i][k]=!!(keys>>bit&1)})
+   }
+ };
+ // at counts every tick, also those between the rounds. rounds has the first and last tick of fighting in each round.
+ return {g,file,now,rounds,at:0,speed:1,
+   exact(){
+     const left=g.players.map(p=>p.hp),fresh=g.players.map(p=>roster[p.hero].life);
+     // A match that was left right after a round had already filled up the health for the next one.
+     return String(g.score)===String(file.score)&&[left,fresh].some(hp=>String(hp)===String(file.end))
+   },
    tick(){
-     if(n>=file.ticks&&(g.stage==='fight'||g.stage==='result'&&g.count<=STEP)){g.stage='over';return}
+     if(g.stage==='over')return;
+     if(g.stage==='result'&&g.count<=STEP&&(plan?!plan[g.round]:n>=file.ticks)){g.stage='over';return}
      if(g.stage==='fight'){
-       n++;
-       for(;file.rows[at]?.[0]===n;at++){
-         const [,i,keys,x,z,skill,lag,hitToken,aim=0]=file.rows[at];
-         now[i]={x,z,skill,lag,hitToken,aim};replayKeys.forEach((k,bit)=>{now[i][k]=!!(keys>>bit&1)})
+       const recorded=plan?.[g.round-1];
+       if(rounds.length<g.round){
+         if(recorded){n=recorded.from;at=0;now.fill(STILL());read()}
+         rounds.push({from:n,to:n,done:false,cut:false})
        }
+       const round=rounds.at(-1);
+       if(n>=(recorded?recorded.to:file.ticks)){
+         if(!recorded?.done){g.stage='over';return}
+         round.cut=true;g.clock=0;now.fill(STILL())
+       }else{n++;read()}
+       round.to=n
      }
-     tick(now.map(a=>({...a,seen:g.t-(a.lag||0)*STEP})))
+     this.at++;
+     tick(now.map(a=>({...a,seen:g.t-(a.lag||0)*STEP})));
+     if(g.stage==='result')rounds.at(-1).done=true
    }
  }
 }
+const longestReplay=1e5; // Ticks of fighting, about 22 full rounds. The file may come from anywhere.
+
+// Runs a whole replay at once, in about ten milliseconds, and notes what the player of replays shows. Every `at` is
+// the tick after which something is true, so running a replay to that tick shows it.
+function studyReplay(file,options={}){
+ const samples=[],log=[],rounds=[];
+ let last=0,before=[],fighting=0;
+ const run=openReplay(file,{...options,watch:{damage(target,move,amount,t,burn){
+   note('hit',1-target,{text:names[1-target].get(move)||move||'Hit',amount,burn,left:g.players[target].hp})
+ }}}),{g}=run,names=file.heroes.map(moveNames);
+ function note(kind,i,more){log.push({at:run.at,round:g.round,seconds:(run.at-fighting)*STEP,kind,i,...more})}
+ while(g.stage!=='over'){
+   const was=g.stage;
+   run.tick();
+   if(was!=='fight'&&g.stage==='fight'){fighting=run.at;rounds.push({at:run.at,seconds:0,winner:-1,hp:null})}
+   for(const f of g.fx)if(f.id>last){last=f.id;if(replayWords[f.type])note('defense',f.i,{text:replayWords[f.type]})}
+   if(was==='fight')g.players.forEach((p,i)=>{
+     const move=p.action==='shoot'?'bow':moveSpec(p)?.id,step=(move||p.action)+p.combo;
+     if(step!==before[i]&&(move||p.action==='dash'||p.action==='guard'))note('move',i,{text:move?names[i].get(move)||move:p.action==='dash'?'Dodge':'Guard'});
+     before[i]=step
+   });
+   if(was==='fight'&&g.stage!=='fight')Object.assign(rounds.at(-1),{seconds:(run.at-fighting)*STEP,winner:g.stage==='result'?g.winner:-1,hp:g.players.map(p=>p.hp)});
+   samples[run.at]=g.players.flatMap(p=>[p.hp,p.sp])
+ }
+ samples[0]=samples[1]||[0,0,0,0];
+ rounds.forEach((r,k)=>Object.assign(r,run.rounds[k]));
+ return {run,file,samples,log,rounds,total:run.at,score:[...g.score],exact:run.exact()}
+}
+// Events of the engine that the log of a replay names.
+const replayWords={block:'Blocked',parry:'Parried',break:'Guard broken',perfect:'Perfect dodge',breaker:'Combo break',feint:'Feint',whiff:'Missed',
+ counter:'Counter',reflect:'Reflected an arrow',snare:'Snared',stuck:'Stuck',jump:'Jump'};
 
 ;
 // src/online/referee.js
@@ -15238,26 +15336,28 @@ function openDamageLog(){
 // src/reports/testing.js
 // The TEST button on the test address: try other values, watch and save fights, read what testers answered.
 const testing=location.hostname.startsWith('test-')||['localhost','127.0.0.1'].includes(location.hostname);
-let myValues={},recorder=null,lastFight=null,replayRun=null;
+let myValues={},recorder=null,lastFight=null;
 const ownerOf=t=>skillById[t.name.split('.')[0]]?.name||roster[t.hero].name;
 function rulesNote(){
  const changes=Object.keys(changedValues()).map(name=>{const t=tunables.get(name);return ownerOf(t)+' · '+t.label+' '+t.read()+' instead of '+t.base});
  return changes.length?'<p class="sub changedRules"><b>Changed rules</b>'+changes.join('<br>')+'</p>':''
 }
+const valueRows=hero=>[...tunables.values()].filter(t=>t.hero===hero).map((t,i,all)=>
+ (i&&ownerOf(all[i-1])===ownerOf(t)?'':'<h3>'+ownerOf(t)+'</h3>')+
+ '<label>'+t.label+'<output></output><input type="range" data-value="'+t.name+'" min="'+t.min+'" max="'+t.max+'" step="'+t.step+'" value="'+t.read()+'"></label>').join('');
+function paintValue(input){
+ const t=tunables.get(input.dataset.value),out=input.previousElementSibling;
+ out.textContent=t.read();out.classList.toggle('changed',t.read()!==t.base)
+}
 // Each page of the test tools is a pair: its markup, and what makes it work once it is on the screen.
 const valuesPage=hero=>'<p class="sub">Changed values also apply to a friend you host. These fights give no XP and count in no statistics or feedback.</p>'+
  '<label class="setting">Values of<select id="tuneHero">'+roster.map((r,i)=>'<option value="'+i+'"'+(i===hero?' selected':'')+'>'+r.name+'</option>').join('')+'</select></label>'+
- '<div id="tuneRows">'+[...tunables.values()].filter(t=>t.hero===hero).map((t,i,all)=>
-   (i&&ownerOf(all[i-1])===ownerOf(t)?'':'<h3>'+ownerOf(t)+'</h3>')+
-   '<label>'+t.label+'<output></output><input type="range" data-value="'+t.name+'" min="'+t.min+'" max="'+t.max+'" step="'+t.step+'" value="'+t.read()+'"></label>').join('')+'</div>'+
+ '<div id="tuneRows" class="tuneRows">'+valueRows(hero)+'</div>'+
  '<div id="tuneSummary"></div>'+action('tuneReset','Back to normal',true)+action('tuneCopy','Copy for the lab',true);
 function useValues(hero){
  const rows=[...panel.querySelectorAll('#tuneRows input')];
  const paint=()=>{
-   for(const input of rows){
-     const t=tunables.get(input.dataset.value),out=input.previousElementSibling;
-     out.textContent=t.read();out.classList.toggle('changed',t.read()!==t.base)
-   }
+   rows.forEach(paintValue);
    $('tuneSummary').innerHTML=rulesNote();
    $('tuneReset').disabled=$('tuneCopy').disabled=!Object.keys(myValues).length
  };
@@ -15271,7 +15371,7 @@ function useValues(hero){
  });
  paint()
 }
-const replaysPage=()=>'<p class="sub">The last fight you hosted or played alone. A file holds the controls, no names.</p>'+
+const replaysPage=()=>'<p class="sub">The last fight you hosted or played alone, with stamina, every move and other values to try. A file holds the controls, no names.</p>'+
  action('watchLast','Watch the last fight',true)+action('saveLast','Save the last fight',true)+
  '<label class="second filePick">Open a saved fight<input id="openFight" type="file" accept=".json,application/json"></label><p class="sub" id="replayNote" role="status"></p>';
 function useReplays(){
@@ -15293,25 +15393,12 @@ function saveFight(file){
  a.href=url;a.download='dusk-duel-'+file.heroes.map(h=>roster[h].name.toLowerCase().replaceAll(' ','')).join('-')+'.json';a.click();
  setTimeout(()=>URL.revokeObjectURL(url),1e4)
 }
-function watchFight(file,seat=file?.seat===1?1:0){
- if(!ensureWorld())return;
- replayRun=openReplay(file); // throws before it changes anything
- picks=[...file.heroes];solo=null;format='classic';route=[homeArena];start(seat)
-}
-function replayOver(){
- const {file,exact}=replayRun,seat=me;
- modal('End of the replay',(exact()?'':'<p class="sub">The end differs from the saved fight'+(file.version===gameVersion?', because this browser calculates slightly differently.':'. It was saved with '+file.version+'.')+'</p>')+
-   action('again','Watch again')+action('swap','Watch from the other side',true)+action('keep','Save this fight',true)+action('exit','Main menu',true),menu);
- on('again',()=>watchFight(file,seat));on('swap',()=>watchFight(file,1-seat));on('keep',()=>saveFight(file));on('exit',menu)
-}
-// Training and replays share the pause menu: start over, change the speed, leave.
-function specialPause(run){
+// The pause menu of the training: start over, change the speed, leave.
+function trainingPause(run){
  const speed=()=>'Speed · '+100*run.speed+'%';
- $('repeat').textContent=replayRun?'Start again':'Reset training';
- $('quit').textContent=replayRun?'Close replay':'Leave training';
- $('quit').insertAdjacentHTML('beforebegin',action('runSpeed',speed(),true)+(replayRun?'':action('pauseLog','Damage log',true)+action('changeHero','Change fighter',true)));
+ $('repeat').textContent='Reset training';$('quit').textContent='Leave training';
+ $('quit').insertAdjacentHTML('beforebegin',action('runSpeed',speed(),true)+action('pauseLog','Damage log',true)+action('changeHero','Change fighter',true));
  on('runSpeed',()=>{run.speed=run.speed===.25?1:run.speed/2;$('runSpeed').textContent=speed()});
- if(replayRun){on('repeat',()=>watchFight(run.file,me));return}
  on('repeat',()=>startTraining(run.instant,run.habit));on('pauseLog',openDamageLog);
  on('changeHero',()=>{menu();setup('classic',false,false,true)})
 }
@@ -15371,6 +15458,187 @@ async function showFeedback(){
    return '<p><b>'+roster[hero].name+' against '+roster[rival].name+'</b> '+release+'<br>'+[count('fair','unfair'),count('fun','dull'),worst&&'Too strong: '+worst].filter(Boolean).join(' · ')+'</p>'
  }));
  box.innerHTML=rows.join('')||(data?'No answers yet. Every finished match here asks for them.':'Feedback is unavailable right now.')
+}
+
+;
+// src/reports/replay.js
+// The player of replays, for development: it runs a saved fight again and shows stamina, cooldowns, controls and every move,
+// and what would have happened with other values. tuning.js holds the part without a screen.
+let replayRun=null,replayView=null;
+const replaySpeeds=[.1,.25,.5,1,2,4];
+function watchFight(file,seat=file?.seat===1?1:0){
+ if(!ensureWorld())return;
+ const real=studyReplay(file); // throws before it changes anything
+ replayView={file,real,shown:real,plan:null,values:changedValues(),speed:1,tab:'',all:false};
+ replayRun=openReplay(file);
+ picks=[...file.heroes];solo=null;format='classic';route=[validVenue(file.venue)?file.venue:homeArena];start(seat);
+ openReplayPlayer()
+}
+function closeReplay(){
+ replayRun=replayView=null;$('replay')?.remove();$('replayCards')?.remove();game.classList.remove('watching')
+}
+// #replay= and the file as JSON, deflated, in base64url. Nothing after # is sent to a server. The admin panel makes these links.
+async function openReplayLink(text){
+ try{
+   const bytes=Uint8Array.from(atob(text.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+   watchFight(JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()))
+ }catch(e){console.error(e);toast('This link holds no Dusk Duel replay.')}
+}
+
+function playReplay(on){
+ // Pressing Play at the end starts over.
+ if(on&&replayRun.g.stage==='over')seekReplay(0);
+ replayView.playing=on;replayRun.speed=on?replayView.speed:0;initSound();
+ $('replayPlay').innerHTML=on?icon('pause'):'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 6v20l16-10z" fill="currentColor"/></svg>';
+ $('replayPlay').setAttribute('aria-label',on?'Pause':'Play')
+}
+// Going back means running the fight again from its start, which takes a few milliseconds.
+function seekReplay(at){
+ const {file,values,plan}=replayView;
+ if(at<replayRun.at||plan!==replayRun.plan)replayRun=Object.assign(openReplay(file,{values,plan}),{plan});
+ // The last tick is only over once the next one is asked for.
+ while(replayRun.g.stage!=='over'&&(replayRun.at<at||at>=replayView.shown.total))replayRun.tick();
+ replayRun.speed=replayView.playing?replayView.speed:0;
+ sim=replayRun;state=sim.g;acc=0;heldPose=null;cheered=-1;lastRound=0; // A new round also puts the camera back.
+ lastFX=state.fx.at(-1)?.id||0;$('feedback').innerHTML='';$('burst').textContent=''
+}
+function stepReplay(ticks){playReplay(false);seekReplay(clamp(replayRun.at+ticks,0,replayView.shown.total))}
+function turnReplay(){me=1-me;nameBars();setupSpecials(picks[me]);$('chain').style.setProperty('--tone',tones[picks[me]]);lastRound=0;drawReplayChart()}
+function replayKey(e){
+ if(e.target.matches?.('input,select,button')&&e.code!=='Escape')return;
+ const act={Space:()=>playReplay(!replayView.playing),ArrowLeft:()=>stepReplay(e.shiftKey?-1:-60),ArrowRight:()=>stepReplay(e.shiftKey?1:60)}[e.code];
+ if(act){e.preventDefault();act()}else if(e.code==='KeyM'&&!e.repeat)toggleSound()
+}
+
+const replayTabs={log:'Moves',damage:'Damage',values:'What if'};
+function openReplayPlayer(){
+ $('replay')?.remove();$('replayCards')?.remove();
+ game.insertAdjacentHTML('beforeend','<div id="replayCards"><div></div><div></div></div>'+
+   '<div id="replay"><section id="replaySheet" hidden></section><p id="replayNote" role="status"></p>'+
+   '<div id="replayTrack"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"></svg><input id="replayAt" type="range" min="0" step="1" aria-label="Time in the replay"></div>'+
+   '<div id="replayKeys"><button id="replayBack" aria-label="One tick back" title="One tick back (Shift + ←)">−1</button><button id="replayPlay"></button><button id="replayNext" aria-label="One tick forward" title="One tick forward (Shift + →)">+1</button>'+
+   '<select id="replaySpeed" aria-label="Speed">'+replaySpeeds.map(n=>'<option value="'+n+'">'+n+'×</option>').join('')+'</select><output id="replayTime"></output>'+
+   Object.entries(replayTabs).map(([id,name])=>'<button data-sheet="'+id+'" aria-pressed="false">'+name+'</button>').join('')+
+   '<button id="replayTurn">Other side</button><button id="replaySave">Save</button><button id="replayClose">Close</button></div></div>');
+ on('replayBack',()=>stepReplay(-1));on('replayNext',()=>stepReplay(1));
+ on('replayPlay',()=>playReplay(!replayView.playing));
+ on('replayTurn',turnReplay);on('replaySave',()=>saveFight(replayView.file));on('replayClose',menu);
+ $('replaySpeed').value='1';
+ $('replaySpeed').onchange=e=>{replayView.speed=Number(e.target.value);if(replayView.playing)replayRun.speed=replayView.speed};
+ $('replayAt').oninput=e=>{const at=Number(e.target.value);playReplay(false);seekReplay(at)};
+ for(const b of $('replayKeys').querySelectorAll('[data-sheet]'))b.onclick=()=>openReplaySheet(replayView.tab===b.dataset.sheet?'':b.dataset.sheet);
+ // Jump to a line of the log.
+ $('replaySheet').addEventListener('click',e=>{const row=e.target.closest('[data-at]');if(row){playReplay(false);seekReplay(Number(row.dataset.at))}});
+ showStudy();playReplay(true);paintReplay()
+}
+function replayWarning(){
+ const {file,real,shown}=replayView;
+ if(!real.exact)return 'This is not the fight as it was played. '+(file.version===gameVersion?'This browser calculates slightly differently.':'It was saved with '+file.version+', and this is '+gameVersion+'.');
+ const cut=shown.rounds.flatMap((r,i)=>r.cut?[i+1]:[]);
+ return shown===real?'':'Changed values. '+(cut.length?'In round '+cut.join(' and ')+' the recorded controls ran out, so more health won.':'Both fighters still press what they pressed in the real fight.')
+}
+// Everything that depends on the whole fight. Runs once per fight and after every changed value.
+function showStudy(){
+ $('replayAt').max=replayView.shown.total;label($('replayNote'),replayWarning());
+ $('replayNote').hidden=!$('replayNote').textContent;
+ drawReplayChart();openReplaySheet(replayView.tab)
+}
+// Health as a thick line, stamina as a thin one, a stroke where a round begins and a dot for every hit.
+function drawReplayChart(){
+ const {samples,total,rounds,log}=replayView.shown,x=at=>(1000*at/(total||1)).toFixed(1),life=picks.map(h=>roster[h].life);
+ const line=(k,most)=>{
+   let path='',last;
+   for(let at=0;at<=total;at+=k>1?6:1){const v=samples[at]?.[k];if(v!==undefined&&v!==last){path+=(path?'H'+x(at)+'V':'M'+x(at)+' ')+(88-84*v/most).toFixed(1);last=v}}
+   return path+'H1000'
+ };
+ $('replayTrack').firstChild.innerHTML=rounds.map(r=>'<path d="M'+x(r.at)+' 0V100" class="round"/>').join('')+
+   [0,1].map(i=>'<g style="--tone:'+seatTone(i)+'"><path class="sp" d="'+line(2*i+1,100)+'"/><path class="hp" d="'+line(2*i,life[i])+'"/>'+
+     log.filter(e=>e.kind==='hit'&&e.i===i).map(e=>'<path class="blow" d="M'+x(e.at)+' 92V100"/>').join('')+'</g>').join('')
+}
+const replayClock=(round,seconds)=>'R'+round+' '+seconds.toFixed(2)+' s';
+const replayName=i=>'<b style="color:'+seatTone(i)+'">'+faceName(i)+(picks[0]===picks[1]?' '+(i+1):'')+'</b>';
+function openReplaySheet(tab){
+ const sheet=$('replaySheet'),{shown,all}=replayView;
+ replayView.tab=tab;sheet.hidden=!tab;sheet.dataset.tab=tab;
+ for(const b of $('replayKeys').querySelectorAll('[data-sheet]'))b.setAttribute('aria-pressed',String(b.dataset.sheet===tab));
+ if(tab==='log'){
+   const rows=shown.log.filter(e=>all||e.kind!=='move');
+   sheet.innerHTML='<label class="replayAll"><input type="checkbox"'+(all?' checked':'')+'> Also strikes and skills that did not hit</label><div class="replayRows">'+
+     (rows.map(e=>'<button data-at="'+e.at+'" class="'+e.kind+'"><time>'+replayClock(e.round,e.seconds)+'</time><span>'+replayName(e.i)+' '+e.text+(e.burn?' (burn)':'')+'</span>'+
+       (e.kind==='hit'?'<strong>−'+e.amount+' <small>→ '+e.left+'</small></strong>':'')+'</button>').join('')||'<p>Nothing happened.</p>')+'</div>';
+   sheet.querySelector('input').onchange=e=>{replayView.all=e.target.checked;openReplaySheet('log')};
+   sheet.rowAt=-1
+ }
+ if(tab==='damage')sheet.innerHTML=[me,1-me].map(i=>{
+   const sums=new Map();let total=0;
+   for(const e of shown.log)if(e.kind==='hit'&&e.i===i){const s=sums.get(e.text)||[0,0];s[0]+=e.amount;s[1]++;sums.set(e.text,s);total+=e.amount}
+   return '<h3>'+replayName(i)+' · '+total+' damage</h3>'+[...sums].sort((a,b)=>b[1][0]-a[1][0]).map(([name,[sum,hits]])=>
+     '<div class="share" style="--share:'+100*sum/total+'%;--tone:'+seatTone(i)+'"><span>'+name+'</span><small>'+hits+' hit'+(hits===1?'':'s')+'</small><strong>'+sum+'</strong></div>').join('')
+ }).join('');
+ // The sliders stay while one of them is being moved.
+ if(tab==='values'){if(!sheet.querySelector('.tuneRows'))replayValues();else $('replayOutcome').innerHTML=replayOutcome()}
+}
+function replayOutcome(){
+ const {real,shown}=replayView;
+ const how=r=>!r?'–':(r.done?r.winner<0?'Draw':replayName(r.winner):'Not finished')+' <small>'+r.hp.join(' – ')+' · '+r.seconds.toFixed(1)+' s</small>';
+ const count=Math.max(real.rounds.length,shown.rounds.length);
+ return '<table><tr><th></th><th>As played</th><th>With changes</th></tr>'+
+   Array.from({length:count},(_,k)=>'<tr><th>'+(k+1)+'</th><td>'+how(real.rounds[k])+'</td><td>'+how(shown.rounds[k])+'</td></tr>').join('')+
+   '<tr><th>Score</th><td>'+real.score.join(' – ')+'</td><td>'+shown.score.join(' – ')+'</td></tr></table>'
+}
+function replayValues(){
+ const sheet=$('replaySheet');
+ sheet.innerHTML='<div id="replayOutcome">'+replayOutcome()+'</div><button id="replayReset">Values as played</button>'+[...new Set(picks)].map(h=>'<div class="tuneRows">'+valueRows(h)+'</div>').join('')+
+   '<p>Real players would react to a change. This shows its effect on this one fight, not whether it is fair.</p>';
+ const inputs=[...sheet.querySelectorAll('.tuneRows input')];
+ inputs.forEach(paintValue);
+ for(const input of inputs)input.oninput=()=>{changeReplay({...replayView.values,[input.dataset.value]:Number(input.value)});paintValue(input)};
+ on('replayReset',()=>{changeReplay(replayView.file.values);replayValues()})
+}
+function changeReplay(values){
+ const {file,real}=replayView,at=replayRun.at;
+ tune(values);replayView.values=changedValues();
+ tune(file.values);const same=JSON.stringify(changedValues())===JSON.stringify(replayView.values);
+ replayView.plan=same?null:real.rounds;
+ replayView.shown=same?real:studyReplay(file,{values,plan:real.rounds});
+ playReplay(false);replayRun.plan=undefined; // The running one still has the old values.
+ seekReplay(Math.min(at,replayView.shown.total));showStudy()
+}
+
+// The state of both fighters in this tick. Runs with every picture, so it only touches what changed.
+const replayKeyNames={atk:'Strike',bow:'Bow',guard:'Guard',dash:'Dodge',jump:'Jump',breaker:'Breaker'};
+function replayCard(p){
+ const fighter=roster[p.hero],spec=moveSpec(p),a=replayRun.now[p.i],busy=spec?moveNames(p.hero).get(spec.id):{idle:'Ready',dash:'Dodge',draw:'Draws the bow '+Math.round(100*p.charge)+'%',
+   shoot:'Bow',stun:'Stunned',dead:'Knocked out',guard:'Guard',feint:'Feint',recover:'Recovers from a miss'}[p.action]||p.action;
+ const left=p.duration&&p.phase<1?' <small>'+Math.max(0,p.duration-p.elapsed).toFixed(2)+' s left</small>':'';
+ const flags=[p.inv>0&&'Untouchable',p.rooted>0&&'Snared',p.counter>0&&'Counter ready',p.boost>0&&'Stronger',p.afloat>0&&'Unsinkable',p.breakCd>0&&'Breaker '+p.breakCd.toFixed(1)+' s'].filter(Boolean);
+ const direction=(a.z>.3?'↑':a.z<-.3?'↓':'')+(a.x<-.3?'←':a.x>.3?'→':'');
+ const keys=[direction,...Object.entries(replayKeyNames).filter(([k])=>a[k]).map(([,name])=>name),fighter.skills[a.skill]?.name].filter(Boolean);
+ return '<div class="numbers"><span>Health <b>'+p.hp+'</b>/'+fighter.life+'</span><span>Stamina <b>'+Math.floor(p.sp)+'</b></span><span>Dodges <b>'+p.dodgeCharges+'</b></span></div>'+
+   '<div class="now">'+busy+left+'</div><ul>'+fighter.skills.map((s,j)=>{
+     const cost=skillCost(p,j),wait=p.cool[j]>0;
+     return '<li class="'+(wait?'wait':p.sp<cost?'tired':'')+'">'+s.name+' <b>'+(wait?p.cool[j].toFixed(1)+' s':p.sp<cost?'needs '+cost:'ready')+'</b></li>'
+   }).join('')+'</ul><div class="flags">'+flags.map(f=>'<i>'+f+'</i>').join('')+'</div><div class="pressed">'+keys.map(k=>'<kbd>'+k+'</kbd>').join('')+'</div>'
+}
+function paintReplay(){
+ const {shown,tab,playing}=replayView,{at,g}=replayRun;
+ if(g.stage==='over'&&playing)playReplay(false);
+ [me,1-me].forEach((k,n)=>{
+   const card=$('replayCards').children[n],text=replayCard(g.players[k]);
+   if(card.shown!==text){card.innerHTML=card.shown=text;card.style.setProperty('--tone',seatTone(k))}
+ });
+ $('replayAt').value=at;$('replayTrack').style.setProperty('--at',at/(shown.total||1));
+ const round=shown.rounds.findLast(r=>r.at<=at);
+ label($('replayTime'),g.stage==='ready'?'Round '+g.round+' begins':round?replayClock(shown.rounds.indexOf(round)+1,Math.min(round.seconds,(at-round.at)*STEP)):'');
+ if(tab==='log'){
+   // Mark the newest line and keep it in view while the fight runs.
+   const sheet=$('replaySheet'),rows=[...sheet.querySelectorAll('[data-at]')],now=rows.findLastIndex(r=>r.dataset.at<=at);
+   if(now!==sheet.rowAt){
+     rows[sheet.rowAt]?.classList.remove('here');rows[now]?.classList.add('here');
+     if((playing||sheet.rowAt===-1)&&rows[now]){const list=rows[now].parentElement;list.scrollTop=rows[now].offsetTop-list.offsetTop-list.clientHeight/2}
+     sheet.rowAt=now
+   }
+ }
 }
 
 ;
@@ -15566,7 +15834,7 @@ function disconnect(){
 function menu(){
  closeRecord('left');sendRecords();
  if(testing&&recorder&&mode==='match')lastFight=recorder.save(state);
- trainingRun=replayRun=recorder=null;tune(myValues);
+ closeReplay();trainingRun=recorder=null;tune(myValues);
  teamDisconnect();teamMatch=null;picks=[preference,sparring];upgraded=false;duelBuilds=[null,null];
  showTeamBoard();refreshCareer();dressUp();world?.double?.(); // The second model of a mirror duel leaves with it.
  clearCoach();
@@ -15679,6 +15947,10 @@ function pair(host,key,listed=false){
 function openInvitation(){
  if(mode==='home'&&!link){
    const hash=location.hash;
+   if(hash.startsWith('#replay=')){
+     history.replaceState(null,'',location.pathname+location.search);
+     openReplayLink(hash.slice(8));return
+   }
    if(hash==='#ranked'){
      history.replaceState(null,'',location.pathname+location.search);
      rankedMenu();return
@@ -15832,12 +16104,13 @@ function pauseMenu(){
  on('showHelp',()=>openTutorial('keys',true));
  on('toggle',()=>{toggleSound();$('toggle').textContent=muted?'Enable sound':'Mute sound'});
  on('rotateNow',landscape);
- if(replayRun||trainingRun)specialPause(replayRun||trainingRun);
+ if(trainingRun)trainingPause(trainingRun);
  else if(!link&&!teamMatch)on('repeat',solo?(format==='survival'?()=>startSolo(format):continueRun):practice);
  on('quit',menu)
 }
 function pause(){
  if(!playing())return;
+ if(replayRun){playReplay(false);return}
  if(ranked&&pauseLeft<=0&&!document.hidden){toast('You have used your 30 seconds of pause.');return}
  clearControls();localPause=true;if(teamMatch)syncPause();link?.send({k:'pause',v:true});pauseMenu()}
 function resume(){lastIn=performance.now();localPause=false;if(teamMatch)syncPause();link?.send({k:'pause',v:false});pauseMenu()}
@@ -15893,6 +16166,7 @@ document.addEventListener('keydown',e=>{
  }
  if(e.key==='Escape'&&!e.repeat){if(!shade.hidden)cancelModal?.();else if(playing())pause();return}
  if(!playing()||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(replayRun){replayKey(e);return}
  if(trainingRun&&e.code==='KeyH'&&!e.repeat){openDamageLog();return}
  if(trainingRun&&e.code==='KeyT'&&!e.repeat){startTraining(trainingRun.instant,trainingRun.habit);return}
  if(teamMatch&&['KeyT','Tab'].includes(e.code)){e.preventDefault();if(!e.repeat)switchTarget();return}
@@ -15902,7 +16176,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{if(mapKeys[e.code])button(mapKeys[e.code],false)});
 window.addEventListener('blur',clearControls);
 // Back, refresh or a swipe from the screen edge would end the match for everyone.
-window.addEventListener('beforeunload',event=>{if(mode==='match'&&!coach){event.preventDefault();event.returnValue=true}});
+window.addEventListener('beforeunload',event=>{if(mode==='match'&&!coach&&!replayRun){event.preventDefault();event.returnValue=true}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearControls();if(playing())pause()}});
 game.oncontextmenu=e=>e.preventDefault();
 const mouse=['atk','guard','bow'];
@@ -16077,6 +16351,13 @@ function impactPose(g,after,now){
 }
 // A blow waits for another player's screen. Show it at once, and report it at once.
 function touching(){return state.fx.some(f=>f.type==='touch'&&f.id>lastFX)}
+const seatTone=k=>k!==me&&picks[0]===picks[1]?'#ff8a78':tones[picks[k]];
+function nameBars(){
+ for(const [id,k] of [['mine',me],['theirs',1-me]]){
+   $(id).className='bar';$(id).style.setProperty('--tone',seatTone(k));
+   $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(replayRun?'':me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'+dodgeMeter
+ }
+}
 function start(i){
  closeRecord('left');
  heldPose=null;shown=undefined;
@@ -16102,10 +16383,7 @@ function start(i){
  showTeamBoard();
  $('locationName').hidden=!!trainingRun;
  if(!trainingRun)faceOff();
- if(!teamMatch)for(const [id,k] of [['mine',me],['theirs',1-me]]){
-   $(id).className='bar';$(id).style.setProperty('--tone',same&&k!==me?'#ff8a78':tones[picks[k]]);
-   $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(replayRun?'':me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'+dodgeMeter
- }
+ if(!teamMatch)nameBars();
  if(trainingRun)trainingMeter();
  frameId=requestAnimationFrame(frame)
  reportDuel(true);
@@ -16120,7 +16398,6 @@ function finish(){
  const party=!$('victoryStage').hidden;hideVictory();
  stopScore();
  if(party)curtainCall(currentVenue());
- if(replayRun){replayOver();return}
  recordFrame(performance.now());closeRecord('done');
  if(testing&&recorder)lastFight=recorder.save(state);
  const won=state.winner===(teamMatch?me>>1:me),decided=!coach&&state.winner!==-1,changed=rulesNote();
@@ -16236,7 +16513,8 @@ function frame(now){
  reportDuel();
  scoreMusic(venue);
  if(coach&&updateCoach(now))return;
- if(state.stage==='over'){finish();return}
+ if(replayRun)paintReplay();
+ else if(state.stage==='over'){finish();return}
  frameId=requestAnimationFrame(frame)
 }
 function label(el,v){if(el.textContent!==String(v))el.textContent=v}

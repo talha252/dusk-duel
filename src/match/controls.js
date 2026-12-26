@@ -46,6 +46,7 @@ document.addEventListener('keydown',e=>{
  }
  if(e.key==='Escape'&&!e.repeat){if(!shade.hidden)cancelModal?.();else if(playing())pause();return}
  if(!playing()||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(replayRun){replayKey(e);return}
  if(trainingRun&&e.code==='KeyH'&&!e.repeat){openDamageLog();return}
  if(trainingRun&&e.code==='KeyT'&&!e.repeat){startTraining(trainingRun.instant,trainingRun.habit);return}
  if(teamMatch&&['KeyT','Tab'].includes(e.code)){e.preventDefault();if(!e.repeat)switchTarget();return}
@@ -55,7 +56,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{if(mapKeys[e.code])button(mapKeys[e.code],false)});
 window.addEventListener('blur',clearControls);
 // Back, refresh or a swipe from the screen edge would end the match for everyone.
-window.addEventListener('beforeunload',event=>{if(mode==='match'&&!coach){event.preventDefault();event.returnValue=true}});
+window.addEventListener('beforeunload',event=>{if(mode==='match'&&!coach&&!replayRun){event.preventDefault();event.returnValue=true}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearControls();if(playing())pause()}});
 game.oncontextmenu=e=>e.preventDefault();
 const mouse=['atk','guard','bow'];
