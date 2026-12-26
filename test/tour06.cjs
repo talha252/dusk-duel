@@ -13,6 +13,7 @@ const html = fs.readFileSync(path.join(__dirname, '../dist/index.html'), 'utf8')
   .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
   .replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/, '')
   .replace(/src="data:image\/[^"]+"/gi, 'src=""');
+const protocol = Number(html.match(/networkVersion=(\d+)/)[1]);
 const clients = [], errors = [];
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let now = 1000;
@@ -148,7 +149,7 @@ async function ready(first, second, match, expected) {
     const last = c.handshakes.at(-1);
     assert.equal(last.n, match);
     assert.equal(last.venue, c.name === 'host' ? 0 : 3);
-    assert.ok(c.handshakes.every(m => m.version === 18 && m.format === 'tour'));
+    assert.ok(c.handshakes.every(m => m.version === protocol && m.format === 'tour'));
     assert.ok(c.handshakes.every(m => m.upgraded), 'Upgrade flag mismatch');
     assert.ok(state.players.every(p => p.build.power === 4 && p.build.skills[0] === 5));
     assert.equal(format, 'tour');

@@ -6,7 +6,7 @@ Rules and a source map for anyone who changes the code, people and coding agents
 2. Find the source in the map below. Read [Architecture](docs/architecture.md) before changing timing, saves or network state.
 3. Rebuild the page and run the tests named in the map. [Contributing](CONTRIBUTING.md) covers setup, browser checks and releases.
 
-The game version is in `tools/pack.py`. The network protocol is `VERSION` in `deploy/reconnect.py` and `networkVersion` in `src/online/reconnect.js`.
+The game version is in `tools/pack.py`. Only the release commit [changes it](CONTRIBUTING.md#release). The network protocol is `VERSION` in `deploy/reconnect.py`, and `tools/pack.py` puts it into the page as `networkVersion`.
 
 ## Edit map
 
@@ -14,21 +14,22 @@ The game version is in `tools/pack.py`. The network protocol is `VERSION` in `de
 | --- | --- | --- |
 | Fighter and skill values: health, speed, damage, reach, cooldown, stamina, colors, names and texts | `src/combat/roster.js`, one block per fighter | `node test/roster093.cjs`, `node test/cards087.cjs`, `node tools/lab.cjs --base main` |
 | A new fighter or skill | Steps to [add a fighter](docs/architecture.md#add-a-fighter) or [add a move](docs/architecture.md#add-a-move). Starts at the end of `src/combat/roster.js` | `node test/roster093.cjs` lists what is missing, then `node test/cast094.cjs` |
-| Combat, bot decisions or tuning | `src/combat/engine.js` | `node test/engine05.cjs`, `node test/combos05.cjs`, `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs`. For bow and sword also `node test/aim120.cjs` and `node test/bowplan.cjs`. For balance `node tools/lab.cjs --base main` |
+| Combat, bot decisions or tuning | `src/combat/engine.js`, `src/combat/techniques.js` for movement during a skill, `src/combat/bot.js` for the computer player | `node test/engine05.cjs`, `node test/combos05.cjs`, `node test/teamcombat08.cjs`, `node test/combat05.cjs`, `node test/timing05.cjs`, `node test/delay084.cjs`. For bow and sword also `node test/aim120.cjs` and `node test/bowplan.cjs`. For balance `node tools/lab.cjs --base main` |
 | Team lobby, targeting or relay | `src/online/team.js`, `src/online/team.css`, `src/online/squad.js`, `deploy/teams.py` | `python3 test/teamnet08.py`, `python3 test/check05.py teamlobby08.cjs` and a four-seat match |
 | Public lobby and live stats | `src/online/lobby.js`, `src/online/lobby.css`, `deploy/directory.py` | `python3 test/directory084.py` and `python3 test/check05.py lobby084.cjs` |
 | Ranked duels, ratings and leaderboard | `src/online/ranked.js`, `src/online/ranked.css`, `src/online/referee.js`, `deploy/ranked.py`, `deploy/judge.py` | `node test/referee170.cjs`, `python3 test/ranked130.py`, then [a duel with two accounts](docs/architecture.md#ranked-duels) |
 | Fighter statistics | `src/reports/usage.js`, `deploy/usage.py` | `python3 test/usage086.py` and `python3 test/check05.py usage086.cjs` |
 | Match records | `src/reports/matchlog.js`, `deploy/matchlog.py` | `python3 test/matchlog160.py` and `python3 test/check05.py usage086.cjs` |
-| Latency compensation | `src/online/latency.js`, `src/combat/engine.js`, `src/match/snapshots.js`, `src/match/loop.js`, `src/online/squad.js` | `node test/delay084.cjs`, `node test/latency082.cjs` |
+| Latency compensation | `src/online/latency.js`, `src/combat/engine.js`, `src/match/snapshots.js`, `src/match/loop.js`, `src/online/squad.js` | `node test/delay084.cjs`, `node test/latency082.cjs`, `node test/snapshots180.cjs` |
 | Career, equipment or accounts | `src/menus/progress.js`, `src/menus/progress.css`, `src/menus/cloud.js`, `deploy/profiles.py` | `node test/progress08.cjs`, `node test/saves083.cjs`, `node test/signup095.cjs`, `python3 test/profile08.py`, then check saves in separate profiles |
 | Fighter cards and attributes | `src/menus/cards.js`, `src/menus/cards.css` | `node test/cards087.cjs` after every balance change, `node test/hud082.cjs` |
 | Training dummy and damage log | `src/lessons/training.js`, `trainingDuel()` in `src/combat/modes.js` | `node test/training08.cjs`, `node test/lab091.cjs` |
 | Changed values, replays, feedback, the feedback link | `src/reports/tuning.js`, `src/reports/testing.js`, `deploy/usage.py` | `node test/lab091.cjs`, `node test/hud082.cjs`, `python3 test/usage086.py` |
 | Balance lab and its players | `tools/lab.cjs`, `tools/players.cjs` | `node test/lab091.cjs` |
-| Poses, movement or contact | `src/fighters/moves.js` for a fighter's own motions, `src/fighters/fighters.js` for the rig, `src/scene/world.js` for effects | `node test/poses05.cjs` and inspect the move viewer |
+| Poses, movement or contact | `src/fighters/moves.js` for a fighter's own motions, `src/fighters/poses.js` for other skills, `src/fighters/fighters.js` for the rig and everything between skills, `src/scene/effects.js` for effects | `node test/poses05.cjs` and inspect the move viewer |
+| Faces, hair, clothes and weapons in the hand | `src/fighters/people.js`, `src/fighters/heads.js`, `src/fighters/hair.js`, `src/fighters/clothes.js`, `src/fighters/costume.js`, `src/fighters/cloth.js` | `node test/cast094.cjs`, then look at the fighter from all sides |
 | Weapons, armor and other goods, coins, the gear bonus and the shop | `src/fighters/arms.js`, `src/fighters/goods.js`, `src/menus/market.js`, `src/menus/market.css`, `src/arenas/forge.js`, `deploy/profiles.py`, `deploy/teams.py` | `node test/market103.cjs`, then [read about looks](docs/architecture.md#market) |
-| Victory animations | `win` in `src/fighters/moves.js`, `honours` in `src/scene/world.js`, `src/fighters/victory.js`, `src/scene/showcase.js` | `node test/victory083.cjs` and [browser checks](CONTRIBUTING.md#check-in-a-browser) |
+| Victory animations | `win` in `src/fighters/moves.js`, `honours` in `src/scene/honours.js`, `src/fighters/victory.js`, `src/scene/showcase.js` | `node test/victory083.cjs` and [browser checks](CONTRIBUTING.md#check-in-a-browser) |
 | Introductions | `src/scene/intro.js`, `src/scene/intro.css`, `film` in `src/combat/roster.js` | `node test/intro105.cjs`, then [watch the film](docs/architecture.md#introductions) |
 | Lessons and reference | `src/lessons/drills.js`, `src/lessons/handbook.js`, `src/lessons/tutorial.js`, `src/lessons/tutorial.css`, `src/match/loop.js` | `node test/drills07.cjs`, then `node test/tutorial07.cjs` and `node test/first096.cjs` on the rebuilt page |
 | Fighters from the admin panel | [How they work](docs/architecture.md#fighters-from-the-admin-panel), `deploy/guests.py`, `madeFighter()` in `src/combat/roster.js` | `python3 test/guests100.py` and `node test/cast094.cjs` |
@@ -36,22 +37,22 @@ The game version is in `tools/pack.py`. The network protocol is `VERSION` in `de
 | Location, camera or CPU rendering | `src/arenas/arena.js`, [scene modules](docs/architecture.md#arenas), `src/scene/world.js`, `src/scene/software.js` | Compare panoramas and fights in WebGL and fallback at desktop and phone sizes |
 | Menus, controls and layout | `src/menus/menu.js`, `src/main.js`, `src/match/controls.js`, `src/match/loop.js`, `src/menus/edition.css`, `src/menus/journey.css`, `src/menus/extras.css` | `python3 test/check05.py defense05.cjs`, `node test/hud082.cjs` |
 | Sound and move viewer | `src/scene/soundscape.js`, `src/scene/showcase.js` | `node test/picks082.cjs` and browser checks for sound and mute |
-| Checks and comparison tools | `tools/check.py`, `tools/source.cjs`, `tools/same.cjs`, `test/lint.cjs`, `ruff.toml` | `python3 tools/check.py --lint` and `node test/same093.cjs` |
-| Duel transport or hosting | `src/main.js`, `src/match/snapshots.js`, `src/online/online.js`, `src/online/reconnect.js`, `deploy/reconnect.py`, `deploy/rooms.py`, `tools/serve.py` | `python3 test/check05.py --all`, then `python3 tools/check.py --full` |
+| Checks and comparison tools | `tools/check.py`, `tools/source.cjs`, `tools/same.cjs`, `tools/looks.cjs`, `test/lint.cjs`, `ruff.toml` | `python3 tools/check.py --lint`, `node test/same093.cjs` and `node test/looks180.cjs` |
+| Duel transport or hosting | `src/main.js`, `src/match/snapshots.js`, `src/online/online.js`, `src/online/reconnect.js`, `deploy/reconnect.py`, `deploy/rooms.py`, `tools/serve.py` | `node test/snapshots180.cjs`, `python3 test/check05.py --all`, then `python3 tools/check.py --full` |
 
 ## Source and generated files
 
-- Start with [tools/pack.py](tools/pack.py). It combines JavaScript modules in one shared scope. Keep global names unique. Faces, hair, hands and clothes live in `src/fighters/people.js`. The triangle layout has an embedded notice in `src/fighters/MEDIAPIPE.txt`.
-- Run `python3 tools/pack.py` after every change to `src/`. It writes `dist/index.html`. Commit the generated HTML with its source. Never patch the built page by hand. The version name lives in `tools/pack.py` only.
-- `src/` has one folder per topic. A new file goes into the list in `tools/pack.py`, which stops if one is missing. Files run in that order.
+- Start with [tools/pack.py](tools/pack.py). It combines JavaScript modules in one shared scope. Keep global names unique. The triangle layout of the faces has an embedded notice in `src/fighters/MEDIAPIPE.txt`.
+- Run `python3 tools/pack.py` after every change to `src/`. It writes `dist/index.html`. Commit the generated HTML with its source. Never patch the built page by hand. The title screen is `src/template.html`.
+- `src/` has one folder per topic. A new file goes into the list in `tools/pack.py`, which stops if one is missing. Files run in that order. A file of the fighters that comes after `people` also goes into `helpers` there, or the admin panel's fighter studio misses it.
 
   | Folder | Holds |
   | --- | --- |
   | `src/combat/` | Fighters as values, the simulation and match formats |
-  | `src/fighters/` | Bodies, faces, motions, weapons, goods and celebrations |
+  | `src/fighters/` | Faces, hair, clothes, motions, weapons, goods and celebrations. `fighters.js` puts them together and poses the body |
   | `src/arenas/` | One file per arena, and the stage they share |
   | `src/match/` | One match on this device: shared state, controls, snapshots, the match loop and the display |
-  | `src/scene/` | Drawing, effects, camera, previews, introductions, sounds and music |
+  | `src/scene/` | Drawing, effects, scenery of celebrations, portraits, previews, introductions, sounds and music. `world.js` holds the camera and draws each picture |
   | `src/online/` | Connections, lobby, teams and ranked duels |
   | `src/lessons/` | Tutorial, handbook and training dummy |
   | `src/menus/` | Menus, career, market, cards, accounts and base styles |
@@ -81,10 +82,11 @@ The game version is in `tools/pack.py`. The network protocol is `VERSION` in `de
 ## Before handing off
 
 1. Rebuild the page and run `python3 tools/check.py`. For multiplayer changes run `--full`. GitHub also runs `--lint`, so run it too.
-2. After moving or tidying code, run `node tools/same.cjs --base main` and report its answer. [Fights must be the same](CONTRIBUTING.md#move-code-without-changing-play).
+2. After moving or tidying code, run `node tools/same.cjs --base main`, and for drawing code `node tools/looks.cjs --base main`, and report the answer. [Fights and pictures must be the same](CONTRIBUTING.md#move-code-without-changing-play).
 3. Inspect visible changes in a browser. For touch or layout changes include a phone check, and say whether it was emulated.
 4. Update the documents below and report the effect on players, the tests and the gaps.
-5. Merge only with the owner's approval. A merge puts the tested version on the test address, and the owner [publishes](CONTRIBUTING.md#release) it.
+5. Leave the version and the changelog alone. List the lines for players in the pull request instead.
+6. Merge only with the owner's approval. A merge puts the tested version on the test address, and the owner [publishes](CONTRIBUTING.md#release) it.
 
 ## Documents
 

@@ -13,7 +13,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 # The server keeps the page in a folder beside the relay, the repository keeps it in dist.
 PAGES = HERE / "page" / "index.html", HERE.parent / "dist" / "index.html"
-PARTS = ("src/combat/roster.js", "src/combat/engine.js", "src/online/latency.js", "src/reports/tuning.js", "src/online/referee.js")
+PARTS = ("src/combat/roster.js", "src/combat/bot.js", "src/combat/techniques.js", "src/combat/engine.js",
+         "src/online/latency.js", "src/reports/tuning.js", "src/online/referee.js")
 SCRIPT = """
 'use strict';
 const page = require('node:fs').readFileSync(process.argv[1], 'utf8');

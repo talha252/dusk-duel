@@ -255,7 +255,7 @@ function updateCoach(now){
    coach.resultAt=now+550;
    if(run.done){
      completedDrills.add(drillList[index].id);
-     try{localStorage.setItem(lessonRecord,JSON.stringify([...completedDrills]))}catch{}
+     saveCareer()
    }
    $('coachCue').classList.add(run.done?'tWin':'tMiss')
  }
