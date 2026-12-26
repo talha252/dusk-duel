@@ -179,4 +179,4 @@ for(const index of ids){
     assert(meshes>0);
   }
 }
-console.log('PASS all eleven animated arenas have finite geometry and transforms');
+console.log('PASS all animated arenas have finite geometry and transforms');

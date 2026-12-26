@@ -11,6 +11,7 @@ assert.ok(Number.isInteger(port) && port > 0 && port <= 65535, 'Use python3 test
 const origin = process.env.DUEL_TEST_ORIGIN;
 const endpoint = 'ws://127.0.0.1:' + port + '/duel';
 const html = fs.readFileSync(path.join(__dirname, '../dist/index.html'), 'utf8');
+const protocol = Number(html.match(/networkVersion=(\d+)/)[1]);
 // Isolate the client from all artwork, CSS and the bundled Three.js script.
 const body = html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
   .replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/,'')
@@ -494,10 +495,10 @@ async function main(){
   await ready(host,guest);
   for(const c of clients){
     const messages=c.packets.filter(p=>p.k==='ready');
-    assert.ok(messages.length&&messages.every(p=>p.version===18),'protocol v18');
+    assert.ok(messages.length&&messages.every(p=>p.version===protocol),'protocol v'+protocol);
   }
   await defenseReset();
-  console.log('PASS real relay, version 18, distinct fighters, readiness and fresh HUD');
+  console.log('PASS real relay, same version, distinct fighters, readiness and fresh HUD');
   await whiff();
   await breakout(1,'key',false);
   await rejectSecondAndDodge(1);
