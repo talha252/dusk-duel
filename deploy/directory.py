@@ -210,7 +210,7 @@ class Directory:
         if len(self.polls) >= 2048 and ip not in self.polls:
             return False
         start, count = self.polls.get(ip, (now, 0))
-        if count >= 120:
+        if count >= 480:  # 40 open lobbies behind one address.
             return False
         self.polls[ip] = start, count + 1
         return True
