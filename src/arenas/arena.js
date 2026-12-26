@@ -91,7 +91,7 @@ const skies=[
   {low:0xe6f3f3,mid:0xa6d3ed,high:0x559fdb,top:0x2465b0,haze:0xc3dde6,sun:0xfffbe6,light:0xffe9c0,fill:0xd5e9ff}
 ];
 const skyRGB=n=>[n>>16,(n>>8)&255,n&255];
-function paintSky(k,index){
+function paintSky(k,index,detailed=false){
   const {T,scene,TAU,PI,sin,cos,blend,point,quad,batch,rnd,rand}=k,s=skies[index];
   const sun=new T.Vector3(-.298,.181,-.937).normalize();
   const hemi=new T.HemisphereLight(0xfff5eb,s.fill,1.72);
@@ -99,6 +99,10 @@ function paintSky(k,index){
   rim.position.copy(sun).setY(.59).multiplyScalar(20);fill.position.set(5,10,7);
   scene.add(hemi,rim,fill);
   const uniforms={sun:{value:sun}};
+  if(detailed){
+    uniforms.field={value:skyField(stageKit(scene,index))};
+    uniforms.wind={value:0}
+  }
   for(const name of ['low','mid','high','top','disc'])uniforms[name]={value:new T.Vector3(...skyRGB(name==='disc'?s.sun:s[name])).divideScalar(255)};
   const sky=new T.Mesh(new T.SphereGeometry(240,48,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,fog:false,uniforms,
@@ -106,11 +110,18 @@ function paintSky(k,index){
       void main(){skyDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec3 skyDir;
       uniform vec3 low,mid,high,top,disc,sun;
+      ${detailed?'uniform sampler2D field; uniform float wind;':''}
       void main(){
         vec3 d=normalize(skyDir); float h=d.y, l=distance(d,sun);
         vec3 c=mix(low,mid,smoothstep(.0,.19,h));
         c=mix(c,high,smoothstep(.14,.48,h));c=mix(c,top,smoothstep(.38,.82,h));
         c=mix(c,disc,exp(-5.*l)*.77);c=mix(c,disc,1.-smoothstep(.059,.061,l));
+        ${detailed?`
+        vec2 uv=d.xz*.139/(max(0.,h)+.083)+vec2(wind*.0024,0.);
+        float density=texture2D(field,uv).r+.21*texture2D(field,uv*3.8).r;
+        float cloud=smoothstep(.50,.83,density)*smoothstep(.015,.14,h);
+        vec3 rim=mix(mid,low,.75)+disc*.26*exp(-2.5*l);
+        c=mix(c,mix(rim,high,smoothstep(.56,1.,density)*.84),cloud*.58);`:''}
         gl_FragColor=vec4(c,1.);
       }`
   }));
@@ -122,7 +133,7 @@ function paintSky(k,index){
     for(let j=0;j<=15;j++){
       const t=j/15,b=a+span*t,w=depth*sin(PI*t),y=height-.016*t;
       const u=point(176,b,176*(y-w)),v=point(176,b,176*(y+w*(.7+rnd())));
-      if(j)quad(p,u,v,q,blend(s.low,s.high,.23+height*.83));
+      if(j&&!detailed)quad(p,u,v,q,blend(s.low,s.high,.23+height*.83));
       p=u;q=v
     }
   }
@@ -142,10 +153,11 @@ function paintSky(k,index){
   return sky
 }
 
-function terrace(k,index){
+function terrace(k,index,lite=false,soft=false){
   const {T,scene,rand,pick,PI,TAU,sin,cos,frame,box,pole,batch}=k;
-  const N=1536,canvas=document.createElement('canvas');canvas.width=canvas.height=N;
+  const N=1536,size=lite?768:N,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
   const c=canvas.getContext('2d'),wood=index===2||index===4||index===7;
+  c.scale(size/N,size/N);
   const [stone,grout,ink,metal]=[
     ['#a88167','#71504a','#194756','#ffda8b'],
     ['#91a4c1','#617899','#304677','#fffadf'],
@@ -278,14 +290,16 @@ function terrace(k,index){
     lines([[-.75,0],[.75,0]],.3,'#f4f6ff')
   }
   c.restore();
-  for(let j=0;j<13000;j++){
+  for(let j=0;j<(lite?3600:13000);j++){
     c.fillStyle=pick(['#fde6b924','#28152821']);c.fillRect(rand(0,N),rand(0,N),rand(1,wood?32:5),rand(.5,2))
   }
   const glow=c.createLinearGradient(0,0,N*.38,N);
   glow.addColorStop(0,index===1||index===7?'#f3eaff8a':index===8?'#ff6fd05c':'#ffd67b80');glow.addColorStop(.55,'#fcdfb409');glow.addColorStop(1,'#14203874');
   c.fillStyle=glow;c.fillRect(0,0,N,N);
-  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
-  const deck=new T.Mesh(new T.CircleGeometry(14.3,120),new T.MeshBasicMaterial({map:texture}));
+  if(index!=='forge')ageFloor(c,k,index,wood,lite);
+  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=lite?2:8;
+  const deck=new T.Mesh(new T.CircleGeometry(14.3,120),floorSurface(T,texture,index,lite||soft));
+  deck.name='Arena floor';
   deck.rotation.x=-PI/2;scene.add(deck);
   for(let i=0;i<84;i++){
     const a=TAU*i/84;frame(14.49*sin(a),14.49*cos(a),a);
@@ -325,32 +339,45 @@ function drifting(k,index){
 const sceneries=[];
 // One live environment at a time, including the setup screen. Fighter meshes and
 // combat FX remain owned by makeWorld and survive a venue change.
-function arenaManager(scene){
-  let current=-1,group,sky,weather,animate;
+function arenaManager(scene,soft=false){
+  let current=-1,group,sky,weather,animate,audience,light;
   function select(index){
-    if(current===index)return;
+    const lite=index!=='forge'&&lightScenery(soft);
+    if(current===index&&lite===light)return;
     if(group){
       scene.remove(group);
       const resources=new Set();
+      if(sky.material.uniforms.field)resources.add(sky.material.uniforms.field.value);
       group.traverse(o=>{
         if(o.geometry&&!o.isSprite)resources.add(o.geometry);
         if(o.material){resources.add(o.material);if(o.material.map)resources.add(o.material.map)}
       });
       for(const item of resources)item.dispose()
     }
-    current=index;
+    current=index;light=lite;
     group=new THREE.Group();scene.add(group);
     const k=stageKit(group,index);
     scene.background=new THREE.Color(skies[index].low);
     scene.fog=new THREE.FogExp2(skies[index].haze,[.0078,.0078,.0078,.0105,.0078,.0066,.0112,.0062,.0085,.0068,.0052][index]??.012);
     scene.userData.sky=skies[index];
-    sky=paintSky(k,index);
+    const detailed=!soft&&!lite&&index!=='forge';
+    sky=paintSky(k,index,detailed);
     animate=(sceneries[index]||[bosphorusScenery,winterScenery,frontierScenery,dragonScenery,sakuraScenery][index])(k);
-    terrace(k,index);weather=drifting(k,index)
+    audience=null;
+    if(index!=='forge'){
+      detailLandmarks(stageKit(group,index),index,lite);
+      audience=buildCrowd(stageKit(group,index),index,lite);
+      finishArchitecture(group,index,lite||soft)
+      const water=group.getObjectByName('Reflecting water');
+      if(detailed&&water)waterLight(water,sky)
+    }
+    terrace(k,index,lite,soft);weather=drifting(k,index)
   }
-  function render(time,dt,camera){
+  function render(time,dt,camera,state,viewers=0,reduced=false){
     sky.position.copy(camera.position);
-    animate?.(time,dt,camera);weather(time)
+    if(sky.material.uniforms.wind)sky.material.uniforms.wind.value=time;
+    animate?.(time,dt,camera);weather(time);
+    audience?.(time,camera,state,Number.isInteger(viewers)&&viewers>=0&&viewers<=32?viewers:0,reduced)
   }
   return {select,render}
 }

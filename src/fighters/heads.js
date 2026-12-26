@@ -27,16 +27,35 @@ function makeHead(kit){
     }
     // Every measured point carries its tone (a factor on the skin colour) and how much beard grows there.
     const put=(p,t,b)=>{p.t=t;p.b=b;return P.push(p)-1};
-    for(let i=0,j=0;i<raw.length;i+=3,j+=4)put(V(raw[i]/1e4,raw[i+1]/1e4,raw[i+2]/1e4),i<1404?[paint[j]/200,paint[j+1]/200,paint[j+2]/200]:[1,1,1],i<1404&&(made||index!==3&&index!==1)?paint[j+3]/255:0);
+    // The last two points are isolated iris markers. Only the 468 connected
+    // points have skin, neighbours for the curvature calculation and normals.
+    for(let i=0,j=0;i<1404;i+=3,j+=4)put(V(raw[i]/1e4,raw[i+1]/1e4,raw[i+2]/1e4),[paint[j]/200,paint[j+1]/200,paint[j+2]/200],made||index!==3&&index!==1?paint[j+3]/255:0);
     for(let i=0;i<list.length;i+=3)F.push([list[i],list[i+1],list[i+2]]);
     const at=(q,t)=>{const x=sat(t)*(q.length-1),k=min(q.length-2,x|0);return P[q[k]].clone().lerp(P[q[k+1]],x-k)};
+
+    // Shallow relief in millimetres, relative to each person's own landmarks.
+    // Keep the eyes, lips and silhouette of a measured face together as they move.
+    // Brow ridge, cheekbone, lower cheek width, chin, shadow in the eye socket.
+    const [browDepth,cheekDepth,jawWidth,chinDepth,socket]=made?[0,0,0,0,.12]:[
+      [6,3,2,0,.32],[1,5,-3,0,.14],null,[1,4,-4,1,.12],[4,2,4,2,.23],
+      [3,5,1,4,.19],[5,1,5,1,.28],[2,3,-1,3,.17],[5,6,2,5,.24],
+      [2,2,3,1,.16],[4,4,-2,6,.21]
+    ][index];
+    const bell=(x,w)=>exp(-((x/w)**2)),eyeHeight=(P[33].y+P[263].y)*.5;
+    if(!made)for(const p of P){
+      const x=abs(p.x),y=p.y-eyeHeight,cheek=bell(x-.074,.031)*bell(y+.042,.026),
+        ridge=bell(x-.046,.041)*bell(y-.032,.017),chin=bell(x,.041)*bell(p.y+.045,.027);
+      p.z-=.001*(cheekDepth*cheek+browDepth*ridge+chinDepth*chin);
+      p.x+=.001*jawWidth*Math.sign(p.x)*bell(x-.09,.032)*bell(p.y+.005,.04)
+    }
 
     // Skull: carry the outline of the face back over an ellipsoid.
     const oval=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109],
       core=V(0,.127,.012),size=V([.122,.1265,.128,.122,.124,.124,.121,0,.123,.124,.1225][k0],[.15,.141,.167,.143,.168,.148,.148,0,.152,.156,.187][k0],.156),fade=[1,1,.75,.25,0,0,0,0],
       dome=[.1,.24,0,.12,0,.1,.1,0,.1,.08,.06][k0],jowl=[.003,.0095,.009,.009,.018,.01,.004,0,.011,.012,.006][k1],reach0=[.022,.045,.07];
     const polar=oval.map(i=>{const q=P[i].clone().sub(core).divide(size),l=q.length();return [acos(-q.z/l),atan2(q.y,q.x),l]});
-    const over=(t,f,k)=>{const q=V(sin(t)*cos(f),sin(t)*sin(f),-cos(t)).multiplyScalar(k);q.x*=1-dome*max(0,q.y)**2;return q.multiply(size).add(core)};
+    const bare=index===4&&!made;
+    const over=(t,f,k)=>{const q=V(sin(t)*cos(f),sin(t)*sin(f),-cos(t)).multiplyScalar(k);q.x*=1-(bare?.075:dome)*max(0,q.y)**2;return q.multiply(size).add(core)};
     let ring=oval;
     const back=(a,b,c)=>{const n=P[b].clone().sub(P[a]).cross(P[c].clone().sub(P[a]));F.push(n.dot(P[a].clone().sub(core))>0?[a,b,c]:[a,c,b])};
     for(let j=1;j<8;j++){
@@ -90,8 +109,21 @@ function makeHead(kit){
       for(const k of [a,b])q.addScaledVector(N[k],.375*P[k].clone().sub(m).dot(N[k]));
       q.lip=(P[a].lip+P[b].lip)/2;q.side=Math.sign(P[a].side+P[b].side);put(q,P[a].t.map((x,i)=>(x+P[b].t[i])/2),(P[a].b+P[b].b)/2);mids.set(key,P.length-1);return P.length-1
     };
-    if(!lite){
-      const fine=F.flatMap(([a,b,c])=>{const x=middle(a,b),y=middle(b,c),z=middle(c,a);return [[a,x,z],[x,b,y],[z,y,c],[x,y,z]]});
+    if(!lite||bare){
+      // Talha's bare crown has no hair to hide its silhouette. On the light
+      // mesh split only edges with both ends above the temples. A boundary
+      // triangle gets the same new vertex as its neighbour on the crown.
+      const fine=F.flatMap(f=>{
+        if(lite){
+          const high=f.filter(i=>P[i].y>.176);
+          if(high.length<2)return [f];
+          if(high.length===2){
+            const k=f.findIndex(i=>P[i].y<=.176),a=f[(k+1)%3],b=f[(k+2)%3],m=middle(a,b);
+            return [[a,m,f[k]],[m,b,f[k]]]
+          }
+        }
+        const [a,b,c]=f,x=middle(a,b),y=middle(b,c),z=middle(c,a);return [[a,x,z],[x,b,y],[z,y,c],[x,y,z]]
+      });
       F.length=0;F.push(...fine);N=normals()
     }
     // Nostrils: hollow and dark, where the photos show them.
@@ -101,7 +133,8 @@ function makeHead(kit){
     // How hollow each point is, from its neighbours. Hollows darken, ridges catch light.
     const sum=P.map(()=>V()),links=P.map(()=>0),reach=P.map(()=>0);
     for(const f of F)for(let k=0;k<3;k++){const a=f[k],b=f[(k+1)%3],l=P[a].distanceTo(P[b]);sum[a].add(P[b]);links[a]++;reach[a]+=l;sum[b].add(P[a]);links[b]++;reach[b]+=l}
-    const hollow=P.map((p,i)=>sum[i].multiplyScalar(1/links[i]).sub(p).dot(N[i])/(reach[i]/links[i]));
+    const hollow=P.map((p,i)=>reach[i]?sum[i].addScaledVector(p,-links[i]).dot(N[i])/reach[i]:0);
+    const hemEdges=[];
     if(veiled){
       // The scarf ends in a sharp line. Triangles across it are cut in two, and each part gets its own colour.
       const below=p=>hem(p)-p.y,cuts=new Map(),edge=(a,b)=>{
@@ -114,6 +147,7 @@ function makeHead(kit){
       for(const f of F.splice(0)){
         const n=f.filter(i=>P[i].cloth).length;if(!(n%3)){F.push(f);continue}
         const k=f.findIndex(i=>P[i].cloth===(n===1)),[a,b,c]=[0,1,2].map(j=>f[(k+j)%3]),x=edge(a,b),y=edge(a,c),i=+P[a].cloth;
+        hemEdges.push([x[1],y[1]]);
         F.push([a,x[i],y[i]],[x[1-i],b,c],[x[1-i],c,y[1-i]])
       }
     }
@@ -137,19 +171,52 @@ function makeHead(kit){
       const c=C(who.skin),k=p.b?[1,1.05,1.05,1,1.9,1,1,1,1,1.3,1][k1]:1,grey=(p.t[0]+p.t[1]+p.t[2])/3,[r,g,b]=p.t.map((x,i)=>mix(x,grey*[1.06,.98,.96][i],sat(p.b*1.6)*.75)**k);
       c.r*=r;c.g*=g;c.b*=b;return c
     };
-    const wash=[[4,.021,flush,.2],[205,.032,flush,.16],[425,.032,flush,.16],[9,.03,white,.04]],dark=C(0x240d08);
+    const wash=[[4,.021,flush,.28],[205,.032,flush,.24],[425,.032,flush,.24],[9,.03,white,.026]],dark=C(0x240d08);
+    const roots=beard?C(who.beard?.[0]??who.hair):null;
+    const warp=C(index?0x1c203d:0x56171a),weft=C(index?0x626797:0xd04830);
     const tones=P.map((p,i)=>{
-      const c=toned(p),h=hollow[i];
+      const c=toned(p),h=hollow[i],x=abs(p.x),y=p.y-eyeHeight;
+      if(p.cloth){
+        // Tension across the nose, gathering into bias folds at the ears.
+        const along=hem(p)-p.y,fold=ridge((index?95:72)*along+sin(32*x)+(index?14:-9)*p.x);
+        return blend(warp,weft,.23+.59*fold+.14*bell(along,.004)).multiplyScalar(1-.33*ease((along-.048)/.064))
+      }
       if(!p.b)for(const [k,r,q,s] of wash)c.lerp(q,s*exp(-(p.distanceToSquared(P[k])/(r*r))));
       c.lerp(shade,sat(h*1.5)*.42);c.lerp(white,sat(-h)*.08);
-      if(p.lip)c.lerp(lip,p.lip*.34);
+      // Form shadows stay attached to the surface on the light renderer too.
+      if(p.z<-.04){
+        const orbit=bell(x-.052,.033)*bell(y-.004,.021),
+          trough=bell(x-.048,.025)*bell(y+.018+.16*(x-.05),.009),
+          fold=bell(x-.031+.48*(p.y-.058),.008)*bell(p.y-.036,.029);
+        c.lerp(shade,socket*(orbit+.6*trough)+.16*fold*(1-p.b));
+        if(p.lip){
+          const above=p.y-seam(x);
+          c.lerp(lip,p.lip*.56).multiplyScalar(1-p.lip*(.28*bell(above,.003)+.16*ease(above/.006)))
+        }
+      }
+      if(roots&&p.b)c.lerp(roots,.56*sat(p.b*1.36)**1.4*(1-p.lip));
       c.lerp(dark,.93*p.hole);
-      if(p.cloth)return blend(C(index?0x2a2944:0x7c1a12),C(index?0x5c5a86:0xd9402a),.35+.5*ridge(75*p.y+11*abs(p.x)));
       const s=scalp(p);if(s>.01)c.lerp(index===4?blend(skin,C(0x6f5d55),.8):blend(C(who.hair),skin,index===5?.16*(1-ease((p.y-.17)/.08)):0),s);
       return c
     });
     const id=P.map((p,i)=>{if(p.cloth)finish(.03,.2);else finish(p.lip>.5?.5:mix(mix(.3,.42,exp(-((p.x/.035)**2))*sat((p.y+.01)/.04)),.1,max(p.b,scalp(p))),1);follow.as=p.side||0;return vert(p,tones[i])});follow.as=0;
     for(const [a,b,c] of F)tri(id[a],id[b],id[c]);
+    if(veiled){
+      // Rolled edging follows the actual cut line, including the nose bridge.
+      const edges=new Map(),border=C(index?0x979cbd:0xee8454);
+      finish(.16,.16);
+      const hemPoint=i=>{
+        if(!edges.has(i)){
+          const p=P[i],n=N[i],row=[[.0004,-.001,warp],[.0002,.0014,border],[-.0038,.002,weft],[-.005,0,warp]];
+          edges.set(i,row.map(([y,z,c])=>vert(p.clone().addScaledVector(n,z).add(V(0,y,0)),c,n)))
+        }
+        return edges.get(i)
+      };
+      for(const [a,b] of hemEdges){
+        const r=hemPoint(a),s=hemPoint(b);
+        for(let i=0;i<3;i++){facet(r[i],s[i],s[i+1]);facet(r[i],s[i+1],r[i+1])}
+      }
+    }
 
     // Mouth: lips turn into a dark hollow with teeth and a tongue. At rest the lips hide them.
     finish(.3,.7);
@@ -161,7 +228,7 @@ function makeHead(kit){
       finish(.75,.7);
       for(const [kind,top,gap] of [[TEETH,.0145,.007],[JAW,-.0165,.0095]]){follow.as=kind;
         sheet(60,4,(u,v)=>{const x=wide*(2*u-1);return V(x,seam(0)+top*(1-(kind===JAW?1.5:1.75)*v),lipZ(x)+gap+.0015*sin(PI*v))},
-          (u,v)=>v<.3?gum:tooth.clone().multiplyScalar(.62+.38*sat(abs(sin(PI*(u*10+(kind===JAW?.5:0))))*3)),false)}
+          (u,v)=>v<.3?gum:tooth.clone().multiplyScalar((.62+.38*sat(abs(sin(PI*(u*10+(kind===JAW?.5:0))))*3))*(.93-.27*abs(2*u-1)**2-.2*(1-v))),false)}
       follow.as=TONGUE;finish(.6,.7);
       sheet(16,8,(u,v)=>V(.021*sin(PI*v)*cos(TAU*u),seam(0)-.021+.0065*sin(PI*v)*sin(TAU*u),P[13].z+.036-.021*cos(PI*v)),(u,v,p)=>blend(C(0xd96a68),C(0x8a2f33),abs(p.x)<.0025?.6:.1));
       follow.as=0
@@ -179,25 +246,31 @@ function makeHead(kit){
     // Eyes: pupil, iris, white. A shadow falls from the upper lid.
     for(const {d,upper,lower,lid,eye,front} of eyes){
       const rings=[0,.0043,.0047,.0075,.0099,.0109,.0119,.0165,.0208],lidY=x=>curve(d*x,[...upper].reverse().map(i=>[d*P[i].x,P[i].y]).sort((a,b)=>a[0]-b[0]));
-      const [light,deep]=who.iris.map(C),pupil=C(0x080504),ball=C(0xebe1d9),wet=C(0xd5938a);
+      const [light,deep]=who.iris.map(C),pupil=C(0x090709),ball=C(0xe0d9ce),wet=C(0xc67e78);
       finish(.8,.7);follow.as=BALL;
       sheet(32,8,(u,v)=>{
         const r=rings[Math.round(v*8)],wide=mix(1,1.24,sat((r-.0119)/.008)),x=eye.x+r*wide*cos(TAU*u),y=eye.y+r*sin(TAU*u);return V(x,y,front(x,y))
       },(u,v,p)=>{
-        const k=Math.round(v*8),spoke=.5+.5*sin(32*TAU*u*.36+index);
-        const c=k<2?pupil.clone():k===2?deep.clone():k===3?blend(light,deep,.1+.35*spoke):k===4?blend(light,deep,.35+.35*spoke):k===5?blend(deep,pupil,.55):blend(ball,wet,sat((abs(p.x-eye.x)-.0145)/.009)*.85);
-        return c.multiplyScalar(mix(1,.42,ease((p.y-lidY(p.x)+.0078)/.009)))
+        const k=Math.round(v*8),spoke=.5+.32*sin(11*TAU*u+index)+.18*sin(7*TAU*u+d);
+        const c=k<2?pupil.clone():k===2?deep.clone():k===3?blend(light,deep,.05+.38*spoke):k===4?blend(light,deep,.23+.45*spoke):k===5?blend(deep,pupil,.66):blend(ball,wet,sat((abs(p.x-eye.x)-.0145)/.009)*.85);
+        const lightBelow=k>1&&k<5?1.1-.27*sin(TAU*u):1;
+        return c.multiplyScalar(lightBelow*mix(1,.32,ease((p.y-lidY(p.x)+.0078)/.009)))
       });
       finish(0,.7);
-      for(const [x,y,r] of [[-.0034,.0036,.0023],[.0036,-.0032,.001]]){
+      for(const [x,y,r] of [[-.0034,.0036,.00175],[.0036,-.0032,.00072]]){
         const m=vert(V(eye.x+x,eye.y+y,front(eye.x+x,eye.y+y,.0009)),white,V(0,.3,-1));let last;
-        for(let i=0;i<=8;i++){const e=vert(V(eye.x+x+r*cos(TAU*i/8),eye.y+y+r*sin(TAU*i/8),front(eye.x+x,eye.y+y,.0009)),white,V(0,.3,-1));if(i)facet(m,last,e);last=e}
+        for(let i=0;i<=8;i++){
+          const a=eye.x+x+r*cos(TAU*i/8),b=eye.y+y+r*sin(TAU*i/8),
+            e=vert(V(a,b,front(a,b,.0009)),white,V(0,.3,-1));
+          if(i)facet(m,last,e);last=e
+        }
       }
       // Lash line, lashes, the wet lower rim and the fold above the lid
       follow.as=LID;const line=C(0x24140f),out=V(0,.2,-1).normalize(),female=soft,heavy=female?1:.6,wing=who.wing?.0062:0;
       sheet(16,1,(u,v)=>{const p=at(upper,u);return V(p.x+d*(.003*heavy+wing)*v*(1-u)**4,p.y+.55*wing*v*(1-u)**4+(.0008+.0027*heavy*sin(PI*min(1,u*.8+.16)))*v-.0006,p.z-.0009)},line,false);
       finish(.7,1);follow.as=RIM;
-      sheet(16,1,(u,v)=>{const p=at(lower,u);return V(p.x,p.y+mix(.0012,-.0006,v),p.z-.0004)},(u,v)=>blend(blend(skin,wet,.7),shade,v*.35),false);
+      sheet(16,2,(u,v)=>{const p=at(lower,u);return V(p.x,p.y+mix(.0012,-.0011,v),p.z-.0004-.0006*sin(PI*v))},
+        (u,v)=>blend(blend(skin,wet,.55+.42*u**5),v===.5?ball:shade,v===.5?.22:.26),false);
       finish(.2,1);follow.as=LID;
       const shut=u=>.52+.12*sin(PI*u);
       sheet(18,3,(u,v)=>{const a=at(upper,u),b=at(lid,u),p=a.clone().lerp(b,shut(u)+(v-.5)*.34*sin(PI*min(1,u*1.05+.02)));p.z-=.0011*(v===1||v===0?.3:1);return p},(u,v)=>{
@@ -259,7 +332,8 @@ function makeHead(kit){
         const a=p.clone().addScaledVector(n,-.001),b=p.clone().addScaledVector(flow,l*.5).addScaledVector(n,l*mix(.34,.2,low)),c=p.clone().addScaledVector(flow,l).addScaledVector(n,l*mix(.3,.06,low));
         c.x+=rand(-.2,.2)*l;
         const pale=rnd()<grey*(.4+1.2*low*exp(-((p.x/.06)**2))),tone=vary(pale?coat[2]:coat[rnd()<.42?1:0],.22),lean=n.clone().add(V(rand(-.5,.5),rand(-.3,.3),0)).normalize();
-        strand(l<.007?[a,c]:[a,b,c],wide*rand(.7,1.25)*mix(.7,1,g),u=>blend(tone,coat[1],u*.35),()=>lean)
+        const tips=blend(tone,coat[1],.28);
+        strand(l<.007?[a,c]:[a,b,c],wide*rand(.7,1.25)*mix(.7,1,g),u=>blend(tone,tips,u).multiplyScalar(.54+.53*u),()=>lean)
       })
     }
     finish(.13,.6);

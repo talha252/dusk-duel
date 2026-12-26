@@ -4,6 +4,14 @@ What changed for players in each version, newest first. Version numbers without 
 
 Players with different network protocols cannot meet online. Reload older tabs after an update.
 
+## v0.20.0 · Fighters and arenas
+
+- All eleven fighters have new faces or masks, fitted outfits and individual stances. Watch how they step back, brace for a strike and tire. Hit timing, damage and reach stay the same.
+- Explore all eleven arenas with richer landmarks, materials, skies and water. The crowd reacts to hits and wins. Reduced motion keeps it still.
+- Each viewer of a public duel lights a teal scarf. Check the number watching from the fight, the gallery or Live stats. Private rooms stay hidden.
+- Choose **Auto**, **High** or **Light** in the arena picker or pause menu. Auto adapts the WebGL resolution as the phone slows down or recovers. Fighters and portraits load as needed.
+- Network protocol 19 remains compatible. Live counts require a server that reports them.
+
 ## v0.19.0 · Pre-launch candidate
 
 - Play immediately against a practice rival while the public room waits for a human. Cancel from the arena.

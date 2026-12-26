@@ -12,7 +12,7 @@ function dragonScenery(k){
     const x=rand(-42,42),z=rand(-42,42),w=rand(.38,2.2),c=pick([0x6fcbb8,0x57a398,0x3a937d,0x469795]);
     tri([x,-1.42,z],[x+w,-1.42,z-.05],[x+.35*w,-1.42,z+rand(.04,.23)],c)
   }
-  batch();
+  batch().name='Reflecting water';
 
   // Paint the columnar slopes with green shoulders and a misty waterline.
   const ledges=[];

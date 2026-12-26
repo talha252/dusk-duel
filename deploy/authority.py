@@ -150,7 +150,7 @@ class Casual(ranked.Contest):
                 game["receipt"] = self.stop_id
         elif over and game["winner"] in (0, 1):
             self.reward(game, self.id)
-        self.report(game)
+        self.report(world)
         self.shown = json.dumps(dict(source="judge", msg=world) if self.team else world, separators=(",", ":"))
         self.show()
         return over

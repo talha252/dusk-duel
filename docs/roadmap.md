@@ -1,16 +1,16 @@
 # Roadmap
 
-**Start with one private duel on two phones.** Use the [v0.19.0 candidate](../CHANGELOG.md). Finish a match, reconnect during a rematch and check both accounts. Increase the group to four, then at most eight players if the server keeps up.
+**Start with one private duel on two phones.** Use the [v0.20.0 build](../CHANGELOG.md). Finish a match, reconnect during a rematch and check both accounts. Increase the group to four, then at most eight players if the server keeps up.
 
-Updated 26 December 2026 · [Pilot](#private-pilot) · [Balance](#combat-and-balance) · [Visuals](#fighter-and-arena-previews) · [Competition](#competition) · [Kurye Ligi](#kurye-ligi) · [Economy](#free-play-and-store-experiments) · [Playtests](#questions-for-play-tests)
+Updated 26 December 2026 · [Pilot](#private-pilot) · [Balance](#combat-and-balance) · [Visuals](#visual-checks-on-phones) · [Competition](#competition) · [Kurye Ligi](#kurye-ligi) · [Economy](#free-play-and-store-experiments) · [Playtests](#questions-for-play-tests)
 
-The candidate is on `main`. Publishing the game, opening a season and accepting payments are separate decisions. Previews still need integration. Proposals have no release date.
+Publishing on the live server, opening a season and accepting payments are separate decisions. Proposals have no release date.
 
 ## Private pilot
 
-The [integrated build](https://github.com/talha252/dusk-duel/pull/67) is ready for a small test. Keep the ladder in trial mode.
+Keep the ladder in trial mode.
 
-- [ ] Resolve [integration conflicts](cleanup.md#integration-checks) on an isolated test server. Use separate storage and protocol 19 on both ends. Check the old-tab reload prompt and the offline download. Block [publishing](../CONTRIBUTING.md#release) until the test match and backup checks pass.
+- [ ] Repeat the [integration checks](cleanup.md#integration-checks) on the target test server with separate storage and protocol 19 on both ends. Check the old-tab reload prompt. Block [publishing](../CONTRIBUTING.md#release) until the test match and backup checks pass.
 - [ ] Start practice in an empty lobby. Cancel search, try again and have a friend join. Both phones should reach Ready once. Test private invites, reconnection within 15 seconds and leaving on purpose.
 - [ ] Check [rewards](fair-play.md) on a second device. Two wins without skill uses should total 180 XP even after a retry or save conflict. Test pending XP, large solo recordings across browsers and purchases. Finish an online World Tour and verify each decided stop pays once.
 - [ ] Try co-op, then four human seats. Test a contested last seat, two dropouts at capacity, target switching and unanimous rematches.
@@ -24,16 +24,16 @@ The [integrated build](https://github.com/talha252/dusk-duel/pull/67) is ready f
 - Compare human results separately with [lab targets](balance.md#targets). Aim for 45–55% round wins per fighter. Recheck sword pressure, quick shots, feints, breakers and escape windows under two attackers.
 - Compare manual and automatic bow aim against a sidestepping opponent on phones. Keep automatic aim easy for beginners. Try Merve’s **Quarterly Targets** in Training first. Use feedback before extending drag aim to Fan Volley, Recoil Shot or Firestarter.
 
-## Fighter and arena previews
+## Visual checks on phones
 
-Review the two previews together against the candidate.
+Measure time to the first fight, the first full roster and a rematch on physical phones. Check sustained frame rate and input response with four fighters.
 
-| Preview | What to check |
+| Area | What to check |
 | --- | --- |
 | All 11 fighters | Keep each face, weapon and silhouette recognizable with more realistic proportions, hair, outfits and cloth. Check Yura’s belt seam, grips, foot placement, custom looks and market items. |
 | Movement | Compare each fighter’s stance, stride, retreat, guard, fatigue and recovery from both sides at low frame rates. Replay identical inputs to verify timing, reach, damage and outcomes. |
 | All 11 arenas | Try richer architecture, materials, skies and water. Compare draggable previews and fights at Auto, High and Light detail on phones, in WebGL and in software. Keep arena boundaries identical. |
-| Audience | Separate the reacting crowd from real viewers. Give each public viewing connection an anonymous glowing scarf. Check the live count on join, exit and rematch, reduced motion and a score view when full. Exclude private rooms. |
+| Audience | Can players distinguish live scarves from the rest of the crowd? Check the count on join, exit and rematch, reduced motion and a score view when full. |
 
 For [photo-based fighters](architecture.md#fighters-from-the-admin-panel), confirm consent for each replacement photo and inspect the new face before use. Test drafts against the roster in both seats and across bot styles. Show sample sizes and the hardest matchups. Repeat after combat edits.
 
@@ -66,7 +66,7 @@ The proposal keeps all fighters, arenas, modes, cups and progression free. Playe
 
 ## Other ideas without a release date
 
-- **Controls and camera** could include remappable keys, gamepad support, shoulder switching, less camera shake and a lighter graphics option for slower devices.
+- **Controls and camera** could include remappable keys, gamepad support, shoulder switching and less camera shake.
 - **After a match**, offer clearable local history, a last-exchange replay with an explanation of the decisive hit and an optional fighter swap by agreement in casual online rematches. Keep [developer replay tools](balance.md#watch-a-replay) separate.
 - **For combat and career**, explore directional attacks, clearer team defenses, smarter practice opponents, deeper skill branches, mastery challenges, achievements and titles. A mountain bridge could use the shared arena bounds.
 - Share browser test setup as tests change. Check replay compatibility and keep test matches out of public statistics. Follow the [cleanup plan](cleanup.md).

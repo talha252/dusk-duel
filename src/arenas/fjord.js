@@ -11,7 +11,7 @@ function fjordScenery(k){
     const x=rand(-46,46),z=rand(-60,40),w=rand(.5,4.5);
     tri([x,-.964,z],[x+w,-.964,z+.04],[x+.6*w,-.964,z+.16],pick([0x1d4a5e,0x2b6f72,0x183450,0x1d4a5e,0x7fd9b4]))
   }
-  batch();
+  batch().name='Reflecting water';
   for(let i=0;i<300;i++){
     const a=rand(0,TAU),e=rand(.1,1.35),s=rand(.2,.55),x=200*cos(e)*sin(a),y=200*sin(e),z=200*cos(e)*cos(a);
     tri([x-s,y,z-s*cos(a)],[x+s,y,z+s*cos(a)],[x,y+1.7*s,z],pick([0xffffff,0xcfe4ff,0xfff1cf]))

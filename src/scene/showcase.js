@@ -52,13 +52,31 @@ const mark=id=>'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+glyphs[id
 const keys=['Q','E','R'];
 const school=roster.map(r=>['Counter & close','Ranged control','Speed & combos'][r.style]);
 let faces=[];
-const chooseMarkup=(taken=-1)=>'<div class="segment roster">'+roster.map((s,j)=>'<button id="pick'+j+'" style="--tone:'+tones[j]+'" aria-pressed="'+(preference===j)+'"'+(taken===j||ranked&&s.made?' disabled':'')+'>'+(faces[j]?'<img alt="" src="'+faces[j]+'">':'')+s.name+'<span>'+(taken===j?'Taken':s.title.replace('The ',''))+'</span></button>').join('')+'</div>';
+const chooseMarkup=(taken=-1)=>'<div class="segment roster">'+roster.map((s,j)=>{
+ const photo=mode==='lobby'&&faces.length?'<img alt="" data-portrait="'+j+'" style="visibility:hidden">':
+   faces[j]?'<img alt="" src="'+faces[j]+'">':'';
+ return '<button id="pick'+j+'" style="--tone:'+tones[j]+'" aria-pressed="'+(preference===j)+'"'+(taken===j||ranked&&s.made?' disabled':'')+'>'+photo+s.name+'<span>'+(taken===j?'Taken':s.title.replace('The ',''))+'</span></button>'
+}).join('')+'</div>';
 function chooser(cb){
  roster.forEach((_,j)=>on('pick'+j,()=>{
    if(preference===j)return;
    selectFighter(j);
    roster.forEach((_,k)=>$('pick'+k).setAttribute('aria-pressed',String(k===j)));cb()
- }));cb()
+ }));cb();
+ // A cold roster can take longer than the pairing timeout on a slow phone.
+ // Send the choice first, then paint one portrait per frame while still here.
+ const photos=[...panel.querySelectorAll('img[data-portrait]')];
+ if(!photos.length)return;
+ const next=()=>{
+   const img=photos.shift();
+   if(!img?.isConnected)return false;
+   img.src=faces[img.dataset.portrait];img.style.visibility='';
+   return true
+ };
+ if(pan)pan.portrait=next;
+ else requestAnimationFrame(function paint(){
+   if(next()&&photos.length)requestAnimationFrame(paint)
+ })
 }
 const finals=roster.map((r,h)=>({...moveTable[h].chain[3],icon:r.finisherIcon,desc:r.finisherText}));
 function chainMove(hero){

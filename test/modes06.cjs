@@ -152,18 +152,39 @@ console.log('PASS 75-second rounds, tour retries, survival +20 HP cap, draws and
 const T={},library=read('src/template.html').match(/<script>([\s\S]*?)<\/script>/)[1];
 Function('module','exports',library)({exports:T},T);
 const gradient=()=>({addColorStop(){}});
-const context={createLinearGradient:gradient,createRadialGradient:gradient};
-for(const method of 'arc beginPath bezierCurveTo clip fill fillRect lineTo moveTo quadraticCurveTo restore rotate save scale stroke strokeRect translate'.split(' ')){
+const context={createLinearGradient:gradient,createRadialGradient:gradient,
+  createImageData:(w,h)=>({data:new Uint8ClampedArray(4*w*h)}),putImageData(){},drawImage(){}};
+for(const method of 'arc beginPath bezierCurveTo clip ellipse fill fillRect lineTo moveTo quadraticCurveTo restore rotate save scale stroke strokeRect translate'.split(' ')){
   context[method]=()=>{};
 }
 const document={createElement:()=>({getContext:()=>context})};
-const modules=['arena','bosphorus','winter','frontier','dragon','sakura','cappadocia','egypt','fjord','rooftop','sumela','school'].map(n=>read(n+'.js'));
-const manager=Function('THREE','document',modules.join('\n;')+'\n;return arenaManager')(T,document);
+const modules=['arena','materials','landmarks','crowd','bosphorus','winter','frontier','dragon','sakura','cappadocia','egypt','fjord','rooftop','sumela','school','forge'].map(n=>read(n+'.js'));
+const {manager,quality}=Function('THREE','document',modules.join('\n;')+
+  '\n;return {manager:arenaManager,quality:v=>sceneryChoice=v}')(T,document);
+quality('high');
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(),arena=manager(scene);
 camera.position.set(1.2,2.45,10.8);
 for(const index of ids){
   arena.select(index);
   assert.equal(scene.children.length,1,'previous scenery was not removed');
+  const terraces=scene.children[0].children.filter(o=>/^Gallery [1-4]$/.test(o.name));
+  assert.equal(terraces.length,4);
+  const scarves=terraces.map(t=>t.getObjectByName('Gallery scarves'));
+  const occupied=()=>scarves.reduce((sum,m)=>sum+(m.visible?m.geometry.drawRange.count*8/m.geometry.index.count:0),0);
+  for(const viewers of [0,1,10,31,32,7,0,-1,33,1.1]){
+    arena.render(0,0,camera,null,viewers,true);
+    assert.equal(occupied(),Number.isInteger(viewers)&&viewers>=0&&viewers<=32?viewers:0,'one scarf per viewer, even while paused')
+  }
+  const positions=terraces[0].getObjectByName('Gallery audience').geometry.attributes.position;
+  arena.render(1,0,camera,null,1);
+  const idle=positions.array.slice();
+  const knockedOut={stage:'result',winner:0,fx:[]};
+  arena.render(1.1,STEP,camera,knockedOut,1);
+  assert(positions.array.some((v,i)=>v>idle[i]+.43),'people raise their arms after a knockout');
+  arena.render(1.1,STEP,camera,knockedOut,1,true);
+  const still=positions.array.slice();
+  arena.render(2,STEP,camera,null,0,true);
+  assert.deepEqual(still,positions.array,'reduced motion freezes the crowd');
   for(const time of [0,37.5,75]){
     arena.render(time,STEP,camera);
     scene.updateMatrixWorld();
@@ -179,4 +200,21 @@ for(const index of ids){
     assert(meshes>0);
   }
 }
+const first=scene.children[0],floor=first.getObjectByName('Arena floor');
+assert.equal(floor.material.map.image.width,1536);
+let released=0;
+floor.material.map.addEventListener('dispose',()=>released++);
+quality('light');
+arena.select(ids.at(-1));
+assert.equal(released,1);
+assert.notEqual(scene.children[0],first);
+assert.equal(scene.getObjectByName('Arena floor').material.map.image.width,768);
+arena.render(0,0,camera,null,32,true);
+for(let i=1;i<=4;i++){
+  const band=scene.getObjectByName('Gallery '+i).getObjectByName('Gallery scarves').geometry;
+  assert.equal(band.drawRange.count,band.index.count)
+}
+arena.select('forge');
+assert(!scene.getObjectByName('Gallery 1'));
+console.log('PASS 0–32 live scarves, cheers, reduced motion, lighter scenery and forge isolation');
 console.log('PASS all animated arenas have finite geometry and transforms');

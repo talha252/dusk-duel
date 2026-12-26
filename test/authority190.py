@@ -153,13 +153,15 @@ class Matches(Room):
         self.assertTrue((await self.hear(self.host, "ranked"))["won"])
         self.assertEqual(len(self.rows()), 1)
 
-    async def team(self, count):
+    async def team(self, count, public=False):
         self.enterContext(patch.object(rooms, "PLAYERS", 4))
-        host = await self.socket(dict(op="host", account="Ada", count=count, picks=[0, 1, 2, 3], venue=1, upgraded=True), team=True)
+        host = await self.socket(dict(op="host", account="Ada", public=public, count=count,
+                                      picks=[0, 1, 2, 3], venue=1, upgraded=True), team=True)
         key = (await self.hear(host, "lobby"))["key"]
+        invite = dict(id=self.app[rooms.BOARD].snapshot()["waiting"][0]["id"]) if public else dict(key=key)
         peers = [host]
         for i in range(1, count):
-            ws = await self.socket(dict(op="join", key=key), ip=str(i), team=True, device=await self.device())
+            ws = await self.socket(dict(op="join", **invite), ip=str(i), team=True, device=await self.device())
             await self.hear(ws, "lobby")
             peers.append(ws)
         for i, ws in enumerate(peers):
@@ -176,7 +178,10 @@ class Matches(Room):
 
     async def test_four_seat_global_limit_pause_and_rematch(self):
         peers, starts = await self.team(4)
-        game = (await self.team_packet(peers[0], k="world"))["g"]
+        packet = await self.team_packet(peers[0], k="world")
+        self.assertNotIn("viewers", packet)
+        self.assertEqual(self.app[rooms.BOARD].snapshot()["live"], [])
+        game = packet["g"]
         self.assertEqual(len(game["players"]), 4)
         denied = await self.socket(dict(op="host", seat=0), ip="visitor")
         self.assertEqual((await self.hear(denied, "error"))["reason"], "limit")
@@ -197,6 +202,29 @@ class Matches(Room):
         again = await self.team_packet(peers[0], k="world", matchNo=1)
         self.assertNotEqual(again["g"]["match"], game["match"])
         self.assertEqual(len(self.awards()), 1)
+
+    async def test_public_team_gallery(self):
+        peers, starts = await self.team(4, public=True)
+        first = await self.team_packet(peers[0], k="world")
+        self.assertEqual(first["viewers"], 0)
+        board = self.app[rooms.BOARD]
+        code = board.snapshot()["live"][0]["watch"]
+        viewer = await self.device()
+        async with viewer.ws_connect(f"/duel?watch={code}&version={VERSION}") as feed:
+            frame = await feed.receive_json(timeout=3)
+            self.assertEqual(frame["viewers"], 1)
+            self.assertEqual(len(frame["g"]["players"]), 4)
+            self.assertNotIn("match", frame["g"])
+            self.assertEqual(sum(rooms.counts.values()), 4)
+            peers[2] = await self.resume(starts[2]["ticket"], team=True, ip="moved")
+            for ws in peers:
+                packet = await self.team_packet(ws, k="world", viewers=1)
+                self.assertEqual(packet["g"]["match"], first["g"]["match"])
+                self.assertNotIn("viewers", packet["g"])
+            self.assertEqual(board.snapshot()["live"][0]["viewers"], 1)
+        for ws in peers:
+            await self.team_packet(ws, k="world", viewers=0)
+        self.assertEqual(board.snapshot()["live"][0]["viewers"], 0)
 
     async def test_co_op(self):
         peers, _ = await self.team(2)

@@ -88,6 +88,8 @@ function browseDuels(live=false,notice=''){
            '<span class="roomDelay">'+ping+'</span>'
          if(r.mode==='team')row.querySelector('.liveScore b').setAttribute('aria-label','Blue '+r.score[0]+', Red '+r.score[1])
          if(typeof r.watch==='string'&&/^[A-Za-z0-9_-]{22}$/.test(r.watch)){
+           const count=viewerCount(r.viewers);
+           if(count!==null)row.querySelector('.roomInfo>small').append(' · '+count+' watching');
            const watch=document.createElement('button');
            watch.className='joinRoom watchRoom';watch.textContent='Watch';
            watch.onclick=()=>watchDuel(r.watch);row.append(watch)

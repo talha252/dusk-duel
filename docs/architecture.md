@@ -112,6 +112,20 @@ Use `stageKit` for seeded randomness and geometry, and its `flames()` for fire. 
 
 `scoreMusic(index)` schedules each arena's melody against the Web Audio clock. Switching locations fades the previous theme. Keep this work outside the combat tick and check pauses, mute and returning to the menu after changing arenas.
 
+[Landmarks](../src/arenas/landmarks.js) adds a static batch in each venue’s local frames. [Materials](../src/arenas/materials.js) bakes a base shadow into the vertex colors and adds joint patterns to broad upright faces in High on WebGL. The painted deck drives its own shallow relief. High on WebGL uses a single noise texture for clouds and ripples on the Bosphorus, the river in Dragon’s Passage and the fjord. Light halves the texture width and height. The choice lives in `dusk.scenery.v1`. A change that alters the resolved detail level rebuilds the environment on its next draw.
+
+[The crowd](../src/arenas/crowd.js) uses four sections of eight front-row spectators. High adds seven people behind each section. Seats light up from the center out, one section at a time in rotation. Each section batches the people, scarves, glow and structure separately. The camera hides any stand that would obstruct a nearby fight. The scenery, landmark and crowd builders use separate seeded generators. Reactions sample the match clock and effect history. The forge skips these additions.
+
+### Check the stands
+
+The [Bosphorus clip](arena-crowd.gif) shows one section at **High** detail using the software renderer. The simulated audience grows from zero to one to five viewers, then returns to zero. Only the first and fifth scarves light up in this section. The other three are in the other stands. A heavy hit triggers the cheer.
+
+1. Start a public Classic duel on a [local server](self-hosting.md#play-locally). Open **Duel lobby → Live stats → Watch** in another tab. Check the count on both fighters’ screens and in the gallery. Switching cameras should leave the count alone.
+2. Open a second viewing tab, then close it. Expect the count to rise to two and return to one. Check that **Light** keeps the scarf and that reduced motion stops the cheer. With both tabs closed the crowd stays, with no glowing scarves.
+3. Reopen **Watch** before the match ends. Start a rematch and check for a fresh count. Repeat with a private duel and confirm it stays off the public list.
+
+[Arena tests](../test/modes06.cjs) check scarf geometry at several counts up to 32 viewers. [Gallery tests](../test/competition.py) exercise read-only connections and match outcomes with zero, one and ten viewers. Measure [server capacity](roadmap.md#private-pilot) separately under sustained load.
+
 ## Follow a hit through the engine
 
 1. `controls.js` converts held controls and one-shot presses into inputs. Each slot receives one input per simulation tick. An omitted or null input invokes the bot. Use `STILL()` for an inactive opponent in tests.
@@ -150,11 +164,25 @@ The roster index identifies the fighter. `style` selects the timing of the strik
 
 `createPerson()` in [people.js](../src/fighters/people.js) builds a person from faces ([heads.js](../src/fighters/heads.js)), hair and beards ([hair.js](../src/fighters/hair.js)) and hands and outfits ([clothes.js](../src/fighters/clothes.js)). The guests start from their own proportions, while Kaien and Yura share an averaged face and Ren wears a mask. [fighters.js](../src/fighters/fighters.js) attaches them to the animated skeleton. Armor, limbs and the weapon come from [costume.js](../src/fighters/costume.js), and everything that hangs loose from [cloth.js](../src/fighters/cloth.js). `portraits()` creates the picker images from the same models, or one larger picture for a fighter card.
 
-`livingMaterial()` in `fighters.js` shades skin, cloth, hair and metal in one draw call. Each vertex carries its shine and material in `aux`. The CPU renderer keeps plain Lambert and gets lighter meshes. In `world.js`, `follow()` moves one small shadow map along with the fighters and turns it off for the rest of the visit when frames stay above 31 ms. Beyond 2.9 m a head draws about half of its hair. The face layout notice ships in [MEDIAPIPE.txt](../src/fighters/MEDIAPIPE.txt) and in the generated client.
+The built-in fighters have individual head, wrist, glove and boot proportions. These change the visible meshes while the rig keeps its joint positions, ground contacts and weapon grips. In `clothes.js`, the eight guests each have a default fit for the waist, shoulders and sleeves. Purchased outfits and custom fighters keep their own cuts. The scarves and sashes in `cloth.js` update their folds and surface normals as the cloth moves.
+
+`livingMaterial()` in `fighters.js` shades skin, cloth, hair and metal in one draw call. Each vertex carries its shine and material in `aux`. The weave follows local garment coordinates and fades with distance. The [CPU renderer](../src/scene/software.js) uses lighter meshes and interpolates lit colours across larger opaque fighter triangles. [poses05.cjs](../test/poses05.cjs) checks both mesh sizes and validates positions, normals, colours and material attributes on all eleven fighters.
+
+In `world.js`, `follow()` moves one small shadow map along with the fighters and turns it off for the rest of the visit when frames stay above 31 ms. Beyond 2.9 m a head draws about half of its hair. The face layout notice ships in [MEDIAPIPE.txt](../src/fighters/MEDIAPIPE.txt) and in the generated client.
+
+Both renderers build the models and cache their portraits on first use. A direct duel can start without creating the other nine fighters. The first visit to the full picker loads the rest.
+
+On WebGL, `frameBudget()` in [world.js](../src/scene/world.js) samples elapsed time during play. Two slow windows of 24 frames lower the pixel ratio one step. Five fast windows restore one step. A pause clears the sample. This resizes the 3D drawing buffer independently of the HUD, camera aspect, combat clock and network. High and Light keep fixed limits. [Mobile checks](../test/mobile200.cjs) cover slow frames, recovery and manual settings.
+
+### Movement
+
+Each of the eleven built-in fighters has a movement profile in [moves.js](../src/fighters/moves.js). It controls stride length, contact cadence, shorter retreat and side steps, weight transfer, breathing, shoulder and weapon carriage, guard bracing and settling into recovery. Made fighters inherit the profile of `whoseMoves(hero)`. Low stamina subtly lowers the ready stance and hands. These are presentation-only; the engine still owns position, velocity, stamina, and timing. The stance layer is excluded from the authored contact frames, introductions and victory performances. Foot anchoring and pose blending remain shared. [movement.cjs](../test/movement.cjs) checks all eleven styles, fatigue and directional transitions, while [poses05.cjs](../test/poses05.cjs) checks animation contacts and planted feet.
 
 ### Faces
 
 ![Haluk and Arda angry, furious, hurt, shocked, winning and knocked out](faces.jpg)
+
+Each human face uses 468 connected landmarks. Shallow changes around the brow, cheekbones, jaw and chin preserve the eye and lip anchors used for expressions. Kaien and Yura have fabric veils fitted over that surface. Ren has a separate sculpted mask in `clothes.js`.
 
 `FEELINGS` in [people.js](../src/fighters/people.js) lists the faces a fighter can make as amounts for brows, lids, pupils, jaw, mouth corners, teeth and tongue. `expressive()` in [heads.js](../src/fighters/heads.js) turns the amounts into movement. It finds its way by the numbered points of the face, so it fits any measured face, and hairs follow their roots. Ren's mask moves its paint, and the scarves of Kaien and Yura leave eyes and brows.
 
@@ -211,10 +239,12 @@ While visible, the lobby sends `{"op":"browse","version":19}` to `POST /duel?mat
 | Array | Contents |
 | --- | --- |
 | `waiting` | Joinable rooms with a public ID, mode, venue, upgrade rule, whether they are ranked, occupied human seats and capacity. |
-| `live` | Public matches, rules, arena, human seats, score, round, pause and delay. The optional `watch` field is a public listing ID. |
+| `live` | Public matches, rules, arena, human seats, score, round, pause and delay. The optional `watch` field is a public listing ID. The optional `viewers` field counts open viewing sockets. |
 | `days` | Anonymous public starts and completions by UTC date, newest first, for today and the previous six days. |
 
 Only the referee updates public scores. The host supplies latency. `GET /duel?watch=…&version=19` returns a read-only projection for a live public listing. [spectate.py](../deploy/spectate.py) removes match and receipt IDs, drops intermediate states while clients are slow and enforces separate viewer limits. Viewers and empty-lobby practice have no match records, awards or votes. The lobby disconnects when its dialog closes.
+
+A viewer is counted after the read-only WebSocket opens. The count is scoped to the public listing and match serial. It resets on rematch, and a departing viewer from an old match cannot change the new count. The gallery cache includes the count so a change reaches other viewers even during a pause. Fighters get the count on the next referee picture. The value sits beside `g`, outside the simulation and replay. No spectator identities enter the scene or the directory.
 
 ### Ranked duels
 

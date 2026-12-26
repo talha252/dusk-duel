@@ -43,12 +43,14 @@ async def run(browser, tmp):
         assert await page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         assert await page.evaluate("document.querySelector('#panel').scrollWidth<=document.querySelector('#panel').clientWidth+1")
 
+    peers = []
     try:
         started = time.monotonic()
         await page.goto(serve.GAME.as_uri())
         await page.tap("#play")
         await page.tap("#firstSkip")
         await page.wait_for_selector("#game:not([hidden]) #arena")
+        assert await page.is_hidden("#liveViewers")
         print(f"Offline, first play and skip to active arena in {time.monotonic()-started:.1f}s", flush=True)
         await page.set_viewport_size(dict(width=851, height=393))
         await page.wait_for_selector("#arena:visible")
@@ -86,15 +88,24 @@ async def run(browser, tmp):
             for peer in (host, guest):
                 assert (await peer.receive_json(timeout=8))["k"] == "ready"
             await host.send_json(dict(k="start", n=0, pair=[0, 1], route=[0]))
-            await asyncio.gather(*(wait_frame(peer) for peer in [host, guest]))
+            # A real tab keeps sending controls or heartbeats and reads every
+            # frame while someone else joins. Model that even on slow CI.
+            counts = [asyncio.Queue(), asyncio.Queue()]
+            for peer, updates in zip((host, guest), counts):
+                peers.extend([asyncio.create_task(heartbeat(peer)), asyncio.create_task(observe(peer, updates))])
+            await wait_counts(counts, 0)
             await page.goto(origin + "/#live")
+            await page.locator(".liveRoom").get_by_text("0 watching", exact=False).wait_for()
             await page.tap(".watchRoom")
             await page.wait_for_selector("#viewSeats button:nth-child(2)")
+            await page.locator("#watchScore", has_text="1 watching").wait_for()
+            await wait_counts(counts, 1)
             await page.tap("#viewSeats button:nth-child(2)")
             assert await page.get_attribute("#viewSeats button:nth-child(2)", "aria-pressed") == "true"
             await check_fit()
             await page.tap("#closePanel")
             await page.wait_for_selector("#liveDuels")
+            await wait_counts(counts, 0)
             await host.close()
             await guest.close()
             print("Public Classic, gallery rendering, camera change and close passed", flush=True)
@@ -104,13 +115,33 @@ async def run(browser, tmp):
         print((await page.locator("body").inner_text())[-600:])
         raise
     finally:
+        for task in peers:
+            task.cancel()
+        await asyncio.gather(*peers, return_exceptions=True)
         await context.close()
         await runner.cleanup()
 
 
-async def wait_frame(ws):
-    while (await ws.receive_json(timeout=10)).get("k") != "world":
-        pass
+async def heartbeat(ws):
+    while not ws.closed:
+        await asyncio.sleep(1)
+        if not ws.closed:
+            await ws.send_json(dict(k="ping", heartbeat=True))
+
+
+async def observe(ws, updates):
+    last = None
+    async for message in ws:
+        packet = message.json()
+        if packet.get("k") == "world" and packet.get("viewers") != last:
+            last = packet.get("viewers")
+            updates.put_nowait(last)
+
+
+async def wait_counts(counts, viewers):
+    async with asyncio.timeout(10):
+        for changes in counts:
+            assert await changes.get() == viewers
 
 
 async def main():

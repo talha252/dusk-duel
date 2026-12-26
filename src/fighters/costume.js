@@ -6,27 +6,98 @@ function makeCostume(kit){
     mid,cloth,silk,shade,steel,trim,gold,ribbon,sun,shadow,group,hip,chest,head,pelvis,skirt,mat,up,tri,quad,bake,loop,
     stitch,band,rod,patch}=kit;
   const person=createPerson(index,mat,lite,made&&{...made,twin:style===2,crown:own===3||skills[1].id==='promotion'},outfit);
-  // Silk cords hold the plates together.
-  function lace(y,h,w,d,n,x=0,w2=w,d2=d){
-    if(!lite)for(let i=0;i<n;i++){const a=TAU*(i+.5)/n,p=(k,r,q)=>V(x+(r+.0045)*sin(a),y+k*h,(q+.0045)*cos(a));rod(p(0,w,d),p(1,w2,d2),.0068,ribbon,.0068,4)}
+  const ronin=index===0,huntress=index===1,shinobi=index===2;
+  // Section through a garment: height, two radii, then depth and lateral offsets.
+  // Keep the joins open between sections so the light runs across them.
+  function tailored(rows,tone,fold,n=lite?8:20){
+    let last;
+    rows.forEach(([y,w,r,z=0,x=0],j)=>{
+      const line=loop(y,w,r,n,x,z);
+      if(fold)line.forEach((p,i)=>fold(p,TAU*(i+.5)/n,j));
+      const c=typeof tone==='function'?tone(j):tone;
+      if(j)stitch(last,line,c,false);
+      if(j===0||j===rows.length-1)for(let i=1;i<n-1;i++){
+        if(j)tri(line[0],line[i],line[i+1],c);else tri(line[0],line[i+1],line[i],c)
+      }
+      last=line
+    })
+  }
+  // Open armour plates wrap only the exposed face of a joint. Their rolled
+  // lip casts a narrow shadow over the overlapping plate below.
+  function panel(angle,span,y,h,w,r,flare,drop,c,edge,shift=0){
+    const n=lite?6:12;
+    const at=(u,v,lift=0)=>{
+      const t=angle+u*span,bulge=1-u*u,q=flare*(1-v)+lift;
+      return V((w+q)*sin(t),y+h*v-drop*bulge*(1-.34*v),shift+(r+q)*cos(t))
+    };
+    const section=(v,lift)=>Array.from({length:n+1},(_,i)=>at(2*i/n-1,v,lift));
+    let below=section(0,lite?.003:-.009);
+    const layers=lite?[[.16,0,edge],[1,0,c]]:[[0,.003,ink],[.12,.003,edge],[.16,0,edge],[1,0,c]];
+    for(const [v,lift,tone] of layers){
+      const above=section(v,lift);
+      for(let i=0;i<n;i++)quad(below[i],below[i+1],above[i+1],above[i],tone);
+      below=above
+    }
+    if(!lite)for(const u of [-.77,.77])rod(at(u,.36,-.003),at(u,.36,.004),.0065,trim,.004,4)
   }
   if(clad)person.torso(chest);else{
-  // Layered wrap, breastplate and straps.
-  band(.01,.36,.17,.129,shade,.24,.147);
-  band(.37,.218,.24,.147,cloth,.282,.15);
-  band(.588,.107,.282,.15,silk,.14,.103);
-  for(const d of [-1,1])rod(V(d*.2,.21,.074),V(-d*.174,.638,.102),.043,leather,.036,4);
-  for(let i=0;i<4;i++){
-    const w=.20+i*.016, y=.112+i*.079;
-    band(y,.081,w,.154,dark,w-.005,.15);
-    band(y,.009,w+.004,.158,i===3?trim:steel);
-    for(const s of [-1,1])patch(s*.091,y+.037,-.15,.009,.019,ribbon);
-    if(i)lace(y-.02,.052,w,.156,14)
-  }
-  band(.426,.137,.257,.163,yura?mid:dark,.26,.155);
-  band(.556,.013,.262,.161,trim);band(.423,.011,.266,.171,trim,.265,.17);
-  patch(0,.49,-.164,.059,.062,gold);patch(0,.49,-.165,.038,.041,dark);
-  band(.57,.173,.093,.088,ink)
+    const waist=huntress?.164:shinobi?.173:.183;
+    tailored([[.02,.196,.142],[.147,waist,.133],[.24,waist+.011,.136],[.37,.221,.148],
+      [.48,.245,.159],[.56,.254,.142],[.6,.213,.129],[.656,.133,.102],[.669,.088,.082]],
+      j=>j<4?mid:cloth,(p,a,j)=>{
+        p.y+=j>=5?.021*cos(a)**2:.008*sin(3*a+j);
+        const fold=1+.022*sin(7*a+.82*j);
+        p.x*=fold;p.z*=fold
+      },lite?14:32);
+    // The ronin carries a lacquered cuirass. Lower rows flare over one another.
+    if(ronin){
+      for(let j=0;j<4;j++){
+        const y=.11+j*.073,w=.196+j*.013,z=.151+.005*j;
+        tailored([[y,w+.011,z+.009],[y+.009,w+.011,z+.009],[y+.016,w+.007,z+.005],[y+.087,w+.005,z]],
+          k=>k===1?j===0?trim:steel:k===2?mid:dark,(p,a)=>{p.y-=.025*cos(a)**4},lite?12:26);
+        if(!lite)for(const a of [.34,.85,PI-.34,PI-.85])for(const s of [-1,1]){
+          const at=(side,h)=>V(s*(w+.012)*sin(a+side),y+h-.025*cos(a)**4,(z+.01)*cos(a+side));
+          for(const t of [-1,1])rod(at(t*.04,-.011),at(-t*.04,.035),.004,ribbon,.004,4)
+        }
+      }
+      tailored([[.387,.245,.174],[.409,.255,.18],[.475,.258,.18],[.535,.245,.159],[.572,.202,.152]],
+        j=>j===1?trim:j===4?mid:dark,(p,a)=>{p.y-=.021*cos(a)**6},lite?14:30);
+      // A brass setting, a vermilion sun and a small horizon below.
+      const boss=(z,r,c)=>rod(V(0,.475,z),V(0,.475,z-.008),r,c,r*.93,lite?8:18);
+      boss(-.173,.065,trim);boss(-.181,.054,ink);boss(-.189,.035,ribbon);
+      rod(V(-.054,.451,-.198),V(.054,.451,-.198),.005,gold,.005,4)
+    }else if(huntress){
+      // An ivory shoulder mantle above a quilted indigo bodice. The two
+      // points of the hem sweep up at the sides, clear of the drawing arm.
+      tailored([[.112,.192,.145],[.173,.18,.147],[.222,.185,.146],[.333,.222,.155],[.391,.232,.161]],
+        j=>j===1?dark:mid,(p,a)=>{p.y-=.021*cos(a)**4});
+      for(let j=0;j<3;j++)panel(PI,1.38,.164+j*.071,.084,.185+j*.016,.146+j*.005,.009,.025,mid,j===2?trim:steel);
+      tailored([[.441,.256,.174],[.451,.26,.178],[.475,.258,.175],[.548,.271,.166],[.584,.233,.15],[.649,.157,.121]],
+        j=>j===1?steel:j===2?trim:j===5?silk:cloth,(p,a,j)=>{
+          p.y-=.087*Math.abs(cos(a))**5*(1-j/6);p.y+=.014*sin(a)
+        },lite?16:34);
+      for(const d of [-1,1]){
+        rod(V(d*.139,.599,-.118),V(0,.405,-.181),.009,steel,.005,4);
+        rod(V(d*.133,.608,-.12),V(0,.428,-.183),.005,trim,.004,4)
+      }
+      patch(0,.495,-.182,.041,.068,steel);patch(0,.495,-.184,.028,.055,sun);
+      patch(0,.495,-.186,.073,.012,trim)
+    }else{
+      // Ren wears a close-fitting double wrap. Diagonal bands meet across
+      // the chest and continue down the flanks to the sash.
+      for(let i=0;i<5;i++){
+        const y=.12+i*.067,w=.188+i*.015,r=.147+i*.007;
+        tailored([[y,w+.007,r+.007],[y+.011,w+.008,r+.008],[y+.08,w,r]],k=>k===1?shade:dark,
+          (p,a)=>{p.y+=.043*sin(a+.35)},lite?12:24)
+      }
+      for(const d of [-1,1]){
+        const cord=[V(-d*.165,.602,-.106),V(-d*.112,.513,-.158),V(d*.004,.423,-.183),V(d*.113,.328,-.15),V(d*.196,.231,-.057)];
+        for(let j=1;j<cord.length;j++)rod(cord[j-1],cord[j],.024,d===1?leather:shade,.024,4);
+        rod(V(d*.078,.467,-.188),V(0,.412,-.211),.006,trim,.009,4)
+      }
+      patch(0,.411,-.214,.021,.041,ribbon)
+    }
+    band(.57,.173,.093,.088,ink)
   }
   // The fast ones keep their bow out of sight until they draw it. Everyone else carries it on the back,
   // unless something from the market already hangs there.
@@ -49,8 +120,19 @@ function makeCostume(kit){
     patch(0,.33,.25,.096,.101,trim);patch(0,.33,.252,.071,.073,shadow);
     patch(0,.33,.254,.033,.056,sun)
   }
-  if(!guest){
-    // Thick knotted cloth scarf.
+  if(!clad){
+    // The lower fold hangs loose in front. The knot stays under the first
+    // links of the simulated ribbons on the back of the left shoulder.
+    const width=shinobi?.185:.175;
+    tailored([[.581,width,.152],[.62,width+.016,.164],[.643,width,.156],
+      [.659,width+.011,.169],[.694,width-.002,.158],[.713,width-.029,.142]],
+      j=>[shadow,shadow,ribbon,shadow,ribbon,ribbon][j],(p,a,j)=>{
+        p.y+=.021*sin(a+.64*j)-.04*Math.max(0,-cos(a))**3*(1-j/6);
+        p.z+=.007*cos(a*4+j)
+      },lite?14:30);
+    band(.635,.087,.085,.062,ribbon,.066,.073,-.118,.145,6)
+  }else if(!guest){
+    // A purchased collar keeps its original clearance.
     band(.61,.109,.189,.152,shadow,.172,.141,0,0,12);
     band(.638,.074,.184,.154,ribbon,.192,.164,0,0,12);
     band(.695,.035,.194,.165,sun,.17,.15,0,0,12);
@@ -58,18 +140,42 @@ function makeCostume(kit){
   }
   bake(chest);
   // Split overskirt, layers of black silk and braided belt.
-  if(clad)person.skirt(skirt);else band(-.25,.32,.289,.219,mid,.19,.131,0,0,14);
-  if(!clad)for(const s of [-1,1]){
-    const a=V(s*.205,.049,.108),b=V(s*.018,.049,.149),c=V(s*.055,-.363,.233),d=V(s*.263,-.319,.151);
-    quad(a,b,c,d,cloth);rod(d,c,.009,trim);
-    rod(c,b,.006,silk);
-    patch(.142*s,-.239,.218,.038,.06,yura?mid:trim)
+  if(clad)person.skirt(skirt);else{
+    // Split riding skirts, longer at the back. Ren has only short tabs.
+    const fall=shinobi?.145:ronin?.305:.368;
+    tailored([[-.154,.257,.176],[-.102,.25,.171],[.04,.207,.149]],dark,
+      (p,a)=>{p.y+=.011*sin(4*a)});
+    for(const d of [-1,1]){
+      const at=(u,v)=>{
+        const a=d*(.053+v*.128+(1.67-.21*v)*u);
+        const pleat=.012*sin(u*5*PI)*v;
+        // Give the skirt room over the moving thigh before it falls straight.
+        const ease=(shinobi?.015:.061)*sin(Math.sqrt(v)*PI)*sin(u*PI*.74);
+        return V((.212+.086*v+pleat+ease)*sin(a),.034-v*(fall-.095*u+.018*sin(u*PI)),(.151+.085*v+pleat+ease)*cos(a))
+      };
+      const n=lite?6:14;
+      for(let j=0;j<n;j++){
+        const s=j/n,t=(j+1)/n;
+        const color=huntress?cloth:mid;
+        quad(at(s,0),at(t,0),at(t,.137),at(s,.137),color);
+        quad(at(s,.137),at(t,.137),at(t,.43),at(s,.43),color);
+        quad(at(s,.43),at(t,.43),at(t,.86),at(s,.86),color);
+        quad(at(s,.86),at(t,.86),at(t,.879),at(s,.879),ink);
+        quad(at(s,.879),at(t,.879),at(t,.956),at(s,.956),color);
+        quad(at(s,.956),at(t,.956),at(t,1),at(s,1),ronin?trim:shade);
+      }
+      rod(at(0,0),at(0,1),.006,ronin?steel:trim,.005,4)
+    }
+    bake(skirt)
   }
-  if(!clad)bake(skirt);
   band(.012,.114,.216,.166,leather,.208,.162);
   for(const y of [.012,.112])band(y,.012,.22,.17,trim);
   band(.053,.039,.223,.173,ribbon);
-  for(const d of [-1,1]){patch(0,.07,d*.169,.063,.063,gold);patch(0,.07,d*.17,.039,.041,ink)}
+  for(const d of [-1,1]){
+    const z=clad?.169:.177;
+    patch(0,.07,d*z,.063,.063,gold);patch(0,.07,d*(z+.001),.039,.041,ink);
+    if(!clad)patch(0,.07,d*(z+.002),.013,.022,ribbon)
+  }
   // Lacquered scabbard for the ronin's sword and the queen's rapier, and his companion knife.
   for(let i=0;i<2;i++)if(i?index===0:arm.id==='katana'||own===3){
     const a=V(-.234-i*.046,.04-i*.044,-.224),b=V(-.365-i*.046,-.25+i*.14,.771-i*.396);
@@ -114,7 +220,14 @@ function makeCostume(kit){
     band(.372,.019,.13,.13,leather,.093,.093,0,0,24);
     band(.387,.026,.098,.098,trim,.048,.048,0,0,16);
     band(.413,.014,.048,.048,dark,.034,.034,0,0,12);
-    for(const s of [-1,1])rod(V(s*.2,.2,-.02),V(s*.118,.03,-.03),.005,ribbon);
+    // Anchor the chin cords inside the sloped underside of the brim.
+    // They bend under the ear and tuck into the veil at the jaw.
+    for(const s of [-1,1]){
+      const tie=V(s*.174,.237,-.028),ear=V(s*.131,.066,-.038);
+      rod(tie,ear,.0045,ribbon);
+      rod(ear,V(s*.075,.01,-.05),.0045,ribbon);
+      rod(V(s*.134,.076,-.037),V(s*.128,.061,-.039),.0075,trim,.0075,8)
+    }
   }
   bake(head)
   }
@@ -143,37 +256,62 @@ function makeCostume(kit){
   for(const d of [-1,1]){
     const thigh=group(hip), shin=group(hip), foot=group(hip), arm=group(hip),
       fore=group(hip),hand=group(hip);
-    if(clad)person.leg(thigh,shin,foot,d);else{person.shoe(foot);
-    band(-.447,.385,.144,.155,yura?mid:dark,.122,.124);
-    band(-.47,.088,.102,.11,mid,.152,.158);
-    for(let j=0;j<(index===2?2:4);j++){
-      const y=-.337+j*.078,x=d*(.076-j*.003);
-      band(y,.079,.136,.186,yura?cloth:mid,.12,.165,x,0,8);
-      band(y-.003,.012,.138,.188,j===0?trim:yura?shade:steel,.137,.185,x,0,8);
-      if(j)lace(y-.022,.05,.135,.185,9,x)
-    }
-    bake(thigh);
-    band(-.413,.414,.068,.078,ink,.111,.111);
-    band(-.306,.27,.083,.101,steel,.126,.134,0,-.01,8);
-    for(const j of [-.316,-.258,-.072])band(j,.026,.094+(j+.3)*.17,.11+(j+.3)*.15,j===-.072?trim:leather,undefined,undefined,0,-.009,8);
-    bake(shin);
+    if(clad)person.leg(thigh,shin,foot,d);else{
+      person.shoe(foot);
+      // A gathered trouser knee, and a wider seat behind the hip socket.
+      tailored([[-.488,.061,.062],[-.449,.086,.091],[-.411,.094,.097],[-.376,.097,.098],
+        [-.352,.108,.115],[-.328,.1,.116],[-.29,.113,.129],[-.153,.13,.144,.004],
+        [-.059,.134,.151,.01],[.019,.099,.117,.018]],j=>j===4?mid:dark,
+        (p,a,j)=>{p.y+=.006*sin(a*3+j);p.x*=1+.035*sin(6*a+j*.72)});
+      // Only the outside thigh needs hard protection. The inside is free to
+      // bend at the crease and the archer's coat has a lighter side guard.
+      const side=d*1.82,count=ronin?4:huntress?3:1;
+      // Yura bends her lead knee in Guard. Overlap her plates farther
+      // down the thigh so the top edge stays clear of the blue sash.
+      const top=huntress?-.147:-.066,spacing=huntress?.069:.077;
+      for(let j=0;j<count;j++){
+        const y=top-(count-1-j)*spacing;
+        panel(side,1.03,y,.09,.13+j*.004,.141+j*.003,.023,.046,huntress?cloth:mid,j?steel:trim)
+      }
+      if(shinobi)for(const y of [-.305,-.262])band(y,.026,.115,.134,leather,.119,.139);
+      bake(thigh);
+      // Taper in from a high calf. A separate knee shell follows the shin.
+      tailored([[-.414,.061,.073],[-.35,.068,.073,.002],[-.268,.076,.086,.008],
+        [-.176,.093,.107,.014],[-.114,.099,.111,.012],[-.063,.091,.092,.002],
+        [-.014,.092,.093],[.019,.078,.072],[.047,.048,.055]],j=>j===6?leather:ink);
+      for(const [y,w,r] of [[-.341,.076,.082],[-.248,.088,.101],[-.115,.102,.117]]){
+        band(y,.021,w,r,shinobi?shade:leather,w+.002,r+.003,0,.01,8)
+      }
+      panel(PI,1.14,-.286,.207,.101,.112,-.022,.039,ronin?steel:huntress?mid:shade,trim,-.005);
+      panel(PI,1.29,-.057,.101,.11,.124,.004,.048,ronin?mid:huntress?cloth:dark,steel,-.008);
+      if(!lite)rod(V(0,-.309,-.097),V(0,-.106,-.12),.004,steel,.008,4);
+      bake(shin)
     }
     if(clad)person.limb(arm,fore,hand,d);else{
-      band(-.343,.317,.103,.109,yura?shade:mid,.105,.123);
-      band(-.357,.078,.1,.104,leather,.111,.118);
-      band(-.052,.144,.13,.143,cloth,.075,.091);
-      for(let j=0;j<(index===2?1:3);j++){
-        const y=-.171+.077*j, x=d*.044;
-        band(y,.081,.114,.142,yura?cloth:index===2?mid:dark,.097,.131,x,0,8);
-        band(y-.003,.015,.116,.144,j===0?trim:steel,.112,.143,x,0,8);
-        if(j)lace(y-.022,.05,.113,.141,8,x)
+      // Rounded shoulder over a sleeve that narrows into the elbow. Yura
+      // keeps the string side clear and carries a longer bow-arm guard.
+      tailored([[-.377,.056,.059],[-.338,.075,.078],[-.292,.071,.08],
+        [-.27,.081,.086],[-.246,.076,.085],[-.204,.086,.097,-.004],
+        [-.112,.089,.104],[-.069,.101,.115],[-.015,.112,.124],
+        [.034,.103,.105],[.072,.073,.079],[.086,.035,.048]],j=>j<3?leather:j===4?shade:cloth,
+        (p,a,j)=>{p.x+=d*.006*cos(a*3+.65*j);p.y+=.007*sin(a*2+j)});
+      const plates=ronin?3:huntress&&d<0?2:1;
+      for(let j=0;j<plates;j++){
+        const top=j===plates-1,y=-.053-(plates-1-j)*.069;
+        panel(d*PI/2,1.37,y,.086,top?.117:.107,top?.135:.124,.025,.032,
+          ronin?dark:huntress?cloth:mid,j?steel:trim)
       }
+      if(ronin||huntress&&d<0)panel(d*PI/2,1.19,.04,.052,.071,.085,.053,.016,huntress?silk:mid,steel);
+      if(shinobi)band(-.175,.031,.096,.106,leather);
       bake(arm);
-      band(-.3,.315,.054,.066,ink,.086,.089);
-      band(-.261,.208,.068,.075,dark,.099,.108);
-      for(const y of [-.273,-.201,-.142,-.071]){
-        const w=.072+(y+.27)*.147;
-        band(y,.014,w,w+.01,y===-.201||y===-.142?steel:trim)
+      tailored([[-.313,.05,.057],[-.245,.056,.064],[-.175,.067,.074],
+        [-.106,.084,.087],[-.058,.085,.093],[.006,.074,.072],[.038,.039,.044]],ink);
+      const long=huntress&&d<0;
+      panel(d*1.98,1.46,-.248,long?.231:.184,.09,.095,-.019,.024,
+        long?cloth:ronin?mid:dark,trim);
+      for(const y of [-.274,-.215,-.087]){
+        const w=.067+(y+.27)*.157;
+        band(y,.016,w,w+.007,y===-.274?trim:leather,undefined,undefined,0,0,8)
       }
       bake(fore);
       band(.036,.03,.05,.055,dark,.062,.067);band(.062,.012,.066,.071,trim);bake(hand);person.palm(hand,d)

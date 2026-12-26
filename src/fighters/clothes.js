@@ -2,7 +2,7 @@
 // createPerson() in people.js hands over its brushes and who is being dressed.
 function makeClothes(kit){
   const {sin,cos,min,max,abs,PI,exp,atan2}=Math;
-  const {index,made,outfit,TAU,V,C,sat,mix,ease,curve,face,deep,between,who,twin,cut,jacket,hoodie,sailor,skin,flush,shade,
+  const {index,lite,made,outfit,TAU,V,C,sat,mix,ease,curve,face,deep,between,who,twin,cut,jacket,hoodie,sailor,skin,flush,shade,
     white,blend,finish,drawn,bake,sheet,tube,spline}=kit;
   // Clothes from the photos: a claret tee with a sky blue and white collar, a grey hoodie, a dark button-up shirt, a striped knit under
   // a hooded jacket, a navy coat over a black tee, here with brass buttons, rope and an anchor,
@@ -39,6 +39,18 @@ function makeClothes(kit){
     Object.assign(wear,cut===(index===3?'tee':'')?{}:{rows:rows.map(([y,x,z])=>[y,x*slim,z*slim]),dip:cut==='tee'?.024:dip,loose},{lapel:0,badge:'',ring:0},outfit)
   }
   const cloth=C(wear.cloth),crease=C(wear.fold),sheen=C(wear.light);
+  // The eight original guest outfits. The fit follows the garment rather
+  // than the motion set. A bought outfit always brings its own cut and print.
+  const fit=!made&&!outfit&&[
+    {sleeve:1,waist:.013,hem:.19,thigh:.83,plates:3,calf:.84,panel:0x79bfd5,shin:0x65404a}, // Merve, club colours
+    {sleeve:1.08,waist:.003,hem:.14,thigh:.93,plates:2,calf:.95,panel:0x635d56,shin:0x544632}, // Talha, canvas
+    {sleeve:.93,waist:.017,hem:.22,thigh:.88,plates:3,calf:.92,panel:0x786249,shin:0x35352c}, // Enes, brushed cotton
+    {sleeve:1.04,waist:.006,hem:.18,thigh:.94,plates:2,calf:.98,panel:0xc95924,shin:0x434c5a}, // Ferit, expedition shell
+    {sleeve:.97,waist:.014,hem:.29,thigh:.89,plates:3,calf:.91,panel:0x172235,shin:0x263849}, // Ahmet Hakan, naval wool
+    {sleeve:1.09,waist:.005,hem:.24,thigh:.98,plates:3,calf:1,panel:0xede0c3,shin:0x493829}, // Haluk, shearling
+    {sleeve:.92,waist:.018,hem:.16,thigh:.84,plates:2,calf:.87,panel:0x218e83,shin:0x25303c}, // Arda, satin piping
+    {sleeve:1.04,waist:.011,hem:.27,thigh:.98,plates:4,calf:1,panel:0x302b28,shin:0x56372c} // Sanjar, saddle leather
+  ][index-3];
   // Fabric gathers in ridges with a lit crest and a dark valley.
   // A print brings its own colours. It asks for the angle around the body (0 in front), the height and the part.
   const ridge=x=>(1-abs(sin(x)))**1.6,fabric=(f,print)=>{
@@ -54,7 +66,8 @@ function makeClothes(kit){
         +.011*loose*ridge(2.5*a+1.4*sin(3.4*y)+index)*sat((.56-y)/.16)*sat(y/.12)+.004*ridge(5*a-13*y)*sat((y-.42)/.08)*sat((.62-y)/.05)
     };
     const skinAt=(a,y,lift=0)=>{
-      const w=curve(y,rows.map(r=>[r[0],r[1]])),z=curve(y,rows.map(r=>[r[0],r[2]])),q=2/2.35,x=sin(a),c=cos(a);
+      const dart=fit?fit.waist*exp(-(((y-.224)/.135)**2)):0;
+      const w=curve(y,rows.map(r=>[r[0],r[1]]))-dart,z=curve(y,rows.map(r=>[r[0],r[2]]))-.55*dart,q=2/2.35,x=sin(a),c=cos(a);
       return V(Math.sign(x)*abs(x)**q*(w+lift),y-dip*ease((y-.5)/.15)*max(0,c)**(hoodie?3.4:2),-Math.sign(c)*abs(c)**q*(z*(c<0?.96:1)+lift))
     };
     const shade2=(a,y)=>fabric(hoodie&&y<-.012?.2+.45*ridge(26*a):.42+fold(a,y)*46-(hoodie?0:.3*sat((.13-y)/.06)),wear.print?.(atan2(sin(a),cos(a)),y,'body'));
@@ -134,6 +147,43 @@ function makeClothes(kit){
         const r=[.112,.117,.121,.13,.148,.168,.188][k],fall=[-.02,.012,.033,.036,.014,-.014,-.042][k]-(k>3?.04*point*(k-3)/3:0);return V(r*sin(a),y+fall,.012-r*.95*cos(a))
       },(u,v)=>turned(fabric([.1,.2,.55,.95,.68,.55,.2][Math.round(v*6)])),false)
     }
+    // Cut the shoulders against the surface of the fitted torso. Yokes
+    // continue over the back so they also read from behind the player.
+    if(fit){
+      const panel=C(fit.panel),edge=(a,y,h=0)=>skinAt(a,y,(jacket?.021:.004)+fold(a,y)+h);
+      if(hoodie){
+        // The hood's knotted cords cast a shadow on the cotton.
+        for(const d of [-1,1]){
+          const path=spline([edge(.49*d,.626,.019),edge(.45*d,.53,.023),edge(.35*d,.44,.019),edge(.31*d,.37+d*.023,.017)],9);
+          finish(.07,.28);tube(path,.0058,C(0xeae2d4),6);
+          tube([path[8],path[9]],.007,()=>gild(wear.band),6)
+        }
+      }else for(const d of [-1,1]){
+        const yoke=(u,v)=>{
+          const a=mix(jacket?1.04:.57,PI,u),end=index===6?.403:index===8?.514:index===3?.592:.483;
+          const seam=mix(.565,end,ease(u*3))+.028*sin(PI*u)-.042*ease((u-.7)/.3);
+          return edge(d*a,mix(seam,.633,v),.004*sin(PI*v))
+        };
+        sheet(26,5,yoke,(u,v)=>{
+          const border=v===0||v===1,nap=index===8;
+          finish(index===10?.29:.08,nap?.36:.16);
+          const color=index===5||index===9?cloth:panel;
+          return border?blend(color,crease,.55):color.clone().multiplyScalar(.79+.21*sin(v*PI)+.14*ridge(20*u+3*v))
+        },false);
+        if(!lite||index===9){
+          const seam=Array.from({length:18},(_,i)=>yoke(i/17,0));
+          finish(.12,.16);tube(seam,index===9?.006:.0035,index===3?white:index===9?panel:crease,5)
+        }
+        if(index===5||index===10){
+          // Angled breast pocket with a folded flap and snap.
+          const at=(u,v,h=0)=>edge(d*mix(index===5?.22:.85,index===5?.72:1.28,u),.427-.129*v+.013*u,.004+h);
+          sheet(8,6,(u,v)=>at(u,v,.009*sin(PI*u)*sin(PI*v)),(u,v)=>fabric(.34+.28*sin(PI*u)*sin(PI*v)),false);
+          sheet(8,3,(u,v)=>at(u,v*(.25+.08*sin(PI*u)),.014),(u,v)=>fabric(v===1?.28:.7),false);
+          const snap=at(.5,.19,.018);
+          sheet(8,2,(u,v)=>snap.clone().add(V(.008*(1-v)*cos(u*TAU),.008*(1-v)*sin(u*TAU),-.003*v)),()=>gild(wear.band))
+        }
+      }
+    }
     // Harness for the quiver or the twin sheaths: a straight line over the cloth, from shoulder to waist
     const strap=(x0,x1,back,w)=>{
       const peak=curve(-abs(x0),rows.slice(-5).map(r=>[-r[1],r[0]])),lean=V(peak-.11,x1-x0,0).normalize();
@@ -188,12 +238,15 @@ function makeClothes(kit){
     }else sheet(4,2,(u,v)=>{const a=TAU*(u+.125),r=[.036,.036,.022][Math.round(v*2)];return b.clone().add(V(r*sin(a)*.9,r*cos(a),[.006,-.004,-.002][Math.round(v*2)]))},(u,v)=>gild(wear.band,v===1?.6:0));
     return bake(parent)
   }
-  // Bare arms with real hands. Fingers wrap a grip along the local x axis, thumb towards the blade.
+  // Upper arms taper into the elbow. An armband follows the moving
+  // sleeve, independent of the chest and the rolled forearm cuff.
   function limb(upper,fore,hand,d){
     const m=wear.arm,shirt=cut!=='tee'&&!wear.short,rich=wear.print?2:1,flex=(rows,cols,parent,tone,wrinkle)=>{
       sheet(cols,rows.length*2,(u,v)=>{
         const y=rows[0][0]+(rows.at(-1)[0]-rows[0][0])*v,r=curve(-y,rows.map(q=>[-q[0],q[1]])),a=TAU*u,f=wrinkle?wrinkle(a,y):0;
-        return V((r+f)*sin(a),y,(r*1.04+f)*cos(a))
+        const sleeve=fit&&wrinkle?fit.sleeve:1;
+        const belly=fit&&parent===upper?.008*sin(PI*sat(-y/.32))-.009*ease((-y-.22)/.11):0;
+        return V((r+f+belly)*sleeve*sin(a),y,(r*1.04+f+belly)*sleeve*cos(a))
       },tone)
     };
     const flesh=(u,v)=>(finish(.24,1),blend(skin,shade,.1+.12*max(0,cos(TAU*u))+.1*(v>.9))),creases=(a,y)=>.0068*ridge(a+(shirt?21:15)*y+.9*sin(a-1)+index)*sat((.05-y)/.09)+.003*ridge(1.5*a-31*y)*sat((-.04-y)/.08),weave=(u,v,p)=>fabric(.36+creases(TAU*u,p.y)*70,wear.print?.(atan2(sin(TAU*u),cos(TAU*u)),p.y,'arm',d));
@@ -202,16 +255,41 @@ function makeClothes(kit){
     flex(shirt?[[.098,.004],[.09,.045],[.068,.072],[.03,.089],[-.02,.093],[-.1,.091],[-.2,.088],[-.29,.086],[-.345,.085],[-.375,.06]]
       :[[.096*s,0],[.088*s,.044*s],[.066*s,.07*s],[.03,.086*s],[-.02,.091*s],[-.1,.095*s],[hem+.012,.103*s],[hem,.104*s]],26*rich,upper,weave,creases);
     if(!shirt){sheet(20,2,(u,v)=>{const a=TAU*u,r=.104*s+[.0005,.004,-.006][Math.round(v*2)];return V(r*sin(a),hem+[.014,.002,.004][Math.round(v*2)],r*1.04*cos(a))},(u,v)=>fabric([.25,.75,.05][Math.round(v*2)]))}
+    if(fit){
+      // Club stripes, a navigator's rank braid, expedition arm stripe,
+      // folded shearling cuffs and a split teal stripe on the stage jacket.
+      const bands=index===3||index===7||index===9?2:1;
+      for(let i=0;i<bands;i++){
+        const height=index===3||index===9?.012:index===7?.019:index===6?.051:.036;
+        const center=index===3?-.117-i*.022:index===7?-.219-.034*i:index===8?-.305:-.15-i*.024;
+        sheet(24,4,(u,v)=>{
+          const a=u*TAU,y=center+height*(.5-v)+(index===9?.037*sin(a)*d:0);
+          const r=((shirt?.094:.080)+.008*sin(PI*sat(-y/.32))-.009*ease((-y-.22)/.11)+creases(a,y)+.004*sin(v*PI))*fit.sleeve;
+          return V(r*sin(a),y,r*1.04*cos(a))
+        },(u,v)=>{
+          if(index===7)return gild(wear.band,v===0||v===1?.42:.07);
+          finish(.09,index===8?.38:.2);
+          return C(i&&index===3?0xfaf4ea:fit.panel).multiplyScalar(.68+.35*sin(PI*v)+.08*ridge(TAU*5*u))
+        })
+      }
+    }
     bake(upper);
     flex([[.034,.026],[.015,.047*m],[-.03,.055*m],[-.09,.057*m],[-.16,.05*m],[-.22,.042*m],[-.275,.037*m],[-.305,.037*m]],14,fore,(u,v,p)=>shirt&&p.y>-.1?weave(u,v,p):flesh(u,v)); // a sleeve stays a sleeve when the elbow opens
     if(shirt){
       flex([[.04,.05],[.01,.083],[-.05,.084],[-.085,.08]],22*rich,fore,(u,v,p)=>fabric(.36+creases(TAU*u,p.y)*70,wear.print?.(atan2(sin(TAU*u),cos(TAU*u)),p.y-.343,'arm',d)),creases);
-      for(const y of [-.078,-.1])sheet(18,4,(u,v)=>{const a=TAU*u,r=.079+.011*sin(PI*v)+.002*ridge(3*a+30*y);return V(r*sin(a),y-.024*(v-.5),r*cos(a))},(u,v)=>fabric(.25+.6*sin(PI*v)))
+      for(const y of [-.078,-.1])sheet(18,4,(u,v)=>{const a=TAU*u,r=(.079+.011*sin(PI*v)+.002*ridge(3*a+30*y))*(fit?fit.sleeve:1);return V(r*sin(a),y-.024*(v-.5),r*cos(a))},(u,v)=>fabric(.25+.6*sin(PI*v)))
     }
     // Forearm guard: laced leather, or linen wraps for the twin blades
     const cover=C(wear.guard),wrap=index===4,y0=-.125,y1=-.262;
     sheet(18,wrap?14:6,(u,v)=>{const a=TAU*u,y=mix(y0,y1,v),r=mix(.058,.043,v)*m+.0055+(wrap?.0028*abs(sin(PI*(7*v+u))):0);return V(r*sin(a),y,r*1.03*cos(a))},(u,v)=>{finish(wrap?.03:.32,wrap?.3:.04);return wrap?blend(cover,C(0xa8987f),1-abs(sin(PI*(7*v+u)))):blend(cover,C(0x140c0a),.35*ridge(TAU*u*1.5))});
     for(const y of wrap?[y0]:[y0,-.19,y1])sheet(18,2,(u,v)=>{const a=TAU*u,r=mix(.058,.043,(y-y0)/(y1-y0))*m+[.004,.011,.004][Math.round(v*2)];return V(r*sin(a),y+(v-.5)*.017,r*1.03*cos(a))},(u,v)=>gild(wear.band,v===.5?0:.5));
+    if(fit&&!lite&&!wrap)for(let j=0;j<3;j++)for(const s of [-1,1]){
+      const cross=[0,.5,1].map(v=>{
+        const t=.1+.25*j+.23*v,r=mix(.058,.043,t)*m+.009;
+        return V(d*r,mix(y0,y1,t),.017*s*(2*v-1))
+      });
+      finish(.12,.16);tube(cross,.0028,C(0xb79976),5)
+    }
     bake(fore);finish(.24,1);
     palm(hand,d)
   }
@@ -220,9 +298,11 @@ function makeClothes(kit){
     const glove=index<3&&C([0x3a2a26,0x3b3350,0x2c1c38][index]),skin0=glove||skin,flush0=glove?glove.clone().multiplyScalar(1.5):flush,shade0=glove?glove.clone().multiplyScalar(.4):shade;
     finish(glove?.34:.24,glove?.05:1);
     // Hand: back of the palm, four curled fingers, thumb over the grip
-    const k=[.88,1,1.08,1.05,1.05,1.06,.96,1,1,1,1.07][face]??1,h=(x,y,z)=>V(x*k,y*k,z*k*d);
+    const k=([.88,1,1.08,1.05,1.05,1.06,.96,1,1,1,1.07][face]??1)*(fit?.96:1),h=(x,y,z)=>V(x*k,y*k,z*k*d);
     sheet(16,8,(u,v)=>{
-      const a=TAU*u,y=mix(.066,-.03,v),w=mix(.036,.054,ease(v*1.25)),t=mix(.032,.02,v),c=mix(.004,.034,ease(v));return h(w*sin(a),y,c+t*cos(a)*(cos(a)<0?.8:1))
+      const a=TAU*u,y=mix(.066,-.03,v),w=mix(.036,.054,ease(v*1.25)),t=mix(.032,.02,v),c=mix(.004,.034,ease(v));
+      const tendons=fit?.0042*max(0,cos(a))*ridge(PI*(w*sin(a)/.0262+.5))*ease(v):0;
+      return h(w*sin(a),y,c+t*cos(a)*(cos(a)<0?.8:1)+tendons)
     },(u,v)=>blend(skin0,v>.8?flush0:shade0,v>.8?.35:.12*abs(sin(TAU*u*2))));
     for(let i=0;i<4;i++){
       const x=.0395-.0262*i,len=[.97,1.04,1,.9][i],r=[.0142,.0148,.014,.0124][i];
@@ -237,9 +317,22 @@ function makeClothes(kit){
   const dye=(c,f,shine=.05,kind=.16)=>(finish(shine,kind),f<.5)?blend(c.clone().multiplyScalar(.45),c,f*2):blend(c,white,(f-.5)*.2);
   const pants=C(wear.pants),plate=C(wear.plate),boot=C(wear.boot);
   function skirt(parent){
+    const coat=fit&&(index===7||index===10);
     sheet(96,7,(u,v)=>{
-      const a=TAU*u,p=.012*ridge(11*a)*sat(v*2.5)+.007*ridge(3*a+2)*v,w=mix(.193,.298,v**.8)+p,z=mix(.139,.226,v**.8)+p;return V(w*sin(a),mix(.075,-.255+.012*cos(4*a),v),z*cos(a))
+      const a=TAU*u,p=.012*ridge(11*a)*sat(v*2.5)+.007*ridge(3*a+2)*v,w=mix(.193,fit?.263+.022*fit.thigh:.298,v**.8)+p,z=mix(.139,fit?.192:.226,v**.8)+p;
+      const hem=fit?coat?-.14:-fit.hem:-.255;
+      return V(w*sin(a),mix(.075,hem+.012*cos(4*a),v),z*cos(a))
     },(u,v)=>dye(pants,.22+.62*ridge(11*TAU*u)*sat(v*2.5)+.12*(1-v)));
+    // On the longer coats the two tails overlap the trousers, then
+    // part at the front and vent behind the legs for a longer stride.
+    if(coat)for(const d of [-1,1]){
+      sheet(32,8,(u,v)=>{
+        const a=mix(.23+.58*v,.997*PI-.13*v*v,u);
+        const flare=v**.75,w=mix(.213,.317,flare),z=mix(.166,.236,flare)+.009*ridge(7*a);
+        const hem=-fit.hem-.038*sin(a)+.047*(1-u)**6;
+        return V(d*w*sin(a),mix(.051,hem,v),-z*cos(a))
+      },(u,v)=>u===0||u===1||v===1?hide(.28):fabric(.39+.32*ridge(7*PI*u)+.08*v),false)
+    }
     bake(parent)
   }
   const loft=(rows,cols,tone,fold)=>sheet(cols,rows.length*2,(u,v)=>{
@@ -247,24 +340,38 @@ function makeClothes(kit){
     },tone);
   function leg(thigh,shin,foot,d){
     const drape=(a,y)=>.011*ridge(2*a+9*y+index)*sat(-y/.12)+.007*ridge(3*a-17*y)*sat((-y-.25)/.1);
-    loft([[.07,.05,.05],[.04,.104,.108],[-.05,.116,.124],[-.2,.122,.132],[-.33,.13,.142],[-.41,.128,.138],[-.45,.106,.114],[-.49,.07,.076]],30,(u,v,p)=>dye(pants,.3+drape(TAU*u,p.y)*42),drape);
-    const rows=index===4?3:4,x0=d*.05;
+    const width=fit?fit.thigh:1,calf=fit?fit.calf:1;
+    // Taper the trouser from the seat into a shaped knee, then gather a
+    // fold above the shin guard. Keep the leg protectors close to the cut.
+    const trouser=fit?[[.07,.05,.05],[.04,.104,.108],[-.05,.128,.139],[-.2,.121,.134],[-.31,.105,.114],[-.36,.113,.126],[-.425,.093,.103],[-.486,.066,.07]].map(([y,x,z])=>[y,x*width,z*width]):
+      [[.07,.05,.05],[.04,.104,.108],[-.05,.116,.124],[-.2,.122,.132],[-.33,.13,.142],[-.41,.128,.138],[-.45,.106,.114],[-.49,.07,.076]];
+    loft(trouser,30,(u,v,p)=>dye(pants,.3+drape(TAU*u,p.y)*42),drape);
+    const rows=fit?fit.plates:index===4?3:4,x0=d*(fit?.022:.05);
     for(let j=0;j<rows;j++){
       // Each row overlaps the next. Cords lace it from a gold rim.
-      const top=.012-j*.079,r=.14+.0065*j;
+      const top=.012-j*.079,r=fit?(.14+.002*j)*width:.14+.0065*j;
       sheet(28,5,(u,v)=>{
         const a=d*PI/2+mix(-1.45,1.45,u),out=[0,.012,.015,.017,.0195,.01][Math.round(v*5)]+.0025*ridge(7*PI*u);return V(x0+(r+out)*sin(a),top-[0,.012,.04,.072,.088,.09][Math.round(v*5)],(r*1.12+out)*cos(a)*-1)
-      },(u,v)=>v>.7?gild(wear.band,v===1?.7:0):dye(plate,.34+.34*ridge(7*PI*u)+.2*v,.55,.03),false);
+      },(u,v)=>v>.7?gild(wear.band,v===1?.7:0):dye(plate,.34+.34*ridge(7*PI*u)+.2*v,fit?.34:.55,.03),false);
       if(j<rows-1)for(let i=0;i<5;i++){
         const a=d*PI/2+mix(-1.1,1.1,i/4),at=y=>V(x0+(r+.0235)*sin(a),y,-(r*1.12+.0235)*cos(a));tube([at(top-.05),at(top-.066),at(top-.092).add(V(d*.004,0,0))],.0042,()=>dye(C(wear.guard),.5),5)
       }
     }
     bake(thigh);
-    loft([[.045,.05,.055],[.01,.082,.092],[-.06,.088,.1],[-.14,.086,.1],[-.24,.07,.08],[-.33,.058,.064],[-.41,.06,.066],[-.43,.05,.055]],20,(u,v)=>(finish(.04,.2),blend(C(0x1c1a22),C(0x3a3640),.5*ridge(3*TAU*u))));
+    loft([[.045,.05,.055],[.01,.082,.092],[-.06,.088,.1],[-.14,.086,.1],[-.24,.07,.08],[-.33,.058,.064],[-.41,.06,.066],[-.43,.05,.055]].map(([y,x,z])=>[y,x*calf,z*calf]),20,(u,v)=>(finish(.04,.2),blend(C(0x1c1a22),C(0x3a3640),.5*ridge(3*TAU*u))));
+    const guard=C(fit?fit.shin:index===4?0x8b8f98:0x7b7674),ribs=fit?fit.plates+.5:8.5;
     sheet(34,6,(u,v)=>{
-      const a=mix(-1.95,1.95,u),y=mix(.012,-.335,v)+(v===0?.035*cos(a*.8)**2:0),r=curve(v,[[0,.118],[.2,.112],[.55,.098],[1,.076]])+.0048*ridge(8.5*PI*u);return V(r*sin(a),y,-r*1.1*cos(a)-.004)
-    },(u,v)=>v===0||v===1||u===0||u===1?gild(wear.band):dye(C(index===4?0x8b8f98:0x7b7674),.4+.5*ridge(8.5*PI*u),.5,-1),false);
-    for(const y of [-.075,-.27])sheet(24,2,(u,v)=>{const a=TAU*u,r=curve(-y,[[0,.118],[.19,.103],[.335,.08]])+[.003,.0085,.003][Math.round(v*2)];return V(r*sin(a),y+(v-.5)*.028,-r*1.1*cos(a)-.003)},(u,v)=>(finish(.3,.04),blend(C(wear.guard),C(0x120b08),v===.5?0:.45)));
+      const a=mix(-1.95,1.95,u),y=mix(.012,-.335,v)+(v===0?.035*cos(a*.8)**2:0),r=calf*curve(v,[[0,.118],[.2,.112],[.55,.098],[1,.076]])+.0048*ridge(ribs*PI*u);return V(r*sin(a),y,-r*1.1*cos(a)-.004)
+    },(u,v)=>v===0||v===1||u===0||u===1?gild(wear.band):dye(guard,.4+.5*ridge(ribs*PI*u),fit?.36:.5,fit?.04:-1),false);
+    for(const y of [-.075,-.27])sheet(24,2,(u,v)=>{const a=TAU*u,r=calf*curve(-y,[[0,.118],[.19,.103],[.335,.08]])+[.003,.0085,.003][Math.round(v*2)];return V(r*sin(a),y+(v-.5)*.028,-r*1.1*cos(a)-.003)},(u,v)=>(finish(.3,.04),blend(C(wear.guard),C(0x120b08),v===.5?0:.45)));
+    if(fit){
+      // Form the knee guard around the bent joint with a rolled leather rim.
+      const cap=blend(plate,guard,.56);
+      sheet(22,6,(u,v)=>{
+        const a=TAU*u,r=sin(PI*v/2)*calf,c=cos(a),s=sin(a);
+        return V(.084*r*s*(1+.21*c),.006+.077*r*c,-calf*(.126+.028*cos(PI*v/2)-.029*s*s*v-.017*ease((v-.8)/.2)))
+      },(u,v)=>v>.8?dye(boot,.55,.31,.04):dye(cap,.52+.22*cos(TAU*u)*v,.38,-1))
+    }
     bake(shin);
     shoe(foot)
   }
@@ -275,6 +382,13 @@ function makeClothes(kit){
       const z=mix(shape[0][0],shape.at(-1)[0],v),w=curve(-z,shape.map(q=>[-q[0],q[1]])),h=curve(-z,shape.map(q=>[-q[0],q[2]])),a=TAU*u,c=cos(a);return V(w*sin(a)*(c<0?1:.95),-.12+(c>0?.034+(h-.034)*c:.034*(1+Math.sign(c)*abs(c)**.4)),z)
     },(u,v,p)=>p.y<-.088?(finish(.1,.1),C(0x1b1512)):dye(boot,.42+.2*ridge(24*v)*sat((p.y+.09)/.03),.26,.04));
     for(const [z,w,h] of [[-.055,.09,.108],[-.012,.086,.133]])tube(Array.from({length:13},(_,i)=>{const a=mix(-1.5,1.5,i/12);return V((w+.004)*sin(a),-.12+.034+(h-.03)*cos(a),z-.02*cos(a))}),.0085,()=>dye(C(index<3?[0x3b5463,0x647198,0x72688e][index]:wear.guard),.5),5);
+    if(fit){
+      // Leather welt at the sole and a curved toe cap seam.
+      const welt=shape.map(([z,w])=>V(w+.001,-.086,z));
+      const loop=[...welt,...welt.slice().reverse().map(p=>V(-p.x,p.y,p.z)),welt[0]];
+      finish(.19,.05);tube(loop,.004,blend(boot,C(0xcfa77d),.35),5);
+      tube(Array.from({length:13},(_,i)=>{const a=mix(-1.52,1.52,i/12);return V(.091*sin(a),-.086+.043*cos(a),-.145-.012*cos(a))}),.0031,blend(boot,C(0xcfa77d),.28),5)
+    }
     loft([[.075,.07,.076],[.06,.078,.084],[.02,.076,.082],[-.03,.074,.08]],18,(u,v)=>dye(boot,.35+.3*v));
     bake(foot)
   }
@@ -283,18 +397,28 @@ function makeClothes(kit){
     cols:Array.from({length:18},(_,m)=>{const k=m>>1;return [(k-4)/4,...[[who.hair,who.lock],[who.lock,who.tip],[who.hair,who.tip]].map(q=>q.map(c=>c.getHex()))[(k+j)%3],((k*5)%9-4)*.0035,(m%2*2-1)*(.0052+.0012*(k%3))]})})):null;
   // Ren's kitsune: one porcelain shell with a muzzle, cut eyes, painted strokes and tall ears
   function fox(parent){
-    const pearl=C(0xf6eee6),blush=C(0xd3244b),black=C(0x130c16),glow=C(0xd9b4ff),gold=C(0xe6bd62),mid=.096;
+    const pearl=C(0xf6eee6),blush=C(0xb41937),black=C(0x130c16),glow=C(0xe9d6ff),gold=C(0xe6bd62),mid=.096;
     const rim=a=>curve(abs(a),[[0,.168],[.45,.176],[.8,.196],[1.12,.206],[1.42,.202],[1.75,.19],[2.15,.166],[2.6,.158],[PI,.168]]),peak=(x,y,a,b,c,d)=>exp(-(((x-a)/c)**2+((y-b)/d)**2));
     const at=(x,y,lift=0)=>{const u=abs(x);return V(x,y,-.196+3.1*x*x+.9*(y-.13)**2-.07*peak(u,y,0,.032,.05,.05)-.022*peak(u,y,0,.1,.022,.055)-.014*peak(u,y,.095,.176+.2*(u-.09),.065,.014)+.02*peak(u,y,.088,.126,.05,.02)-.012*peak(u,y,.105,.06,.045,.035)-lift)};
     const point=(a,v)=>{const r=rim(a)*v;return [r*sin(a),mid+r*cos(a)]};
-    finish(.62,.04);
-    sheet(72,20,(u,v)=>at(...point(TAU*u-PI,v**.9)),(u,v,p)=>blend(blend(pearl,C(0xb9a4b4),sat(3.4*(v-.72))*.55),C(0x8f7690),.55*peak(abs(p.x),p.y,.088,.123,.05,.018)));
-    finish(.7,-1);tube(Array.from({length:73},(_,i)=>{const [x,y]=point(TAU*i/72-PI,1);return at(x,y,.002)}),.0048,gold,6);
+    // Warm porcelain in a dark rim, with recessed sockets and a rolled gilt edge.
+    const plum=C(0x665471),brass=C(0x916039),shade=C(0xaaa0ae);
+    finish(.5,.02);
+    sheet(80,24,(u,v)=>at(...point(TAU*u-PI,v**.9)),(u,v,p)=>{
+      const x=abs(p.x),socket=peak(x,p.y,.084,.13+.49*(x-.084),.062,.028),muzzle=peak(x,p.y,.057,.011,.054,.03);
+      return blend(blend(pearl,shade,.7*ease((v-.7)/.3)),plum,.76*socket+.31*muzzle)
+    });
+    finish(.7,-1);
+    const lip=(u,s,z)=>{const [x,y]=point(TAU*u-PI,s);return at(x,y,z)};
+    sheet(80,3,(u,v)=>lip(u,1+.02*sin(PI*v),mix(.002,-.012,v)),(u,v)=>blend(brass,black,v));
+    tube(Array.from({length:81},(_,i)=>lip(i/80,1,.002)),.0048,(u,v)=>blend(brass,gold,.65+.33*cos(TAU*u)),6);
+    // The fine border is stationary when the painted expression changes.
+    sheet(80,1,(u,v)=>lip(u,.922+.017*v,.003),gold);
     // A stroke of the brush lies on the shell: points, width along it, paint
     const painted=[],stroke=(q,w,c,shine=.5,lift=.0016)=>{finish(shine,.04);const from=drawn();const l=spline(q.map(([x,y])=>[x,y,0]),18);sheet(18,3,(u,v)=>{const i=Math.round(u*18),a=l[max(0,i-1)],b=l[min(18,i+1)],n=V(b.y-a.y,a.x-b.x,0).normalize(),h=w(u)*(v-.5);return at(l[i].x+n.x*h,l[i].y+n.y*h,lift+.0006*sin(PI*v))},(u,v)=>c.isColor?c:c(u,v),false);painted.push([from,drawn()])},leaf=(k,p=1)=>u=>k*sin(PI*min(1,u**p))**.8;
     for(const d of [1,-1]){
-      stroke([[d*.028,.098],[d*.06,.116],[d*.1,.138],[d*.15,.176]],leaf(.036,.8),black,.7);
-      stroke([[d*.05,.111],[d*.075,.123],[d*.105,.14]],leaf(.0135),glow,0,.0032);
+      stroke([[d*.028,.098],[d*.06,.116],[d*.1,.138],[d*.15,.176]],leaf(.036,.8),black,.28,.003);
+      stroke([[d*.05,.111],[d*.075,.123],[d*.105,.14]],leaf(.0135),(u,v)=>blend(plum,glow,.36+.64*sin(PI*u)),0,.0056);
       stroke([[d*.03,.128],[d*.07,.152],[d*.115,.186],[d*.162,.224]],leaf(.0165,.7),blush);
       stroke([[d*.02,.186],[d*.045,.205],[d*.06,.23]],leaf(.012),blush);
       for(const [y,l] of [[.05,1],[.024,.86],[0,.7]])stroke([[d*.062,y],[d*(.062+.04*l),y+.012],[d*(.062+.085*l),y+.04*l]],leaf(.0105,.6),blush);
@@ -303,7 +427,7 @@ function makeClothes(kit){
       finish(.55,.04);
       sheet(22,9,(u,v)=>{
         const a=TAU*u,w=(1-v)**.72,open=max(0,-cos(a)),x=d*(.112+.1*v**1.15)+.058*w*sin(a),y=.205+.27*v-.03*w*abs(sin(a)),z=-.075+.05*v+(.036*cos(a)+.05*open*open)*w;return V(x,y,z)
-      },(u,v)=>{const f=max(0,-cos(TAU*u));return f>.55&&v>.04?blend(blush,C(0x5c0f28),.6*(1-v)):v>.86?blush:blend(pearl,C(0xb9a4b4),.3*(1-f))})
+      },(u,v)=>{const f=max(0,-cos(TAU*u));return f>.55&&v>.04?blend(blush,C(0x4c1129),.83*(1-v)*f):v>.86?blush:blend(pearl,shade,.56*(1-f))})
     }
     stroke([[0,.232],[0,.2],[0,.166]],leaf(.03),blush);stroke([[0,.215],[0,.2],[0,.184]],leaf(.012),pearl);
     finish(.8,.04);sheet(16,8,(u,v)=>{const a=TAU*u,b=PI*v,p=at(0,.034);return V(.0155*sin(b)*sin(a),.036+.0105*cos(b),p.z+.002-.011*sin(b)*abs(cos(a)))},()=>black);
@@ -331,12 +455,17 @@ function makeClothes(kit){
   // Yura's hood: one soft shell from the edge around her face to the back of the head, open over the collar
   function hood(parent){
     const cloth=C(0xe9e3d8),fold=C(0x9d92a6),light=C(0xffffff),lining=C(0x5a5880),dyed=f=>f<.5?blend(fold,cloth,2*f):blend(cloth,light,2*f-1);
+    // The two cheeks turn under the chin. Below the back of the head their
+    // edges meet, then the cloth gathers at a closed dart above the scarf.
+    const angle=(u,v)=>(2*u-1)*mix(2.5,PI,ease((v-.38)/.36));
     const at=(u,v,lift=0)=>{
-      const a=mix(-2.5,2.5,u),top=max(0,cos(a)),low=ease((abs(a)-1.45)/1.05),r=curve(v,[[0,.147],[.12,.163],[.35,.183],[.62,.186],[.82,.15],[1,.02]])+lift+.0045*ridge(3.2*a+5*v)*sin(PI*sat(v*1.1)),z=curve(v,[[0,-.176],[.12,-.166],[.35,-.09],[.62,.06],[.82,.165],[1,.206]]);
+      const a=angle(u,v),top=max(0,cos(a)),low=ease((abs(a)-1.45)/1.05)*(1-ease((v-.8)/.2)),
+        r=curve(v,[[0,.147],[.12,.163],[.35,.183],[.62,.186],[.82,.15],[.95,.075],[1,0]])+lift+.0045*ridge(3*a+5*v)*sin(PI*sat(v*1.1)),
+        z=curve(v,[[0,-.176],[.12,-.166],[.35,-.09],[.62,.06],[.82,.165],[.95,.201],[1,.212]]);
       return V(r*sin(a)*mix(1,.92,low),.118+r*cos(a)*1.06+.016*top**6*(1-v)**2-low*.05*(1-.3*v),z-.034*top**5*(1-v)**4+.03*low*(1-v)+.02*low*v)
     };
     finish(.05,.2);
-    sheet(56,20,(u,v)=>at(u,v),(u,v)=>dyed(.62+.3*ridge(3.2*mix(-2.5,2.5,u)+5*v)-.45*(v>.93)-.3*(u<.03||u>.97)),false);
+    sheet(56,20,(u,v)=>at(u,v),(u,v)=>dyed(.62+.3*ridge(3*angle(u,v)+5*v)-.12*ease((v-.88)/.12)-.3*(u<.03||u>.97)),false);
     sheet(40,3,(u,v)=>at(u,.02+.17*v,-.007),(u,v)=>{finish(.04,.2);return blend(lining,fold,.25*(1-v))},false);
     finish(.12,.2);tube(Array.from({length:49},(_,i)=>at(i/48,0)),.0075,(u,v)=>dyed(.75+.25*cos(TAU*u)),7);
     // Silver clasp on the brow, and the band that holds the hood

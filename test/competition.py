@@ -171,18 +171,34 @@ class Competition(Room):
         self.judge.contest.picture(dict(g=dict(game, match="private", receipt="private", verified=True)))
         board = self.app[rooms.BOARD]
         self.assertEqual(board.snapshot()["live"][0]["watch"], code)
+        self.assertEqual(board.snapshot()["live"][0]["viewers"], 0)
+        for ws in (self.host, self.guest):
+            self.assertEqual((await self.world(ws))["viewers"], 0)
         viewer = await self.device()
         path = "/duel?watch={}&version=" + str(VERSION)
         with self.assertRaises(WSServerHandshakeError):
             await viewer.ws_connect(path.format(created["key"]))
         async with viewer.ws_connect(path.format(code)) as feed:
             frame = await feed.receive_json(timeout=3)
-            self.assertEqual(frame, dict(g=game, paused=False, venue=0))
+            self.assertEqual(frame, dict(g=game, paused=False, venue=0, viewers=1))
             self.assertEqual(len(self.judge.contest.room.recovery.peers), 2)
             self.assertIs(spectate.Spectators.project(self.judge.contest.room),
                           spectate.Spectators.project(self.judge.contest.room))
+            # With no new referee picture, audience changes still reach viewers.
+            async with viewer.ws_connect(path.format(code)) as other:
+                for ws in (feed, other):
+                    self.assertEqual((await ws.receive_json(timeout=3))["viewers"], 2)
+                self.assertEqual(board.snapshot()["live"][0]["viewers"], 2)
+                self.judge.contest.picture(dict(g=game))
+                for ws in (self.host, self.guest):
+                    world = await self.world(ws)
+                    self.assertEqual(world["viewers"], 2)
+                    self.assertNotIn("viewers", world["g"])
+            while (await feed.receive_json(timeout=3))["viewers"] != 1:
+                pass
             await feed.send_json(dict(k="ready"))
             self.assertNotEqual((await feed.receive(timeout=3)).type, WSMsgType.TEXT)
+        self.assertEqual(board.snapshot()["live"][0]["viewers"], 0)
         await self.show(2, 0, "over")
         self.assertTrue((await self.hear(self.host, "ranked"))["won"])
         self.assertEqual(len(self.rows()), 1)
@@ -199,16 +215,19 @@ class Competition(Room):
             game = dict(score=[0, 0], stage="fight", players=[dict(uses=[0]*3)]*2, round=1)
             self.judge.contest.picture(dict(g=game))
             for ws in (self.host, self.guest):
-                await self.world(ws)
+                self.assertEqual((await self.world(ws))["viewers"], 0)
             feeds = [await viewer.ws_connect(f"/duel?watch={code}&version={VERSION}") for _ in range(count)]
             for feed in feeds:
                 self.assertEqual((await feed.receive_json(timeout=3))["g"], game)
             self.assertEqual(sum(rooms.counts.values()), 2)
+            self.assertEqual(self.app[rooms.BOARD].snapshot()["live"][0]["viewers"], count)
             self.judge.contest.picture(dict(g=dict(game, stage="over", score=[0, 2], round=2), replay={}))
             self.assertTrue((await self.hear(self.host, "ranked"))["won"])
             self.assertEqual(len(self.rows()), n+1)
             for feed in feeds:
-                self.assertEqual((await feed.receive_json(timeout=3))["g"]["score"], [0, 2])
+                while (frame := await feed.receive_json(timeout=3))["g"]["stage"] != "over":
+                    self.assertEqual(frame["g"], game)
+                self.assertEqual(frame["g"]["score"], [0, 2])
                 await feed.close()
 
 

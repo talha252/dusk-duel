@@ -10,14 +10,26 @@ function stopPan(){
  cancelAnimationFrame(pan.handle);pan=null;
  game.prepend($('arena'));$('arena').setAttribute('aria-label','Third-person duel')
 }
+function sceneryControl(){
+ return '<label class="sceneryChoice">Arena detail<select id="scenery" aria-label="Arena detail">'+
+   ['auto','high','light'].map((v,i)=>'<option value="'+v+'"'+(sceneryChoice===v?' selected':'')+'>'+['Auto','High','Light'][i]+'</option>').join('')+'</select></label>'
+}
+function bindScenery(){
+ $('scenery').onchange=e=>{
+   sceneryChoice=e.target.value;
+   try{localStorage.setItem(sceneryKey,sceneryChoice)}catch{}
+   if(pan)pan.last=-1
+ }
+}
 function arenaMarkup(title,blocked=-1){
  return '<section class="dest"><div id="viewPort"><div class="postcard"><small id="locale"></small><strong id="landmark"></strong></div><span id="spinHint">Drag to explore</span></div>'+
- '<div class="eyebrow">'+title+'</div><div id="countries">'+venues.map((v,i)=>
+ '<div class="arenaHeading"><div class="eyebrow">'+title+'</div>'+sceneryControl()+'</div><div id="countries">'+venues.map((v,i)=>
  '<button id="site'+i+'" type="button" title="'+v.name+'" '+(i===blocked?'disabled':'')+'><svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+v.glyph+'"/></svg>'+v.country+'</button>').join('')+'</div></section>'
 }
 function showVenues(selected,update){
  const viewport=$('viewPort'),canvas=$('arena');
  panel.classList.add('journey');
+ bindScenery();
  const d=pan={index:selected,offset:0,last:-1,start:performance.now(),time:0};
  const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const redraw=()=>{
@@ -41,6 +53,9 @@ function showVenues(selected,update){
    if(pan!==d)return;
    d.handle=requestAnimationFrame(render);
    if(document.hidden||!viewport.clientWidth)return;
+   // The tour picker shares this canvas. Restore the arena before displaying the frame.
+   if(d.portrait?.())d.last=-1;
+   else d.portrait=null;
    const size=viewport.clientWidth+'x'+viewport.clientHeight;
    if(d.last>=0&&d.size===size&&(reduce||now-d.last<(world.soft?85:42)))return;
    d.size=size;d.last=now;

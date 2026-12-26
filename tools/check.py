@@ -115,6 +115,8 @@ def main():
 
     for suite in ("engine", "combos", "timing", "combat", "poses"):
         run("node", f"test/{suite}05.cjs")
+    run("node", "test/movement.cjs")
+    run("node", "test/mobile200.cjs")
     run("node", "test/victory083.cjs")
     run("node", "test/modes06.cjs")
     run("node", "test/drills07.cjs")

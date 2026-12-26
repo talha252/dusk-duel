@@ -261,7 +261,17 @@ A word appears at the fighter it happened to, on every screen. Each has its own 
 
 ## Arenas
 
-All arenas share the same fighting space and combat rules. Only scenery, weather and music change.
+All arenas share the same fighting space and combat rules. Drag the preview to look around. The crowd reacts to hits and round wins. With reduced motion on, the spectators stay still.
+
+During a public match, each connected viewing tab lights one teal scarf in the front rows. The eye icon on the fighters’ display shows the total. **Live stats** and **Watch** show the same count, including your own viewing tab. Viewers stay anonymous. A new match starts with a fresh count. Private duels stay off the list.
+
+Choose **Arena detail** in the arena picker or pause menu. The choice stays on this device.
+
+| Setting | What changes |
+| --- | --- |
+| Auto | Starts in Light on the software renderer or devices reporting at most four processor threads or 4 GB of memory. On WebGL, the game lowers the resolution during sustained slow frames and raises it when performance recovers. Text and touch controls keep their size. |
+| High | Adds surface grain, extra architecture and a second row of spectators. WebGL also shows surface relief and highlights. |
+| Light | Uses smaller textures, simpler buildings and a single row. Every live scarf still appears. Try this if controls feel slow or the phone heats up. |
 
 | Stop | Arena | What to look for |
 | --- | --- | --- |

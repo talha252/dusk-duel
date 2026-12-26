@@ -11,7 +11,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 src = root / 'src'
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist/index.html'
-version = 'v0.19.0'  # The title screen and every message take it from here.
+version = 'v0.20.0'  # The title screen and every message take it from here.
 s = (src / 'template.html').read_text()
 sys.path.insert(0, str(root / 'deploy'))
 sys.dont_write_bytecode = True
@@ -26,7 +26,7 @@ helpers = ('faces', 'clothes', 'heads', 'hair', 'arms', 'moves', 'goods', 'poses
 # Later files use what earlier ones define, so the order matters.
 modules = [src / (name + '.js') for name in """
 combat/roster combat/bot combat/techniques combat/engine online/reconnect online/online combat/modes
-arenas/arena arenas/bosphorus arenas/winter arenas/frontier arenas/dragon arenas/sakura arenas/cappadocia
+arenas/arena arenas/materials arenas/landmarks arenas/crowd arenas/bosphorus arenas/winter arenas/frontier arenas/dragon arenas/sakura arenas/cappadocia
 arenas/egypt arenas/fjord arenas/rooftop arenas/sumela arenas/school arenas/forge
 fighters/people fighters/faces fighters/clothes fighters/heads fighters/hair fighters/arms fighters/moves fighters/goods fighters/poses fighters/reactions fighters/costume fighters/cloth fighters/trails fighters/fighters scene/software fighters/victory
 scene/shapes scene/effects scene/honours scene/portraits scene/world scene/showcase scene/intro menus/menu scene/soundscape

@@ -23,19 +23,30 @@ function livingMaterial(lite) {
         // Skin lets a little red light through past the edge of a shadow.
         vec3 w=skinny()*vec3(.42,.16,.08);
         reflectedLight.directDiffuse+=directLight.color*saturate((vec3(d)+w)/(1.+w))*BRDF_Lambert(material.diffuseColor)*(1.-.5*metal());
-        float n=exp2(3.+6.*g),h=saturate(dot(geometryNormal,normalize(directLight.direction+geometryViewDir)));
+        // Broader, quieter highlights on skin. Hair has a soft sheen
+        // across the locks and wet surfaces keep their small highlights.
+        float skin=skinny(),hair=hairy();
+        float n=exp2(3.+6.*g-1.15*skin-.5*hair),h=saturate(dot(geometryNormal,normalize(directLight.direction+geometryViewDir)));
+        g*=1.-.45*skin;
+        g+=hair*.07;
         reflectedLight.directSpecular+=directLight.color*pow(h,n)*(n+8.)*.011*g*smoothstep(-.05,.25,d)*mix(vec3(.55),material.diffuseColor*2.2,metal());`))
       .replace('#include <normal_fragment_maps>',`
         // Pores and threads fade out before they get smaller than a pixel.
         float px=length(fwidth(vRest)),fine=1.-smoothstep(.0012,.0036,px),pore=skinny();
         float thread=step(-.01,vAux.y)*step(vAux.y,.45)*(1.-smoothstep(.16,.36,vAux.x));
+        // Crossing yarns follow the local cut of a garment. Anchor the
+        // pattern in the part's own coordinates so it turns with the limb.
         float grain=noise(vRest*mix(vec3(420.,130.,420.),vec3(330.),pore))-.5;
-        diffuseColor.rgb*=1.+fine*grain*(pore*.07+thread*(.1+vAux.y));
-        diffuseColor.rgb*=1.+pore*.09*(noise(vRest*46.)-.5);
-        float bump=fine*grain*(pore*.00014+thread*.0008);
+        float bias=vRest.x*910.+vRest.z*710.;
+        float yarn=sin(bias+vRest.y*1370.)*sin(bias-vRest.y*1370.);
+        float weave=thread*(.12+vAux.y)*(.72*grain+.38*yarn);
+        float mottling=noise(vRest*46.)-.5;
+        diffuseColor.rgb*=1.+fine*(grain*pore*.065+weave)+mottling*(pore*.085+thread*.09+metal()*.045);
+        float bump=fine*(grain*(pore*.00009+thread*.00034)+weave*.00085);
         vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);
         float det=dot(sx,r1)*faceDirection;
-        normal=normalize(abs(det)*normal-sign(det)*(dFdx(bump)*r1+dFdy(bump)*r2));`)
+        vec3 grainNormal=abs(det)*normal-sign(det)*(dFdx(bump)*r1+dFdy(bump)*r2);
+        if(abs(det)>1.e-14)normal=normalize(grainNormal);`)
       .replace('+ totalEmissiveRadiance;',`+ reflectedLight.directSpecular;
         vec3 eyeDir=normalize(vViewPosition);
         float away=1.-saturate(dot(normal,eyeDir)),edge=away*away*away;
@@ -65,7 +76,7 @@ function createFighter(hero,lite,look={}) {
   // Everything about the person follows index: body and clothes. Weapon and motion follow own.
   const {style}=roster[hero],yura=style===1,guest=index>2,own=whoseMoves(hero),
     worn=slot=>ware[look[slot]]||null,outfit=worn('outfit'),hat=worn('hat'),clad=guest||!!outfit,laden=!!worn('back'),
-    kit=moves[own],arm=worn('weapon')||arms[own],celebration=worn('victory')||{name:roster[hero].victory.name,win:kit.win},pair=!!kit.pair,stand=play(kit.stand,0,new Float64Array(channels)),
+    kit=moves[own],character=movementStyle[own],arm=worn('weapon')||arms[own],celebration=worn('victory')||{name:roster[hero].victory.name,win:kit.win},pair=!!kit.pair,stand=play(kit.stand,0,new Float64Array(channels)),
     ink=0x111626, leather=0x37273a,wood=0x823f29,glow=roster[hero].tint;
   const [dark,mid,cloth,silk,shade,steel,trim,gold,ribbon,sun,shadow]=[
     [0x152835,0x20515a,0x26707a,0x4296a0,0x19444d,0x3b5463,0xf3ae53,0xffdc84,0xe02a16,0xff5c25,0x951827],
@@ -88,6 +99,16 @@ function createFighter(hero,lite,look={}) {
   hip.name='Pelvis';chest.name='Torso';head.name='Head';
   const frame=[null,[.914,.991,.952],[.89,.968,.915],[.895,.97,.93],[.95,.975,.95],[1.05,1.015,1.03],[1.02,1,1.02],[1.03,1.01,1.01],[1.04,1,1.03],[1.03,1,1.02],[1.06,.995,1.04]][index];
   if(frame)base.scale.set(...frame);
+  // Face, veil, hair and fitted goods all share this pivot. Leave the shoulder,
+  // wrist and hip transforms alone so a change in build cannot move a blade.
+  const build=made?null:[
+    // Head, wrist, hand and boot widths, relative to the authored rig.
+    [.90,.96,.91,.94], [.89,.90,.88,.88], [.90,.88,.90,.87],
+    [.84,.90,.87,.82], [.84,.97,.94,.93], [.85,.91,.91,.91],
+    [.86,.98,.95,.94], [.85,.96,.93,.94], [.85,.96,.95,.96],
+    [.84,.91,.89,.90], [.84,1,.97,.98]
+  ][index];
+  if(build)head.scale.setScalar(build[0]);
   const mat=livingMaterial(lite),temper=[0x93b9d4,0x93b9d4,0xbc95ff,0xd8a0b6,0xe3bd55,0x93c79c,0xd99a6a,0x63bdf0,0xb9c96a,0x6fd9c4,0xd98a9c][index];
   // What each colour is made of: shine and kind
   const make=new Map([[steel,[.5,-1]],[trim,[.55,-1]],[gold,[.7,-1]],[0xf9fcff,[.95,-1]],[temper,[.9,-1]],[leather,[.32,0]],[wood,[.4,0]],[ink,[.2,.05]],[dark,[.5,0]],[silk,[.22,.1]],[cloth,[.06,.16]],...[0xe9a649,0xd18a3a,0xe0a047,0xd9973c,0xffcd75].map(c=>[c,[.1,.34]])]);
@@ -147,6 +168,12 @@ function createFighter(hero,lite,look={}) {
     makeCostume({lite,made,skills,index,T,V,TAU,style,yura,guest,own,worn,outfit,hat,clad,laden,arm,pair,ink,leather,wood,
       glow,dark,mid,cloth,silk,shade,steel,trim,gold,ribbon,sun,shadow,group,hip,chest,head,pelvis,skirt,mat,up,tri,quad,
       bake,loop,stitch,band,rod,patch});
+  if(build)for(const {fore,hand,foot} of limbs){
+    const [,wrist,grip,boot]=build;
+    fore.scale.set(wrist,1,wrist);
+    hand.scale.setScalar(grip);
+    foot.scale.set(boot,1,.96)
+  }
   const {tails,drape}=
     makeCloth({index,T,V,guest,ribbon,sun,shadow,group,root,chest,head,pelvis,mat,person,cape});
   const hues=made?{[index]:glow}:[0xff9f3c,0x57dcff,0xcc79ff,0xff7ba2,0xffcb3d,0x86e060,0xff8040,0x3fb4ff,0xb5c94a,0x4fd6b8,0xe8405f];
@@ -230,7 +257,8 @@ function createFighter(hero,lite,look={}) {
     }
     return q.setFromUnitVectors(up,dir).multiply(half.setFromAxisAngle(up,turned))
   }
-  const corners=[box.max.y,box.min.y].flatMap(y=>[V(0,y,box.min.z),V(0,y,box.max.z)]),corner=V();
+  const corners=[box.max.y,box.min.y].flatMap(y=>[V(0,y,box.min.z),V(0,y,box.max.z)]),
+    bounds=[box.min.x,box.max.x].flatMap(x=>corners.map(q=>V(x,q.y,q.z))),corner=V();
   const spring=()=>({x:0,v:0}),leanX=spring(),leanZ=spring(),flareX=spring(),flareZ=spring(),cue={dust:0};
   let gait=0,motion=0,headingX=0,headingZ=0,land=0,airborne=false,clock=0,previous='',blend=1,from=null,lastTime=-1,previousPhase=-1,
     rush=0,flow=0,fell=0,hard=false,fall=reactions.falls.back,tumble=0,flipping=0,lastSpin=0,pairing=0;
@@ -307,7 +335,7 @@ function createFighter(hero,lite,look={}) {
       script=counter?kit.counter:attack?(pairOf(p,chainHit)?kit.more:kit.strikes)[chainHit-1]:finisher?kit.strikes[2]:skillMoves[act],
       firing=a==='shoot',aiming=a==='draw'||firing||volley||recoil||quarters||torch,
       hit=sat(p.hit||0),stun=a==='stun'?sin(PI*raw):hit*.18,dead=fall.down(fell),
-      air=smooth(0,.47,p.y||0),breath=sin(time*(style===2?3.69:2.95)+index);
+      air=smooth(0,.47,p.y||0),breath=sin(time*character.breath+index);
     // Timings are normalized to the same clip as damage. Map the first
     // displayed frame crossing a contact to the precise authored instant.
     const kind=a+skill+':'+chainHit+(counter?'c':''), hits=spec?.hits||[],
@@ -373,16 +401,26 @@ function createFighter(hero,lite,look={}) {
     follow(flareX,leanX.x,dt,8.5,.2);follow(flareZ,leanZ.x,dt,8.5,.2);
     rush=mix(rush,a==='idle'&&!rest?sat(-1.5*headingZ-.3)*motion*(1-air):0,1-Math.exp(-dt*8));
     const calm=(a==='idle'?1:0)*(1-motion)*(1-air)*(1-rest),drift=sin(time*1.13+index*2),roam=sin(time*.71+index);
-    const stride=1.36+.8*motion;
+    // Retreats and lateral footwork use shorter steps, with a fighter's own
+    // grounded cadence. The root still travels at the engine's exact speed.
+    const stride=(1.36+.8*motion)*character.pace*mix(1,character.back,sat(headingZ))*mix(1,character.side,Math.abs(headingX));
     gait=(gait+dt*min(3.8,speed/stride)*locomotion)%1;
     const rhythm=TAU*gait,sway=sin(rhythm)*motion,step=cos(rhythm)*motion;
     const neutral=stand[6];
     const {sway:wide=1,bob=1,twist:hips=1,knee=1,lean=0,low=0}=kit.walk||{};
+    const ceremony=Number.isFinite(p.salute);
+    // Weight transfers through the hips while the soles remain anchored.
+    // Use only neutral, guarded and recovery poses, never a contact frame.
+    const presence=(a==='idle'||a==='guard')&&!ceremony&&!(p.cheer>=0&&p.cheer<2.4)?1:0,
+      grounded=presence*(1-air)*(1-rest)*(1-dead),
+      readyWeight=grounded*(1-motion),shiftBeat=sin(time*(1.16+.29/character.pace)+index*.63),
+      shoulderBeat=sin(time*(character.breath*.6+.42)+index);
+    const tired=grounded*smooth(52,8,p.sp??100);
     // The whole body in numbers. Every motion below adds its part, skillPoses in poses.js too.
     const b={
       lift:.896+stand[9]+.012*breath-(.042+low)*motion-.04*bob*motion*cos(2*rhythm-.72)-.045*rush
       -.21*land-.071*(mirror?guard:0)-.25*dash-.115*stun+.016*air+(style===2?.02*Math.abs(sin(time*4.4))*calm:0),
-      shift:stand[11]+.026*wide*sway+.05*leanX.x+.034*drift*calm,drive:stand[10]+.075*leanZ.x+.05*stun-.081*(mirror?guard:0)+.016*roam*calm,
+      shift:stand[11]+.026*wide*sway+.05*leanX.x+.034*drift*calm+character.weight*shiftBeat*readyWeight,drive:stand[10]+.075*leanZ.x+.05*stun-.081*(mirror?guard:0)+.016*roam*calm,
       pitch:stand[7]+(lean-.1)*motion+(leanZ.x<0?.2:.11)*leanZ.x-.1*rush-.4*dash+.27*stun
         -.14*(mirror?guard:0)+.014*breath-.3*land-(style===2?.75:.42)*tuck+.12*free*max(0,rise),
       twist:neutral+.27*hips*step-.21*stun+.07*roam*calm,
@@ -418,10 +456,9 @@ function createFighter(hero,lite,look={}) {
       b.spin+=k[19];b.flip+=k[20];b.over+=k[21];b.hop+=k[22]*w;b.stance+=k[23]*w;b.strideBias+=k[24]*w;b.snap+=k[25]*w;b.look+=k[34]*w;b.pick+=k[35]*w;b.home+=k[36]*w;b.freed+=k[37]*w;
       for(const i of [0,1])for(const [j,axis] of ['x','y','z'].entries())feet[i][axis]+=k[(i?28:31)+j]*w
     };
-    hands[0].z-=step*.218;hands[0].y+=motion*.131;
-    hands[1].z+=step*.139;hands[1].y+=motion*.106;
+    hands[0].z-=step*.218*character.carry;hands[0].y+=motion*.131;
+    hands[1].z+=step*.139*character.carry;hands[1].y+=motion*.106;
     hands[0].y+=.018*breath;hands[1].y-=.022*breath;
-    const ceremony=Number.isFinite(p.salute);
     if(calm>0){
       // The point of the weapon keeps searching.
       hands[1].x+=.018*drift*calm;hands[0].x+=.018*drift*calm;
@@ -483,6 +520,18 @@ function createFighter(hero,lite,look={}) {
       const parry=sin(t*PI*3)*.15;b.twist=mix(b.twist,.42,guard);
       brace(V(.166,.414,-.461),V(-.88+parry,.53+parry,-.193),guard,.174)
     }else if(guard>0)perform(kit.guard,0,guard);
+    if(grounded){
+      // A heavy weapon settles with its owner; a light fighter floats
+      // over the lead foot. Fatigue is visual and fades with real stamina.
+      b.lift-=character.rock*(.5+.5*shoulderBeat)*readyWeight+.055*tired;
+      b.pitch+=character.rock*1.6*shoulderBeat*readyWeight-.10*tired+character.guardLean*guard*grounded;
+      b.roll-=character.weight*.85*shiftBeat*readyWeight;
+      b.twist+=character.rock*1.5*shiftBeat*readyWeight;
+      b.look+=character.head*.46*shoulderBeat*readyWeight;b.snap+=character.head*.37*shiftBeat*readyWeight+.05*tired;
+      b.lift-=character.brace*guard*grounded;b.stance+=character.brace*.35*guard*grounded;
+      // A guarded fighter tightens the grip without waving their blade.
+      for(const hand of hands){hand.y+=.015*shoulderBeat*readyWeight-.035*tired}
+    }
     // Sweeps have a separate wind-up, fast cut, deceleration and recovery.
     // Each strike's weapon passes the forward axis on its simulation frame.
     if(feint){
@@ -538,6 +587,9 @@ function createFighter(hero,lite,look={}) {
       b.pitch-=.616*settle+.096*drop;b.twist=mix(b.twist,.076,spent);
       b.roll+=.104*settle;b.stance+=.061*settle;
       b.strideBias+=.166*settle;
+      b.lift-=.044*character.settle*settle;
+      b.pitch-=.095*character.settle*settle;
+      b.snap+=.06*character.settle*settle;
       // The weapon stays low and clear of the deck. The open hand braces
       // near the knee while the second blade of a paired set stays outside.
       aim(0,V(pair?-.416:-.236,pair?-.014:-.101,-.39),V(-.724,-.38,-.597),spent);
@@ -683,7 +735,7 @@ function createFighter(hero,lite,look={}) {
     // phase lifts the trailing heel and travels forward on a curved path.
     for(let i=0;i<2;i++){
       const {d,thigh,shin,foot}=limbs[i];
-      const phase=(gait+.5*i)%1, planted=.345, swing=sat((phase-planted)/(1-planted)),
+      const phase=(gait+.5*i)%1, planted=character.plant, swing=sat((phase-planted)/(1-planted)),
         liftFoot=sin(PI*swing)**2*motion,
         travel=(phase<planted?planted*.5-phase:(ease(swing)-.5)*planted)*stride*motion,
         // Roll from the toe-off through a lifted toe to the heel strike.
@@ -774,7 +826,10 @@ function createFighter(hero,lite,look={}) {
       foot.userData.planted=!!legPart.pin&&!legPart.pin.turn;
     }
     // The right hand first: it carries the weapon that the left one may hold on to.
-    const away=aiming||snare||crown||camp||zip||nap||b.freed>.5,floor=.02-b.lift-(p.y||0)-b.hop;
+    const away=aiming||snare||crown||camp||zip||nap||b.freed>.5;
+    // Use the actual blended, scaled hip rather than the target pose's height.
+    // In a guard break the blend can be lower than the target for several frames.
+    const floor=(.02-(p.y||0)-base.position.y)/base.scale.y-hip.position.y;
     for(let i=1;i>=0;i--){
       const {d,arm:upper,fore,hand}=limbs[i],weapon=i?sword:offhand;
       if(!i&&b.holds>.001&&!away)hands[0].lerp(corner.set(0,min(b.along,.9*length),0).applyQuaternion(sword.quaternion).add(sword.position),b.holds);
@@ -810,7 +865,7 @@ function createFighter(hero,lite,look={}) {
           // Nothing sticks in the deck. Raise the end that would.
           let deep=1e-4,end=0;
           if(!rolling)for(const q of corners){
-            const under=floor-hands[i].y-corner.set(q.x,q.y-b.grip,q.z).applyQuaternion(weapon.quaternion).y;
+            const under=floor-hands[i].y+dirs[i].y*b.grip-corner.copy(q).applyQuaternion(weapon.quaternion).y;
             if(under>deep){deep=under;end=q.y-b.grip}
           }
           if(deep===1e-4)break;
@@ -818,6 +873,13 @@ function createFighter(hero,lite,look={}) {
           else{dirs[i].y+=deep/end;dirs[i].normalize()}
         }
         weapon.position.copy(hands[i]).addScaledVector(dirs[i],-b.grip);
+        // The final orientation is the one visible to the player. Ensure even
+        // an interruption on the last iteration leaves the whole weapon clear.
+        if(!rolling){
+          let raise=0;
+          for(const q of bounds)raise=max(raise,floor-weapon.position.y-corner.copy(q).applyQuaternion(weapon.quaternion).y);
+          weapon.position.y+=raise;hands[i].y+=raise
+        }
         if(i)hands[1].y+=b.pick;
         trails[i](clock,dt,weapon,power,radius,extension,correction)
       }else if(weapon)trails[i](clock,dt,null,0);

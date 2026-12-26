@@ -276,14 +276,16 @@ class Contest:
         elif self.shown:
             self.show()
 
-    def report(self, game):
+    def report(self, world):
         """Public results come from the server. The host only measures latency."""
         listing = self.room.listing
+        game = world["g"]
         if listing and "round" in game:
             route = getattr(self, "route", [listing.venue])
             listing.report(dict(matchNo=self.n, stage=game["stage"], round=game["round"], score=game["score"],
                                 venue=route[game.get("stop", 0)], paused=any(self.since),
                                 latency=getattr(self, "latency", None)))
+            world["viewers"] = listing.viewers  # Presentation only, outside the game and its replay.
 
     def picture(self, data):
         """The judge shows the fight. True after the last picture."""
@@ -291,7 +293,7 @@ class Contest:
         self.score = [game["score"][self.seat(i)] for i in (0, 1)]
         self.seq += 1
         world = dict(k="world", roundId=self.n, seq=self.seq, g=game)
-        self.report(game)
+        self.report(world)
         over = game["stage"] == "over"
         if over:
             world["replay"] = data["replay"]
