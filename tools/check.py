@@ -71,8 +71,10 @@ def check_build():
     with tempfile.TemporaryDirectory() as tmp:
         dest, packed = Path(tmp) / "index.html", ROOT / "dist/index.html"
         run(sys.executable, "tools/pack.py", dest)
+        # Git does not hold the page. The tests read it from dist.
         if not packed.is_file() or dest.read_bytes() != packed.read_bytes():
-            raise SystemExit("Stale page. Rebuild with python3 tools/pack.py")
+            packed.parent.mkdir(exist_ok=True)
+            shutil.copyfile(dest, packed)
         remarks = dest.read_bytes().split(b"<!-- LICENSES", 1)[-1]
         for notice in ("LICENSE", "src/fighters/MEDIAPIPE.txt"):
             if (ROOT / notice).read_bytes().strip() not in remarks:
@@ -82,7 +84,7 @@ def check_build():
         picture = re.search(r'og:image" content="https://[^"]+/main/(docs/[^"]+)"', top)
         if not picture or not (ROOT / picture[1]).is_file() or "og:url" in top or "canonical" in top:
             raise SystemExit("Link previews need their tags at the top of the page, a picture in docs and no og:url")
-    print("The page matches its source and includes the required notices", flush=True)
+    print("The page is built and includes the required notices", flush=True)
 
 
 def check_lint():
@@ -104,8 +106,8 @@ def main():
     args = parser.parse_args()
     if not shutil.which("node"):
         parser.error("Install Node.js and make node available on PATH")
-    check_docs()
     check_build()
+    check_docs()
     if args.lint:
         check_lint()
     jobs = []

@@ -91,7 +91,7 @@ console.log('PASS a new fighter can borrow a body until it has its own');
  const guests=[file(0,'Mia',0,['called','nap','ideas'],{hair:3,beard:0,wear:5,lashes:true,glasses:true}),
   file(1,'Ozan',3,['fan','promotion','zip'],{hair:9,beard:5,wear:6,phones:true}),
   file(2,'Çınar',9,['crescendo','note','encore'],{hair:4,beard:8,wear:3})];
- const FACES=Function(read('people.js')+';return FACES')();
+ const FACES=Function(read('faces.js')+';return FACES')();
  Object.assign(guests[1].look,{points:FACES.points[1],tones:FACES.tones[1]});
  const all=JSON.stringify([...held,...guests]);
  const {w,run,errors}=open(0,null,html=>html.replace(/madeFighters=\[.*\];$/m,()=>'madeFighters='+all+';'));

@@ -1,6 +1,6 @@
 # Self-hosting
 
-How to run your own server for online matches and account saves. To play solo, you only need to open `dist/index.html` in a browser.
+How to run your own server for online matches and account saves. To play solo, download the [game file](https://github.com/talha252/dusk-duel/releases/download/offline/dusk-duel.html) and open it in a browser.
 
 | Goal | What you need |
 | --- | --- |

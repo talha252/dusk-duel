@@ -11,7 +11,7 @@ python3 tools/pack.py
 python3 tools/check.py
 ```
 
-Open `dist/index.html` in a browser to play solo. For multiplayer and accounts, start the [local HTTPS server](docs/self-hosting.md#play-locally).
+Run `python3 tools/pack.py` and open `dist/index.html` in a browser to play solo. For multiplayer and accounts, start the [local HTTPS server](docs/self-hosting.md#play-locally).
 
 The full suite needs a few packages. On Windows, use `py -3.12 -m venv .venv` and `.venv\Scripts\python.exe`.
 
@@ -26,7 +26,7 @@ npm ci --prefix test
 
 1. Work on a branch.
 2. Edit the source, never the built page. See [source and generated files](AGENTS.md#source-and-generated-files).
-3. Rebuild the page and commit it together with the source.
+3. Build the page with `python3 tools/pack.py`. Git ignores it.
 4. Run the checks below and update the documents that your change affects.
 5. Open a pull request. Leave the version in `tools/pack.py` and the [changelog](CHANGELOG.md) alone, because two changes at once would collide there. Whoever merges [sets both](#release).
 
@@ -77,7 +77,7 @@ Describe the effect on players, how to reproduce it, what you checked and what y
 
 ## Release
 
-1. Merge the pull requests of the version. Then set the version in `tools/pack.py` once, add it to the [changelog](CHANGELOG.md) with the lines from their descriptions, and rebuild the page, all in one release commit. A single pull request can carry that commit as its last one, right before the merge.
+1. Merge the pull requests of the version. Then set the version in `tools/pack.py` once, add it to the [changelog](CHANGELOG.md) with the lines from their descriptions, both in one release commit. A single pull request can carry that commit as its last one, right before the merge.
 2. Run the full suite. Merging does not change the live game.
 3. The server tests the new version and puts it on a separate test address. Play a duel and a rematch there on two phones, joining through a private link.
 4. The owner publishes it. The server installs it once nobody is playing, after a backup, and returns to the previous version if its checks fail. Changes to documents only need no publishing.

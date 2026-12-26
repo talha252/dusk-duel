@@ -2,12 +2,12 @@
 
 ## Embedded software and fonts
 
-The [template](src/template.html) and the [built page](dist/index.html) contain the same library and fonts. The built page also includes the Face Mesh triangle layout. Keep the full notices in the `LICENSES` comment at the end of the HTML.
+The [template](src/template.html) and the built page contain the same library and fonts. The built page also includes the Face Mesh triangle layout. Keep the full notices in the `LICENSES` comment at the end of the HTML.
 
 | Component | Copyright notice | License |
 | --- | --- | --- |
 | Three.js r160 | Copyright © 2010-2023 three.js authors | MIT |
-| MediaPipe Face Mesh triangle list (`FACES.tris` in [people.js](src/fighters/people.js)) | Copyright 2020 [The MediaPipe Authors](https://github.com/google-ai-edge/mediapipe) | [Apache 2.0](src/fighters/MEDIAPIPE.txt) |
+| MediaPipe Face Mesh triangle list (`FACES.tris` in [faces.js](src/fighters/faces.js)) | Copyright 2020 [The MediaPipe Authors](https://github.com/google-ai-edge/mediapipe) | [Apache 2.0](src/fighters/MEDIAPIPE.txt) |
 | Cinzel Bold 2.000 (WOFF2, CSS family `Dusk`) | Copyright 2020 [The Cinzel Project Authors](https://github.com/NDISCOVER/Cinzel) | SIL Open Font License 1.1 |
 | DM Sans Regular and Bold 4.004 (WOFF, CSS family `DM`) | Copyright 2014 [The DM Sans Project Authors](https://github.com/googlefonts/dm-fonts) | SIL Open Font License 1.1 |
 

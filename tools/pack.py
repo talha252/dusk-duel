@@ -22,13 +22,13 @@ assert not wrong, wrong
 made = json.dumps(guests.GUESTS, separators=(',', ':'))
 # The studio in the admin panel draws its preview with six files, which it cuts out of the page by the names above their lines:
 # roster, engine, people, fighters, software and victory. What people.js and fighters.js need besides them comes along without a name of its own.
-helpers = ('clothes', 'heads', 'hair', 'arms', 'moves', 'goods', 'poses', 'costume', 'cloth', 'trails')
+helpers = ('faces', 'clothes', 'heads', 'hair', 'arms', 'moves', 'goods', 'poses', 'costume', 'cloth', 'trails')
 # Later files use what earlier ones define, so the order matters.
 modules = [src / (name + '.js') for name in """
 combat/roster combat/bot combat/techniques combat/engine online/reconnect online/online combat/modes
 arenas/arena arenas/bosphorus arenas/winter arenas/frontier arenas/dragon arenas/sakura arenas/cappadocia
 arenas/egypt arenas/fjord arenas/rooftop arenas/sumela arenas/school arenas/forge
-fighters/people fighters/clothes fighters/heads fighters/hair fighters/arms fighters/moves fighters/goods fighters/poses fighters/costume fighters/cloth fighters/trails fighters/fighters scene/software fighters/victory
+fighters/people fighters/faces fighters/clothes fighters/heads fighters/hair fighters/arms fighters/moves fighters/goods fighters/poses fighters/costume fighters/cloth fighters/trails fighters/fighters scene/software fighters/victory
 scene/shapes scene/effects scene/honours scene/portraits scene/world scene/showcase scene/intro menus/menu scene/soundscape
 lessons/handbook lessons/drills lessons/tutorial
 menus/progress menus/market menus/cards menus/cloud reports/usage reports/matchlog online/ranked online/lobby online/team

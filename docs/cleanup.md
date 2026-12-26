@@ -8,6 +8,7 @@ The plan for reducing conflicts between changes and splitting files that hold to
 - A pull request no longer changes the version or the changelog. The [release commit](../CONTRIBUTING.md#release) does.
 - The protocol number has one place, and tests no longer repeat it or the number of fighters.
 - The title screen is finished HTML in `src/template.html`. `tools/pack.py` used to change an old one with 20 text replacements.
+- Git no longer holds the built page, which caused more conflicts than any other file and takes 11 MB of the 17 MB of history. `tools/check.py`, the server and the [offline download](../README.md) build it.
 - `tools/looks.cjs` compares every picture of the game with another commit. It proves that a move of drawing code changed nothing.
 - These files were split:
 
@@ -16,7 +17,7 @@ The plan for reducing conflicts between changes and splitting files that hold to
 | `src/main.js` | 893 → 310 | Four files in `src/match/`, `src/scene/sounds.js` |
 | `src/combat/engine.js` | 867 → 730 | `src/combat/bot.js`, and `src/combat/techniques.js` with one function per skill |
 | `src/scene/world.js` | 1,695 → 271 | `src/scene/shapes.js`, `src/scene/effects.js`, `src/scene/honours.js`, `src/scene/portraits.js` |
-| `src/fighters/people.js` | 1,118 → 173 | `src/fighters/heads.js`, `src/fighters/hair.js`, `src/fighters/clothes.js` |
+| `src/fighters/people.js` | 1,118 → 144 | `src/fighters/faces.js` with the measured faces, `src/fighters/heads.js`, `src/fighters/hair.js`, `src/fighters/clothes.js` |
 | `src/fighters/fighters.js` | 1,339 → 837 | `src/fighters/poses.js` with one function per skill, `src/fighters/costume.js`, `src/fighters/cloth.js`, `src/fighters/trails.js` |
 
 In `deploy/profiles.py`, signing in, changing the passphrase, saving and signing out are functions of their own.
@@ -29,12 +30,8 @@ The hosted game adds lines of its own to some files. Git follows a file that mov
 
 | | Change | Waits for |
 | --- | --- | --- |
-| **4** | Stop committing `dist/index.html`. It caused 18 file conflicts, more than any other file, and takes 11 MB of the 17 MB of history. `tools/check.py` and the server build it | The server's backup, which would otherwise store the whole page as an addition of its own. Also a new place for the offline download that the README links to, such as a GitHub release |
 | **5** | `joining.js` with `pair()` to `checkReady()`, 190 lines of `src/main.js` | The hosted game's additions there, which move into the public game first |
-| **6** | `faces.js` with the data in `FACES` from `src/fighters/people.js` | A test of the admin panel, which reads `FACES` from `people.js` |
 | **13** | `duel()` in `deploy/rooms.py`: one function per request, and pairing apart from passing messages on. `test/directory084.py` and `test/reconnect082.py` prove it | The hosted game's additions in `duel()` |
-
-Until 4 is done, whoever merges second rebuilds the page and never resolves it by hand.
 
 ## When you split a file
 

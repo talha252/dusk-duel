@@ -21,6 +21,6 @@ function read(name,commit){
 }
 const before={'engine.js':['roster.js','bot.js','techniques.js'],
  'fighters.js':['poses.js','costume.js','cloth.js','trails.js'],
- 'people.js':['clothes.js','heads.js','hair.js'],
+ 'people.js':['faces.js','clothes.js','heads.js','hair.js'],
  'world.js':['shapes.js','effects.js','honours.js','portraits.js']};
 module.exports=(name,commit)=>[...(before[name]||[]).filter(f=>find(f,commit)),name].map(f=>read(f,commit)).join('\n;\n');
