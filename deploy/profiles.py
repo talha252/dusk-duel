@@ -1,6 +1,6 @@
 """Optional same-origin cloud saves. Only ranked rooms learn who plays, and only the name."""
 import asyncio
-from contextlib import closing
+from contextlib import asynccontextmanager, closing
 import functools
 import hashlib
 import hmac
@@ -29,6 +29,8 @@ WELCOME = 300  # Coins of a new player.
 WIN, PLAYED, CAST, CASTS = 30, 60, 5, 6  # XP of a result, the same as earnCareer() in progress.js.
 # Nobody but the browser sees a solo fight, so a save may add only this many results: some per hour, saved up to a limit.
 HOURLY, SAVED = 60, 200
+OWNER = """SELECT players.* FROM sessions JOIN players ON players.id=sessions.player
+           WHERE sessions.id=? AND expires>?"""
 
 
 def valid_looks(looks):
@@ -225,6 +227,116 @@ def handler(origin):
         limits[key] = (start, used + 1)
         return True
 
+    @asynccontextmanager
+    async def turn():
+        """Wait for the one place where passphrases are hashed."""
+        line[0] += 1
+        try:
+            async with worker:
+                yield
+        finally:
+            line[0] -= 1
+
+    async def sign_in(data, token_id, now, new):
+        name, password = data.get("name"), data.get("password")
+        if not (isinstance(name, str) and HANDLE.fullmatch(name) and isinstance(password, str)
+                and 10 <= len(password) <= 128 and password.isprintable()):
+            return reply(400)
+        if line[0] >= QUEUE:
+            return reply(503)
+        with closing(connect(directory)) as db:
+            user = db.execute("SELECT * FROM players WHERE name=?", (name,)).fetchone()
+        if user and new:
+            return reply(409)
+        salt = user["salt"] if user else secrets.token_bytes(16)
+        async with turn():
+            verifier = await asyncio.to_thread(password_hash, password, salt)
+        with closing(connect(directory)) as db, db:
+            if new:
+                # Somebody else in the line may have taken the name meanwhile.
+                if db.execute("SELECT 1 FROM players WHERE name=?", (name,)).fetchone():
+                    return reply(409)
+                # Ranked results outlive a deleted account, so never give its number to somebody else.
+                # A guest brings as much along as a save may add. The page keeps the rest in the browser.
+                save = data["data"]
+                used = settle(dict(career=dict(fighters=[])), save, SAVED)
+                player = db.execute("""INSERT INTO players(id,name,salt,verifier,data) VALUES(1+max(
+                              (SELECT ifnull(max(id),0) FROM players), (SELECT ifnull(max(host),0) FROM ranked),
+                              (SELECT ifnull(max(guest),0) FROM ranked)),?,?,?,?)""",
+                           (name, salt, verifier, json.dumps(save))).lastrowid
+                spend(db, player, now, SAVED - used)
+            # Read the player again: the passphrase may have changed while this sign-in waited.
+            user = db.execute("SELECT * FROM players WHERE name=?", (name,)).fetchone()
+            if not user or not hmac.compare_digest(user["verifier"], verifier):
+                return reply(401)
+            db.execute("DELETE FROM sessions WHERE expires<=? OR id=?", (now, token_id))
+            token = secrets.token_urlsafe(32)
+            db.execute("INSERT INTO sessions VALUES(?,?,?)", (digest(token), user["id"], now+LIFETIME))
+            response = reply(name=user["name"], revision=user["revision"], data=json.loads(user["data"]))
+            response.set_cookie("dusk_session", token, path="/duel", max_age=LIFETIME,
+                                secure=True, httponly=True, samesite="Strict")
+            return response
+
+    async def new_password(data, token_id, now):
+        # The signed-in player proves the current passphrase, then chooses a new one.
+        old, fresh = data.get("password"), data.get("fresh")
+        if not all(isinstance(p, str) and 10 <= len(p) <= 128 and p.isprintable() for p in (old, fresh)) or old == fresh:
+            return reply(400)
+        if line[0] >= QUEUE:
+            return reply(503)
+        with closing(connect(directory)) as db:
+            user = db.execute(OWNER, (token_id, now)).fetchone()
+        if not user:
+            return reply(401)
+        salt = secrets.token_bytes(16)
+        async with turn():
+            known = await asyncio.to_thread(password_hash, old, user["salt"])
+            if not hmac.compare_digest(user["verifier"], known):
+                return reply(403)
+            verifier = await asyncio.to_thread(password_hash, fresh, salt)
+        with closing(connect(directory)) as db, db:
+            # Nothing may have changed while the line moved: same session, same passphrase.
+            still = db.execute(OWNER, (token_id, int(time.time()))).fetchone()
+            if not still or still["verifier"] != user["verifier"]:
+                return reply(401)
+            db.execute("UPDATE players SET salt=?,verifier=? WHERE id=?", (salt, verifier, user["id"]))
+            # Every other device signs in again with the new passphrase. The save is untouched.
+            db.execute("DELETE FROM sessions WHERE player=? AND id<>?", (user["id"], token_id))
+        return reply(name=user["name"])
+
+    def logout(token_id):
+        with closing(connect(directory)) as db, db:
+            db.execute("DELETE FROM sessions WHERE id=?", (token_id,))
+        response = reply(name=None)
+        response.del_cookie("dusk_session", path="/duel")
+        return response
+
+    def state(token_id, now):
+        with closing(connect(directory)) as db:
+            user = db.execute(OWNER, (token_id, now)).fetchone()
+        return (reply(name=user["name"], revision=user["revision"], data=json.loads(user["data"])) if user
+                else reply(name=None))
+
+    def store(data, token_id, now):
+        with closing(connect(directory)) as db, db:
+            user = db.execute(OWNER, (token_id, now)).fetchone()
+            if not user or data.get("name") != user["name"]:
+                return reply(401)
+            rev = data.get("revision")
+            if type(rev) is not int or not 0 < rev <= LIMIT:
+                return reply(400)
+            save, sent = data["data"], json.dumps(data["data"])
+            may = budget(db, user["id"], now)
+            used = settle(json.loads(user["data"]), save, int(may))
+            saved = db.execute("UPDATE players SET data=?,revision=revision+1 WHERE id=? AND revision=?",
+                               (json.dumps(save), user["id"], rev))
+            if saved.rowcount:
+                if used:
+                    spend(db, user["id"], now, may - used)
+                # Tell the page when the account differs from what it sent.
+                return reply(revision=rev+1, **{} if json.dumps(save) == sent else dict(data=save))
+            return reply(409, revision=user["revision"], data=json.loads(user["data"]))
+
     async def profile(req):
         if req.headers.get("Origin") != origin() or req.query.get("profile") != "1":
             raise web.HTTPForbidden()
@@ -246,109 +358,13 @@ def handler(origin):
         token_id = digest(cookie)
         now = int(time.time())
         if auth:
-            name, password = data.get("name"), data.get("password")
-            if not (isinstance(name, str) and HANDLE.fullmatch(name) and isinstance(password, str)
-                    and 10 <= len(password) <= 128 and password.isprintable()):
-                return reply(400)
-            if line[0] >= QUEUE:
-                return reply(503)
-            with closing(connect(directory)) as db:
-                user = db.execute("SELECT * FROM players WHERE name=?", (name,)).fetchone()
-            if user and op == "register":
-                return reply(409)
-            salt = user["salt"] if user else secrets.token_bytes(16)
-            line[0] += 1
-            try:
-                async with worker:
-                    verifier = await asyncio.to_thread(password_hash, password, salt)
-            finally:
-                line[0] -= 1
-            with closing(connect(directory)) as db, db:
-                if op == "register":
-                    # Somebody else in the line may have taken the name meanwhile.
-                    if db.execute("SELECT 1 FROM players WHERE name=?", (name,)).fetchone():
-                        return reply(409)
-                    # Ranked results outlive a deleted account, so never give its number to somebody else.
-                    # A guest brings as much along as a save may add. The page keeps the rest in the browser.
-                    save = data["data"]
-                    used = settle(dict(career=dict(fighters=[])), save, SAVED)
-                    player = db.execute("""INSERT INTO players(id,name,salt,verifier,data) VALUES(1+max(
-                                  (SELECT ifnull(max(id),0) FROM players), (SELECT ifnull(max(host),0) FROM ranked),
-                                  (SELECT ifnull(max(guest),0) FROM ranked)),?,?,?,?)""",
-                               (name, salt, verifier, json.dumps(save))).lastrowid
-                    spend(db, player, now, SAVED - used)
-                # Read the player again: the passphrase may have changed while this sign-in waited.
-                user = db.execute("SELECT * FROM players WHERE name=?", (name,)).fetchone()
-                if not user or not hmac.compare_digest(user["verifier"], verifier):
-                    return reply(401)
-                db.execute("DELETE FROM sessions WHERE expires<=? OR id=?", (now, token_id))
-                token = secrets.token_urlsafe(32)
-                db.execute("INSERT INTO sessions VALUES(?,?,?)", (digest(token), user["id"], now+LIFETIME))
-                response = reply(name=user["name"], revision=user["revision"], data=json.loads(user["data"]))
-                response.set_cookie("dusk_session", token, path="/duel", max_age=LIFETIME,
-                                    secure=True, httponly=True, samesite="Strict")
-                return response
-        if not cookie and op == "state":
-            return reply(name=None)
+            return await sign_in(data, token_id, now, op == "register")
         if op == "password":
-            # The signed-in player proves the current passphrase, then chooses a new one.
-            old, fresh = data.get("password"), data.get("fresh")
-            if not all(isinstance(p, str) and 10 <= len(p) <= 128 and p.isprintable() for p in (old, fresh)) or old == fresh:
-                return reply(400)
-            if line[0] >= QUEUE:
-                return reply(503)
-            who = """SELECT players.* FROM sessions JOIN players ON players.id=sessions.player
-                     WHERE sessions.id=? AND expires>?"""
-            with closing(connect(directory)) as db:
-                user = db.execute(who, (token_id, now)).fetchone()
-            if not user:
-                return reply(401)
-            salt = secrets.token_bytes(16)
-            line[0] += 1
-            try:
-                async with worker:
-                    known = await asyncio.to_thread(password_hash, old, user["salt"])
-                    if not hmac.compare_digest(user["verifier"], known):
-                        return reply(403)
-                    verifier = await asyncio.to_thread(password_hash, fresh, salt)
-            finally:
-                line[0] -= 1
-            with closing(connect(directory)) as db, db:
-                # Nothing may have changed while the line moved: same session, same passphrase.
-                still = db.execute(who, (token_id, int(time.time()))).fetchone()
-                if not still or still["verifier"] != user["verifier"]:
-                    return reply(401)
-                db.execute("UPDATE players SET salt=?,verifier=? WHERE id=?", (salt, verifier, user["id"]))
-                # Every other device signs in again with the new passphrase. The save is untouched.
-                db.execute("DELETE FROM sessions WHERE player=? AND id<>?", (user["id"], token_id))
-            return reply(name=user["name"])
-        with closing(connect(directory)) as db, db:
-            if op == "logout":
-                db.execute("DELETE FROM sessions WHERE id=?", (token_id,))
-                response = reply(name=None)
-                response.del_cookie("dusk_session", path="/duel")
-                return response
-            user = db.execute("""SELECT players.* FROM sessions JOIN players ON players.id=sessions.player
-                                 WHERE sessions.id=? AND expires>?""", (token_id, now)).fetchone()
-            if not user:
-                return reply(name=None) if op == "state" else reply(401)
-            if op == "save":
-                if data.get("name") != user["name"]:
-                    return reply(401)
-                rev = data.get("revision")
-                if type(rev) is not int or not 0 < rev <= LIMIT:
-                    return reply(400)
-                save, sent = data["data"], json.dumps(data["data"])
-                may = budget(db, user["id"], now)
-                used = settle(json.loads(user["data"]), save, int(may))
-                saved = db.execute("UPDATE players SET data=?,revision=revision+1 WHERE id=? AND revision=?",
-                                   (json.dumps(save), user["id"], rev))
-                if saved.rowcount:
-                    if used:
-                        spend(db, user["id"], now, may - used)
-                    # Tell the page when the account differs from what it sent.
-                    return reply(revision=rev+1, **{} if json.dumps(save) == sent else dict(data=save))
-                return reply(409, revision=user["revision"], data=json.loads(user["data"]))
-            return reply(name=user["name"], revision=user["revision"], data=json.loads(user["data"]))
+            return await new_password(data, token_id, now)
+        if op == "logout":
+            return logout(token_id)
+        if op == "save":
+            return store(data, token_id, now)
+        return state(token_id, now) if cookie else reply(name=None)
 
     return profile
