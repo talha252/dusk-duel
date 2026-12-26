@@ -49,6 +49,9 @@ class Ladder:
                                 guest_score,winner,ended,state) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
                              (int(time.time()), VERSION, host[0], guest[0], *contest.heroes, *contest.score,
                               1 - loser, ended, state)).lastrowid
+            if ended == "fight":
+                for i, player in enumerate(contest.players):
+                    profiles.earn(db, player[0], contest.heroes[i], loser != i, contest.uses[i])
         self.cached = None
         return row
 
@@ -141,7 +144,7 @@ class Contest:
         self.ladder, self.room, self.judge = ladder, room, ladder.judge
         self.players = [room.ranked, guest]
         self.ready = [None, None]
-        self.heroes, self.score = [0, 0], [0, 0]
+        self.heroes, self.score, self.uses = [0, 0], [0, 0], [[0] * 3] * 2
         self.n, self.seq, self.id = -1, 0, ""
         self.running = False
         self.shown, self.sending = None, [False, False]  # The newest picture, and who is just getting one.
@@ -210,6 +213,7 @@ class Contest:
         if over:
             world["replay"] = data["replay"]
             self.running = False
+            self.uses = [game["players"][self.seat(i)]["uses"] for i in (0, 1)]
             self.later(self.write(self.score.index(min(self.score)), "fight"))
         self.shown = json.dumps(world)
         self.show()

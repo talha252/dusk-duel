@@ -14,7 +14,7 @@ What comes next. Released versions are in the [changelog](../CHANGELOG.md).
 
 | Topic | What players get | Waits for |
 | --- | --- | --- |
-| [Fair play](fair-play.md) | XP, coins, purchases and all online matches that nobody can fake | Ranked duels decided by the server, built in v0.17.0 |
+| [Fair play](fair-play.md) | XP, coins, purchases and all online matches that nobody can fake | Ranked duels, and the XP, coins and purchases of accounts, built in v0.17.0 and v0.18.0 |
 | [Cups](competitive.md#cups) | A tournament for 4 to 16 players from one link | A first cup by hand |
 | [Seasons](competitive.md#seasons) | A fresh start for the ratings every two months | A few weeks of ranked duels and a fairer Merve |
 | Aimed skills | Fan Volley, Recoil Shot, Firestarter and Quarterly Targets aimed with the same drag as the bow | Players who like aiming the bow. Start with Quarterly Targets, which aims only once |

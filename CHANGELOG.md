@@ -4,6 +4,12 @@ What changed for players in each version, newest first. Version numbers without 
 
 Players with different network protocols cannot meet online. Reload older tabs after an update.
 
+## v0.18.0
+
+- The server now keeps the XP, coins and purchases of [accounts](docs/player-guide.md#saves-and-devices). It adds the XP of ranked duels itself, checks the price of every purchase and accepts at most 60 other results per hour. Everyone keeps what they have
+- **Keep this tab** no longer lowers the XP of an account or takes away goods
+- Merve's **Quarterly Targets** aims once instead of before every arrow. Step aside when she draws and all four miss
+
 ## v0.17.0
 
 - The server now runs [ranked duels](docs/player-guide.md#ranked-duels). A changed page can no longer win one, and hosting brings no advantage

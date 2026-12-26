@@ -1510,7 +1510,7 @@ nav button:hover,nav button:focus-visible{color:#ffd9a0;transform:translateY(-2p
 </div>
 <footer>
 <nav><button id="career"><svg><use href="#flower"/></svg><span>Career <small id="careerSummary"></small></span></button><i></i><button id="how"><svg><use href="#book"/></svg>Tutorial</button><i></i><button id="select"><svg><use href="#mask"/></svg>Fighters &amp; moves</button><i></i><button id="cards"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m12 6 13-3 4 20-13 3zM12 6 3 10l7 18 7-2.5M20 9l2 3-1 3-3-2z"/></svg>Cards</button><i></i><button id="market"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13 7 5h18l3 8M4 13a4 4 0 0 0 8 0 4 4 0 0 0 8 0 4 4 0 0 0 8 0M6 17v11h20V17M13 28v-7h6v7"/></svg>Market</button><i></i><button id="tellUs">Feedback</button></nav>
-<small><svg><use href="#flower"/></svg>v0.17.0</small>
+<small><svg><use href="#flower"/></svg>v0.18.0</small>
 </footer>
 </main>
 <div id="tools">
@@ -1549,7 +1549,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script>
 <script>
 'use strict';
-const gameVersion='v0.17.0',networkVersion=18,madeFighters=[];
+const gameVersion='v0.18.0',networkVersion=18,madeFighters=[];
 // src/combat/roster.js
 // The fighters and their skills, one block each. Values only: no rules, nothing a data file could not hold.
 // A fighter's place in this list is its number in saves, statistics and network messages. Add new ones at the end.
@@ -13757,6 +13757,12 @@ function flushProfile(){
  lastSent=JSON.stringify(data);
  cloudBusy=accountRequest('save',{...playerAccount,data}).then(saved=>{
    playerAccount.revision=saved.revision;cloudWarning='';
+   // The server counts XP and coins itself. Its answer holds a save only where the account differs from this one.
+   if(saved.data&&!unsaved){
+     const xp=earnedXP(),goods=looks.owned.length;
+     restoreProfile(saved.data);
+     if(earnedXP()<xp||looks.owned.length<goods)toast('The server did not accept all of this progress.')
+   }
    keepPending(unsaved&&profileData())
  }).catch(e=>{
    unsaved=true;

@@ -93,7 +93,7 @@ To test sync, equip an unlocked item on a test account. Wait for **Synced**, sig
 | --- | --- |
 | HTTP 403 | Check the configured browser origin, including scheme and port. |
 | HTTP 404 or HTML on a save request | Verify that the proxy also forwards JSON POST requests and keeps `?profile=1`. |
-| HTTP 409 on a save | Another tab saved first. **Load server save** discards local edits. **Keep this tab** replaces the server copy. Saves never merge automatically. |
+| HTTP 409 on a save | Another tab saved first. **Load server save** discards local edits. **Keep this tab** replaces the server copy, but never lowers XP or takes goods away. |
 | HTTP 409 or 429 on the lobby | For 409, refresh and check the protocol version on both ends. For 429, wait a minute and reduce polling. |
 
 ## What the relay handles

@@ -5,25 +5,26 @@ The plan for a game in which a changed page wins nothing. The rule behind every 
 | Step | What the server decides | Status |
 | --- | --- | --- |
 | 1. Ranked duels | The whole fight, the result and the rating | Built in v0.17.0. How it works is in [Architecture](architecture.md#ranked-duels) |
-| [2. Progress and goods](#2-progress-and-goods) | XP, coins, unlocks and purchases | Next. Needed before anything is sold for money |
-| [3. All online matches](#3-all-online-matches) | Every hit in duels, World Tour and Team Duel | After step 2 |
+| [2. Progress and goods](#2-progress-and-goods) | XP, coins, unlocks and purchases | Built in v0.18.0. How it works is in [Architecture](architecture.md#career-and-saves) |
+| [3. All online matches](#3-all-online-matches) | Every hit in duels, World Tour and Team Duel | Next |
 | [4. Solo fights](#4-solo-fights) | Whether a solo win that gives XP really happened | Last |
 
 ## 2. Progress and goods
 
-Today the browser sends a complete save, and [profiles.py](../deploy/profiles.py) checks only its form. A player can write any XP into it and own every good.
+Until v0.18.0 a player could write any XP into a save and own every good. Now [profiles.py](../deploy/profiles.py) decides what a save may change:
 
-- The server adds XP itself after a duel that it decided. The save can no longer raise XP or add goods.
-- **Buy** becomes a request. The server knows the prices, checks the coins and adds the good.
-- Until step 4, solo fights and matches decided by a browser add XP only up to a limit per hour. Goods for real money never depend on XP.
-- Everyone keeps what they have on that day.
-- Guests without an account stay as they are. Their progress lives in their browser and counts for nobody else. Registration can no longer bring unlimited XP along.
+- The server adds XP itself after a duel that it decided. The save of the page brings nothing on top.
+- **Buy** is a request. The server knows the prices, checks the coins and adds the good.
+- Until step 4, solo fights and matches decided by a browser add XP only up to a limit: 60 results per hour, saved up to 200. A changed page can still collect that much without playing, so goods for real money must never depend on XP.
+- Everyone kept what they had on that day.
+- Guests without an account stay as they are. Their progress lives in their browser and counts for nobody else. Registration brings at most 200 results along.
 
 ## 3. All online matches
 
 Step 1 already has the process, the controls and the pictures. What is missing:
 
 - Full upgrades, taken from the account instead of a message by the player. This is why step 2 comes first.
+- The outfit that a rival sees. A message by the player still says what they wear.
 - World Tour routes and four seats.
 - Private duels lose the direct line between two browsers. Players who sit next to each other would notice that, so they may keep it if the match gives no XP.
 
