@@ -52,7 +52,9 @@ async def check(scripts, judged=False):
         # on its own, as it opens four seats and replaces disconnected peers. The skills
         # start seven matches, one for each pair of guests.
         results = []
-        isolated = ("skills05.cjs", "teamlobby08.cjs", "lobby084.cjs", "usage086.cjs")
+        # Defense drives a simulated clock through a real socket. Keep the guest's narrow
+        # two-button window independent of wall-clock delays from other DOM fixtures.
+        isolated = ("defense05.cjs", "skills05.cjs", "teamlobby08.cjs", "lobby084.cjs", "usage086.cjs")
         duels = [s for s in scripts if s not in isolated]
         for i in range(0, len(duels), 4):
             # The fixture uses one loopback IP for all players. Give each
