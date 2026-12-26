@@ -8,6 +8,7 @@ Players with different network protocols cannot meet online. Reload older tabs a
 
 - The server now keeps the XP, coins and purchases of [accounts](docs/player-guide.md#saves-and-devices). It adds the XP of ranked duels itself, checks the price of every purchase and accepts at most 60 other results per hour. Everyone keeps what they have
 - **Keep this tab** no longer lowers the XP of an account or takes away goods
+- Merve's **Quarterly Targets** aims once instead of before every arrow. Step aside when she draws and all four miss
 
 ## v0.17.0
 

@@ -111,7 +111,7 @@ Every fighter has a weapon of their own, their own way to strike with it, and a 
 | **Kaien** · 115 HP<br>Dawn Blade | **Q · Mirror Edge** reflects arrows.<br>**E · Flash Cut** dashes into a slash.<br>**R · Mountain Cleave** breaks through Guard. | Solar Rift |
 | **Yura** · 100 HP<br>Winter Bow | **Q · Fan Volley** spreads three arrows.<br>**E · Recoil Shot** fires as you leap back.<br>**R · Snare** traps a rival in place. | Frostfall |
 | **Ren** · 95 HP<br>Fox Sickles | **Q · Twin Fangs** lands two quick cuts.<br>**E · Veil Step** slips sideways through attacks.<br>**R · Blade Dance** cuts three times in a circle. | Phantom Cross |
-| **Merve** · 100 HP<br>Queen’s Rapier | **Q · Quarterly Targets** aims four shots in succession.<br>**E · Promotion** restores stamina and boosts damage.<br>**R · Deadline** marks a delayed blast that pins rivals. | Checkmate |
+| **Merve** · 100 HP<br>Queen’s Rapier | **Q · Quarterly Targets** aims once and fires four shots.<br>**E · Promotion** restores stamina and boosts damage.<br>**R · Deadline** marks a delayed blast that pins rivals. | Checkmate |
 | **Talha** · 98 HP<br>Bass Hammers | **Q · Drift** circles a held Guard.<br>**E · Rollback** returns you to your position two seconds ago and restores up to 20 lost HP.<br>**R · Bass Drop** sends out a shockwave. | Full Send |
 | **Enes** · 107 HP<br>Thinker’s Fan | **Q · Still Water** deflects a hit and opens a counter.<br>**E · Two Moves Ahead** teleports behind a nearby rival.<br>**R · Chain of Ideas** cuts from three angles. | Eureka |
 | **Ferit** · 100 HP<br>Trail Axe | **Q · Firestarter** sets the ground alight.<br>**E · Campfire** heals up to 20 HP if you stay nearby.<br>**R · Zip Line** hooks a rival and swings you in for a kick. | Signal Flare |

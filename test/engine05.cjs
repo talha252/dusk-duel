@@ -205,10 +205,11 @@ for(const seat of [0,1]){
  const use=(j,foe={})=>{const c=roster[p.hero].skills[j],sp=p.sp;step(1,{skill:j},foe);assert.equal(p.skill,j);eq(p.sp,sp-c.cost);return c};
  const finish=(foe={})=>{let k=200;while(p.action==='skill'&&k-->0)step(1,{},foe)};
  const on=seat?' (slot 1)':' (slot 0)';
- check('Quarterly Targets aims each of four arrows again'+on,()=>{
+ check('Quarterly Targets aims once, so four arrows miss a rival who steps aside'+on,()=>{
   face(3,0,7);use(0);finish();step(20);assert.equal(q.hp,kaienHP-4*7);
   face(3,0,12);use(0);const seen=new Set();for(let k=0;k<75;k++){step(1,{},{x:1});for(const b of g.arrows)seen.add(b.id+':'+Math.atan2(b.vx,b.vz).toFixed(3))}
-  assert.equal(seen.size,4);assert.equal(new Set([...seen].map(v=>v.split(':')[1])).size,4)
+  assert.equal(seen.size,4);assert.equal(new Set([...seen].map(v=>v.split(':')[1])).size,1);assert.equal(q.hp,kaienHP);
+  face(3,0,7);use(0);step(75,{},{x:1});assert.equal(q.hp,kaienHP)
  });
  check('Promotion: stamina back, 20% harder for four seconds'+on,()=>{
   face(3,0,14);p.sp=40;use(1);finish();assert.ok(p.boost>3.6&&p.boost<=4);assert.ok(p.sp>=50);
