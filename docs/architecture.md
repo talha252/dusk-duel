@@ -73,6 +73,9 @@ For solo Classic, Tour, Survival and Team Duel, [solo.py](../deploy/solo.py) iss
 
 `cast()` increments `p.uses[j]` once per successful skill, including multi-hit skills. Round resets preserve builds and use counters. The guest formula in `earnCareer()` and the server formula in `award()` must stay aligned. See the [player guide](player-guide.md#career) for amounts. See [self-hosting](self-hosting.md) for proxy headers, cookies and storage.
 
+`players.role` is empty or `developer`. Only the admin panel writes it, and the answers to `state`, `login` and `register` carry it if it is set. `isDeveloper()` in [cloud.js](../src/menus/cloud.js) reads it.
+
+
 ### Market
 
 `looks` contains owned IDs and a slot map per fighter. Adding an ID requests a purchase. `settle()` reads the packed catalog, checks the price against 300 plus lifetime XP less the prices of owned goods, and charges for an ID at most once. It drops unaffordable selections and retains older inventory. Changing a price changes every owner's balance. Removing a good returns its cost. **Never reuse a good's ID.**
@@ -260,7 +263,7 @@ A total cannot explain one strange death, so [matchlog.js](../src/reports/matchl
 `testing` is true on addresses that start with `test-` and on `localhost`. Everywhere else [testing.js](../src/reports/testing.js) stays silent.
 
 - **Values.** `tunables` in [tuning.js](../src/reports/tuning.js) lists every value that may change, with its limits. `tune()` writes the given ones into `roster` and puts all others back to normal. The host adds its changed values to `ready`, and a guest on a test address takes them. The live address ignores them. Skills keep their main number in `amount`, `damage`, `cd` or `cost`, so read it from there and never repeat it in the engine.
-- **Replays.** The same start and the same controls give the same fight. `recordFight()` is a `watch` that notes the controls whenever they change, for computer players too. `openReplay()` checks the file, sets its values and returns something that runs like a duel. `studyReplay()` runs the whole fight at once, in about ten milliseconds, and returns samples, a log and the result of every round. [replay.js](../src/reports/replay.js) draws both. To go back, it runs the fight again from the start, because the engine keeps private state that nobody can save. With changed values it passes the rounds of the real fight as `plan`, so each round starts at its own controls. `#replay=` with the deflated file in base64url opens a replay on any address, and the fight never leaves the browser. Closing it puts all values back to normal.
+- **Replays.** The same start and the same controls give the same fight. `recordFight()` is a `watch` that notes the controls whenever they change, for computer players too. `openReplay()` checks the file, sets its values and returns something that runs like a duel. `studyReplay()` runs the whole fight at once, in about ten milliseconds, and returns samples, a log and the result of every round. [replay.js](../src/reports/replay.js) draws both. To go back, it runs the fight again from the start, because the engine keeps private state that nobody can save. With changed values it passes the rounds of the real fight as `plan`, so each round starts at its own controls. `#replay=` with the deflated file in base64url opens a replay on any address for an account that `isDeveloper()`, and the fight never leaves the browser. Closing it puts all values back to normal.
 - **Feedback.** `{"op":"feedback"}` adds one answer to a sum per release and matchup in `duel-feedback.json`. `{"op":"votes"}` returns the sums. The relay answers both with 404 unless its page has a test address.
 
 ### Latency compensation

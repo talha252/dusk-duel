@@ -1,5 +1,6 @@
 // A guest and a signed-in player have separate save slots, even on a shared phone.
 const careerKey='dusk.career.v1',streakKey='dusk.duel.survival.v1';
+const localPage=['localhost','127.0.0.1'].includes(location.hostname);
 let playerAccount=null,cloudBusy=null,unsaved=false,conflict=null,cloudWarning='',bestRecord=0;
 // saveBlocked waits for the player's choice. lastSent recognizes our own save when its answer gets lost.
 let saveBlocked=false,saveRetry,lastSent='';
@@ -53,6 +54,8 @@ function bestWave(value=0){
  if(value>bestRecord){bestRecord=value;saveCareer()}
  return bestRecord
 }
+// The owner gives this role in the admin panel. It hides the tools for development. A changed page could still show them, so they hold no secrets.
+const isDeveloper=()=>localPage||playerAccount?.role==='developer';
 const canSync=()=>location.protocol==='https:'&&typeof fetch==='function';
 async function accountRequest(op,fields={}){
  const signal=new AbortController(),timer=setTimeout(()=>signal.abort(),12000);
@@ -100,7 +103,7 @@ window.addEventListener('beforeunload',event=>{
  if(unsaved||cloudBusy){event.preventDefault();event.returnValue=true}
 });
 function setAccount(data){
- playerAccount=data?.name?{name:data.name,revision:data.revision}:null;
+ playerAccount=data?.name?{name:data.name,revision:data.revision,role:data.role}:null;
  cloudWarning='';conflict=null;unsaved=saveBlocked=false;clearTimeout(saveRetry);
  const kept=playerAccount&&stored(pendingKey());
  restoreProfile(kept?.data||data?.data||guestData());
@@ -176,7 +179,7 @@ function openAccount(back=hideModal,create=false){
      if($('accountDetail'))again()
    };
    if(conflict){
-     on('loadLatest',()=>{keepPending();setAccount({...conflict,name:playerAccount.name});exit()});
+     on('loadLatest',()=>{keepPending();setAccount({...playerAccount,...conflict});exit()});
      on('keepLocal',()=>{playerAccount.revision=conflict.revision;retry()})
    }else if(cloudWarning)on('retrySave',retry);
    on('signOut',async()=>{

@@ -266,6 +266,18 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
         old["career"]["fighters"][0].update(xp=90_120, matches=1, wins=1, uses=[6, 0, 0])
         self.assertEqual(await self.post(self.first, "save", name=NAME, revision=1, data=old), {"revision": 2})
 
+    async def test_only_the_owner_gives_a_role(self):
+        # The database is from before roles, and no request may bring one along.
+        plain = await self.post(self.first, "register", data=save(), role="developer", **self.user)
+        with closing(sqlite3.connect(self.directory/"profiles.sqlite3")) as db, db:
+            db.execute("ALTER TABLE players DROP COLUMN role")
+        await self.post(self.first, "save", name=NAME, revision=1, data=save(), role="developer")
+        self.assertEqual(await self.post(self.first, "state"), dict(plain, revision=2))
+        with closing(sqlite3.connect(self.directory/"profiles.sqlite3")) as db, db:
+            db.execute("UPDATE players SET role='developer'")
+        self.assertEqual(await self.post(self.first, "state"), dict(plain, revision=2, role="developer"))
+        self.assertEqual((await self.post(self.second, "login", **self.user))["role"], "developer")
+
     async def test_conflict_reload_and_logout(self):
         original = await self.post(self.first, "register", data=save(), **self.user)
         self.assertEqual(await self.post(self.second, "login", **self.user), original)

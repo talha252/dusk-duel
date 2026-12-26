@@ -203,6 +203,12 @@ def reply(status=200, **data):
     return web.json_response(data, status=status, headers={"Cache-Control": "no-store"})
 
 
+def account(user):
+    """What the page learns about its own account."""
+    return dict(name=user["name"], revision=user["revision"], data=json.loads(user["data"]),
+                **dict(role=user["role"]) if user["role"] else {})
+
+
 def digest(token):
     return hashlib.sha256(token.encode()).digest()
 
@@ -261,6 +267,10 @@ def connect(directory):
     if not db.execute("SELECT 1 FROM ranking_revision WHERE id=1").fetchone():
         with db:
             db.execute("INSERT OR IGNORE INTO ranking_revision VALUES(1,0)")
+
+    # Only the owner gives a role, in the admin panel. As a part of the account it leaves with it.
+    if "role" not in {column["name"] for column in db.execute("PRAGMA table_info(players)")}:
+        db.execute("ALTER TABLE players ADD COLUMN role TEXT")
     return db
 
 
@@ -343,7 +353,7 @@ def handler(origin):
             db.execute("DELETE FROM sessions WHERE expires<=? OR id=?", (now, token_id))
             token = secrets.token_urlsafe(32)
             db.execute("INSERT INTO sessions VALUES(?,?,?)", (digest(token), user["id"], now+LIFETIME))
-            response = reply(name=user["name"], revision=user["revision"], data=json.loads(user["data"]))
+            response = reply(**account(user))
             response.set_cookie("dusk_session", token, path="/duel", max_age=LIFETIME,
                                 secure=True, httponly=True, samesite="Strict")
             return response
@@ -385,8 +395,7 @@ def handler(origin):
     def state(token_id, now):
         with closing(connect(directory)) as db:
             user = db.execute(OWNER, (token_id, now)).fetchone()
-        return (reply(name=user["name"], revision=user["revision"], data=json.loads(user["data"])) if user
-                else reply(name=None))
+        return reply(**account(user)) if user else reply(name=None)
 
     def store(data, token_id, now):
         with closing(connect(directory)) as db, db:

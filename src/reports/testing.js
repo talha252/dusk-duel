@@ -1,5 +1,5 @@
 // The TEST button on the test address: try other values, watch and save fights, read what testers answered.
-const testing=location.hostname.startsWith('test-')||['localhost','127.0.0.1'].includes(location.hostname);
+const testing=location.hostname.startsWith('test-')||localPage;
 let myValues={},recorder=null,lastFight=null;
 const ownerOf=t=>skillById[t.name.split('.')[0]]?.name||roster[t.hero].name;
 function rulesNote(){
@@ -44,13 +44,13 @@ function useReplays(){
  $('openFight').onchange=e=>e.target.files[0]?.text().then(text=>watchFight(JSON.parse(text))).catch(()=>label($('replayNote'),'This file is not a Dusk Duel replay.'))
 }
 function openTestTools(hero=preference){
- const pages={Values:valuesPage(hero),Replays:replaysPage(),Feedback:'<div id="votes" class="sub">Loading…</div>'},names=Object.keys(pages);
+ const pages={Values:valuesPage(hero),...isDeveloper()&&{Replays:replaysPage()},Feedback:'<div id="votes" class="sub">Loading…</div>'},names=Object.keys(pages);
  modal('Test tools','<div class="switch">'+names.map(name=>'<button data-tab="'+name+'">'+name+'</button>').join('')+'</div>'+
    names.map(name=>'<section id="tools'+name+'">'+pages[name]+'</section>').join(''));
  const tabs=[...panel.querySelectorAll('[data-tab]')];
  const show=chosen=>{for(const b of tabs){b.setAttribute('aria-pressed',String(b.dataset.tab===chosen));$('tools'+b.dataset.tab).hidden=b.dataset.tab!==chosen}};
  for(const b of tabs)b.onclick=()=>show(b.dataset.tab);
- show('Values');useValues(hero);useReplays();showFeedback()
+ show('Values');useValues(hero);if(isDeveloper())useReplays();showFeedback()
 }
 function saveFight(file){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(file)],{type:'application/json'}));
@@ -74,7 +74,7 @@ const strongMoves=hero=>({'strong-strike':'Strikes','strong-finisher':roster[her
  ...Object.fromEntries(roster[hero].skills.map((s,i)=>['strong-skill'+(i+1),s.name]))});
 function afterFight(){
  // Watching would end a run that is still going. The test tools keep the fight for later.
- const watch=link||solo||!lastFight?'':action('watchThis','Watch the replay',true);
+ const watch=!isDeveloper()||link||solo||!lastFight?'':action('watchThis','Watch the replay',true);
  if(rulesNote())return watch;
  const rival=picks[1-me],tap=list=>'<div>'+Object.entries(list).map(([k,text])=>'<button type="button" data-answer="'+k+'">'+text+'</button>').join('')+'</div>';
  return '<div class="feedback"><strong>Help us test</strong><p>How was it?</p>'+tap({fair:votes.fair,unfair:votes.unfair})+tap({fun:votes.fun,dull:votes.dull})+
