@@ -116,6 +116,16 @@ Use `stageKit` for seeded randomness and geometry, and its `flames()` for fire. 
 
 [The crowd](../src/arenas/crowd.js) uses four sections of eight front-row spectators. High adds seven people behind each section. Seats light up from the center out, one section at a time in rotation. Each section batches the people, scarves, glow and structure separately. The camera hides any stand that would obstruct a nearby fight. The scenery, landmark and crowd builders use separate seeded generators. Reactions sample the match clock and effect history. The forge skips these additions.
 
+### Check the stands
+
+The [Bosphorus clip](arena-crowd.gif) shows one section at **High** detail using the software renderer. The simulated audience grows from zero to one to five viewers, then returns to zero. Only the first and fifth scarves light up in this section. The other three are in the other stands. A heavy hit triggers the cheer.
+
+1. Start a public Classic duel on a [local server](self-hosting.md#play-locally). Open **Duel lobby → Live stats → Watch** in another tab. Check the count on both fighters’ screens and in the gallery. Switching cameras should leave the count alone.
+2. Open a second viewing tab, then close it. Expect the count to rise to two and return to one. Check that **Light** keeps the scarf and that reduced motion stops the cheer. With both tabs closed the crowd stays, with no glowing scarves.
+3. Reopen **Watch** before the match ends. Start a rematch and check for a fresh count. Repeat with a private duel and confirm it stays off the public list.
+
+[Arena tests](../test/modes06.cjs) check scarf geometry at several counts up to 32 viewers. [Gallery tests](../test/competition.py) exercise read-only connections and match outcomes with zero, one and ten viewers. Measure [server capacity](roadmap.md#private-pilot) separately under sustained load.
+
 ## Follow a hit through the engine
 
 1. `controls.js` converts held controls and one-shot presses into inputs. Each slot receives one input per simulation tick. An omitted or null input invokes the bot. Use `STILL()` for an inactive opponent in tests.
