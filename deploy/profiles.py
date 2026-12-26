@@ -1,4 +1,4 @@
-"""Optional same-origin cloud saves. Only ranked rooms learn who plays, and only the name."""
+"""Account preferences, inventory and verified match receipts for same-origin cloud saves."""
 import asyncio
 from contextlib import asynccontextmanager, closing
 import functools
@@ -27,8 +27,6 @@ QUEUE = 8
 FEWEST, MOST = 8, 99
 WELCOME = 300  # Coins of a new player.
 WIN, PLAYED, CAST, CASTS = 30, 60, 5, 6  # XP of a result, the same as earnCareer() in progress.js.
-# Nobody but the browser sees a solo fight, so a save may add only this many results: some per hour, saved up to a limit.
-HOURLY, SAVED = 60, 200
 OWNER = """SELECT players.* FROM sessions JOIN players ON players.id=sessions.player
            WHERE sessions.id=? AND expires>?"""
 
@@ -81,41 +79,79 @@ def valid_save(save):
 
 
 @functools.lru_cache(maxsize=1)
-def price_list(path, changed):
-    return {good: int(price) for good, price in
-            re.findall(r"\bid:'([a-z0-9-]+)',[^{}\n]*?\bprice:(\d+)", path.read_text(encoding="utf-8"))}
+def catalog(path, changed):
+    # Slot, id, price, fun. The same packed page supplies the referee and the market.
+    pattern = r"\bslot:'([a-z]+)',id:'([a-z0-9-]+)',([^{}\n]*?)\bprice:(\d+)"
+    return {good: (slot, int(price), "fun:true" in flags) for slot, good, flags, price in
+            re.findall(pattern, path.read_text(encoding="utf-8"))}
+
+
+def goods():
+    path = page()
+    return catalog(path, path.stat().st_mtime_ns) if path else {}
 
 
 def prices():
-    """What the market sells, read from the page that the players load. Without a page nothing is for sale."""
-    path = page()
-    return price_list(path, path.stat().st_mtime_ns) if path else {}
+    return {good: entry[1] for good, entry in goods().items()}
+
+
+# Mirrors inventory and gearBonus in progress.js and market.js. A server never takes build values from a seat.
+INVENTORY = (
+    ((2, (4, 0, 0)), (6, (3, 0, 2)), (15, (3, 2, 0))),
+    ((3, (0, 4, 0)), (8, (2, 3, 0)), (20, (0, 3, 2))),
+    ((4, (0, 0, 4)), (10, (0, 2, 3)), (30, (2, 0, 3))),
+)
+BONUS = dict(weapon=0, face=0, hat=1, outfit=1, back=2)
+
+
+def loadout(data, hero):
+    fighters, looks = data["career"]["fighters"], data.get("looks", {})
+    f = fighters[hero] if 0 <= hero < len(fighters) else blank()
+    level, xp = 1, f["xp"]
+    while level < 30 and xp >= 60 + 20 * (level - 1):
+        xp -= 60 + 20 * (level - 1)
+        level += 1
+    skills = [sum(n >= target for target in (0, 3, 8, 18, 36)) for n in f["uses"]]
+    paths = [p if rank >= 3 else 0 for p, rank in zip(f["paths"], skills)]
+    stats, look = [0, 0, 0], {}
+    for slot, choice in enumerate(f["gear"]):
+        if 1 <= choice <= len(INVENTORY[slot]):
+            need, bonuses = INVENTORY[slot][choice - 1]
+            if level >= need:
+                stats = [n + bonus for n, bonus in zip(stats, bonuses)]
+    worn, owned, items = looks.get("worn", []), set(looks.get("owned", [])), goods()
+    if 0 <= hero < len(worn):
+        for slot, good in worn[hero].items():
+            if good in owned and good in items and items[good][0] == slot:
+                look[slot] = good
+                if slot in BONUS and not items[good][2]:
+                    stats[BONUS[slot]] += 2 if items[good][1] >= 700 else 1
+    return dict(power=min(8, stats[0]), guard=min(8, stats[1]), speed=min(8, stats[2]),
+                skills=skills, paths=paths), look
+
+
+def equipment(directory, player_id, hero):
+    if player_id is not None:
+        with closing(connect(directory)) as db:
+            user = db.execute("SELECT data FROM players WHERE id=?", (player_id,)).fetchone()
+        if user:
+            return loadout(json.loads(user["data"]), hero)
+    return dict(power=0, guard=0, speed=0, skills=[1] * 3, paths=[0] * 3), {}
 
 
 def blank():
     return dict(xp=0, wins=0, matches=0, uses=[0, 0, 0], gear=[0, 0, 0], paths=[0, 0, 0])
 
 
-def settle(stored, save, budget):
-    """Turn what a browser claims into what the account gets. Changes save and returns the number of new results.
-
-    Counters never fall. Each new result brings at most what one match can, and a new good has to be paid for."""
+def settle(stored, save):
+    """Keep authoritative progress. A normal save can choose equipment, lessons and purchases only."""
     fighters, known = save["career"]["fighters"], stored["career"]["fighters"]
-    # A page from before a fighter joined, or before the market, does not know them. Keep what is stored.
+    save["best"] = stored["best"]
+    # Keep fighters that a shorter, older client doesn't know about.
     fighters += known[len(fighters):]
-    left = budget
     for i, f in enumerate(fighters):
         old = known[i] if i < len(known) else blank()
-
-        def grow(now, before, most):
-            return min(max(now, before), before + most)
-
-        new = min(max(0, f["matches"] - old["matches"]), left)
-        left -= new
-        f["matches"] = old["matches"] + new
-        f["wins"] = grow(f["wins"], old["wins"], new)
-        f["xp"] = grow(f["xp"], old["xp"], (PLAYED + WIN + CAST * CASTS) * new)
-        f["uses"] = [grow(a, b, 99 * new) for a, b in zip(f["uses"], old["uses"])]
+        f.update({k: old[k] for k in ("matches", "wins", "xp", "uses")})
     if "looks" in stored:
         save.setdefault("looks", stored["looks"])
     if "looks" in save:
@@ -127,35 +163,40 @@ def settle(stored, save, budget):
                 coins -= price[good]
                 owned.append(good)
         save["looks"]["owned"] = owned
-    return budget - left
+        # An unsuccessful purchase must not leave a phantom hat or weapon selected.
+        items = goods()
+        save["looks"]["worn"] = [{slot: item for slot, item in worn.items()
+                                  if item in owned and (item not in items or items[item][0] == slot)}
+                                 for worn in save["looks"]["worn"]]
 
 
-def budget(db, player, now):
-    """How many results a save may add now."""
-    row = db.execute("SELECT results,at FROM pace WHERE player=?", (player,)).fetchone()
-    return min(SAVED, row["results"] + max(0, now - row["at"]) * HOURLY / 3600) if row else SAVED
+def award(db, player, match_id, hero, won, uses, mode):
+    """Append a receipt and apply its counters in the same transaction as the result.
 
-
-def spend(db, player, now, rest):
-    db.execute("INSERT OR REPLACE INTO pace VALUES(?,?,?)", (player, rest, now))
-
-
-def earn(db, player, hero, won, uses):
-    """XP for a match that the server decided. The page adds the same by itself, and settle() finds nothing new in that."""
+    The caller supplies a stable server-issued id for one game. A rematch has a fresh id.
+    The preferences revision stays independent, so a delayed tab can still save its choices.
+    """
+    if not db.in_transaction:
+        db.execute("BEGIN IMMEDIATE")
     row = db.execute("SELECT data FROM players WHERE id=?", (player,)).fetchone()
     if not row:
-        return
+        return False
+    uses = [min(99, n) for n in uses]
+    gain = PLAYED + WIN * won + CAST * min(CASTS, sum(uses))
+    if not db.execute("""INSERT INTO awards(player,match_id,at,mode,hero,won,casts,xp)
+                VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(player,match_id) DO NOTHING""",
+                      (player, match_id, int(time.time()), mode, hero, int(won), json.dumps(uses), gain)).rowcount:
+        return False
     data = json.loads(row["data"])
     fighters = data["career"]["fighters"]
     fighters += [blank() for _ in range(hero + 1 - len(fighters))]
-    f, uses = fighters[hero], [min(99, n) for n in uses]
+    f = fighters[hero]
     f["matches"] = min(LIMIT, f["matches"] + 1)
     f["wins"] = min(LIMIT, f["wins"] + won)
-    f["xp"] = min(LIMIT, f["xp"] + PLAYED + WIN * won + CAST * min(CASTS, sum(uses)))
+    f["xp"] = min(LIMIT, f["xp"] + gain)
     f["uses"] = [min(LIMIT, a + b) for a, b in zip(f["uses"], uses)]
-    # The revision stays, or every ranked duel would look like a save from another device.
-    # ponytail: a page that missed the end of the duel can lose one later match to this. Send it the new save if that hurts.
     db.execute("UPDATE players SET data=? WHERE id=?", (json.dumps(data), player))
+    return True
 
 
 def reply(status=200, **data):
@@ -190,8 +231,36 @@ def connect(directory):
           id INTEGER PRIMARY KEY, at INTEGER, version INTEGER, host INTEGER, guest INTEGER,
           host_fighter INTEGER, guest_fighter INTEGER, host_score INTEGER, guest_score INTEGER,
           winner INTEGER, ended TEXT, state TEXT);
-        CREATE TABLE IF NOT EXISTS pace(player INTEGER PRIMARY KEY, results REAL, at INTEGER);
+        CREATE TABLE IF NOT EXISTS awards(
+          player INTEGER, match_id TEXT, at INTEGER, mode TEXT, hero INTEGER, won INTEGER,
+          casts TEXT, xp INTEGER, PRIMARY KEY(player,match_id));
+        CREATE TABLE IF NOT EXISTS solo_tickets(
+          id TEXT PRIMARY KEY, player INTEGER, at INTEGER, ticket TEXT, outcome TEXT);
+        CREATE INDEX IF NOT EXISTS solo_expiry ON solo_tickets(at);
+        CREATE TRIGGER IF NOT EXISTS clean_account AFTER DELETE ON players
+          BEGIN
+            DELETE FROM solo_tickets WHERE player=OLD.id;
+            DELETE FROM sessions WHERE player=OLD.id;
+          END;
+        CREATE TABLE IF NOT EXISTS rated_matches(match_id TEXT PRIMARY KEY, result INTEGER UNIQUE);
+        CREATE TABLE IF NOT EXISTS season_resets(after_row INTEGER PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS ranking_revision(id INTEGER PRIMARY KEY, n INTEGER);
+
+        CREATE TRIGGER IF NOT EXISTS rating_update AFTER UPDATE ON ranked
+          BEGIN UPDATE ranking_revision SET n=n+1 WHERE id=1; END;
+        CREATE TRIGGER IF NOT EXISTS rating_delete AFTER DELETE ON ranked
+          BEGIN UPDATE ranking_revision SET n=n+1 WHERE id=1; END;
+        CREATE TRIGGER IF NOT EXISTS rating_reordered AFTER INSERT ON ranked
+          WHEN NEW.id < (SELECT MAX(id) FROM ranked)
+          BEGIN UPDATE ranking_revision SET n=n+1 WHERE id=1; END;
+        CREATE TRIGGER IF NOT EXISTS rating_rename AFTER UPDATE OF name ON players
+          BEGIN UPDATE ranking_revision SET n=n+1 WHERE id=1; END;
+        CREATE TRIGGER IF NOT EXISTS rating_removed AFTER DELETE ON players
+          BEGIN UPDATE ranking_revision SET n=n+1 WHERE id=1; END;
     """)
+    if not db.execute("SELECT 1 FROM ranking_revision WHERE id=1").fetchone():
+        with db:
+            db.execute("INSERT OR IGNORE INTO ranking_revision VALUES(1,0)")
     return db
 
 
@@ -210,6 +279,7 @@ def handler(origin):
     limits = {}
     # Limit memory and CPU use on the shared play server. Never hash on the game loop.
     worker = asyncio.Semaphore(1)
+    replay_worker = asyncio.Semaphore(1)
     # When a link is shared, many people sign up at once. A few wait in line instead of being sent away.
     line = [0]
 
@@ -257,14 +327,15 @@ def handler(origin):
                 if db.execute("SELECT 1 FROM players WHERE name=?", (name,)).fetchone():
                     return reply(409)
                 # Ranked results outlive a deleted account, so never give its number to somebody else.
-                # A guest brings as much along as a save may add. The page keeps the rest in the browser.
+                # The guest slot stays on this device. Preserve lesson preferences only.
                 save = data["data"]
-                used = settle(dict(career=dict(fighters=[])), save, SAVED)
-                player = db.execute("""INSERT INTO players(id,name,salt,verifier,data) VALUES(1+max(
+                save.pop("looks", None)
+                save["career"]["fighters"] = [blank() for _ in save["career"]["fighters"]]
+                save["best"] = 0
+                db.execute("""INSERT INTO players(id,name,salt,verifier,data) VALUES(1+max(
                               (SELECT ifnull(max(id),0) FROM players), (SELECT ifnull(max(host),0) FROM ranked),
-                              (SELECT ifnull(max(guest),0) FROM ranked)),?,?,?,?)""",
-                           (name, salt, verifier, json.dumps(save))).lastrowid
-                spend(db, player, now, SAVED - used)
+                              (SELECT ifnull(max(guest),0) FROM ranked), (SELECT ifnull(max(player),0) FROM awards)),?,?,?,?)""",
+                           (name, salt, verifier, json.dumps(save)))
             # Read the player again: the passphrase may have changed while this sign-in waited.
             user = db.execute("SELECT * FROM players WHERE name=?", (name,)).fetchone()
             if not user or not hmac.compare_digest(user["verifier"], verifier):
@@ -319,6 +390,7 @@ def handler(origin):
 
     def store(data, token_id, now):
         with closing(connect(directory)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
             user = db.execute(OWNER, (token_id, now)).fetchone()
             if not user or data.get("name") != user["name"]:
                 return reply(401)
@@ -326,13 +398,10 @@ def handler(origin):
             if type(rev) is not int or not 0 < rev <= LIMIT:
                 return reply(400)
             save, sent = data["data"], json.dumps(data["data"])
-            may = budget(db, user["id"], now)
-            used = settle(json.loads(user["data"]), save, int(may))
+            settle(json.loads(user["data"]), save)
             saved = db.execute("UPDATE players SET data=?,revision=revision+1 WHERE id=? AND revision=?",
                                (json.dumps(save), user["id"], rev))
             if saved.rowcount:
-                if used:
-                    spend(db, user["id"], now, may - used)
                 # Tell the page when the account differs from what it sent.
                 return reply(revision=rev+1, **{} if json.dumps(save) == sent else dict(data=save))
             return reply(409, revision=user["revision"], data=json.loads(user["data"]))
@@ -343,11 +412,16 @@ def handler(origin):
         if req.content_type != "application/json":
             return reply(415)
         try:
-            data = await req.json()
+            if req.query.get("receipt") == "1":
+                data = await req.clone(client_max_size=1_600_000).json()
+                if not isinstance(data, dict) or data.get("op") != "claim":
+                    return reply(400)
+            else:
+                data = await req.json()
         except (ValueError, RecursionError, LookupError):
             return reply(400)
         op = data.get("op") if isinstance(data, dict) else None
-        if op not in ("state", "login", "register", "save", "logout", "password"):
+        if op not in ("state", "login", "register", "save", "logout", "password", "claim", "solo"):
             return reply(400)
         auth = op in ("login", "register")
         if not allowed(req.headers.get("X-Duel-IP", "local"), auth or op == "password"):
@@ -359,6 +433,12 @@ def handler(origin):
         now = int(time.time())
         if auth:
             return await sign_in(data, token_id, now, op == "register")
+        if op in ("claim", "solo"):
+            if __package__:
+                from . import solo
+            else:
+                import solo
+            return await solo.handle(directory, token_id, data, replay_worker)
         if op == "password":
             return await new_password(data, token_id, now)
         if op == "logout":

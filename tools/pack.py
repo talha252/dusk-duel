@@ -11,7 +11,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 src = root / 'src'
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist/index.html'
-version = 'v0.18.0'  # The title screen and every message take it from here.
+version = 'v0.19.0'  # The title screen and every message take it from here.
 s = (src / 'template.html').read_text()
 sys.path.insert(0, str(root / 'deploy'))
 sys.dont_write_bytecode = True
@@ -31,13 +31,13 @@ arenas/egypt arenas/fjord arenas/rooftop arenas/sumela arenas/school arenas/forg
 fighters/people fighters/faces fighters/clothes fighters/heads fighters/hair fighters/arms fighters/moves fighters/goods fighters/poses fighters/reactions fighters/costume fighters/cloth fighters/trails fighters/fighters scene/software fighters/victory
 scene/shapes scene/effects scene/honours scene/portraits scene/world scene/showcase scene/intro menus/menu scene/soundscape
 lessons/handbook lessons/drills lessons/tutorial
-menus/progress menus/market menus/cards menus/cloud reports/usage reports/matchlog online/ranked online/lobby online/team
+menus/progress menus/market menus/cards menus/receipts menus/cloud reports/usage reports/matchlog online/ranked online/lobby online/team
 online/latency online/squad reports/tuning online/referee lessons/training reports/testing reports/replay
-match/state scene/sounds main match/controls match/snapshots match/loop
+match/state scene/sounds online/competition online/pairing main match/controls match/snapshots match/loop
 """.split()]
 styles = [src / (name + '.css') for name in """
 menus/extras menus/journey lessons/tutorial online/team menus/progress menus/edition online/reconnect fighters/victory
-online/lobby menus/cards menus/market scene/intro online/ranked reports/replay
+online/lobby menus/cards menus/market scene/intro online/ranked online/competition reports/replay
 """.split()]
 listed, found = {*modules, *styles}, {*src.rglob('*.js'), *src.rglob('*.css')}
 assert listed == found, f'Not in the lists above, or missing: {sorted(str(p) for p in listed ^ found)}'

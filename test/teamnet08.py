@@ -21,7 +21,7 @@ class TeamRelay(AioHTTPTestCase):
     async def get_application(self):
         serve.rooms.joins.clear()
         self.clients = []
-        return serve.application(ORIGIN)
+        return serve.application(ORIGIN, local_practice=True)
 
     async def asyncTearDown(self):
         await asyncio.gather(*(ws.close() for ws in self.clients))

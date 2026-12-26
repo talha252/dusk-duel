@@ -26,7 +26,7 @@ const seatTone=k=>k!==me&&picks[0]===picks[1]?'#ff8a78':tones[picks[k]];
 function nameBars(){
  for(const [id,k] of [['mine',me],['theirs',1-me]]){
    $(id).className='bar';$(id).style.setProperty('--tone',seatTone(k));
-   $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(replayRun?'':me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span><i></i><i></i></div><div class="life"><b></b></div><div class="stamina"><b></b></div>'+dodgeMeter
+   $(id).innerHTML='<div class="names"><b'+(faceName(k).length>8?' class="long"':'')+'>'+faceName(k)+'</b><small>'+(replayRun?'':me===k?'YOU':link?'RIVAL':'CPU')+'</small><span></span>'+'<i></i>'.repeat(link?.judged&&format==='tour'?5:2)+'</div><div class="life"><b></b></div><div class="stamina"><b></b></div>'+dodgeMeter
  }
 }
 function start(i){
@@ -35,20 +35,21 @@ function start(i){
  cancelAnimationFrame(frameId);mode='match';me=i;localPause=peerPause=localReady=peerReady=false;
  hideVictory();
  clearControls();hideModal();home.hidden=$('tools').hidden=true;game.hidden=false;$('notice').hidden=true;game.classList.toggle('watching',!!replayRun);
- resetLatency();openTally();
+ resetLatency();if(quick?.practice)tally=null;else openTally();
  // Everyone in this match shows up in their own look. Computer players borrow yours.
+ const approved=teamMatch?.judged?teamLooks:link?.looks;
  const theirs=teamMatch?teamLooks:[];if(link)theirs[1-me]=rivalLook;
- const look=[];picks.forEach((hero,seat)=>look[hero]=seat!==me&&theirs[seat]||myLook(hero));
- const same=!teamMatch&&picks[0]===picks[1];if(same)look[picks[me]]=myLook(picks[me]);
+ const look=[];picks.forEach((hero,seat)=>look[hero]=approved?.[seat]||seat!==me&&theirs[seat]||myLook(hero));
+ const same=!teamMatch&&picks[0]===picks[1];if(same)look[picks[me]]=approved?.[me]||myLook(picks[me]);
  dressUp(look);world.double?.(...same?[1-me,picks[me],rivalLook]:[]);
  if(ranked){rankedNews='';stopPauseClock();pauseLeft=pauseTotal}
  $('arena').focus({preventScroll:true});
- const builds=teamMatch?teamMatch.builds:link?duelBuilds:[careerBuild(picks[0])];
+ const builds=teamMatch?teamMatch.builds:link?duelBuilds:quick?.practice?[]:[careerBuild(picks[0])];
  if(solo||link||teamMatch||coach)trainingRun=replayRun=null;
- recorder=!(coach||teamMatch||trainingRun||replayRun||link&&!decides(link))?recordFight(picks,builds,me):null;
- const watch=watchFightFor(recorder);
+ recorder=!(quick?.practice||coach||teamMatch||trainingRun||replayRun||link&&!decides(link))?recordFight(picks,builds,me):null;
+ const watch=watchFightFor(recorder);openSoloProof(watch,builds);
  sim=replayRun||trainingRun||(coach?coach.run:solo?solo.begin(builds[0],watch):createDuel(picks,builds,watch));recorder?.begin(sim.g);setupSpecials(picks[me]);$('chain').hidden=true;$('chain').style.setProperty('--tone',tones[picks[me]]);$('burst').textContent='';state=sim.g;previous=buffer=null;
- openRecord(builds);
+ if(!quick?.practice)openRecord(builds);
  acc=0;lastOut=lastFX=lastRound=0;lastIn=lastFrame=performance.now();pingAt=0;
  $('touch').classList.remove('canEscape');$('feedback').innerHTML='';$('announcer').innerHTML='';$('announcer').dataset.prev='';
  showTeamBoard();
@@ -56,7 +57,7 @@ function start(i){
  if(!trainingRun)faceOff();
  if(!teamMatch)nameBars();
  if(trainingRun)trainingMeter();
- frameId=requestAnimationFrame(frame)
+ frameId=requestAnimationFrame(frame);
  reportDuel(true);
  // A ready player may have switched tabs before the other player accepted.
  if((link||teamMatch?.send)&&document.hidden)pause()
@@ -64,15 +65,17 @@ function start(i){
 // Seconds of the celebration whose sounds have already played
 let cheered=-1;
 function finish(){
- if(mode!=='match')return;reportDuel(true);mode='over';
+ if(mode!=='match')return;
+ if(quick?.practice){startQuickPractice();return}
+ reportDuel(true);mode='over';
  if(link)nextGame++;clearControls();
  const party=!$('victoryStage').hidden;hideVictory();
  stopScore();
  if(party)curtainCall(currentVenue());
  recordFrame(performance.now());closeRecord('done');
  if(testing&&recorder)lastFight=recorder.save(state);
- const won=state.winner===(teamMatch?me>>1:me),decided=!coach&&state.winner!==-1,changed=rulesNote();
- rewards=!decided?'':changed||earnCareer(picks[me],won,state.players[me].uses)+countMatch(won);
+ const won=state.winner===(teamMatch?me>>1:me),decided=!coach&&!replayRun&&!trainingRun&&state.winner!==-1,changed=rulesNote();
+ rewards=!decided?'':changed||matchReward(won)+countMatch(won);
  if(testing&&decided&&!teamMatch)rewards+=afterFight();
  if(teamMatch){teamResult();return}
  if(solo){runResult();return}
@@ -106,6 +109,7 @@ function frame(now){
  recordFrame(now);
  if(recovering){frameId=requestAnimationFrame(frame);return}
  const dt=clamp((now-lastFrame)/1000,.001,.19)*(coach?.slow ? .35 : (replayRun||trainingRun)?.speed??1);lastFrame=now;
+ if(teamMatch?.judged&&now-pingAt>1800){pingAt=now;sendTeam(teamMatch,{k:'ping',v:now})}
  if(link&&now-pingAt>1800){pingAt=now;link.send({k:'ping',v:now})}
  if((localPause||peerPause)&&(teamMatch||now-lastIn<20000)){frameId=requestAnimationFrame(frame);return}
  if(!link&&localPause){frameId=requestAnimationFrame(frame);return}
@@ -191,8 +195,8 @@ function frame(now){
 function label(el,v){if(el.textContent!==String(v))el.textContent=v}
 function hud(){
  const g=state,p=g.players[me],o=g.players[p.target??1-me];
- const round=trainingRun?'Dummy':solo?(format==='tour'?'Stop '+(solo.wins+1)+'/5':'Wave '+(solo.wins+1)):'Round '+g.round;
- label($('locationName'),venues[currentVenue()].country+' · '+venues[currentVenue()].name);
+ const round=trainingRun?'Dummy':solo?(format==='tour'?'Stop '+(solo.wins+1)+'/5':'Wave '+(solo.wins+1)):g.tour?'Stop '+(g.stop+1)+'/5':'Round '+g.round;
+ if(!quick?.practice)label($('locationName'),venues[currentVenue()].country+' · '+venues[currentVenue()].name);
  $('board').classList.toggle('single',!!solo||!!trainingRun);
  if(teamMatch)teamHUD(g,p);
  else for(const [q,id] of [[p,'mine'],[o,'theirs']]){

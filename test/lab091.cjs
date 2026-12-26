@@ -101,3 +101,61 @@ const [,weaker]=lab('--players','computer','--only','talha,ahmet','--matches','6
 const [healthy,hurt]=weaker.split('→').map(Number);
 assert(hurt<healthy-15,weaker);
 console.log('PASS players learn ('+before+' and then '+after+' of 30 matches), and the lab sees a weaker fighter ('+weaker+'%)');
+
+// Every sample has the opposite seat order. Worker count cannot change the seed.
+{
+ const fs=require('node:fs'),dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'duel-lab-'));
+ try{
+   const file=path.join(dir,'matrix.json');
+   const run=jobs=>{
+     lab('--players','computer','--only','merve,ren','--matches','2','--seed','17','--jobs',jobs,'--report',file);
+     return JSON.parse(fs.readFileSync(file,'utf8'))
+   };
+   const result=run('1');
+   assert.deepEqual(result,run('2'));
+   const table=require('../tools/matrix.cjs').summary(result,0);
+   assert(table.includes('4 matches')&&table.includes('Merve')&&table.includes('Ren'));
+   assert.equal(result.seed,17);assert.equal(result.tickRate,60);assert.equal(result.rows.length,4);
+   const [first,second]=result.rows;
+   assert.deepEqual(first.pair,second.pair.slice().reverse());
+   for(const row of result.rows){
+     assert(row.rounds>=row.won[0]+row.won[1]);
+     assert(row.ticks>0&&row.stun.every(t=>t>=0&&t<row.ticks));
+     assert(row.damage.some(d=>Object.keys(d).length))
+   }
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+ console.log('PASS ordered matrix, timings, damage and reproducibility across worker counts')
+}
+
+
+// Change just the damage on the same recorded inputs. The four impacts must
+// keep their timing, and all three ways of defending must work from both ends.
+for(const seat of [0,1])for(const style of ['still','step','guard','dodge']){
+ tune();
+ const pair=seat?[2,3]:[3,2],film=recordFight(pair,[],seat),{g,tick}=createDuel(pair,[],film);
+ film.begin(g);
+ while(g.stage==='ready')tick([STILL(),STILL()]);
+ for(let t=0;t<100;t++){
+   const ins=[STILL(),STILL()],defender=ins[1-seat];
+   ins[seat].skill=t===0?0:-1;
+   if(style==='step'&&t>6)defender.x=1;
+   if(style==='guard')defender.guard=true;
+   if(style==='dodge'&&t===21){defender.x=1;defender.dash=true}
+   tick(ins)
+ }
+ const file=film.save(g),first=studyReplay(file),second=studyReplay(file,{values:{'quarters.damage':6},plan:first.rounds});
+ assert(first.exact);
+ for(const [run,damage] of [[first,7],[second,6]]){
+   const hits=run.log.filter(e=>e.kind==='hit').map(e=>[e.at-run.rounds[0].at,e.amount]);
+   assert.deepEqual(hits,style==='still'?[42,52,62,73].map(t=>[t,damage]):[])
+ }
+}
+tune();
+for(const hero of roster.keys()){
+ const run=trainingDuel([hero,hero===0?1:0],null,true);
+ for(let n=0;n<80;n++)run.tick([{...STILL(),atk:n===0}]);
+ assert.equal(run.log.length,1);
+ assert.equal(Math.round(run.log[0].at*60),16);
+ assert.equal(Math.round(run.lead*60),-6)
+}
+console.log('PASS Quarterly Targets replays in both seats and first strike timing across the roster');

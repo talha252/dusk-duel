@@ -115,6 +115,7 @@ function players({roster,skillById,moveSpec,unavailable,skillCost,mobility,canBr
    const {g,tick}=createDuel(pair,[],watch);
    while(g.stage!=='over'){
      if(g.stage!=='fight'){g.count=0;tick();continue} // nobody has to wait for the next round here
+     watch?.sample?.(g);
      tick(seats.map((seat,i)=>seat&&seat(g,i)));
      if(g.stage!=='fight')roundOver?.(g)
    }

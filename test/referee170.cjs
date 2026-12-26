@@ -7,11 +7,11 @@ const {createReferee,roster}=Function('const gameVersion="v0.0.0",madeFighters=[
 const id='0123456789abcdef0123',ms=1000/60;
 
 // play(seat,g,n) returns the controls of one player for the picture on their screen. delay is one way, in ms.
-function duel(delay,seconds,play,{heroes=[0,1],around=()=>{}}={}){
+function duel(delay,seconds,play,{heroes=[0,1],around=()=>{},tour=false}={}){
  let now=0;const lines=[];
  const later=(wait,run)=>lines.push({due:now+wait,run}),screens=[null,null],shown=[];
  const referee=createReferee(data=>{const text=JSON.stringify(data);shown.push(JSON.parse(text));for(const seat of [0,1])later(delay[seat],()=>{screens[seat]=JSON.parse(text).g})});
- referee.begin({id,heroes,seat:1},now);
+ referee.begin({id,heroes,seat:1,tour},now);
  for(let n=0;n<seconds*60;n++){
    now+=ms;
    for(const line of lines.filter(l=>l.due<=now)){lines.splice(lines.indexOf(line),1);line.run()}
@@ -84,3 +84,41 @@ console.log('PASS flooding brings nothing and a silent player stands still');
  assert(again.exact(),'The replay ended differently')
 }
 console.log('PASS pauses, the last picture and its replay');
+
+// The same engine handles five stops. The opening draw retries stop one.
+// After a catch-up win the teams replay the current arena, never skip one.
+{
+ const shown=duel([0,0],260,(seat,g,n)=>{
+   if(g.round===1)return {};
+   const lead=g.round===3?1:0;
+   return seat===lead?{z:1,atk:n%8===0}:{}
+ },{tour:true}),last=shown.at(-1);
+ assert.equal(last.g.stage,'over');assert.deepEqual(last.g.score,[5,1]);
+ const stops=new Map(shown.map(({g})=>[g.round,g.stop]));
+ assert.deepEqual([...stops.values()],[0,0,1,1,2,3,4]);
+ assert(last.replay.tour);
+ const replay=Function('const gameVersion="v0.0.0",madeFighters=[];'+['engine.js','tuning.js'].map(f=>gameSource(f)).join('\n;\n')+';return openReplay')()(last.replay);
+ while(replay.g.stage!=='over')replay.tick();
+ assert(replay.exact())
+}
+{
+ const views=new Map(),ref=createReferee(data=>{
+   if(data.id==='broken'&&!data.failed)throw Error('isolated simulation fault');
+   views.set(data.id,structuredClone(data))
+ });
+ for(const id of ['broken','healthy','coop','team']){
+   const teams=['coop','team'].includes(id);
+   ref.begin({id,seat:0,heroes:teams?[0,1,2,3]:[0,1],humans:id==='team'?4:2},0)
+ }
+ for(let now=0;now<6000;now+=16){
+   ref.controls({id:'team',seat:3,a:{x:1}},now);
+   ref.controls({id:'coop',seat:6,a:{x:1}},now);
+   ref.step(now)
+ }
+ assert(views.get('broken').failed);
+ assert(views.get('healthy').g.t>5);
+ assert.equal(views.get('team').g.players.length,4);
+ assert.notEqual(views.get('team').g.players[3].x,3);
+ assert.notEqual(views.get('coop').g.players[2].z,-7)
+}
+console.log('PASS five-win Tour, draw and catch-up retries, replay, teams, bots and isolation');

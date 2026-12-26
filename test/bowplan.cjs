@@ -1,5 +1,5 @@
 'use strict';
-// node test/bowplan.cjs [survival runs] [rounds per pairing]
+// node test/bowplan.cjs [survival runs] [rounds per pairing] [--quick-only]
 // Compares the bow and sword rules of v0.8 with today's: arrows in Survival, sword against bow and fighter balance.
 // A report for people, not a pass/fail test. To try other values, change them in src/combat/engine.js or src/combat/roster.js and run it again.
 const oldRules=require('./oldrules.cjs');
@@ -58,6 +58,16 @@ function pairings({createDuel,roster},times,inputs){
   const worst=Math.max(...roster.flatMap((_,a)=>roster.map((_,b)=>a===b?0:100*won[a][b]/(won[a][b]+won[b][a]))));
   return {share,worst,seconds:ticks/count/60,first:100*first/count};
 }
+// A short check of the two release thresholds under current rules only.
+if(process.argv.includes('--quick-only')){
+  const today=load(engine=>engine);
+  for(const aimed of [false,true]){
+    const [median,capped]=survival(today,.3,aimed);
+    const duel=pairings(today,rounds,(g,m)=>{const [p,o]=g.players;return [rush(today.STILL(),g,p,o,m[0]),shoot(today.STILL(),o,p,m[1],.3,aimed)]});
+    console.log(JSON.stringify({seed:20261224,aimed,runs,median,cappedPercent:capped,
+      rounds:today.roster.length*(today.roster.length-1)*rounds,swordPercent:duel.first}))
+  }
+}else{
 console.log('| Rules | Quick shots, median wins | Runs to '+CAP+' | Full draws, median wins | Sword beats quick shots | Fighters win | Most uneven pairing | Round |');
 console.log('| --- | --- | --- | --- | --- | --- | --- | --- |');
 for(const [label,rules] of [['v0.8 rules',oldRules],['v0.8 + charges',oldRules.oldWeapons],['v0.9 weapons only',oldRules.staminaDodge],['v0.9 + charges',engine=>engine]]){
@@ -75,4 +85,5 @@ for(const [label,charge] of [['Quick shots',.3],['Full draws',1]])for(const aime
   const [median,capped]=survival(today,charge,aimed);
   const duel=pairings(today,20,(g,m)=>{const [p,o]=g.players;return [rush(today.STILL(),g,p,o,m[0]),shoot(today.STILL(),o,p,m[1],charge,aimed)]});
   console.log('| '+[label+(aimed?', aimed by hand':', aimed by the game'),median,capped+'%',Math.round(duel.first)+'%'].join(' | ')+' |')
+}
 }

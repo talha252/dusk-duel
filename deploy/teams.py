@@ -1,4 +1,4 @@
-"""Public and private Team Duel lobbies. Only the host simulates combat."""
+"""Public and private Team Duel lobbies. The server simulates online matches."""
 import asyncio
 import json
 import re
@@ -7,9 +7,9 @@ import time
 from aiohttp import WSMsgType
 
 if __package__:
-    from . import directory, reconnect
+    from . import authority, directory, reconnect
 else:
-    import directory, reconnect
+    import authority, directory, reconnect
 
 waiting = {}
 VERSION = reconnect.VERSION
@@ -50,7 +50,8 @@ def outfit(look):
 
 
 class TeamRoom:
-    def __init__(self, hello, room_ttl, match_ttl):
+    def __init__(self, hello, room_ttl, match_ttl, ladder):
+        self.ladder, self.contest = ladder, None
         self.ticket, self.key = reconnect.invitation(hello)
         self.expires = time.monotonic() + room_ttl
         self.match_ttl = match_ttl
@@ -64,6 +65,10 @@ class TeamRoom:
         self.listing = None
         self.reset()
 
+    async def close(self):
+        if self.recovery:
+            await self.recovery.end()
+
     def reset(self):
         self.offers = [-1] * len(self.seats)
         self.ready = [False] * len(self.seats)
@@ -72,6 +77,12 @@ class TeamRoom:
 
     async def publish(self):
         if all(self.ready):
+            if self.ladder:
+                self.accounts = [ws.get(reconnect.ACCOUNT) for ws in self.seats]
+                self.contest = authority.Casual(self.ladder, self, team=True)
+                self.contest.route = [self.venue]
+                self.contest.setup(self.picks)
+                self.builds, self.looks = self.contest.builds, self.contest.looks
             self.started = True
             self.recovery = reconnect.Seats(self, self.seats, True)
             self.expires = time.monotonic() + self.match_ttl
@@ -80,6 +91,8 @@ class TeamRoom:
                         venue=self.venue, picks=self.picks, upgraded=self.upgraded,
                         humans=[i for i, peer in enumerate(self.seats) if peer is not None],
                         ready=self.ready, offers=self.offers)
+        if self.ladder:
+            snapshot["judged"] = True
         if self.started:
             snapshot["looks"] = self.looks
             snapshot["builds"] = self.builds
@@ -89,6 +102,8 @@ class TeamRoom:
                                 key=self.key if i == 0 and not self.started else None))
             for i, peer in enumerate(self.seats) if peer is not None and not peer.closed
         )), timeout=3)
+        if self.contest:
+            self.contest.begin()
 
     async def enter(self, ws):
         async with self.lock:
@@ -96,6 +111,9 @@ class TeamRoom:
                 return "expired"
             if None not in self.seats:
                 return "full"
+            if self.ladder and ws.get(reconnect.ACCOUNT) and any(
+                    peer is not None and peer.get(reconnect.ACCOUNT) == ws[reconnect.ACCOUNT] for peer in self.seats):
+                return "self"
             self.seats[self.seats.index(None)] = ws
             await self.publish()
 
@@ -130,7 +148,7 @@ class TeamRoom:
             if target != seat or msg.get("hero") != self.picks[seat]:
                 return True
             build = None
-            if self.upgraded and msg["value"]:
+            if not self.ladder and self.upgraded and msg["value"]:
                 build = loadout(msg.get("build"))
                 if build is None:
                     return False
@@ -168,7 +186,10 @@ class TeamRoom:
     async def route(self, ws, msg, raw):
         if msg.get("k") == "stats":
             if self.listing and self.started and ws is self.seats[0] and not self.recovery.deadline:
-                self.listing.report(msg)
+                if self.contest:
+                    self.contest.latency = msg.get("latency") if directory.number(msg.get("latency"), 0, 60000) else None
+                else:
+                    self.listing.report(msg)
             return True
         if "op" in msg:
             async with self.lock:
@@ -180,13 +201,18 @@ class TeamRoom:
         if not self.started:
             return False
         seat = self.seats.index(ws)
-        if msg.get("k") not in ("pause", "ping", "world" if seat == 0 else "ctrl"):
-            return False
         if msg.get("k") == "ping" and msg.get("heartbeat") is True:
             await ws.send_json({"op": "pulse"})
             return True
         if self.recovery.deadline:
             return True
+        if self.contest:
+            if msg.get("k") == "ping" and type(msg.get("v")) in (int, float) and 0 <= msg["v"] < 2**53:
+                await ws.send_json(dict(source="judge", msg=dict(k="pong", matchNo=self.contest.n, v=msg["v"])))
+                return True
+            return await self.contest.team_input(seat, msg)
+        if msg.get("k") not in ("pause", "ping", "world" if seat == 0 else "ctrl"):
+            return False
         if self.listing and seat == 0 and msg["k"] == "world":
             self.listing.observe(msg)
         # Sender identity is assigned here, outside the user-supplied payload.
@@ -194,14 +220,19 @@ class TeamRoom:
         recipients = self.seats[1:] if seat == 0 else self.seats[:1]
         async def deliver(peer):
             try:
-                await asyncio.wait_for(peer.send_str(frame), timeout=3)
+                async with asyncio.timeout(3):
+                    await peer.send_str(frame)
             except (asyncio.TimeoutError, ConnectionError):
                 await self.recovery.lost(peer)
-        await asyncio.gather(*(deliver(peer) for peer in recipients if peer is not None and not peer.closed))
+        ready = [peer for peer in recipients if peer is not None and not peer.closed]
+        if len(ready) == 1:
+            await deliver(ready[0])
+        elif ready:
+            await asyncio.gather(*(deliver(peer) for peer in ready))
         return True
 
 
-async def play(ws, hello, refuse, room_ttl, match_ttl, board):
+async def play(ws, hello, refuse, room_ttl, match_ttl, board, ladder=None):
     if type(hello.get("version")) is not int or hello["version"] != VERSION:
         return await refuse(ws, "version")
     host = hello.get("op") == "host"
@@ -220,7 +251,7 @@ async def play(ws, hello, refuse, room_ttl, match_ttl, board):
                 or not isinstance(picks, list) or len(picks) != 4
                 or not all(index(hero, len(reconnect.FIGHTERS)) for hero in picks) or len(set(picks)) != 4):
             return await refuse(ws, "invalid")
-        room = TeamRoom(hello, room_ttl, match_ttl)
+        room = TeamRoom(hello, room_ttl, match_ttl, ladder)
         if hello.get("public"):
             board.register(room, "team", hello)
         old, waiting[room.key] = waiting.get(room.key), room

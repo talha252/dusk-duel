@@ -13,7 +13,7 @@ How the engine, the rendering and the network work. The [source map](../AGENTS.m
 
 The menu picks a mode and fighters. The engine decides what happens. The renderer turns that state into animation. At the final result the client saves progress and offers a rematch.
 
-The host browser runs combat at 60 ticks per second, except in [ranked duels](#ranked-duels), where the server does. Guests send inputs and draw snapshots. Solo modes and move previews use the same simulation locally. If two screens disagree on a hit, check the host's `g.fx` events first. A melee `trace` records the move, hit index, committed direction and outcome, including a miss.
+[The referee](../deploy/judge.py) runs every online fight with the shared 60 Hz engine. Players send controls and render server snapshots. Locally the browser runs solo fights, training, replays, previews and Quick Fight practice. On a disagreement, compare the referee’s `g.fx` events. A melee `trace` records the move, hit index, committed direction and outcome, including a miss.
 
 These interfaces connect the parts:
 
@@ -42,7 +42,7 @@ Save only completed drill IDs. Keep IDs stable when reordering lessons and ignor
 
 ## Match formats
 
-`setup()` opens the picker for Classic Duel, World Tour or Survival. `teamMenu()` opens the Team Duel lobby. `format` identifies the match type and `mode` tracks the UI state. `currentVenue()` reads the solo run's current stop or indexes the agreed route by `g.round - 1`, wrapping as needed. Classic and Team Duel use a single-entry route and the engine's first-to-two rule.
+`setup()` opens the picker for Classic Duel, World Tour or Survival. `teamMenu()` opens Team Duel. `format` identifies the match and `mode` tracks the UI. Classic and Team Duel play to two rounds. Online Tour uses `g.stop` to index five arenas. The first to five wins finishes it. A draw or catch-up keeps the same arena. Each decided encounter has one reward ID.
 
 For solo World Tour and Survival, `soloFormat()` owns progress between fights. `run.begin()` builds a fresh duel with the player in slot 0 and the current rival in slot 1. Its tick wrapper lets the result animation finish, then ends the duel after one round. Early rivals occasionally receive `STILL()` while idle. The pauses shorten with each win and disappear after four wins.
 
@@ -60,29 +60,26 @@ A side wins by eliminating both opponents or by having the greater sum of each f
 
 ## Career and saves
 
-At match setup, `careerBuild(hero)` derives gear bonuses, ranks and paths from that fighter's record. `cleanBuild()` limits power, guard and speed to integer percentages from 0 to 8 and accepts three ranks (1–5) and paths (0 or 1). A missing build gives base stats. Use `skillCost(p,j)` and `skillCooldown(p,j)` in both the interface and simulation. Damage rounds to the nearest integer after multiplying by the attacker's power bonus and the defender's mitigation. Speed changes movement without changing attack timings.
+Guest progress stays on the device in `dusk.career.v1`, `dusk.tutorial.done.v1`, `dusk.duel.survival.v1` and `dusk.looks.v1`. A guest can earn local XP in regular solo and judged online games. Registration keeps completed lessons and starts a separate account with base fighters, zero XP, no purchases and 300 coins. Existing accounts retain their previous progress. Signing out restores the guest slot.
 
-`cast()` increments `p.uses[j]` only after the cooldown, stamina and movement checks pass. It counts one use for a multi-hit skill. Round resets retain the build and use counters. `finish()` awards local progress once for a decided match, or once per decided solo Tour stop or Survival wave. `earnCareer()` updates the character record, and `saveCareer()` writes the active profile. The [player guide](player-guide.md#career) lists thresholds and rewards.
+Account changes follow two paths through the same-origin [profile API](../deploy/profiles.py) at `POST /duel?profile=1`. Credentials stay outside match packets.
 
-Guests use `dusk.career.v1`, `dusk.tutorial.done.v1`, `dusk.duel.survival.v1` and `dusk.looks.v1`. Registration copies the guest profile. Signing in loads the account's data and signing out restores the guest. `bootCareer()` avoids switching profiles during play or after local edits. `flushProfile()` serializes account saves and sends the expected revision. A lost request retries after 15 seconds, on the next save and when the browser is online again. Until the server confirms, `dusk.pending.v1.<name>` holds a copy for the next visit. If only the answer got lost, the client recognizes its own save in the 409 reply. The server updates SQLite only on a matching revision. On HTTP 409 the UI lets the player choose between loading the server save and keeping the current tab. Avoid discarding pending changes without that choice.
+- **Preferences and purchases** use `save` with the expected revision. The server keeps the authoritative counters, Survival best and inventory. It accepts lessons and equipment choices and checks purchases. If the revision is stale, HTTP 409 returns the server copy. The UI offers **Load server save** and **Keep this tab**. Neither choice can erase receipts or return purchased items. `flushProfile()` serializes saves and retries after 15 seconds or when the browser reconnects. `dusk.pending.v1.<name>` survives a restart.
+- **Match rewards** use a separate receipt for each player and server-issued match ID. The unique key in `awards` prevents double credit. `award()` records the receipt and updates matches, wins, XP and skill uses in one transaction without advancing the preferences revision. Ranked results and both awards commit together. A rematch gets a fresh ID. A decided online Tour stop gets its own receipt and counts only new skill uses. The final stop uses the match ID. Draws and forfeits pay nothing.
 
-The same-origin JSON API uses `POST /duel?profile=1`. Keep credentials and profile content outside match packets. The server validates the save shape and bounds, and `settle()` in [profiles.py](../deploy/profiles.py) turns the claims of a save into what the account gets:
+[receipts.js](../src/menus/receipts.js) stores each pending claim separately as `dusk.award.v1.<name>.<id>` before submitting it to `POST /duel?profile=1&receipt=1`. The server returns the latest counters for that player even on a retry. Reloading the page or reconnecting resumes pending claims. Both preference choices preserve credited results. See [test/receipts.py](../test/receipts.py) for two wins arriving in either order, lost acknowledgements and stale saves.
 
-- **Counters** never fall. `matches`, `wins`, `xp` and `uses` grow by no more than the new results allow, and a save adds at most 60 results per hour. Unused ones add up to 200. The table `pace` holds the rest per player, and a new account starts with what it brought along taken off.
-- **Goods** stay. A new one in `owned` is a request to buy it. The server reads the prices from the page, counts the coins and leaves out what the account can't pay.
-- **Ranked duels** give their XP in the same transaction as the result, see `earn()`. The page counts the same by itself, so its next save brings nothing new. The formula is in `earnCareer()` and `earn()`. Change both together. The revision stays, so this never looks like a save from another device.
+For solo Classic, Tour, Survival and Team Duel, [solo.py](../deploy/solo.py) issues a ticket during the countdown. It binds the account, fighters, mode, equipment, bot seed and combat rules. Tickets for later stops use a verified predecessor. Survival carries forward the remaining health plus 20, capped at maximum health. The client records its own controls and sends them with the claimed outcome. A time-limited Node process replays the fight from the packed page. The server stores the ticket and outcome, discards the controls and applies the verified uses. A ticket expires after seven days or a rules change. A previously credited receipt remains available. Missing the start ticket means local practice for a signed-in player.
 
-If the account then differs from what the page sent, the answer to the save has it as `data`, and `flushProfile()` takes it over. Lessons, the best streak, equipment and outfits are still the browser's word. Use [self-hosting](self-hosting.md) for proxy headers, cookies and storage.
+`cast()` increments `p.uses[j]` once per successful skill, including multi-hit skills. Round resets preserve builds and use counters. The guest formula in `earnCareer()` and the server formula in `award()` must stay aligned. See the [player guide](player-guide.md#career) for amounts. See [self-hosting](self-hosting.md) for proxy headers, cookies and storage.
 
 ### Market
 
-`looks` holds the IDs a player owns and one `{slot: id}` record per fighter. It is a part of the save only once something was bought, so other saves look as before. A page or service from before the market keeps what it does not know. **Never reuse the ID of a good.**
+`looks` contains owned IDs and a slot map per fighter. Adding an ID requests a purchase. `settle()` reads the packed catalog, checks the price against 300 plus lifetime XP less the prices of owned goods, and charges for an ID at most once. It drops unaffordable selections and retains older inventory. Changing a price changes every owner's balance. Removing a good returns its cost. **Never reuse a good's ID.**
 
-Coins are not stored. `coins()`, and `settle()` on the server, add the welcome gift and all XP ever earned, and subtract the price of everything owned. Two saves can therefore never disagree about money. A changed price changes the balance of everyone who owns that good, so leave prices alone once they are out. A good that is no longer sold costs nothing, so its owners have their coins back.
+`careerBuild()` derives local bonuses. The server's `loadout()` independently checks level requirements, skill rank, path, ownership and slot for a verified game. `gearBonus()` grants 1% or 2% per eligible worn piece. Combined bonuses cap at 8% each for power, guard and speed. A missing build produces base stats. Balanced and ranked games use base stats, as do online guests even with Full upgrades. Computer players also use base stats.
 
-`dress(hero, look)` in `world.js` builds a fighter again when their look changes. In a match everyone wears the look of the player who controls them. It travels as `look` in the `ready` message of a duel and of a team room. `cleanLook()` drops everything this version does not know in that slot, so a newer page can meet an older one without a new protocol. Computer players wear what you chose for that fighter.
-
-A look never reaches the engine. A bought weapon follows the strikes of its new owner, and its light covers the distance to the reach in `roster.js`. What counts is the build: `gearBonus()` adds 1% or 2% for each worn piece of gear by its slot and rarity, and `careerBuild()` adds that to the equipment of the career, up to the engine's 8% for damage, defense and speed. Balanced rooms, ranked duels, lessons and previews send no build. The rarity follows from the price, see `tier()`.
+`dress()` in `world.js` draws visible equipment. In a casual online match the server sends the approved look. The page filters IDs by slot with `cleanLook()`. A weapon follows the owner's strikes and reach from `roster.js`. Only the numeric build enters combat. Damage rounds after applying power and guard. Speed changes movement while attack timing stays fixed. Use `skillCost()` and `skillCooldown()` in the interface and simulation.
 
 The workshop has shapes for solid things and three for those that move or bend: `sheet()` for skins and cloth, `blaze()` for flames, frost and souls, and `arcs()` for lightning. Flames rise in the world, however the thing is held. A `build()` returns the function of time that moves them. The shop draws in the forge. It has the name `'forge'` instead of a venue number, so nobody can fight there and new arenas keep counting on.
 
@@ -198,7 +195,7 @@ Use Ren's **Twin Fangs** (`fangs`) as a two-hit example.
 
 ## Network ownership
 
-The host tracks `dodgeCharges` (0–3), `dodgeRecharge` (0–180 ticks) and `dodgeLockout` (0–27 ticks) per fighter. Advance timers once per fight tick before input, including during hitstun and delayed contacts. Only an executed dash spends a charge. The cooldown `cd` still reports seconds until the next available dodge. Guests validate the three fields together.
+The simulation tracks `dodgeCharges` (0–3), `dodgeRecharge` (0–180 ticks) and `dodgeLockout` (0–27 ticks) per fighter. Advance timers once per fight tick before input, including during hitstun and delayed contacts. Only an executed dash spends a charge. The cooldown `cd` still reports seconds until the next available dodge. Guests validate the three fields together.
 
 Raise the protocol for any message, fighter or venue that an older client cannot handle. The [changelog](../CHANGELOG.md) names the protocol of each version. It is `VERSION` in `deploy/reconnect.py`, and `pack.py` puts it into the page as `networkVersion`. Reject incompatible joins without consuming a waiting seat.
 
@@ -206,15 +203,15 @@ Raise the protocol for any message, fighter or venue that an older client cannot
 
 The UI defaults to public hosting. The relay lists a room only when the host explicitly sends `public: true`. Guests join by a random public `id` on the matching WebSocket endpoint. Private rooms accept an invitation `key` instead. Keep both separate from reconnect tickets. Public rooms use the relay exclusively and reject WebRTC signaling.
 
-While visible, the lobby sends `{"op":"browse","version":18}` to `POST /duel?matches=1` every five seconds. The same-origin response contains three arrays.
+While visible, the lobby sends `{"op":"browse","version":19}` to `POST /duel?matches=1` every five seconds. The same-origin response contains three arrays.
 
 | Array | Contents |
 | --- | --- |
 | `waiting` | Joinable rooms with a public ID, mode, venue, upgrade rule, whether they are ranked, occupied human seats and capacity. |
-| `live` | Public matches with mode, venue, upgrade rule, human seat count, score, round, pause state and median round-trip time in milliseconds or `null`. No identifiers. |
+| `live` | Public matches, rules, arena, human seats, score, round, pause and delay. The optional `watch` field is a public listing ID. |
 | `days` | Anonymous public starts and completions by UTC date, newest first, for today and the previous six days. |
 
-Only the host reports `k: "stats"` over the existing socket on stage changes and about every two seconds. The relay validates fields, consumes reports locally and marks the match as paused during recovery. A final ordered snapshot can also close a match. Count each rematch once and ignore duplicate results. Private and solo games never enter these arrays. Only daily counts persist under [configured storage](self-hosting.md#stored-data).
+Only the referee updates public scores. The host supplies latency. `GET /duel?watch=…&version=19` returns a read-only projection for a live public listing. [spectate.py](../deploy/spectate.py) removes match and receipt IDs, drops intermediate states while clients are slow and enforces separate viewer limits. Viewers and empty-lobby practice have no match records, awards or votes. The lobby disconnects when its dialog closes.
 
 ### Ranked duels
 
@@ -228,9 +225,9 @@ A ranked room never uses WebRTC, and no player decides a hit. `decides(link)` in
 4. Whoever sends `bye`, breaks the protocol, stays away for 15 seconds or pauses for more than 40 loses. If both are away, or a player leaves while the rival is away, there is no result.
 5. `{"op":"ranked", …}` tells each player the outcome, before the room closes.
 
-**The judge** is one Node.js process for all ranked duels. It starts with the first one and ends after the last. `judge.py` cuts the engine and [referee.js](../src/online/referee.js) out of the page that players load, so both have the same rules. `createReferee()` advances every duel by the server's clock and reads controls with `readInput()`, which drops anything that is not a control. A silent player stands still after 1.1 seconds. Nobody can claim to have seen a picture that does not exist yet, or go back to an older one. If the process breaks, the rooms close without a result. Without Node.js or the page, the relay refuses ranked rooms (`unavailable`). Never let a browser decide instead.
+**The judge** is a shared Node worker for ranked and casual play. The server validates inputs, dispatches controls to a single match and confines simulation failures to that match. A worker failure ends affected matches without awarding a result. The worker reads engine modules from the packed page. Keep that page and the server on the same revision.
 
-**Only results are stored.** `Ladder.standings()` plays the whole list through Elo again, so a duel that is dropped or counted later corrects everyone. The table lives in `profiles.sqlite3`. Registration never reuses the number of a deleted account that has ranked results. `{"op":"ranking"}` and `{"op":"ranked","name":…}` at the lobby's address return the leaderboard and one player.
+**Ratings** advance from the last applied row. [ranked.py](../deploy/ranked.py) rebuilds from the database after corrections, deletions and season boundaries. The first five meetings per pair per UTC day affect Elo. Ten rated matches are needed for placement. [competition.py](../deploy/competition.py) advances an eligible private cup pairing inside the same transaction, even when Elo no longer changes. The [rules](competitive.md) cover placement, byes and the trial ladder.
 
 Two players may take the same fighter here, and only here. `double()` in `world.js` builds the second model. Look models up with the seat, as in `world.model(hero, seat)`.
 
@@ -268,9 +265,9 @@ A total cannot explain one strange death, so [matchlog.js](../src/reports/matchl
 
 ### Latency compensation
 
-The host sends a numbered `probe` in a `world` snapshot about once a second. Guests echo it in `ctrl`. The host measures round-trip time on its own clock, keeps a median per guest over five seconds and reports the median of those medians. Stale or duplicate echoes give no new sample. Only the live stats use this number.
+Players measure their connection to the referee with ping and pong. Public listings show the host’s delay estimate. Clients render snapshots at the most recent accepted simulation time. The local transport fixture also exercises the older browser-to-browser probes.
 
-Each guest `ctrl` message carries `seen`, the host time of the last frame that guest was shown. `readInput()` checks it in both modes. The engine turns it into `lag`, the number of ticks that seat is behind, capped by `DEFENSE.patience`. Local players and bots have no lag, so solo play and lessons are unaffected. A client that does not send `seen` plays by the old rules.
+Each `ctrl` message carries `seen`, the simulation time of the last frame that guest was shown. `readInput()` checks it in both modes. The engine turns it into `lag`, the number of ticks that seat is behind, capped by `DEFENSE.patience`. Local players and bots have no lag, so solo play and lessons are unaffected. A client that does not send `seen` plays by the old rules.
 
 `deliver()` keeps a blow in `held` if its target has lag and is free to defend. The target and a sword attacker stand still meanwhile, and `touch` marks the contact on every screen. `settle()` lands the blow when the target starts a defense or when `seen` passes the contact. Guard, Dodge and Jump start `lag` ticks ahead, so parries, perfect dodges and heights are judged from the press. A round cannot end while a blow waits. Send the frame with a new `touch` at once, and let the guest report it at once, to keep the pause short.
 
@@ -285,28 +282,20 @@ This rule replaced two alternatives. The table shows how long after seeing Kaien
 
 ### One-on-one rooms
 
-`rooms.py` pairs two browsers and forwards allowed messages. The WebSocket stays open for lobby messages and the final match snapshot. In private rooms `DuelLink` can carry guest `ctrl` and host `world` updates over WebRTC, falling back to the socket. Sequence numbers reject stale updates across both paths. `roundId` identifies the match across rematches, while `g.round` counts rounds within a match.
+[Pairing](../src/online/pairing.js) handles finding a peer, confirmed picks and the ready barrier. [Main](../src/main.js) owns the dialogs. The relay admits a socket in `duel()` and handles messages in `Connection.forward()`. A private invite never enters the directory.
 
-The host keeps the two-second Rollback history private. Send the resulting position and HP, Promotion timer (`boost`), Unsinkable timer (`afloat`), effect owner (`fx[].hero`) and everything on the deck (`traps`) with the normal snapshot. A trap without a flag is a snare. The flags are `late` for Deadline, `wave` with its direction `dx` and `dz`, `tide` with `held` for Riptide, `fire` for burning ground and `camp` for Campfire. Burning arrows carry `fire`. Arrows from the bow carry `near`, the metres before their damage fades. Arrows from skills have no such limit.
-
-1. `sendPick()` sends a `ready` message with the protocol version, fighter, format, venue ID, upgrade rule, build and the mastery level for the fighter card. `n = -1` announces a selection. A later message with `n = nextGame` confirms readiness for that match. `agree()` checks both picks. The host sets the room rules. The one-on-one path supports Classic and World Tour. Tour requires different home arenas.
-2. `versusRoute()` builds the route in host–guest order regardless of simulation slot. Classic uses the host's arena. Tour starts at the host's home, then the guest's. The neutral third pick rotates through the remaining venues using the match number. Extra stops cover draws.
-3. After both players confirm, the host sends `start` with the fighter pair and route. The guest checks the pair and calls `isRoute()` to compare every venue against the expected sequence before starting. Both clients derive the current arena from their agreed route and the host's round number.
+1. A public Quick Fight leaves practice as soon as a rival connects. An ordered listing ID breaks ties between simultaneous hosts. Cancellation closes the waiting socket.
+2. Each side confirms the fighter, arena and rules. The relay checks both choices, reads earned builds and outfits from the active accounts and sends the agreed start. [authority.py](../deploy/authority.py) supplies base stats for guests and Balanced matches.
+3. The referee owns cooldowns, hits, score, stop, rollback history and outcome. The server keeps one match ID on reconnect and chooses a fresh one on rematch. The optional direct path is confined to local transport fixtures.
 
 ### Team rooms
 
-1. The host selects four distinct fighters, a venue, upgrade rules and a human player count. With one human, `team.js` launches locally. With two or four, it opens `/duel?teams=1`. Guests join through the public lobby or a private link with a `#team=` fragment.
-2. `TeamRoom` in `teams.py` owns seat assignment. The host stays in seat 0 and can edit AI picks. A guest can move to a vacant guest seat or request a swap with another guest. Seat changes reset readiness. Each human confirms their seat, fighter and optional build. The relay removes the waiting key and sends `start` when everyone is ready.
-3. `beginTeam()` in `squad.js` initializes local state. The relay stamps messages with the sender's assigned seat. Only the host runs ticks and sends `world` snapshots. Guests send `ctrl` inputs. The host keeps a set of paused seats and broadcasts changes. A disconnected player has 15 seconds to recover their seat.
-4. The results screen keeps the socket open. Guests request a rematch through `ctrl`. The host counts each human seat once and sends the ready count and restart through `world`. These messages use the ordered relay. The match number distinguishes fresh play from delayed packets for the previous match.
-5. Once every human agrees, the host starts a fresh simulation with the same seats, fighters, venue and rules. Refresh the human builds for Full upgrades and keep bots at base stats. Leaving while waiting ends the rematch offer and preserves the finished match’s XP.
-
-`takeSnapshot()` in `snapshots.js` checks seat count, picks, targets, uses, scores and effects in both modes. Guests restore builds from the agreed settings. When changing messages, update `receive()`, `receiveTeam()`, validators and relay permissions together.
+The team lobby assigns human seats and requires four distinct picks. One human plays locally. For two or four humans the hosted referee handles inputs, bots, targets and damage. An account may claim progress only for its verified seat. The unanimous rematch barrier starts a new fight in the same room. See [authority190.py](../test/authority190.py) for the real relay checks.
 
 ## Reconnecting during a match
 
 At match start, the relay gives each connected browser a unique ticket separate from the consumed invitation. Teams get it with the private start message. Classic and Tour receive a separate seat message. `MatchSocket` strips the ticket before delivering game data. It never stores the ticket outside that tab or sends it to another player.
 
-A connection loss freezes the host simulation and clears held controls. The first lost seat starts a single 15-second deadline. Further losses share that deadline. The original tab retries automatically using its ticket over the same endpoint. The relay checks the role and replaces stale sockets. Once every seat returns, the host resends state and pause flags. The relay clears reservations on timeout, explicit exit or match-session expiry. No reconnect is possible across a page reload or service restart.
+Capacity belongs to seats. A bounded handshake can replace an old socket at capacity, including after a network change. A connection loss freezes the referee and clears held controls. The first lost seat starts a single 15-second deadline. Further losses share that deadline. The original tab retries automatically using its ticket over the same endpoint. The relay checks the role and replaces stale sockets. Once every seat returns, the host resends state and pause flags. The relay clears reservations on timeout, explicit exit or match-session expiry. No reconnect is possible across a page reload or service restart.
 
 Before the match, only the host has a ticket. The invitation link holds its digest, so `invitation()` in `reconnect.py` can reopen the same link without storing anything. `DuelLink.lost()` and `search()` in `team.js` redial until the match begins. A guest who finds nobody behind the link keeps asking for up to 15 minutes. A public host is listed again the same way, under a new public ID. Guests who came from the list return to it.

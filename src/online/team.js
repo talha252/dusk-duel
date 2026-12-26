@@ -1,5 +1,4 @@
-// The relay owns the lobby and assigns seats. After the ready barrier it
-// stamps packets with the sender's seat. Only blue seat 0 runs the simulation.
+// The relay assigns seats. Online teams receive the same simulation as their opponents.
 function teamMenu(){teamLobby.setup()}
 function teamJoin(key){teamLobby.invitation(key)}
 function teamDisconnect(){teamLobby.close()}
@@ -65,7 +64,7 @@ const teamLobby=(()=>{
    const unreachable=again?'':'Could not reach the team lobby. Check your connection and try again.';
    c.timer=setTimeout(()=>dropped(c,unreachable),13000);
    c.ws.onclose=()=>dropped(c,c.picks?'':unreachable);
-   c.ws.onopen=()=>{if(!send(c,{...hello,version:networkVersion}))dropped(c)};
+   c.ws.onopen=()=>{if(!send(c,{...hello,account:playerAccount?.name,version:networkVersion}))dropped(c)};
    c.ws.onmessage=event=>{
      if(connection!==c)return;
      let data;
@@ -74,12 +73,16 @@ const teamLobby=(()=>{
        if(data.reason==='expired'&&hello.op==='join'&&!c.listed)until||=Date.now()+inviteLife;
        dropped(c,({
          expired:c.listed?'This team match has started or closed.':hello.op==='join'?'':'The invitation expired. Create a fresh link.',
+         account:'Your signed-in account changed. Refresh before joining.',
+         self:'Each teammate needs a separate account or guest tab.',
+         unavailable:'Team matches are temporarily unavailable.',
          full:'This team lobby is full. Try another match.',
          version:'Everyone needs Dusk Duel '+gameVersion+'. Refresh the game and try a fresh team link.',
          limit:'The session reached its limit. Start a new Team Duel to continue.'
        })[data.reason]);return
      }
      if(c.playing){
+       if(c.judged){if(data?.source==='judge')receiveTeam(-1,data.msg);return}
        if(c.humans.includes(data?.from)&&(c.seat===0?data.from!==0:data.from===0)&&data.msg?.k)
          receiveTeam(data.from,data.msg);
        return
@@ -112,7 +115,7 @@ const teamLobby=(()=>{
    teamLooks=c.picks.map((_,i)=>c.humans.includes(i)&&cleanLook(c.looks?.[i]));
    const builds=c.picks.map((hero,i)=>cleanBuild(c.upgraded&&c.humans.includes(i)?
        (c.ws?c.builds[i]:careerBuild(hero)):null));
-   beginTeam({listed:c.listed,picks:c.picks.slice(),seat:c.seat,host:c.seat===0,humans:c.humans.slice(),
+   beginTeam({judged:c.judged===true,listed:c.listed,picks:c.picks.slice(),seat:c.seat,host:c.seat===0,humans:c.humans.slice(),
      venue:c.venue,upgraded:c.upgraded,builds,send:c.ws?msg=>send(c,msg):null})
  }
  function submit(c,msg){

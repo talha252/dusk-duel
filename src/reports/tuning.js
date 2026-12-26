@@ -51,7 +51,7 @@ function recordFight(heroes,builds,seat=0){
      })
    },
    save:g=>({game:'Dusk Duel',version:gameVersion,heroes:[...heroes],builds,values:changedValues(),seat,health,ticks,rows,
-     score:[...g.score],end:g.players.map(p=>p.hp)})
+     ...g.tour&&{tour:true},score:[...g.score],end:g.players.map(p=>p.hp)})
  }
 }
 // Runs a saved fight. tick() ignores controls, so it fits wherever a duel does.
@@ -65,6 +65,7 @@ function openReplay(file,{values=file?.values,plan=null,watch=null}={}){
    throw Error('This is not a Dusk Duel replay.');
  tune(values);
  const {g,tick}=createDuel(file.heroes,file.builds,watch),now=[STILL(),STILL()],rounds=[];
+ if(file.tour===true){g.tour=true;g.stop=0}
  let n=0,at=0;
  g.players.forEach((p,i)=>{p.hp=clamp(file.health[i],1,roster[p.hero].life)});
  // What both fighters hold down in tick n of all fighting.

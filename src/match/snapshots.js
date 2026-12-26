@@ -18,7 +18,7 @@ const numbers=(o,...keys)=>keys.every(k=>Number.isFinite(o[k])),
 function validMatch(g,count){
  return Number.isInteger(g.round)&&g.round>=1&&g.round<=999&&[-1,0,1].includes(g.winner)&&
    ['ready','fight','result','over'].includes(g.stage)&&numbers(g,'t','clock','count')&&
-   Array.isArray(g.score)&&g.score.length===2&&g.score.every(x=>Number.isInteger(x)&&x>=0&&x<=2)&&
+   Array.isArray(g.score)&&g.score.length===2&&g.score.every(x=>Number.isInteger(x)&&x>=0&&x<=(g.tour?5:2))&&
    Array.isArray(g.players)&&g.players.length===count
 }
 function validPlayer(p,i,count){
@@ -49,6 +49,12 @@ function takeSnapshot(g){
  const count=teamMatch?4:2;
  if(!g||!validMatch(g,count)||!validPlayers(g.players,count)||!list(g.arrows,40,b=>validArrow(b,count))||
     !list(g.traps,16,t=>validTrap(t,count))||!list(g.fx,24,f=>validEffect(f,g.players)))return;
+ if(g.tour&&(!Number.isInteger(g.stop)||g.stop<0||g.stop>4))return;
+ if(link?.judged&&g.verified&&g.tour&&playerAccount&&g.receipt!==g.match&&
+    /^[0-9a-f]{20}$/.test(g.receipt)&&link.receipt!==g.receipt){
+   link.receipt=g.receipt;
+   queueReceipt({name:playerAccount.name,id:g.receipt,at:Date.now()})
+ }
  // The winner portrait is always built locally from the validated score.
  delete g.celebration;
  for(const p of g.players)p.build=(teamMatch?teamMatch.builds:duelBuilds)[p.i];
@@ -63,9 +69,13 @@ function receive(m){
  if(!m||typeof m!=='object'||!link)return;
  if(m.k==='bye'){trouble('Your rival left the duel. You can create a fresh invitation to play again.');return}
  if(m.k==='ready'&&(mode==='lobby'||mode==='over')){agree(m);return}
- if(m.k==='start'&&m.n===nextGame&&!link.host&&localReady&&peerReady&&(mode==='lobby'||mode==='over')){
+ if(m.k==='start'&&m.n===nextGame&&(!link.host||link.judged)&&localReady&&peerReady&&(mode==='lobby'||mode==='over')){
    if(!Array.isArray(m.pair)||m.pair.length!==2||!picks.every((v,i)=>v===m.pair[i])||
-      !isRoute(m.route,format,homeArena,guestArena,nextGame)){trouble('Match settings do not agree. Create a new invitation.');return}
+      !isRoute(m.route,format,homeArena,guestArena,nextGame,link.judged)){trouble('Match settings do not agree. Create a new invitation.');return}
+   if(link.judged){
+     duelBuilds=picks.map((_,i)=>cleanBuild(upgraded?m.builds?.[i]:null));
+     link.looks=picks.map((_,i)=>cleanLook(m.looks?.[i]));rivalLook=link.looks[1-me]
+   }
    route=m.route;start(me);return
  }
  if(mode!=='match')return;

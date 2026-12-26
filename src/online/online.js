@@ -1,9 +1,10 @@
 const inviteLife=15*60000;
-// Whether this browser runs the fight. In a ranked duel the server does, and both players only send their controls.
-const decides=link=>link.host&&!link.points;
+// Whether this browser runs the fight. In a judged duel the server does, and both players only send their controls.
+const decides=link=>link.host&&!link.points&&!link.judged;
 // Control messages stay on one reliable channel. High-rate updates can switch to WebRTC.
 class DuelLink {
- constructor(host,seat,key,listed=false,points=false){
+ constructor(host,seat,key,listed=false,points=false,fixture=null){
+   this.fixture=fixture;
    this.listed=listed;this.points=points;this.host=host;this.seat=seat;this.key=key;this.closed=false;this.started=false;
    this.seq=0;this.received=0;this.inbound=Promise.resolve();this.pending=[];this.lastrtc=-Infinity;
    this.dial()
@@ -17,7 +18,7 @@ class DuelLink {
    via.onopen=()=>{
      const choice=host?{op:'host',seat,ticket,...(listed?{public:true,mode:format,venue:homeArena,upgraded}:{})}:
        {op:'join',...(listed?{id:key}:{key})};
-     this.relay({...choice,...this.points&&{ranked:true},version:networkVersion})
+     this.relay({...choice,account:playerAccount?.name,...this.points&&{ranked:true},...this.fixture!=null&&{fixture:this.fixture},version:networkVersion})
    };
    via.onmessage=e=>{if(this.closed)return;try{this.handle(JSON.parse(e.data))}catch{}};
    via.onclose=()=>this.lost(this.started?'Your opponent left or the connection ended. Host another duel to play again.':
@@ -42,7 +43,9 @@ class DuelLink {
     if(m.op==='error'){
       if(this.listed&&m.reason==='expired'){this.fail('This duel has filled up or closed. Choose another open match.');return}
       if(m.reason==='ranked'){this.asked?.();return}
-      if(m.reason==='unavailable'){this.fail('Ranked duels are unavailable right now. Try again later.');return}
+      if(m.reason==='account'){this.fail('Your signed-in account changed. Refresh before joining.');return}
+      if(m.reason==='fixture'){this.fail('This cup pairing is closed or belongs to other players.');return}
+      if(m.reason==='unavailable'){this.fail('Online duels are unavailable right now. Try again later.');return}
       if(m.reason==='signin'){this.fail('Ranked duels need an account. Sign in and try again.');return}
       if(m.reason==='self'){this.fail('Both players are signed in to the same account. Each needs their own.');return}
       if(m.reason==='expired'&&!this.host){this.until??=Date.now()+inviteLife;this.lost('This link has expired or someone already joined. Ask your friend to create a new link.');return}
@@ -51,17 +54,17 @@ class DuelLink {
     if(m.op==='created'&&this.host&&!this.started&&/^[A-Za-z0-9_-]{32}$/.test(m.key)){
       clearTimeout(this.wait);
       if(typeof m.ticket==='string'){this.ticket=m.ticket;this.until??=Date.now()+inviteLife}
-      this.invited?.(location.origin+'/#join='+m.key);return
+      this.publicId=m.publicId;this.invited?.(location.origin+'/#join='+m.key);return
     }
     if(m.op==='paired'&&!this.started&&[0,1].includes(m.seat)){
       // The public list shows a returning host again. Its guests pick from there.
-      clearTimeout(this.wait);this.started=true;this.seat=m.seat;this.rivals=m.ranked;if(!this.host&&!this.listed)this.until??=Date.now()+inviteLife;this.opened?.();
-      if(!this.listed&&!this.points&&!this.closed)this.tryDirect().catch(()=>this.dropRTC());return
+      clearTimeout(this.wait);this.started=true;this.seat=m.seat;this.rivals=m.ranked;this.judged=!!(m.judged||this.points);if(!this.host&&!this.listed)this.until??=Date.now()+inviteLife;this.opened?.();
+      if(!this.listed&&!this.judged&&!this.closed)this.tryDirect().catch(()=>this.dropRTC());return
     }
     if(!this.started)return;
     if(m.op==='ranked'){this.scored?.(m);return}
     if(m.k==='sdp'||m.k==='ice'){
-      if(this.listed||this.points)return;
+      if(this.listed||this.points||this.judged)return;
       this.inbound=this.inbound.then(()=>this.signal(m)).catch(()=>this.dropRTC());return
     }
     if(['world','ctrl'].includes(m.k)){this.playData(m);return}

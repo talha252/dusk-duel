@@ -233,7 +233,7 @@ async function run() {
       const strike = [...w.document.querySelectorAll('.touchkeys button')].find(b => b.textContent === 'Strike');
       strike.setPointerCapture = () => {};
       strike.onpointerdown({pointerId: 1, preventDefault() {}});
-      strike.onpointerup();
+      strike.onpointerup({pointerId: 1});
       frame(100);
       assert.ok(accessible('tReturn') && view().coach.run.done);
       assert.equal(done().length, i + 1);

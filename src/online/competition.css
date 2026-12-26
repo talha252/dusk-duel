@@ -1,0 +1,30 @@
+#panel:has(#cupPage){width:min(100%,600px);background:radial-gradient(ellipse at 5% 0,#21415088,transparent 58%),#0d1d29}
+#cupPage h3{color:#f5d7a1;font:700 22px/1.25 Dusk,Georgia,serif;margin:18px 0 9px;overflow-wrap:anywhere}
+#cupPage label,#cupPage input{display:block;width:100%;margin:12px 0 5px}
+#cupPage input{box-sizing:border-box;min-height:44px;padding:10px;background:#07141e;color:#f7ebda;border:1px solid #91bbbc77;border-radius:5px;font-size:16px;color-scheme:dark}
+#cupPage input[hidden]{display:none}
+#cupPage p{line-height:1.5;margin:7px 0 15px}
+#cupNote,#cupNext,#watchScore{color:#9cecd7;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+#cupNote:not(:empty){margin-block:12px}
+#cupPage .second,#cupPage .action{min-height:44px;margin:6px 0}
+#cupNext button{width:100%;color:#ffe3aa;border:1px solid #deb164;background:#b27f2b28}
+.cupActions{display:flex;gap:8px;margin-block:10px;flex-wrap:wrap}
+#panel .cupActions button{margin:0;min-height:44px;min-width:106px;flex:1;padding:7px}
+.cupRow{display:grid;grid-template-columns:1.5fr .8fr .95fr;align-items:center;gap:8px;min-height:37px;padding:6px;border-bottom:1px solid #9ccac026;font-size:14px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.cupRow span:not(:first-child){text-align:right;color:#d8e6ef}
+#cupDraw .cupRow{grid-template-columns:.8fr 1.5fr 1fr}
+#cupDraw .cupRow span:nth-child(2){text-align:left}
+#cupTable .cupRow:first-child,#cupTable .cupRow:first-child span,#cupDraw .cupRow span:first-child{color:#f5d7a1}
+#panel:has(#gallery){width:min(100%,920px);padding:14px}
+#watchStage{position:relative;width:100%;height:clamp(195px,54dvh,500px);overflow:hidden;background:#061722;border-radius:6px}
+#watchStage canvas{position:absolute;inset:0;width:100%;height:100%}
+#viewSeats [aria-pressed=true],.watchRoom{border:1px solid #75cbb4;color:#acffe8;background:#0f3c40}
+#watchScore{text-align:center;font:700 20px/1.6 Dusk,Georgia,serif}
+#gallery p{text-align:center;margin:0}
+@media(max-width:540px){
+ .liveRoom:has(.watchRoom){gap:8px}
+ .liveRoom:has(.watchRoom) .venueStamp{display:none}
+ .liveRoom .watchRoom{min-width:62px}
+ .liveRoom:has(.watchRoom) .roomDelay{display:none}
+}
+@media(max-height:480px){#panel:has(#gallery) h2,#gallery p{display:none}#watchStage{height:60dvh}#watchScore{padding-right:24px}}

@@ -61,7 +61,11 @@ node tools/lab.cjs --help                   everything else
 
 The computer player inside the game follows fixed habits and reacts faster with some fighters than with others. The lab therefore adds players that learned to fight. They press the same controls as a person, notice things after about 0.2 seconds, and learn from thousands of matches which action pays off in which situation. **Strong** picks what worked best, **beginner** reacts late and often picks badly, and **rusher**, **careful** and **archer** prefer their style. Two groups learn separately, and a matchup counts as uneven only if both agree.
 
-On two processor cores the first run takes about 15 minutes and later ones about 5.
+For a pre-launch check, use `--report tmp/balance.json`. It repeats each matchup with swapped seats and writes one row per rule set, style, pairing, training group and order. Each row contains match and round totals, both fighters’ round wins, active ticks, ticks stunned and damage by move. Divide ticks by 60 to get seconds. Wins exclude drawn rounds. Draws still contribute to duration and damage.
+
+`node tools/matrix.cjs tmp/balance.json` combines both seat orders and prints a Markdown table. Its percentages pool decided rounds, so they can differ from the original-order table in the lab. Use an even match count to divide it equally between the two groups. `--jobs 3` caps parallel workers on a shared computer. `--seed` chooses the training and combat random streams.
+
+See [the pre-launch measurements](prelaunch-balance.md) for sample sizes, the all-fighter table and the Quarterly Targets trial.
 
 These players see distances exactly, never get nervous and do not know tricks that take more than a few seconds to prepare. The lab finds suspects. People decide.
 
@@ -73,6 +77,7 @@ These players see distances exactly, never get nervous and do not know tricks th
 
 | Command | What it measures |
 | --- | --- |
+| `node test/bowplan.cjs 44 4 --quick-only` | Just the two quick-shot targets, with auto aim and manual aim |
 | `node test/bowplan.cjs 400 300` | The bow against the sword, under the rules of v0.8 and today |
 | `node test/teamcombat08.cjs --lineups` | 210 team pairings on both sides |
 | `node test/balance05.cjs --guests --duels=1792 --seed=433667183` | The first eight fighters in 28 pairings, both seat orders, played by the computer |

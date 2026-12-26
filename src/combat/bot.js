@@ -1,6 +1,7 @@
 // The computer player. Each one has a reaction interval rather than reading the rival's inputs.
 // createDuel() hands over what a player at the screen could know, and gets the controls for one fighter back.
 function createBot(duel){
+ const random=duel.random||Math.random;
  const {g,team,teamOf,stats,ability,dist,rival,canCast}=duel;
  return i=>{
    const p=g.players[i],ai=duel.brain(i),past=duel.past(i),opponents=duel.opponents(i),lock=rival(p);
@@ -8,10 +9,10 @@ function createBot(duel){
      // A little distance hysteresis keeps bots from rapidly flicking between targets.
      const o=team&&opponents.find(q=>q.hp&&dist(p,q)+1.25<dist(p,lock))||lock;
      const d=dist(p,o),style=styleOf(p),otherStyle=styleOf(o),has=(j,id)=>stats(p).skills[j].id===id;
-     const a=STILL(),r=Math.random(),ready=j=>canCast(p,j);
+     const a=STILL(),r=random(),ready=j=>canCast(p,j);
      a.swap=o!==lock;
-     ai.next=g.t+(style===2?.11+Math.random()*.09:.15+Math.random()*.14);
-     if(Math.random()<.17)ai.side=-ai.side;
+     ai.next=g.t+(style===2?.11+random()*.09:.15+random()*.14);
+     if(random()<.17)ai.side=-ai.side;
      const incoming=g.arrows.some(b=>teamOf(b.i)!==teamOf(i)&&dist(b,p)<11&&
        (p.x-b.x)*b.vx+(p.z-b.z)*b.vz>0&&Math.abs((p.x-b.x)*b.vz-(p.z-b.z)*b.vx)<30);
      const tell=ability(o);
@@ -71,7 +72,7 @@ function createBot(duel){
          if(r<.67)a.atk=true;
          else if(r<.79&&spareDodge(p)){a.dash=true;a.x=ai.side}
          else {a.z=-.62;a.x=.7*ai.side}
-       }else if(d>5&&!p.wait&&Math.random()<(style===1?.34:has(1,'nap')?.34:style===0?.15:.08))a.bow=true;
+       }else if(d>5&&!p.wait&&random()<(style===1?.34:has(1,'nap')?.34:style===0?.15:.08))a.bow=true;
        else {a.z=.86;a.x=ai.side*(r<.55?.5:0);if(d>7&&r>.91&&spareDodge(p))a.dash=true}
      }
      ai.move=a

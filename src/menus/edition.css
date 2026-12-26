@@ -286,3 +286,13 @@ nav button:hover,nav button:focus-visible{color:#ffd9a0;transform:translateY(-2p
 @keyframes duskGlow{to{transform:translate(-7%,-5%) scale(1.18);opacity:.55}}
 @media(prefers-reduced-motion:reduce){#embers{display:none}}
 .quickNote{font:700 clamp(18px,2.2vw,26px) Dusk,serif;color:#ffe0a8;text-align:center;margin:18px 0 8px}
+
+/* Reuse the arena label's safe area, leaving the touch controls unobstructed. */
+#locationName:has(#quickLeave){padding:0;background:none}
+#quickLeave{pointer-events:auto;min-height:44px;padding:6px 10px;font:inherit;line-height:1.25;color:#ffdda0;background:#0b1b2dec;border:1px solid #b69a63;border-radius:5px;touch-action:manipulation}
+#quickLeave:is(:focus-visible,:hover){color:white;border-color:white}
+#specials button[data-turn]::after{content:attr(data-turn);position:absolute;inset:0;display:grid;place-items:center;background:#0a1926f5;color:#ffdda0;font-size:14px;font-weight:700}
+@media(max-width:760px) and (orientation:portrait){
+ #locationName:has(#quickLeave){right:calc(3% + 52px)}
+ #game:has(#quickLeave) #pauseGame{top:calc(3% + 68px)}
+}

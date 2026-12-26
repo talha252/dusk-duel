@@ -26,9 +26,9 @@ async def client_ip(request, handler):
     return await handler(request.clone(headers=headers))
 
 
-def application(origin):
+def application(origin, *, local_practice=False):
     rooms.ORIGIN = origin
-    app = rooms.application()
+    app = rooms.application(local_practice=local_practice)
     app.middlewares.append(client_ip)
     app.router.add_get("/", page)
     return app

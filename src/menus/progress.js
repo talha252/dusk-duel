@@ -1,6 +1,6 @@
 // Only counters and per-fighter choices are saved. Derive every bonus locally
 // from the same tables used to show unlocks, even when loading a cloud profile.
-const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,earnedXP,openCareer}=(()=>{
+const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,rewardView,earnedXP,openCareer}=(()=>{
  const maxCount=999999999,rankUses=[0,3,8,18,36];
  const rank=uses=>rankUses.filter(n=>uses>=n).length;
  const count=n=>Number.isSafeInteger(n)?Math.min(maxCount,Math.max(n,0)):0;
@@ -49,15 +49,25 @@ const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,ea
    return roster[hero].name+' · Lv '+level+' · '+label
  }
  const meter=(percent,start)=>`<span class="cMeter" aria-hidden="true"><i style="width:${percent}%${start==null?'':';--start:'+start+'%'}"></i></span>`;
+ // The same progress display follows either a guest win or a verified server reply.
+ function rewardView(hero){
+   const f=fighters[hero];
+   if(!f||!roster[hero])return null;
+   const oldLevel=player().level,before=mastery(f.xp),previous=f.uses.map(rank);
+   return gain=>describeGain(hero,gain,oldLevel,before,previous)
+ }
  function earnCareer(hero,won,uses){
    const f=fighters[hero];
    if(!f)return '';
-   const oldLevel=player().level,before=mastery(f.xp),previous=f.uses.map(rank),casts=triple(uses,n=>Math.min(count(n),99));
+   const view=rewardView(hero),casts=triple(uses,n=>Math.min(count(n),99));
    const bonus=5*Math.min(6,casts.reduce((a,b)=>a+b,0)),gain=Math.min(maxCount-f.xp,60+(won?30:0)+bonus);
    f.matches=count(f.matches+1);if(won)f.wins=count(f.wins+1);
    f.xp+=gain;f.uses=f.uses.map((n,i)=>count(n+casts[i]));
    saveCareer();
-   const next=mastery(f.xp),advanced=next.level>before.level;
+   return view(gain)
+ }
+ function describeGain(hero,gain,oldLevel,before,previous){
+   const f=fighters[hero],next=mastery(f.xp),advanced=next.level>before.level;
    const news=rewards.filter(r=>r.level>before.level&&r.level<=next.level).map(r=>r.name+' unlocked · Equip in Career');
    if(player().level>oldLevel)news.unshift('Player level '+player().level);
    f.uses.forEach((n,i)=>{
@@ -169,5 +179,5 @@ const {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,ea
    on('cGear',()=>{gear=true;showPage()});
    select(hero)
  }
- return {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,earnedXP:()=>total('xp'),openCareer}
+ return {readCareer,loadCareer,careerBuild,careerLevel,careerSummary,earnCareer,rewardView,earnedXP:()=>total('xp'),openCareer}
 })();

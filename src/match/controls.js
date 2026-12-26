@@ -1,20 +1,42 @@
 // Keys, mouse and touch buttons of the player on this device.
 // aim turns the shot while Bow is held. aimStart is where that finger or mouse went down.
-let aim=0,aimStart=null;
+let aim=0,aimStart=null,skillDrag=null;
+const touchOwners=new Map();
 let held={}, pulses={}, stickX=0,stickZ=0,remote=STILL(),buffer=null,previous=null,blend=0,stableDelta=.05;
 const mapKeys={KeyQ:'s0',KeyE:'s1',KeyR:'s2',Digit1:'s0',Digit2:'s1',Digit3:'s2',KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyJ:'atk',KeyK:'bow',KeyL:'guard',KeyF:'guard',ShiftLeft:'dash',ShiftRight:'dash',Space:'jump'};
 function playing(){return !recovering&&mode==='match'&&!localPause&&!peerPause&&shade.hidden}
 function clearControls(){
- held={};pulses={};stickX=stickZ=0;setAim(0);aimStart=null;remote=STILL();$('stick').firstChild.style.transform='';document.querySelectorAll('#touch button').forEach(el=>el.classList.remove('active'));
+ if(skillDrag){delete skillDrag.button.dataset.turn;skillDrag=null}
+ touchOwners.clear();stickID=null;held={};pulses={};stickX=stickZ=0;setAim(0);aimStart=null;remote=STILL();$('stick').firstChild.style.transform='';document.querySelectorAll('#touch button').forEach(el=>el.classList.remove('active'));
 }
 function setAim(n){aim=n;$('touch').style.setProperty('--aim',n+'rad')}
 // span is the drag for the widest shot. Its first fifth does nothing, so a shaky thumb keeps the simple shot.
 function startAim(e,span){setAim(0);aimStart={id:e.pointerId,x:e.clientX,span}}
+function dragAngle(drag){return Math.sign(drag)*maxAim*clamp((Math.abs(drag)-.2)/.8,0,1)}
 document.addEventListener('pointermove',e=>{
  if(e.pointerId!==aimStart?.id||!held.bow)return;
- const drag=(e.clientX-aimStart.x)/aimStart.span;
- setAim(Math.sign(drag)*maxAim*clamp((Math.abs(drag)-.2)/.8,0,1))
+ setAim(dragAngle((e.clientX-aimStart.x)/aimStart.span))
 });
+// Only the Training dummy offers this experiment. A tap still aims straight.
+function trainingVolley(button,j){
+ button.title='Drag sideways, then release to aim all four arrows. Tap to aim automatically.';
+ button.onpointerdown=e=>{
+   e.preventDefault();if(!playing()||skillDrag)return;
+   button.setPointerCapture(e.pointerId);
+   skillDrag={button,id:e.pointerId,x:e.clientX};button.dataset.turn='Auto'
+ };
+ const angle=e=>dragAngle((e.clientX-skillDrag.x)/90);
+ button.onpointermove=e=>{
+   if(e.pointerId!==skillDrag?.id)return;
+   const degrees=Math.round(angle(e)*180/Math.PI);
+   button.dataset.turn=degrees?(degrees<0?'← ':'→ ')+Math.abs(degrees)+'°':'Auto'
+ };
+ button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
+   if(e.pointerId!==skillDrag?.id)return;
+   if(e.type==='pointerup'&&playing()){pulses['s'+j]=true;pulses.skillAim=angle(e)}
+   delete button.dataset.turn;skillDrag=null
+ }
+}
 function button(id,on){
  if(on&&playing()){
    if(!held[id]){
@@ -36,7 +58,9 @@ function localInput(){
  const heldOr=(k)=>!!(held[k]||pulses[k]);
  const escape=!!pulses.breaker&&(state.players[me].action==='stun'||!!pulses.hitToken);
  const a={x:clamp(+heldOr('right')-heldOr('left')+stickX,-1,1),z:clamp(+heldOr('up')-heldOr('down')+stickZ,-1,1),
- swap:!!pulses.swap,aimAt:pulses.aimAt,skill:pulses.s0?0:pulses.s1?1:pulses.s2?2:-1,atk:!!pulses.atk,jump:!!pulses.jump,dash:!!pulses.dash&&!escape,breaker:!!pulses.breaker,hitToken:pulses.hitToken||0,bow:heldOr('bow'),guard:heldOr('guard'),guardTap:!!pulses.guard,aim,seen:shown};pulses={};return a
+ swap:!!pulses.swap,aimAt:pulses.aimAt,skill:pulses.s0?0:pulses.s1?1:pulses.s2?2:-1,atk:!!pulses.atk,jump:!!pulses.jump,dash:!!pulses.dash&&!escape,breaker:!!pulses.breaker,hitToken:pulses.hitToken||0,bow:heldOr('bow'),guard:heldOr('guard'),guardTap:!!pulses.guard,aim,seen:shown};
+ if(trainingRun&&pulses.skillAim)a.skillAim=pulses.skillAim;
+ pulses={};return a
 }
 document.addEventListener('keydown',e=>{
  if(recovering)return;
@@ -51,7 +75,7 @@ document.addEventListener('keydown',e=>{
  if(trainingRun&&e.code==='KeyT'&&!e.repeat){startTraining(trainingRun.instant,trainingRun.habit);return}
  if(teamMatch&&['KeyT','Tab'].includes(e.code)){e.preventDefault();if(!e.repeat)switchTarget();return}
  if(e.code==='KeyM'&&!e.repeat)toggleSound();
- if(mapKeys[e.code]){e.preventDefault();if(!e.repeat)button(mapKeys[e.code],true)}
+ if(mapKeys[e.code]){e.preventDefault();if(!e.repeat){if(e.code==='KeyK'&&!held.bow)setAim(0);button(mapKeys[e.code],true)}}
 });
 document.addEventListener('keyup',e=>{if(mapKeys[e.code])button(mapKeys[e.code],false)});
 window.addEventListener('blur',clearControls);
@@ -84,8 +108,18 @@ for(const [id,sym,txt] of [['atk','sword','Strike'],['bow','bow','Bow'],['guard'
    b.id='dodgeButton';
    b.insertAdjacentHTML('beforeend',dodgeMeter)
  }
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(id==='bow')startAim(e,90);button(id,true);b.classList.add('active')};
- b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{button(id,false);b.classList.remove('active')};
+ // A cancelled finger or a late release from practice cannot release a new input.
+ b.onpointerdown=e=>{
+   e.preventDefault();if(!playing()||touchOwners.has(id))return;
+   b.setPointerCapture(e.pointerId);touchOwners.set(id,e.pointerId);
+   if(id==='bow')startAim(e,90);
+   button(id,true);b.classList.add('active')
+ };
+ b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>{
+   if(touchOwners.get(id)!==e.pointerId)return;
+   touchOwners.delete(id);button(id,false);b.classList.remove('active');
+   if(id==='bow')aimStart=null
+ };
  document.querySelector('.touchkeys').append(b)
 }
 const stick=$('stick');let stickID=null;
@@ -102,6 +136,9 @@ function stickMove(e){
  // Two digits keep a match record short and still name every direction to within a degree.
  stickX=Math.round(100*a/l)/100;stickZ=Math.round(100*b/l)/100;stick.firstChild.style.transform='translate('+stickX*80+'%,'+(-stickZ*80)+'%)'
 }
-stick.onpointerdown=e=>{stickID=e.pointerId;stick.setPointerCapture(stickID);stickMove(e)};
+stick.onpointerdown=e=>{if(!playing()||stickID!==null)return;stickID=e.pointerId;stick.setPointerCapture(stickID);stickMove(e)};
 stick.onpointermove=stickMove;
-stick.onlostpointercapture=()=>{stickX=stickZ=0;stickID=null;stick.firstChild.style.transform=''};
+stick.onlostpointercapture=stick.onpointerup=stick.onpointercancel=e=>{
+ if(stickID!==e.pointerId)return;
+ stickX=stickZ=0;stickID=null;stick.firstChild.style.transform=''
+};

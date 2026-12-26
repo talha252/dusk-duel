@@ -34,21 +34,23 @@ To try a match, open the address on two devices or in two browser profiles, host
 ## Put the game behind a reverse proxy
 
 1. Serve only the built page at `/`. Review the [asset terms](../ASSETS.md) before distributing a build. The page contains its own icon. Messengers load the [preview picture](invite.jpg) from this repository, so point `og:image` in [pack.py](../tools/pack.py) to a public address of your own when you change the artwork. iPhones before iOS 26 ignore the embedded icon and show a screenshot of the page.
-2. Install [rooms.py](../deploy/rooms.py), [teams.py](../deploy/teams.py), [reconnect.py](../deploy/reconnect.py), [directory.py](../deploy/directory.py), [ranked.py](../deploy/ranked.py), [judge.py](../deploy/judge.py), [matchlog.py](../deploy/matchlog.py), [usage.py](../deploy/usage.py), [guests.py](../deploy/guests.py) and [profiles.py](../deploy/profiles.py) together outside the web root. Keep the backend private.
-3. For ranked duels, install Node.js 24 where the relay's `PATH` finds it, and make the built page readable as `page/index.html` beside the modules. A link or a read-only mount will do. Allow the service about 100 MB of memory and 16 tasks more than without. Everything else works without Node.js.
+2. Install the entire public `deploy` directory as a unit outside the web root. Include [authority.py](../deploy/authority.py), [solo.py](../deploy/solo.py), [competition.py](../deploy/competition.py) and [spectate.py](../deploy/spectate.py). Keep the database, credentials and any private admin tools separate.
+3. For every online mode and verified solo play, install Node.js 24 where the relay's `PATH` finds it, and make the built page readable as `page/index.html` beside the modules. A link or a read-only mount will do. Allow the service about 100 MB of memory and 16 tasks more than without. Everything else works without Node.js.
 4. Forward **all methods** on the exact path `/duel` to one relay process. Preserve query strings, WebSocket upgrades, the browser's `Origin`, cookies and `Set-Cookie`. Overwrite `X-Duel-IP` with the actual client address for rate limiting.
 
 | Request | Purpose |
 | --- | --- |
-| WebSocket `GET /duel` | One-on-one rooms, private signaling and relay traffic |
+| WebSocket `GET /duel` | One-on-one rooms, control messages and referee snapshots |
 | WebSocket `GET /duel?teams=1` | Team lobby and all 2v2 traffic |
+| WebSocket `GET /duel?watch=…&version=19` | Public read-only fight feed |
+| JSON `POST /duel?competition=1` | Cup invites, pairings and season archives |
 | JSON `POST /duel?matches=1` | Public waiting rooms, live stats, anonymous daily totals and fighter statistics |
 | JSON `POST /duel?profile=1&record=1` | [Match records](architecture.md#match-records) of up to 600 KB. If your proxy limits request bodies, allow that much |
 | JSON `POST /duel?profile=1` | Registration, sign-in, save, session check and sign-out |
 
-The visible lobby sends `{"op":"browse","version":18}` every five seconds with `Content-Type: application/json` and no cookies. Preserve `Cache-Control: no-store` on responses. The relay limits browsing to 480 requests per IP per minute, separately from joins and saves.
+The visible lobby sends `{"op":"browse","version":19}` every five seconds with `Content-Type: application/json` and no cookies. Preserve `Cache-Control: no-store` on responses. The relay limits browsing to 480 requests per IP per minute, separately from joins and saves.
 
-The relay holds 64 connections to rooms at once, and a quarter of them from one IP. Set `DUEL_PLAYERS` to change the total. Each connection needs an open file, so allow the service about 120 files more than that. In a test on one core of a cloud computer, 100 ranked duels or 200 other relayed duels used the whole core. The relay is one process and cannot use a second one.
+The default `DUEL_PLAYERS` limit is 64 player seats, at most one quarter per IP. A disconnected seat remains reserved for 15 seconds. A bounded, short handshake lets a returning player reclaim it even at capacity. The gallery has a separate 32-viewer limit, at most 12 per address. Allow file descriptors for seats, viewers and the worker. For a first small pilot, start with eight seats and measure the target host before raising the cap. Run [the local load test](../tools/load.py) with the same CPU and memory limits. Select a cap below the first level that loses simulation time, drops valid reconnects or stalls results.
 
 For a proxy on the same machine, replace the example origin below with the exact browser origin, including any nonstandard port and no trailing slash.
 
@@ -84,6 +86,7 @@ Saves and statistics stay valid across versions.
 - **Stats.** With `STATE_DIRECTORY` set, the relay writes only the dates and anonymous counts of public starts and finishes for seven UTC days to `duel-totals.json`. Otherwise totals reset on restart. Room details and live scores stay in memory. Private and solo games never enter these stats.
 - **Fighter statistics.** `duel-usage.json` in the same folder holds sums per release, fighter and kind of match, including solo and private ones. It never holds names, accounts, addresses, dates or single matches. Players can switch their reports off. Delete the file while the relay is stopped to start again from zero. If the page has an address that starts with `test-`, answers to [Help us test](balance.md#test-tools) go to `duel-feedback.json`, also as sums only.
 - **Match records.** `duel-matches.sqlite3` in the same folder holds one row per match and browser, with the account name of a signed-in player. Records leave after 30 days, or earlier once the file holds 300 MB. No request returns them. Keep the file as private as the saves. Delete it while the relay is stopped to remove all records.
+- **Competition.** The same database holds verified awards, solo ticket state, rated match IDs, invitation cups, memberships, archived boards and rating boundaries. Treat these as private account data.
 - **Ranked duels.** The table `ranked` in `profiles.sqlite3` holds every ranked result with both account numbers, fighters, score, host and time. Ratings are calculated from it. It stays when an account is deleted, without the name. A duel with the state `disputed` counts for nobody until you set `ok` or `dropped`.
 - **Feedback.** `duel-notes.json` in the same folder holds the newest 500 texts that players sent with the [Feedback](player-guide.md#feedback) link, each under its version. No request returns them, so read the file on the server. A player may write something personal, so keep it as private as the saves.
 
@@ -102,8 +105,8 @@ To test sync, equip an unlocked item on a test account. Wait for **Synced**, sig
 
 - Waiting rooms expire after 15 minutes. An invitation holds a digest of a private ticket that only the host receives. A host who lost the connection presents the ticket and reopens the same link, so sending it from another app does not break it. A public match returns to the lobby the same way. Matches last up to three hours. A duel admits one guest. A team room admits one or three guests until play starts. A guest leaving a team lobby clears readiness and reopens the seat.
 - A lost connection pauses play for up to **15 seconds**, shared by all missing players. Keep the original tabs open for automatic return. Refreshing loses the private seat ticket. Restarting the relay clears all rooms. **Leave duel** ends a connected match immediately. An unfinished match awards no XP. Keep WebSocket payloads out of logs.
-- The server runs [ranked duels](architecture.md#ranked-duels). In all other matches the host browser simulates combat, guests send inputs and receive snapshots, and the relay checks message types, seats and limits. Those results and all career progress are self-reported. The [fair play plan](fair-play.md) lists what comes next.
-- All public games and Team Duels use only the relay. In private one-on-one games, browsers try WebRTC for inputs and snapshots using Google's STUN service for address discovery. They fall back to the relay when the direct path is unavailable. Keep the WebSocket open for signaling, pause and final results.
+- [The referee](architecture.md#ranked-duels) runs every hosted match, including private rooms. Keep WebSocket connections open for control, state, pause and results. The host transport is confined to the local test fixture.
+- Use a disposable `STATE_DIRECTORY` for tests. The default ladder is a trial. Leave `DUEL_SEASON_START` unset until the first competitive season. Its value is an integer UTC Unix timestamp. Review [the season rules](competitive.md#seasons) before enabling it.
 
 ## Test
 

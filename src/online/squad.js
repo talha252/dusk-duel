@@ -1,4 +1,4 @@
-// One host advances the four bodies. Only the relay can assign an input seat.
+// Online matches advance on the server. Solo practice advances here.
 let teamMatch=null;
 function beginTeam(match){
  if(match.humans.length>1)tune(); // Teams have no way to agree on changed values yet.
@@ -27,7 +27,7 @@ function sendTeam(t,packet){
 function syncPause(){
  const t=teamMatch;
  if(!t.send)return;
- if(t.host){
+ if(t.host&&!t.judged){
    if(localPause)t.pauses.add(me);else t.pauses.delete(me);
    peerPause=[...t.pauses].some(i=>i!==me);
    if(!sendTeam(t,{k:'pause',seats:[...t.pauses]}))teamDropped()
@@ -35,7 +35,7 @@ function syncPause(){
 }
 function receiveTeam(from,m){
  const t=teamMatch;
- if(!t||!m||!t.humans.includes(from)||from===me)return;
+ if(!t||!m||from===me||(t.judged?from!==-1:!t.humans.includes(from)))return;
  // An original v0.8 client can finish the initial match. It cannot vote.
  if(m.matchNo===undefined&&t.matchNo===0)t.rematchAvailable=false;
  else if(m.matchNo!==t.matchNo)return;
@@ -46,9 +46,10 @@ function receiveTeam(from,m){
  if(mode!=='match')return;
  const now=performance.now();lastIn=now;
  measureRoute(from,m);
+ if(t.judged&&m.k==='pong'&&m.v===pingAt){ping=Math.round(now-m.v);return}
  if(m.k==='pause'){
    const wasPaused=peerPause;
-   if(t.host){
+   if(t.host&&!t.judged){
      if(typeof m.v!=='boolean')return;
      if(m.v)t.pauses.add(from);else t.pauses.delete(from);
      syncPause()
@@ -60,7 +61,7 @@ function receiveTeam(from,m){
    for(const seat of t.humans)t.inputs[seat]=STILL();
    clearControls();if(teamMatch)pauseMenu();return
  }
- if(!t.host&&m.k==='world'){
+ if((!t.host||t.judged)&&m.k==='world'){
    takeSnapshot(m.g);
    if(state.stage==='over'){
      t.rematchAvailable=t.rematchAvailable&&m.rematchAvailable===true;
@@ -68,13 +69,13 @@ function receiveTeam(from,m){
    }
    return
  }
- if(t.host&&m.k==='ctrl'&&m.a&&playing()){
+ if(t.host&&!t.judged&&m.k==='ctrl'&&m.a&&playing()){
    t.updated[from]=now;readInput(t.inputs[from],m.a)
  }
 }
 function teamStep(now,dt){
  const t=teamMatch;
- if(!t.host){
+ if(!t.host||t.judged){
    if(now-lastIn>20000){teamDropped();return false}
    if(now-lastOut>=30||Object.keys(pulses).length){
      const queued=pulses;
@@ -112,7 +113,7 @@ function requestReplay(t){
  if(!t.send){t.builds[me]=build;beginTeam(t);return}
  t.wantsReplay=true;
  working($('teamRematch'),'Rematch requested');
- if(t.host)recordVote(t,me,build);
+ if(t.host&&!t.judged)recordVote(t,me,build);
  else if(!sendTeam(t,{k:'ctrl',rematch:true,build})){teamDisconnect();teamDropped()}
 }
 function recordVote(t,seat,build){
@@ -128,16 +129,17 @@ function recordVote(t,seat,build){
 }
 function receiveReplay(t,from,m){
  if(m.rematch!==true)return;
- if(t.host){
+ if(t.host&&!t.judged){
    if(m.k==='ctrl')recordVote(t,from,m.build);
    return
  }
- if(from!==0||m.k!=='world'||!Array.isArray(m.ready)||m.ready.length>t.humans.length||
+ if(from!==(t.judged?-1:0)||m.k!=='world'||!Array.isArray(m.ready)||m.ready.length>t.humans.length||
     m.ready.some(i=>!t.humans.includes(i))||new Set(m.ready).size!==m.ready.length)return;
  t.votes=new Set(m.ready);
  if(t.votes.size<t.humans.length){showVotes(t);return}
  if(!t.wantsReplay||!Array.isArray(m.builds)||m.builds.length!==4)return;
  t.builds=picks.map((_,i)=>cleanBuild(t.upgraded&&t.humans.includes(i)?m.builds[i]:null));
+ if(t.judged)teamLooks=picks.map((_,i)=>cleanLook(m.looks?.[i]));
  beginTeam(t)
 }
 function teamResult(){

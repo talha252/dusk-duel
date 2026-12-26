@@ -72,6 +72,20 @@ console.log('PASS a rival walking sideways at 8 m: '+100*simple+'% hits for the 
  console.log('PASS the dummy sidesteps')
 }
 
+// Manual aim on Quarterly Targets is a Training dummy experiment only.
+for(const [sent,expected] of [[.24,.24],[-7,-maxAim],[Infinity,0],[undefined,0]]){
+ const run=trainingDuel([3,2],null,true),[p]=run.g.players;
+ run.tick([{...STILL(),skill:0,skillAim:sent}]);
+ near(p.yaw-p.attackYaw,expected);
+ const heading=p.attackYaw;
+ for(let i=0;i<45;i++){
+   run.tick([{...STILL(),aim:-.4}]);near(p.attackYaw,heading)
+ }
+ const duel=createDuel([3,2]);duel.g.stage='fight';duel.tick([{...STILL(),skill:0,skillAim:sent},STILL()]);
+ const fighter=duel.g.players[0];near(fighter.attackYaw,fighter.yaw)
+}
+console.log('PASS training volley locks one heading and regular duels ignore experimental aim');
+
 // The packed page with real pointer events.
 const html=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8')
  .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'').replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/,'').replace(/src="data:image\/[^"]+"/gi,'src=""');
@@ -81,6 +95,7 @@ w.fetch=()=>Promise.reject(Error('offline'));w.requestAnimationFrame=()=>0;
 const page=w.eval([...w.document.scripts].at(-1).textContent+`
  world={collision(){},place(){},panorama(){},draw(){},portraits(){return []}};
  ({input:localInput,clear:clearControls,read(a){const i=STILL();readInput(i,a);return i.aim},
+   train(){trainingRun=trainingDuel([3,2],null,true);state=trainingRun.g;setupSpecials(3)},
    play(){mode='match';shade.hidden=true;recovering=false;localPause=peerPause=false;state=createDuel([0,1]).g}})`);
 page.play();
 const bow=w.document.querySelectorAll('.touchkeys button')[1],arena=w.document.getElementById('arena');
@@ -102,6 +117,39 @@ for(const [el,down,up,who] of [[bow,'pointerdown','pointerup',[5]],[arena,'point
  send(el,down,400,...who);assert.equal(page.input().aim,0,'every shot starts simple');
  send(el,'pointermove',400+span,...who);page.clear();assert.equal(page.input().aim,0)
 }
+// Release, pause and changing orientation must retire a held finger. A late event
+// arriving in the next fight cannot move the stick or interrupt a new draw.
+const stick=w.document.getElementById('stick');
+stick.getBoundingClientRect=()=>({x:0,y:0,width:100,height:100});
+send(stick,'pointerdown',90,10);
+send(stick,'pointerdown',10,11);
+assert.equal(page.input().x,1);
+send(stick,'pointercancel',90,11);assert.equal(page.input().x,1);
+send(stick,'pointerup',90,10);assert.equal(page.input().x,0);
+send(stick,'pointerdown',90,12);send(bow,'pointerdown',200,20);
+page.clear();page.play();
+send(stick,'pointermove',90,12);assert.equal(page.input().x,0);
+send(bow,'pointerdown',200,21);send(bow,'pointermove',290,21);
+send(bow,'lostpointercapture',200,20);send(bow,'pointerdown',500,22);
+const fresh=page.input();assert.equal(fresh.bow,true);near(fresh.aim,maxAim);
+send(bow,'pointerup',290,21);assert.equal(page.input().bow,false);
+w.document.dispatchEvent(new w.KeyboardEvent('keydown',{code:'KeyK'}));
+assert.equal(page.input().aim,0,'a keyboard draw after a swipe begins with auto aim');
+console.log('PASS touch ownership, cancellation, stale releases, keyboard after touch');
 for(const [sent,read] of [[.3,.3],[7,1],['x',0],[null,0],[undefined,0]])assert.equal(page.read({aim:sent}),read);
 console.log('PASS drag by finger and mouse, dead zone, limits, second finger, release and pause');
+page.clear();page.train();
+const volley=w.document.getElementById('cast0');
+send(volley,'pointerdown',200,10);
+send(volley,'pointermove',254,10);assert.equal(volley.dataset.turn,'→ 15°');
+assert.equal(page.input().skill,-1);
+send(volley,'pointerup',254,10);
+const shot=page.input();assert.equal(shot.skill,0);near(shot.skillAim,maxAim/2);
+send(volley,'pointerdown',200,11);send(volley,'pointerup',201,11);
+const tap=page.input();assert.equal(tap.skill,0);assert.equal(tap.skillAim,undefined);
+send(volley,'pointerdown',200,12);send(volley,'pointercancel',210,12);
+assert.equal(page.input().skill,-1);assert.equal(volley.dataset.turn,undefined);
+send(volley,'pointerdown',200,13);page.clear();send(volley,'pointerup',230,13);
+assert.equal(page.input().skill,-1);
+console.log('PASS dummy-only swipe, tap, interruption and pause');
 w.close();

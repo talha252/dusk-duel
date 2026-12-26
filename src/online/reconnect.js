@@ -100,13 +100,13 @@ class MatchSocket {
    this.clearPause();this.tries=0;link?.dropRTC();
    clearControls();
    lastFrame=lastIn=performance.now();lastOut=pingAt=acc=0;previous=buffer=null;
-   // Only the original host owns time, health, score, cooldowns and AI state.
+   // Judged games recover their last snapshot from the server.
    // Send a fresh snapshot even if the game was manually paused before the drop.
    if(mode==='match'){
      if(document.hidden)localPause=true;
      if(teamMatch){
        teamMatch.inputs=picks.map(()=>STILL());
-       if(teamMatch.host){
+       if(teamMatch.host&&!teamMatch.judged){
          if(teamMatch.restart)teamMatch.send(teamMatch.restart);
          sendTeam(teamMatch,{k:'world',rematchAvailable:true,g:state})
        }
@@ -125,13 +125,13 @@ class MatchSocket {
      // A lost final snapshot or vote must not leave a player in the previous game.
      if(teamMatch){
        const t=teamMatch;
-       if(t.host){
+       if(t.host&&!t.judged){
          sendTeam(t,{k:'world',rematchAvailable:true,g:state});
          sendTeam(t,{k:'world',rematch:true,ready:[...t.votes]})
        }else if(t.wantsReplay)sendTeam(t,{k:'ctrl',rematch:true,build:t.upgraded?careerBuild(picks[me]):null})
      }else if(link){
        if(decides(link))link.send({k:'world',g:state,roundId:nextGame-1});
-       if(localReady)confirmPick(nextGame)
+       if(localReady){link.awaiting=null;confirmPick(nextGame);checkReady()}
      }
    }
  }

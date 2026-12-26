@@ -12,7 +12,7 @@ function victoryTime(g,run,training){
  if(training||g.stage!=='result'||g.winner<0||g.count>victoryDuration)return null;
  // Stops that can be retried and waves with a Continue button are not finals.
  const final=run?(run.kind==='tour'?g.winner===0&&run.wins+1===run.route.length:
-   run.kind==='survival'&&g.winner===1):g.score[g.winner]>=2;
+   run.kind==='survival'&&g.winner===1):g.score[g.winner]>=(g.tour?5:2);
  return final?Math.min(victoryDuration,victoryDuration-g.count):null
 }
 function victoryFrame(g,t){

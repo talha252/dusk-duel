@@ -1,16 +1,10 @@
 # Cups and seasons
 
-The plan for tournaments and seasons. **Nothing on this page is built yet.** Ranked duels, the first step, are in the game since v0.13.0. Their rules are in the [player guide](player-guide.md#ranked-duels) and their design in [Architecture](architecture.md#ranked-duels).
-
-| Step | What players get | Waits for |
-| --- | --- | --- |
-| [A cup by hand](#a-cup-by-hand) | A first tournament | Nothing, no code |
-| [Cups](#cups) | A tournament from one link, with pairings and a table | The first cup by hand |
-| [Seasons](#seasons) | A fresh start and a mark for the best players | A few weeks of ranked duels and a fairer Merve |
+This build supports invitation cups and a trial ladder. See the [player guide](player-guide.md#ranked-duels). Use disposable accounts until the pilot is complete.
 
 ## A cup by hand
 
-Play one cup before building anything. It shows whether people enjoy the format and what they argue about.
+Invite four to eight testers for the first pilot. Use the table alongside the app to check its decisions and timing.
 
 - Four to eight players, one group chat, private invitations, **Full upgrades** off.
 - Use the [cup rules](#rules). One person writes down the pairings, who hosted, both fighters and the winner.
@@ -43,27 +37,21 @@ At about three minutes per duel, eight players need about 25 minutes.
 - With an odd number, one player per round sits out and gets the win. Nobody sits out twice.
 - Equal wins are decided by the wins of the rivals each player met, then by the duel between them, then by rating.
 - Whoever is not ready three minutes after the pairing loses that duel.
-- In a best of three, players take turns hosting and may change fighters after every duel.
+- Players may change fighters between duels. The first to check in opens the room. The server runs the fight.
 
 ### What players see
 
-- **Create cup** asks for a name and a start time. The link opens the cup with its list of players. Whoever created it starts it.
-- One page shows the current pairing, a **Fight** button that opens the right room, the table and the finals. It updates by itself, and spectators can open it too.
-- The winner gets a full-screen victory animation and a small crown next to their name until the next cup.
+Choose **Ranked → Invite cups**, enter a name and an optional earliest start, then copy the link. The organizer starts the draw when at least four players have joined. Each table shows the current opponent, time to check in, standings, previous results, semifinal pairings when applicable and the champion. Return to the table after each fight. If the service restarts, open the same link to resume the draw.
 
 ### Implementation
 
-Two more tables, cups and their players. Pairings and the table follow from the stored ranked results. A cup survives a restart of the server. The rooms are ranked rooms that only the two paired accounts can enter.
+[competition.py](../deploy/competition.py) stores memberships and a draw in SQLite. Each duel in a series gets a new fixture. Only the two assigned accounts can play it. The ranked result and advancement commit together. Duplicate result IDs cannot advance a series twice. If only one person checks in by the deadline, that person advances. A double absence yields no group win. A final with nobody present waits for someone to return. A server interruption never awards a win.
 
-Test the pairings for every number from 4 to 16: nobody meets twice, no second free win, a player who leaves, a missing player, and equal wins.
-
-**Done when** eight people finish a cup from one link and nobody has to ask who plays whom.
+The [competition tests](../test/competition.py) exercise all sizes, byes, no-shows, a persisted eight-person bracket, authorized rooms, duplicate results and season transitions. Validate the flow with people before scheduling a regular cup.
 
 ## Seasons
 
-- A season lasts two months. At the end the first three keep a mark next to their name, and every rating moves halfway back to 1000.
-- Until the first season starts, the leaderboard keeps saying **Trial season**. Rules and fighters may still change.
-- Bring Merve in line first. Afterwards change fighters only between seasons, except for real mistakes.
+The ladder stays in trial mode until the operator sets `DUEL_SEASON_START` to an epoch second in UTC. Every two calendar months the next ranking operation archives players with at least ten counted duels. The archive marks the first three. Ratings move halfway toward 1000 and placement counts restart. Earlier edits trigger a rebuild. The archive retains empty seasons. Start the first season with a clean competition history, keeping test accounts and match data in a separate state directory.
 
 ## Not now
 
@@ -71,6 +59,6 @@ Test the pairings for every number from 4 to 16: nobody meets twice, no second f
 | --- | --- |
 | Ranked Team Duel | Needs four people at once and a second rating |
 | Matching by rating | With few people online it only makes everyone wait. Beating a weaker player already gives fewer points |
-| Coins as a prize | Coins follow from experience, which the browser still reports. See [step 2 of fair play](fair-play.md#2-progress-and-goods) |
+| Coins as a prize | The pilot uses XP-based earnings only. See [step 2 of fair play](fair-play.md#2-progress-and-goods) |
 | Banning fighters in cups | Try the same fighter for both first |
 | Prizes of real value | The server decides ranked duels since v0.17.0, but it cannot tell a program that presses the buttons from a good player |

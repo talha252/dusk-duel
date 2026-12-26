@@ -135,6 +135,9 @@ def main():
         for suite in ("picks082", "hud082", "latency082", "progress08", "cast094", "signup095", "intro105", "market103", "aim120"):
             run("node", f"test/{suite}.cjs")
         run(sys.executable, "test/guests100.py")
+        for suite in ("competition", "authority190", "receipts", "ladder"):
+            run(sys.executable, f"test/{suite}.py")
+        run("node", "test/receipts.cjs")
         run(sys.executable, "test/directory084.py")
         run(sys.executable, "test/reconnect082.py")
         run(sys.executable, "test/profile08.py")
@@ -146,6 +149,7 @@ def main():
         run("node", "test/first096.cjs")
         run(sys.executable, "test/relay05.py")
         run(sys.executable, "test/check05.py", "--all")
+        run(sys.executable, "test/check05.py", "--judged", "lobby084.cjs")
     run_together(jobs)
     print("All selected checks passed.")
 

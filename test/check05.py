@@ -19,8 +19,8 @@ sys.path.insert(0, str(ROOT / "deploy"))
 from rooms import application, joins, ORIGIN
 
 
-async def check(scripts):
-    runner = web.AppRunner(application(), access_log=None)
+async def check(scripts, judged=False):
+    runner = web.AppRunner(application(local_practice=not judged), access_log=None)
     await runner.setup()
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
@@ -29,6 +29,8 @@ async def check(scripts):
         port = listener.getsockname()[1]
         await web.SockSite(runner, listener).start()
         env = dict(os.environ, DUEL_TEST_PORT=str(port), DUEL_TEST_ORIGIN=ORIGIN)
+        if judged:
+            env["DUEL_JUDGED"] = "1"
         async def run(script):
             proc = await asyncio.create_subprocess_exec(
                 "node", str(ROOT / "test" / script), cwd=ROOT, env=env,
@@ -68,8 +70,11 @@ async def check(scripts):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--judged", action="store_true", help="Use the full server referee for lobby084.cjs")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--all", action="store_true", help="Run all cases, up to four concurrently")
     group.add_argument("script", nargs="?", choices=CASES, default=CASES[0])
     args = parser.parse_args()
-    raise SystemExit(asyncio.run(check(CASES if args.all else (args.script,))))
+    if args.judged and (args.all or args.script != "lobby084.cjs"):
+        parser.error("--judged runs with lobby084.cjs")
+    raise SystemExit(asyncio.run(check(CASES if args.all else (args.script,), args.judged)))

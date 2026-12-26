@@ -1,6 +1,6 @@
 # Roadmap
 
-What comes next. Released versions are in the [changelog](../CHANGELOG.md).
+The pre-launch build combines all three review branches. The [candidate notes](../CHANGELOG.md) describe local changes. Publishing and the first competitive season remain separate decisions.
 
 ## Now
 
@@ -14,11 +14,12 @@ What comes next. Released versions are in the [changelog](../CHANGELOG.md).
 
 | Topic | What players get | Waits for |
 | --- | --- | --- |
-| [Fair play](fair-play.md) | XP, coins, purchases and all online matches that nobody can fake | Ranked duels, and the XP, coins and purchases of accounts, built in v0.17.0 and v0.18.0 |
-| [Cups](competitive.md#cups) | A tournament for 4 to 16 players from one link | A first cup by hand |
-| [Seasons](competitive.md#seasons) | A fresh start for the ratings every two months | A few weeks of ranked duels and a fairer Merve |
-| Aimed skills | Fan Volley, Recoil Shot, Firestarter and Quarterly Targets aimed with the same drag as the bow | Players who like aiming the bow. Start with Quarterly Targets, which aims only once |
-| [Code cleanup](cleanup.md) | Nothing visible. Fewer conflicts between changes, and smaller files | – |
+| [Fair play](fair-play.md) | Verified solo and server-run multiplayer awards | Cross-engine and device checks for the private pilot |
+| [Cups](competitive.md#cups) | Invite 4–16 players and advance from ranked results | Built for testing. Run one 4–8 person pilot |
+| [Seasons](competitive.md#seasons) | Two calendar months, top three and a soft rating reset | Simulated. Leave the trial ladder on until balance and participation justify placements |
+| Aimed skills | Try Quarterly Targets in Training. Evaluate Fan Volley, Recoil Shot and Firestarter after the first session | Touch feedback |
+| [Code cleanup](cleanup.md) | Pairing and screen setup are separate, as are relay admission and forwarding | Check private host integrations on a test host |
+| Gallery | Watch public duels from each fighter’s camera | Verify mobile readability and capacity on the target server |
 
 ## Questions for play tests
 
@@ -40,10 +41,10 @@ These need people and physical devices. Simulated players and emulated phones ca
 
 ## Decisions
 
-- Combat runs at 60 ticks per second on the host, and on the server in ranked duels. Arenas change scenery and sound only.
+- The shared combat engine runs at 60 ticks per second in solo play and on the server for online matches. Arenas change scenery and sound only.
 - Online rooms use base stats unless the host selects **Full upgrades**. Ranked duels always use base stats, so nothing bought makes a fighter stronger there.
 - Solo play works offline. Online play and account saves need the server.
-- The server decides ranked duels. Elsewhere the host's browser decides hits, and clients report their progress, so those results are no basis for prizes. The [fair play plan](fair-play.md) changes that step by step.
+- Account XP requires a verified result. Offline guest saves stay local. See [fair play](fair-play.md).
 - A rematch keeps the room and needs the agreement of everyone. A lost connection has 15 seconds to return.
 
 ## Not planned

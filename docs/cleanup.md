@@ -24,14 +24,9 @@ In `deploy/profiles.py`, signing in, changing the passphrase, saving and signing
 
 `takeSnapshot()` in `src/match/snapshots.js` now has one check each for players, arrows, traps and effects. `test/snapshots180.cjs` feeds them broken snapshots, which guards against a manipulated host.
 
-## Waits for the server
+## Integration checks
 
-The hosted game adds lines of its own to some files. Git follows a file that moves, but not lines that move into another file. These steps would stop the next update on the server, so its side has to change first.
-
-| | Change | Waits for |
-| --- | --- | --- |
-| **5** | `joining.js` with `pair()` to `checkReady()`, 190 lines of `src/main.js` | The hosted game's additions there, which move into the public game first |
-| **13** | `duel()` in `deploy/rooms.py`: one function per request, and pairing apart from passing messages on. `test/directory084.py` and `test/reconnect082.py` prove it | The hosted game's additions in `duel()` |
+The candidate moves pairing, confirmed choices and the ready barrier into [pairing.js](../src/online/pairing.js). The screen stays in [main.js](../src/main.js). In [rooms.py](../deploy/rooms.py), `duel()` admits and pairs sockets and `Connection.forward()` handles messages. Check private server additions against those boundaries on a separate test host before deploying. Keep private integrations outside this repository.
 
 ## When you split a file
 
