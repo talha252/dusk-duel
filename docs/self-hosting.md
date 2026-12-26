@@ -46,7 +46,9 @@ To try a match, open the address on two devices or in two browser profiles, host
 | JSON `POST /duel?profile=1&record=1` | [Match records](architecture.md#match-records) of up to 600 KB. If your proxy limits request bodies, allow that much |
 | JSON `POST /duel?profile=1` | Registration, sign-in, save, session check and sign-out |
 
-The visible lobby sends `{"op":"browse","version":18}` every five seconds with `Content-Type: application/json` and no cookies. Preserve `Cache-Control: no-store` on responses. The relay limits browsing to 120 requests per IP per minute, separately from joins and saves.
+The visible lobby sends `{"op":"browse","version":18}` every five seconds with `Content-Type: application/json` and no cookies. Preserve `Cache-Control: no-store` on responses. The relay limits browsing to 480 requests per IP per minute, separately from joins and saves.
+
+The relay holds 64 connections to rooms at once, and a quarter of them from one IP. Set `DUEL_PLAYERS` to change the total. Each connection needs an open file, so allow the service about 120 files more than that. In a test on one core of a cloud computer, 100 ranked duels or 200 other relayed duels used the whole core. The relay is one process and cannot use a second one.
 
 For a proxy on the same machine, replace the example origin below with the exact browser origin, including any nonstandard port and no trailing slash.
 

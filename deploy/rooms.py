@@ -16,6 +16,8 @@ else:
 ORIGIN = os.environ.get("DUEL_ORIGIN") or "https://duel.021c3e6c.nip.io"
 ROOM_TTL = 15*60
 MATCH_TTL = 3*3600
+# Connections to rooms. One address may hold a quarter, since a school or a phone network shares one.
+PLAYERS = int(os.environ.get("DUEL_PLAYERS") or 64)
 BOARD = web.AppKey("matches", directory.Directory)
 LADDER = web.AppKey("ladder", ranked.Ladder)
 
@@ -52,10 +54,10 @@ def allowed(ip):
     for key in list(joins):
         if now-joins[key][0] > 60:
             joins.pop(key, None)
-    if sum(counts.values()) >= 64 or counts[ip] >= 8 or len(joins) >= 2048:
+    if sum(counts.values()) >= PLAYERS or counts[ip] >= PLAYERS//4 or len(joins) >= 2048:
         return False
     old,n = joins.get(ip,(now,0))
-    if n>=24:
+    if n>=96:
         return False
     joins[ip] = (old,n+1)
     return True
