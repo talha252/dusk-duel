@@ -10,10 +10,10 @@ const port = Number(process.env.DUEL_TEST_PORT);
 const origin = process.env.DUEL_TEST_ORIGIN;
 assert.ok(Number.isInteger(port) && port > 0 && port <= 65535, 'Use python3 test/check05.py');
 const html = fs.readFileSync(path.join(__dirname, '../dist/index.html'), 'utf8')
-const protocol = Number(html.match(/networkVersion=(\d+)/)[1]);
   .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
   .replace(/<script>!\s*\/\*\*[\s\S]*?<\/script>/, '')
   .replace(/src="data:image\/[^"]+"/gi, 'src=""');
+const protocol = Number(html.match(/networkVersion=(\d+)/)[1]);
 const clients = [], errors = [];
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let now = 1000;
