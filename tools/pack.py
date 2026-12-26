@@ -16,6 +16,7 @@ s = (src / 'template.html').read_text()
 sys.path.insert(0, str(root / 'deploy'))
 sys.dont_write_bytecode = True
 import guests  # noqa: E402
+import reconnect  # noqa: E402
 wrong = [f"{g.get('name')}: {why}" for g in guests.GUESTS if (why := guests.problem(g))]
 assert not wrong, wrong
 made = json.dumps(guests.GUESTS, separators=(',', ':'))
@@ -24,7 +25,7 @@ made = json.dumps(guests.GUESTS, separators=(',', ':'))
 helpers = ('arms', 'moves', 'goods')
 # Later files use what earlier ones define, so the order matters.
 modules = [src / (name + '.js') for name in """
-combat/roster combat/engine online/reconnect online/online combat/modes
+combat/roster combat/bot combat/techniques combat/engine online/reconnect online/online combat/modes
 arenas/arena arenas/bosphorus arenas/winter arenas/frontier arenas/dragon arenas/sakura arenas/cappadocia
 arenas/egypt arenas/fjord arenas/rooftop arenas/sumela arenas/school arenas/forge
 fighters/people fighters/arms fighters/moves fighters/goods fighters/fighters scene/software fighters/victory
@@ -46,7 +47,7 @@ twice = {name for name in names if names.count(name) > 1}
 assert not twice, f'Rename one of the functions that share a name: {twice}'
 a, b = s.index('// World units are metres.'), s.index('</script>\n<!-- LICENSES')
 # The name above each file's lines tells test/lint.cjs, and anyone who reads the page, where a line comes from.
-s = s[:a] + f"const gameVersion='{version}',madeFighters={made};\n" + '\n;\n'.join(
+s = s[:a] + f"const gameVersion='{version}',networkVersion={reconnect.VERSION},madeFighters={made};\n" + '\n;\n'.join(
     f'// {p.relative_to(root).as_posix()}' + ' for fighters.js' * (p.stem in helpers) + f'\n{p.read_text()}' for p in modules) + '\n' + s[b:]
 
 def replace(old, new):
