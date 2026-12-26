@@ -3,6 +3,7 @@
 let replayRun=null,replayView=null;
 const replaySpeeds=[.1,.25,.5,1,2,4];
 function watchFight(file,seat=file?.seat===1?1:0){
+ if(!isDeveloper()){toast('Replays are for developer accounts. Sign in with one, then open this again.');return}
  if(!ensureWorld())return;
  const real=studyReplay(file); // throws before it changes anything
  replayView={file,real,shown:real,plan:null,values:changedValues(),speed:1,tab:'',all:false};

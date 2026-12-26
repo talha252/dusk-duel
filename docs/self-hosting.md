@@ -87,6 +87,18 @@ Saves and statistics stay valid across versions.
 - **Ranked duels.** The table `ranked` in `profiles.sqlite3` holds every ranked result with both account numbers, fighters, score, host and time. Ratings are calculated from it. It stays when an account is deleted, without the name. A duel with the state `disputed` counts for nobody until you set `ok` or `dropped`.
 - **Feedback.** `duel-notes.json` in the same folder holds the newest 500 texts that players sent with the [Feedback](player-guide.md#feedback) link, each under its version. No request returns them, so read the file on the server. A player may write something personal, so keep it as private as the saves.
 
+### Developer accounts
+
+The game shows [replays](balance.md#watch-a-replay) only to accounts with the role `developer`. The page learns the role from the server, but it runs in the player's browser, so the role hides the tools and protects no secret. The admin panel of the hosted game sets it. Elsewhere, also on the test version with its own accounts, set it in the database while the game runs. The player sees it after loading the page again:
+
+```sh
+python3 -c "import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); print(db.execute('UPDATE players SET role=? WHERE name=?',('developer',sys.argv[2])).rowcount); db.commit()" profiles.sqlite3 PLAYER_NAME
+```
+
+It prints `1` when the account exists. Use `None` in place of `'developer'` to take the role away.
+
+### Sign-in
+
 Accounts have [name and passphrase limits](player-guide.md#saves-and-devices) and no reset flow. The service stores a salted scrypt verifier and hashes session tokens. Secure, HttpOnly, SameSite=Strict cookies apply to `/duel` for up to 30 days. Exclude credentials, cookies and request bodies from logs.
 
 To test sync, equip an unlocked item on a test account. Wait for **Synced**, sign in from a second browser profile and check the item. Sign out on both devices.

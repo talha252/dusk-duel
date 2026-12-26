@@ -203,14 +203,18 @@ async function testMark(){
  // Values and replays work there. The live address keeps its rules, whatever another browser says.
  const tools=script+`
  world={draw(){},collision(){},place(){return true}};
- window.t={openTestTools,startSolo,menu,frame,get run(){return sim},get last(){return lastFight},get replay(){return replayRun},get note(){return rulesNote()},draw(){frame(lastFrame+16)},fight(){while(sim.g.stage!=='over')sim.tick([]);frame(lastFrame+16)},
+ window.t={openTestTools,watchFight,role(role){playerAccount={name:'Tester',revision:1,role}},startSolo,menu,frame,get run(){return sim},get last(){return lastFight},get replay(){return replayRun},get note(){return rulesNote()},draw(){frame(lastFrame+16)},fight(){while(sim.g.stage!=='over')sim.tick([]);frame(lastFrame+16)},
    pick(a,b){selectFighter(a);sparring=b},drift:()=>skillById.drift.damage,
    agree(values,host){picks=[1,0];me=host?0:1;link={host,send(m){this.sent=m}};confirmPick(0);const {sent}=link;
      agree({version:networkVersion,cast:castMark,hero:0,venue:0,format:'classic',upgraded,level:0,values});link=null;return sent.values},
    end(){sim.g.score=[1,0];sim.g.players[1].hp=0;for(let n=0;n<600&&mode==='match';n++)frame(lastFrame+16)}};
 `;
  const t=open('test-duel.invalid',tools),at=id=>t.document.getElementById(id),text=()=>at('panel').textContent;
- at('testMark').click();at('tuneHero').value='4';at('tuneHero').onchange({target:at('tuneHero')});
+ // Replays are for developers, on the test address too.
+ for(const role of [undefined,'player']){
+   t.t.role(role);at('testMark').click();assert(!at('watchLast')&&at('tuneHero'));t.t.watchFight(null);assert(!t.t.replay)
+ }
+ t.t.role('developer');at('testMark').click();at('tuneHero').value='4';at('tuneHero').onchange({target:at('tuneHero')});
  const slider=t.document.querySelector('[data-value="drift.damage"]');
  slider.value='16';slider.dispatchEvent(new t.Event('input'));
  assert(text().includes('Drift · Damage 16 instead of 20'));assert.equal(t.t.drift(),16);assert(at('watchLast').disabled);
@@ -240,6 +244,7 @@ async function testMark(){
  same(t.t.agree(undefined,true),{'drift.damage':16});
  assert.equal(t.t.agree({'drift.damage':25},false),undefined);assert.equal(t.t.drift(),25);t.t.menu();assert.equal(t.t.drift(),16);
  at('testMark').click();at('tuneReset').click();assert.equal(t.t.note,'');
+ t.t.role();t.t.startSolo('classic');t.t.end();assert(!at('watchThis'));t.t.menu();t.t.role('developer');
  t.t.startSolo('classic');t.t.end();
  assert.equal(t.document.querySelectorAll('.feedback button').length,11);assert(at('watchThis'));t.t.menu();
  // Watching in the middle of a World Tour would end it. The test tools still have the fight.
