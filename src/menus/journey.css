@@ -19,7 +19,8 @@
 .arenaHeading .eyebrow{margin:0}
 #panel label.sceneryChoice{margin:0;display:flex;gap:8px;justify-content:space-between;color:#dae6e6;font-size:13px}
 #panel .sceneryChoice select{width:auto;min-height:38px;margin:0;font:700 14px DM,sans-serif;padding:5px 10px;border-radius:5px;color:#ffdda7;background:#0b1d2a;border:1px solid #9b875f}
-#countries{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+/* Leave room for Cappadocia without letting the last column cover the match settings. */
+#countries{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(15%,86px),1fr));gap:6px}
 #countries button,.switch button{font-size:14px;font-weight:700;padding:9px 1px;color:#c9d4d9;background:#07131c91;border:1px solid #87a2ad42;border-radius:4px}
 #countries button{display:flex;gap:5px;flex-direction:column;line-height:1.25}
 #countries svg{width:31px;height:31px;stroke-width:1.65}
