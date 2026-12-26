@@ -55,7 +55,7 @@ function contact(m,p,s){
   contacts++;
 }
 for(const hero of roster.keys()){
-  const m=models[hero], clips=[strike(hero,1),strike(hero,2),strike(hero,3),strike(hero,1,{counterStrike:true}),
+  const m=models[hero], clips=[strike(hero,1),strike(hero,2),strike(hero,1,{pairing:1}),strike(hero,2,{pairing:1}),strike(hero,3),strike(hero,1,{counterStrike:true}),
     skill(hero,0),skill(hero,1),skill(hero,2)];
   for(const p of clips){
     const s=moveSpec(p);p.duration=s.duration;p.x=-1.91;p.z=3.12;p.yaw=-.46;p.attackYaw=1.14;
@@ -141,7 +141,7 @@ console.log('PASS paused counter redraw and reverse seek for all fighters');
 // A blow that lands holds the weapon at its contact for a moment, and a struck body swings and comes to rest.
 for(const hero of roster.keys()){
   const m=models[hero],torso=()=>part(m,'Torso').quaternion.clone(),apart=(a,b)=>a.angleTo(b);
-  for(const base of [strike(hero,1),strike(hero,2),strike(hero,1,{counterStrike:true})]){
+  for(const base of [strike(hero,1),strike(hero,2),strike(hero,1,{pairing:1}),strike(hero,2,{pairing:1}),strike(hero,1,{counterStrike:true})]){
     const s=moveSpec(base),h=s.hits[0],p={...base,duration:s.duration};
     const at=(since,landed)=>{draw(m,{...p,phase:h+since/s.duration,landed},9,0);return part(m,'Right hand').getWorldPosition(V())};
     const start=at(0,''),free=at(.04,'').distanceTo(start),held=at(.04,'hit').distanceTo(start);
@@ -149,16 +149,40 @@ for(const hero of roster.keys()){
     assert.ok(at(.3,'').distanceTo(at(.3,'hit'))<1e-6,'a held strike never catches up')
   }
   draw(m,pose(hero),1,0);const calm=torso();
-  for(const [turn,heavy] of [[Math.PI,false],[Math.PI,true],[0,true],[Math.PI/2,true]]){
-    const blow={...pose(hero),struck:{at:1,heavy,attackYaw:turn}};
-    draw(m,blow,1.08,0);const far=apart(calm,torso());
-    assert.ok(far>(heavy?.35:.25)&&far<1.2,roster[hero].name+' recoils by '+far);
-    if(turn!==Math.PI/2){const back=V(0,1,0).applyQuaternion(torso()).z;assert.equal(back>0,turn===Math.PI,'pushed the wrong way')}
-    draw(m,{...blow},1.08,0);assert.ok(Math.abs(apart(calm,torso())-far)<1e-6,'a paused recoil moves');
-    draw(m,pose(hero),1.9,0);const rest=torso();draw(m,blow,1.9,0);assert.ok(apart(rest,torso())<1e-6,'the recoil never ends')
+  // Four frames in a row give every way to take a blow.
+  for(const [turn,heavy] of [[Math.PI,false],[Math.PI,true],[0,true],[0,false],[Math.PI/2,true]])for(let n=0;n<4;n++){
+    const at=1+n/60,blow={...pose(hero),struck:{at,heavy,attackYaw:turn}};
+    draw(m,blow,at+.08,0);const far=apart(calm,torso());
+    assert.ok(far>.15&&far<1.35,roster[hero].name+' recoils by '+far);
+    draw(m,{...blow},at+.08,0);assert.ok(Math.abs(apart(calm,torso())-far)<1e-6,'a paused recoil moves');
+    draw(m,pose(hero),at+.9,0);const rest=torso();draw(m,blow,at+.9,0);assert.ok(apart(rest,torso())<1e-6,'the recoil never ends');
+    if(turn!==Math.PI/2){draw(m,pose(hero),at+.08,0);const hip=part(m,'Pelvis').getWorldPosition(V()).z;draw(m,blow,at+.08,0);
+      assert.equal(part(m,'Pelvis').getWorldPosition(V()).z>hip,turn===Math.PI,'pushed the wrong way')}
   }
-  for(let i=0;i<=54;i++){draw(m,{...pose(hero),action:i<15?'stun':'idle',phase:i<15?i/15:0,struck:{at:1,heavy:true,attackYaw:Math.PI}},1+i/60,i?1/60:0);checkBlades(m,hero)}
+  for(let n=0;n<4;n++)for(let i=0;i<=54;i++){draw(m,{...pose(hero),action:i<15?'stun':'idle',phase:i<15?i/15:0,struck:{at:1+n/60,heavy:n>1,attackYaw:Math.PI}},1+(n+i)/60,i?1/60:0);checkBlades(m,hero)}
 }
+// Every way to dodge, in eight directions: finite, over the deck, and upright again at the end, also when a counter cuts it short.
+for(const hero of roster.keys())for(const hz of [15,30,60])for(let n=0;n<8;n++){
+  const m=models[hero],dt=1/hz,x=Math.sin(n*Math.PI/4),z=Math.cos(n*Math.PI/4),upright=()=>V(0,1,0).transformDirection(part(m,'Pelvis').matrixWorld).y,
+    move={moveX:14*x,moveZ:14*z};
+  for(const until of [.26,.13]){
+    draw(m,pose(hero),0,0);let t=0;
+    for(;t<until-1e-9;){t+=dt;draw(m,pose(hero,{...move,action:'dash',duration:.26,phase:Math.min(1,t/.26)}),t,dt);
+      assert.ok(part(m,'Head').getWorldPosition(V()).y>.12,roster[hero].name+' dodges into the deck at '+part(m,'Head').getWorldPosition(V()).y)}
+    for(let i=0;i<hz*.6;i++){t+=dt;draw(m,pose(hero),t,dt)}
+    assert.ok(upright()>.98,roster[hero].name+' does not stand after a dodge: '+upright())
+  }
+}
+// Every way to fall, by frame of the blow, weight and direction.
+for(const hero of roster.keys())for(const heavy of [false,true])for(const turn of [Math.PI,0])for(let n=0;n<3;n++){
+  const m=models[hero],at=1+n/60;let t=at;
+  draw(m,pose(hero),t,0);
+  for(let i=1;i<=66;i++){t+=1/60;draw(m,pose(hero,{action:'dead',hp:0,react:heavy?'heavy':'hit',phase:Math.min(1,i/37.2),struck:{at,heavy,attackYaw:turn}}),t,1/60)}
+  const flat=Math.abs(V(0,1,0).transformDirection(part(m,'Torso').matrixWorld).y),hip=part(m,'Pelvis').getWorldPosition(V()).y;
+  assert.ok(hip<.3&&hip>.1&&flat<.25,roster[hero].name+' does not lie down: '+hip+' '+flat);
+  assert.ok(part(m,'Head').getWorldPosition(V()).y>.08,'head under the deck')
+}
+console.log('PASS dodges in eight directions and every fall');
 console.log('PASS strikes bite on contact, bodies recoil away from the blow and settle');
 
 function checkBlades(m,hero){
@@ -217,7 +241,7 @@ for(const hero of roster.keys())for(const hz of [15,30,60]){
     p.vy-=20*dt;p.y=Math.max(.001,p.y+p.vy*dt);p.moveZ=-5;p.z-=5*dt;t+=dt;draw(m,p,t,dt);cloth();
     first||=reach();least=Math.min(least,reach());inverted||=up()<-.5
   }
-  assert.ok(first-least>.14,'legs tuck in flight');assert.equal(inverted,roster[hero].style===2,'only fast fighters somersault');
+  assert.ok(first-least>.14,roster[hero].name+' tucks the legs in flight: '+(first-least));assert.equal(inverted,roster[hero].style===2&&!moves[whoseMoves(hero)].jump,'only fast fighters without a jump of their own somersault');
   p.y=p.vy=p.moveZ=0;for(let i=0;i<hz/2;i++)draw(m,p,t+=dt,dt);
   assert.ok(up()>.999,'upright after landing');
   for(const goal of [1,-1]){

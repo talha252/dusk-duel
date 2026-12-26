@@ -14,7 +14,7 @@ ORIGIN = "https://127.0.0.1:8443"
 
 class LocalPlay(AioHTTPTestCase):
     async def get_application(self):
-        return serve.application(ORIGIN)
+        return serve.application(ORIGIN, local_practice=True)
 
     async def test_only_game_served(self):
         page = await self.client.get("/")

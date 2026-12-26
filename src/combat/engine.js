@@ -105,6 +105,7 @@ function createDuel(pair=[0,1],builds=[],watch=null){
  const dist=(a,b)=>len(a.x-b.x,a.z-b.z);
  const rival=p=>g.players[p.target];
  function reset(){
+   if(g.tour)g.stop=Math.max(...g.score);
    g.stage='ready'; g.count=2.75; g.clock=75; g.winner=-1; g.arrows=[]; g.traps=[]; g.fx=[];
    pressed=[];guardDown=[];queues=heroes.map(()=>({}));past=heroes.map(()=>[]);orbit=[];
    lag=heroes.map(()=>0);held=[];tapped=[];lifted=[];
@@ -119,7 +120,7 @@ function createDuel(pair=[0,1],builds=[],watch=null){
    opponents=g.players.map(p=>g.players.filter(q=>teamOf(q.i)!==teamOf(p.i)))
  }
  reset();
- const bot=createBot({g,team,teamOf,stats,ability,dist,rival,canCast,
+ const bot=createBot({g,team,teamOf,stats,ability,dist,rival,canCast,random:watch?.random,
    brain:i=>brains[i],past:i=>past[i],opponents:i=>opponents[i]});
  const face=(p,o)=>p.yaw=Math.atan2(p.x-o.x,p.z-o.z);
  function retarget(p,swap=false){
@@ -584,7 +585,10 @@ function createDuel(pair=[0,1],builds=[],watch=null){
    const im=Math.max(1,len(side,forward)),
      ax=(side*Math.cos(p.yaw)-forward*Math.sin(p.yaw))/im,az=(-side*Math.sin(p.yaw)-forward*Math.cos(p.yaw))/im;
    if((p.action==='idle'||p.action==='guard'||p.action==='draw')&&!buffered&&canCast(p,a.skill)){
-     cast(p,a.skill,side);was=0
+     cast(p,a.skill,side);was=0;
+     // The dummy trial uses a separate field so a previous Bow swipe never rotates a skill.
+     if(watch?.trainingAim&&p.i===0&&s.skills[p.skill].id==='quarters'&&Number.isFinite(a.skillAim))
+       p.attackYaw=p.yaw-clamp(a.skillAim,-maxAim,maxAim)
    }
    const dodge=!chord&&(a.dash===true||buffered)&&dodgeReady(p);
    if(p.action==='guard'){
@@ -687,7 +691,7 @@ function createDuel(pair=[0,1],builds=[],watch=null){
        p.moveX=p.moveZ=p.rooted=p.counter=0
      }
      g.count-=h;
-     if(g.count<=0){if(Math.max(...g.score)>=2)g.stage='over';else {g.round++;reset()}}
+     if(g.count<=0){if(Math.max(...g.score)>=(g.tour?5:2))g.stage='over';else {g.round++;reset()}}
      return
    }
    g.clock=Math.max(0,g.clock-h);

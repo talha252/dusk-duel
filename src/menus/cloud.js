@@ -1,5 +1,6 @@
 // A guest and a signed-in player have separate save slots, even on a shared phone.
 const careerKey='dusk.career.v1',streakKey='dusk.duel.survival.v1';
+const localPage=['localhost','127.0.0.1'].includes(location.hostname);
 let playerAccount=null,cloudBusy=null,unsaved=false,conflict=null,cloudWarning='',bestRecord=0;
 // saveBlocked waits for the player's choice. lastSent recognizes our own save when its answer gets lost.
 let saveBlocked=false,saveRetry,lastSent='';
@@ -29,7 +30,7 @@ function guestData(){
  const lessons=stored(lessonRecord);
  return {career:stored(careerKey),lessons:Array.isArray(lessons)?lessons:[],best:stored(streakKey),looks:stored(looksKey)}
 }
-function accountStatus(){return playerAccount?playerAccount.name+' · '+(saveBlocked?'Check save':unsaved||cloudBusy?'Saving…':'Synced'):'Sign in'}
+function accountStatus(){return playerAccount?playerAccount.name+' · '+(saveBlocked?'Check save':unsaved||cloudBusy?'Saving…':typeof pendingReceipts!=='undefined'&&[...pendingReceipts.values()].some(p=>p.name===playerAccount.name)?'XP pending':'Synced'):'Sign in'}
 function refreshCareer(){
  label($('careerSummary'),careerSummary());
  label($('accountLabel'),accountStatus());
@@ -49,15 +50,18 @@ function saveCareer(){
  refreshCareer()
 }
 function bestWave(value=0){
+ if(playerAccount)return Math.max(value,bestRecord); // A verified Survival claim records the account best.
  if(value>bestRecord){bestRecord=value;saveCareer()}
  return bestRecord
 }
+// The owner gives this role in the admin panel. It hides the tools for development. A changed page could still show them, so they hold no secrets.
+const isDeveloper=()=>localPage||playerAccount?.role==='developer';
 const canSync=()=>location.protocol==='https:'&&typeof fetch==='function';
 async function accountRequest(op,fields={}){
  const signal=new AbortController(),timer=setTimeout(()=>signal.abort(),12000);
  try{
-   const r=await fetch('/duel?profile=1',{method:'POST',keepalive:op==='save',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',signal:signal.signal,body:JSON.stringify({op,...fields})});
-   const data=await r.json();
+   const r=await fetch('/duel?profile=1'+(op==='claim'?'&receipt=1':''),{method:'POST',keepalive:op==='save',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',signal:signal.signal,body:JSON.stringify({op,...fields})});
+   const data=await r.json().catch(()=>({}));
    if(r.ok)return data;
    if(op==='save'&&r.status===409)conflict=data;
    throw Object.assign(Error(({400:op==='password'?'Use at least 10 characters, and not the current passphrase.':'Check your name and passphrase.',401:op==='save'?'Session ended. Sign in again to save.':op==='password'?'Session ended. Sign in again first.':'Name or passphrase did not match.',403:'The current passphrase did not match.',409:op==='save'?'Another device saved changes. Choose which progress to keep.':'Name taken. Try another.',429:'Too many requests. Try again in a minute.',503:'Many players are signing in right now. Try again in a moment.'})[r.status]||'Account service unavailable.'),{status:r.status})
@@ -94,17 +98,20 @@ function flushProfile(){
  });
  return cloudBusy
 }
-window.addEventListener('online',()=>flushProfile());
+window.addEventListener('online',()=>{flushProfile();if(typeof flushReceipts==='function')flushReceipts()});
 window.addEventListener('beforeunload',event=>{
  if(unsaved||cloudBusy){event.preventDefault();event.returnValue=true}
 });
 function setAccount(data){
- playerAccount=data?.name?{name:data.name,revision:data.revision}:null;
+ playerAccount=data?.name?{name:data.name,revision:data.revision,role:data.role}:null;
  cloudWarning='';conflict=null;unsaved=saveBlocked=false;clearTimeout(saveRetry);
  const kept=playerAccount&&stored(pendingKey());
  restoreProfile(kept?.data||data?.data||guestData());
  // The tab closed before this reached the server. If another device saved since, the player still chooses.
- if(kept?.data){playerAccount.revision=kept.revision;lastSent=kept.sent;unsaved=true;flushProfile()}
+ if(kept?.data){
+   if(data.data&&typeof updateAward==='function')updateAward(data.data);
+   playerAccount.revision=kept.revision;lastSent=kept.sent;unsaved=true;flushProfile()}
+ if(typeof restoreReceipts==='function')restoreReceipts()
 }
 async function bootCareer(){
  setAccount(null);
@@ -154,9 +161,11 @@ function openAccount(back=hideModal,create=false){
  const again=()=>openAccount(back,create);
  const exit=()=>{refreshCareer();back()};
  if(playerAccount&&!cloudWarning?.startsWith('Session ended')){
-   const change=conflict?'<p>Loading the server save discards changes in this tab. Keeping this tab replaces the server save.</p>'+action('loadLatest','Load server save')+action('keepLocal','Keep this tab',true):cloudWarning?action('retrySave','Retry save'):'';
-   modal('Your account','<p id="accountDetail"></p><p class="sub">Sign in on another device with the same name and passphrase. Signing out returns to this browser’s guest save.</p><div class="error" role="alert" id="accountError"></div>'+change+action('accountBack','Back')+action('inviteCopy',icon('copy')+'Copy invite link',true)+action('changePass','Change passphrase',true)+action('signOut','Sign out',true),back);
+   const pending=typeof pendingReceipts!=='undefined'&&[...pendingReceipts.values()].some(item=>item.name===playerAccount.name);
+   const change=conflict?'<p>Choose which equipment and lesson changes to keep. Verified XP and purchases stay with your account.</p>'+action('loadLatest','Load server save')+action('keepLocal','Keep this tab',true):cloudWarning?action('retrySave','Retry save'):'';
+   modal('Your account','<p id="accountDetail"></p><p class="sub">Sign in on another device with the same name and passphrase. Signing out returns to this browser’s guest save.</p><div class="error" role="alert" id="accountError"></div>'+change+(pending?action('retryReceipts','Retry pending XP',true):'')+action('accountBack','Back')+action('inviteCopy',icon('copy')+'Copy invite link',true)+action('changePass','Change passphrase',true)+action('signOut','Sign out',true),back);
    label($('accountDetail'),accountStatus());label($('accountError'),cloudWarning);
+   if(pending)on('retryReceipts',async()=>{await flushReceipts();if($('accountDetail'))again()});
    on('accountBack',back);
    on('inviteCopy',async()=>{
      const url=inviteLink();
@@ -170,7 +179,7 @@ function openAccount(back=hideModal,create=false){
      if($('accountDetail'))again()
    };
    if(conflict){
-     on('loadLatest',()=>{keepPending();setAccount({...conflict,name:playerAccount.name});exit()});
+     on('loadLatest',()=>{keepPending();setAccount({...playerAccount,...conflict});exit()});
      on('keepLocal',()=>{playerAccount.revision=conflict.revision;retry()})
    }else if(cloudWarning)on('retrySave',retry);
    on('signOut',async()=>{
@@ -187,7 +196,7 @@ function openAccount(back=hideModal,create=false){
  }
  const renew=playerAccount;
  function form(create){
-   modal(create?'Create account':'Sign in','<form id="authForm"><p class="sub">'+(renew?'Your session expired. Sign in to resume saving.':create?'Pick a name and a passphrase. No email needed. Your progress in this browser comes with you. Keep the passphrase safe, since it cannot be reset.':'Load your career, equipment, lessons and best streak. Your guest save stays on this device.')+'</p>'+
+   modal(create?'Create account':'Sign in','<form id="authForm"><p class="sub">'+(renew?'Your session expired. Sign in to resume saving.':create?'Pick a name and a passphrase. No email needed. Your guest save stays on this device. Account XP comes from verified fights. Keep the passphrase safe, since it cannot be reset.':'Load your career, equipment, lessons and best streak. Your guest save stays on this device.')+'</p>'+
     '<label>Player name<input id="playerName" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_\\-]{3,24}" title="3–24 letters, digits, underscores or hyphens">'+(create?'<small>3–24 letters, digits, _ or -</small>':'')+'</label>'+
     '<label>Passphrase<input id="passphrase" type="password" required minlength="10" maxlength="128" autocomplete="'+(create?'new':'current')+'-password" placeholder="At least 10 characters"></label>'+
     '<label class="showPass"><input id="showPass" type="checkbox">Show passphrase</label>'+
@@ -202,7 +211,7 @@ function openAccount(back=hideModal,create=false){
      if(!renew)$('switchAuth').disabled=true;
      try{
        const data=await accountRequest(create?'register':'login',{name:$('playerName').value.trim(),password:$('passphrase').value,...create?{data:profileData()}:{}});
-       if(renew){cloudWarning='';saveBlocked=false;flushProfile()}else setAccount(data);
+       if(renew){cloudWarning='';saveBlocked=false;flushProfile();flushReceipts()}else setAccount(data);
        exit();toast((create?'Welcome, ':'Signed in · ')+data.name)
      }catch(err){
        btn.disabled=false;cancelModal=back;$('closePanel').disabled=false;

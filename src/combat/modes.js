@@ -20,10 +20,11 @@ function versusRoute(kind,host,guest,match){
  const neutral=others[match%others.length];
  return [host,guest,neutral,...others.filter(i=>i!==neutral)]
 }
-function isRoute(route,kind,host,guest,match){
+function isRoute(route,kind,host,guest,match,judged=false){
  if(!Array.isArray(route)||!validVenue(host)||!validVenue(guest)||!['classic','tour'].includes(kind))return false;
  if(kind==='tour'&&host===guest)return false;
  const expected=versusRoute(kind,host,guest,match);
+ if(judged&&kind==='tour')expected.length=5;
  return route.length===expected.length&&expected.every((v,i)=>v===route[i])
 }
 const modeNames={team:'Team Duel',classic:'Classic Duel',tour:'World Tour',survival:'Survival'};
@@ -75,7 +76,7 @@ const dummyHabits={still:'Stands still',guard:'Guards',shoot:'Shoots',walk:'Side
 // Use the same hits and status effects as a duel. Anchor the target after
 // each step and restore health before the next one.
 function trainingDuel(pair,build,instant,habit='still'){
- const {g,tick}=createDuel(pair,[build],{damage:record}),[hero,dummy]=g.players;
+ const {g,tick}=createDuel(pair,[build],{damage:record,trainingAim:true}),[hero,dummy]=g.players;
  const run={g,instant,habit,speed:1,lead:null,last:0,hits:0,combo:0,dps:0,total:0,sources:new Map(),log:[],samples:[]};
  const fighter=roster[hero.hero],names=moveNames(hero.hero);
  // The engine reports each landed hit, even when several arrive on the same tick.

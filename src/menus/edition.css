@@ -242,14 +242,13 @@
 }
 
 /* Test address only: other values, replays and feedback. */
-#game.watching :is(#touch,#specials){visibility:hidden}
 #panel:has(#tuneRows){width:min(100%,720px)}
 #panel:has(#tuneRows) .switch{grid-template-columns:repeat(3,1fr)}
-#tuneRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 18px}
-#tuneRows h3{grid-column:1/-1;margin:10px 0 0;color:#ffe1a7;font:700 16px Dusk,serif}
-#tuneRows label{display:grid;grid-template-columns:1fr auto;gap:0;margin:0;padding:0;font-size:13px;color:#d5e0e4}
-#tuneRows output{font-weight:700;font-variant-numeric:tabular-nums}#tuneRows output.changed{color:#8ff0b4}
-#tuneRows input{grid-column:1/-1;width:100%;height:28px;accent-color:#d5ae68;touch-action:pan-y}
+.tuneRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 18px}
+.tuneRows h3{grid-column:1/-1;margin:10px 0 0;color:#ffe1a7;font:700 16px Dusk,serif}
+.tuneRows label{display:grid;grid-template-columns:1fr auto;gap:0;margin:0;padding:0;font-size:13px;color:#d5e0e4}
+.tuneRows output{font-weight:700;font-variant-numeric:tabular-nums}.tuneRows output.changed{color:#8ff0b4}
+.tuneRows input{grid-column:1/-1;width:100%;height:28px;accent-color:#d5ae68;touch-action:pan-y}
 .changedRules{color:#8ff0b4!important}.changedRules b{display:block}
 #tuneSummary code{user-select:all;overflow-wrap:anywhere}
 #panel .filePick{display:grid;place-items:center;cursor:pointer}.filePick input{position:absolute;opacity:0;width:1px;height:1px}.filePick:focus-within{outline:2px solid #ffe1a7}
@@ -287,3 +286,13 @@ nav button:hover,nav button:focus-visible{color:#ffd9a0;transform:translateY(-2p
 @keyframes duskGlow{to{transform:translate(-7%,-5%) scale(1.18);opacity:.55}}
 @media(prefers-reduced-motion:reduce){#embers{display:none}}
 .quickNote{font:700 clamp(18px,2.2vw,26px) Dusk,serif;color:#ffe0a8;text-align:center;margin:18px 0 8px}
+
+/* Reuse the arena label's safe area, leaving the touch controls unobstructed. */
+#locationName:has(#quickLeave){padding:0;background:none}
+#quickLeave{pointer-events:auto;min-height:44px;padding:6px 10px;font:inherit;line-height:1.25;color:#ffdda0;background:#0b1b2dec;border:1px solid #b69a63;border-radius:5px;touch-action:manipulation}
+#quickLeave:is(:focus-visible,:hover){color:white;border-color:white}
+#specials button[data-turn]::after{content:attr(data-turn);position:absolute;inset:0;display:grid;place-items:center;background:#0a1926f5;color:#ffdda0;font-size:14px;font-weight:700}
+@media(max-width:760px) and (orientation:portrait){
+ #locationName:has(#quickLeave){right:calc(3% + 52px)}
+ #game:has(#quickLeave) #pauseGame{top:calc(3% + 68px)}
+}

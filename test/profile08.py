@@ -26,8 +26,7 @@ NAME = "Duelist_8"
 def save():
     fighters = [dict(xp=0, matches=0, wins=0, uses=[0, 0, 0], paths=[0, 0, 0], gear=[0, 0, 0])
                 for _ in range(8)]
-    fighters[0].update(xp=370, matches=4, wins=2, uses=[8, 0, 3], paths=[1, 0, 0], gear=[1, 1, 0])
-    return dict(career=dict(v=1, fighters=fighters), lessons=["move", "finisher-7"], best=3)
+    return dict(career=dict(v=1, fighters=fighters), lessons=["move", "finisher-7"], best=0)
 
 
 class Profiles(unittest.IsolatedAsyncioTestCase):
@@ -184,23 +183,24 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
         def cast(n, **first):
             data = save()
             blank = data["career"]["fighters"][1]
-            data["career"]["fighters"] = [dict(blank, **first)] + [dict(blank, xp=i, matches=1) for i in range(1, n)]
+            data["career"]["fighters"] = [dict(blank, **first)] + [dict(blank) for i in range(1, n)]
             return data
         await self.post(self.first, "register", data=cast(8), **self.user)
         await self.post(self.first, "save", name=NAME, revision=1, data=cast(12))
-        await self.post(self.first, "save", name=NAME, revision=2, data=cast(8, xp=200, matches=2))
-        self.assertEqual((await self.post(self.first, "state"))["data"], cast(12, xp=200, matches=2))
-        await self.post(self.first, "save", name=NAME, revision=3, data=cast(13))
-        self.assertEqual((await self.post(self.first, "state"))["data"], cast(13, xp=200, matches=2))
+        await self.post(self.first, "save", name=NAME, revision=2, data=cast(8, gear=[1, 0, 0]))
+        self.assertEqual((await self.post(self.first, "state"))["data"], cast(12, gear=[1, 0, 0]))
+        await self.post(self.first, "save", name=NAME, revision=3, data=cast(13, gear=[1, 0, 0]))
+        self.assertEqual((await self.post(self.first, "state"))["data"], cast(13, gear=[1, 0, 0]))
         for n in (7, 100):
             await self.post(self.first, "save", 400, name=NAME, revision=4, data=cast(n))
 
     async def test_looks_from_the_market(self):
         looks = dict(owned=["kasa", "gi"], worn=[{}, dict(hat="kasa", outfit="gi")])
         dressed = dict(save(), looks=looks)
-        await self.post(self.first, "register", data=dressed, **self.user)
+        await self.post(self.first, "register", data=save(), **self.user)
+        await self.post(self.first, "save", name=NAME, revision=1, data=dressed)
         # An old tab sends no looks. What was bought stays.
-        await self.post(self.first, "save", name=NAME, revision=1, data=save())
+        await self.post(self.first, "save", name=NAME, revision=2, data=save())
         self.assertEqual((await self.post(self.first, "state"))["data"], dressed)
         for wrong in ([], dict(owned=[]), dict(owned=["<b>"], worn=[]), dict(owned=[1], worn=[]),
                       dict(owned=[], worn=[dict(hat=5)]), dict(owned=[], worn=[{}]*100), dict(looks, coins=9)):
@@ -212,7 +212,7 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
                          sorted(map(int, re.findall(r"price:(\d+)", (root/"src/fighters/goods.js").read_text()))))
         self.assertIn(f"welcomeGift={profiles.WELCOME};", (root/"src/menus/market.js").read_text())
 
-    async def test_a_made_up_save_brings_little(self):
+    async def test_a_made_up_save_never_awards_progress(self):
         def rich(**looks):
             data = save()
             for f in data["career"]["fighters"]:
@@ -225,26 +225,30 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
         clock = [2_000_000_000]
         self.enterContext(patch.object(profiles.time, "time", lambda: clock[0]))
         got = (await self.post(self.first, "register", data=rich(), **self.user))["data"]
-        self.assertEqual((total(got, "matches"), total(got)), (200, 200 * 120))
+        self.assertEqual((total(got, "matches"), total(got)), (0, 0))
+        self.assertNotIn("looks", got)
         price = profiles.prices()
-        self.assertLessEqual(sum(price[g] for g in got["looks"]["owned"]), 300 + 200 * 120)
         # The page hears what the account really has. Another try at once brings nothing.
         again = await self.post(self.first, "save", name=NAME, revision=1, data=rich())
-        self.assertEqual((again["revision"], total(again["data"])), (2, 200 * 120))
+        self.assertEqual((again["revision"], total(again["data"])), (2, 0))
+        self.assertLessEqual(sum(price[g] for g in again["data"]["looks"]["owned"]), profiles.WELCOME)
         clock[0] += 1800
         again = await self.post(self.first, "save", name=NAME, revision=2, data=rich())
-        self.assertEqual(total(again["data"], "matches"), 230)
+        self.assertEqual(total(again["data"], "matches"), 0)
         # XP without a match, unknown goods and giving goods back all change nothing.
         for revision, data in enumerate((again["data"], dict(again["data"], looks=dict(owned=["invented"], worn=[]))), 3):
             data = json.loads(json.dumps(data))
             data["career"]["fighters"][0]["xp"] += 60
             answer = await self.post(self.first, "save", name=NAME, revision=revision, data=data)
-            self.assertEqual(total(answer["data"]), 230 * 120)
+            self.assertEqual(total(answer["data"]), 0)
             self.assertEqual(answer["data"]["looks"]["owned"], again["data"]["looks"]["owned"])
 
     async def test_buying_costs_what_it_costs(self):
         await self.post(self.first, "register", data=save(), **self.user)
-        # 370 XP and the gift are 670 coins: enough for the first two, not for the third.
+        # Four verified wins, one with two casts, and the welcome gift give 670 coins.
+        with closing(profiles.connect(self.directory)) as db, db:
+            for i in range(4):
+                profiles.award(db, 1, f"{i:020x}", 0, True, [2 if i == 0 else 0, 0, 0], "team")
         wanted = dict(save(), looks=dict(owned=["kasa", "nightfall", "simit", "viking"], worn=[]))
         got = await self.post(self.first, "save", name=NAME, revision=1, data=wanted)
         self.assertEqual(got["data"]["looks"]["owned"], ["kasa", "nightfall"])
@@ -255,17 +259,30 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
         old["career"]["fighters"][0]["xp"] = 90_000
         with closing(sqlite3.connect(self.directory/"profiles.sqlite3")) as db, db:
             db.execute("UPDATE players SET data=?", (json.dumps(old),))
-            db.execute("DROP TABLE pace")
+            db.execute("DROP TABLE awards")
         self.assertEqual((await self.post(self.first, "state"))["data"], old)
-        old["career"]["fighters"][0].update(xp=90_120, matches=5, wins=3)
+        with closing(profiles.connect(self.directory)) as db, db:
+            profiles.award(db, 1, "a" * 20, 0, True, [6, 0, 0], "ranked")
+        old["career"]["fighters"][0].update(xp=90_120, matches=1, wins=1, uses=[6, 0, 0])
         self.assertEqual(await self.post(self.first, "save", name=NAME, revision=1, data=old), {"revision": 2})
+
+    async def test_only_the_owner_gives_a_role(self):
+        # The database is from before roles, and no request may bring one along.
+        plain = await self.post(self.first, "register", data=save(), role="developer", **self.user)
+        with closing(sqlite3.connect(self.directory/"profiles.sqlite3")) as db, db:
+            db.execute("ALTER TABLE players DROP COLUMN role")
+        await self.post(self.first, "save", name=NAME, revision=1, data=save(), role="developer")
+        self.assertEqual(await self.post(self.first, "state"), dict(plain, revision=2))
+        with closing(sqlite3.connect(self.directory/"profiles.sqlite3")) as db, db:
+            db.execute("UPDATE players SET role='developer'")
+        self.assertEqual(await self.post(self.first, "state"), dict(plain, revision=2, role="developer"))
+        self.assertEqual((await self.post(self.second, "login", **self.user))["role"], "developer")
 
     async def test_conflict_reload_and_logout(self):
         original = await self.post(self.first, "register", data=save(), **self.user)
         self.assertEqual(await self.post(self.second, "login", **self.user), original)
         fresh = save()
-        fresh["career"]["fighters"][0].update(matches=5, wins=3, xp=460)
-        fresh["best"] = 6
+        fresh["career"]["fighters"][0].update(gear=[1, 0, 0])
         self.assertEqual(await self.post(self.first, "save", name=NAME, revision=1, data=fresh),
                          {"revision": 2})
         conflict = await self.post(self.second, "save", 409, name=NAME, revision=1, data=save())

@@ -2,7 +2,7 @@
 document.documentElement.style.setProperty('--cast',Math.ceil(roster.length/Math.ceil(roster.length/8)));
 // The same canvas is used by the panorama, move viewer and fight.
 let homeArena=0,guestArena=1,format='classic',route=[0],solo=null,pan=null;
-function currentVenue(){return coach?coach.venue:solo?solo.venue():route[((state?.round||1)-1)%route.length]}
+function currentVenue(){return coach?coach.venue:solo?solo.venue():route[(state?.stop??((state?.round||1)-1))%route.length]}
 const venueName=i=>venues[i].country+' · '+venues[i].name;
 function stopPan(){
  panel.classList.remove('journey');
@@ -80,7 +80,7 @@ function setup(kind,online=false,privateRoom=false,training=false){
  (training?'<label class="setting">What it does<select id="dummyHabit">'+Object.entries(dummyHabits).map(([k,text])=>'<option value="'+k+'"'+(k===dummyHabit?' selected':'')+'>'+text+'</option>').join('')+'</select></label>':'')+
  (online?'<label class="duelUpgrade"><input type="checkbox" id="duelUpgrades"> Full upgrades <small>Off for balanced play</small></label>':'')+
  (training?'<label class="duelUpgrade"><input type="checkbox" id="instantSkills" checked> Instant skill recharge</label>':'')+
- (online?privacyChoice('duel'):'<p class="rules">'+note+'</p>')+rulesNote()+
+ (online?(tour?'<p class="rules">First to five wins. A new lead moves the duel to the next stop.</p>':'')+privacyChoice('duel'):'<p class="rules">'+note+'</p>')+rulesNote()+
  (survival?'<div class="record">Best streak <b>'+bestWave()+'</b></div>':'')+
  action(online?'makeInvite':'playSolo',online?'Host public match':training?'Start training':tour?'Start tour':survival?'Start survival':'Fight')+
  (online?'<button class="alt" id="changeMode">'+(tour?'Switch to Classic Duel':'Switch to World Tour')+'</button>':'');

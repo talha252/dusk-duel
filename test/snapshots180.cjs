@@ -5,10 +5,12 @@ const read=require('../tools/source.cjs');
 let seed=180;
 const math=Object.create(Math);
 math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
-const {createDuel,roster,take}=Function('Math',read('engine.js')+read('snapshots.js')+`
+const {createDuel,roster,take,link,claims}=Function('Math',read('engine.js')+read('snapshots.js')+`
+const link={judged:false},playerAccount={name:'Test'},claims=[];
+function queueReceipt(entry){claims.push(entry)}
 let teamMatch,picks,duelBuilds=[],buffer,previous,stableDelta,blend,state,lastFX=0;
 function take(g,heroes,team){picks=heroes;teamMatch=team;buffer=state=null;takeSnapshot(g);return state===g&&g!==null}
-return {createDuel,roster,take}`)(math);
+return {createDuel,roster,take,link,claims}`)(math);
 const teams={builds:[]},copy=g=>JSON.parse(JSON.stringify(g));
 const good=[],seen=new Set();
 // Fights between computer players leave every kind of trap, arrow and effect behind.
@@ -87,3 +89,19 @@ old.players[1].dodgeCharges=1;assert(!take(old,...good[0].slice(1)));
 const portrait={...copy(good[0][0]),celebration:{hero:1}};
 assert(take(portrait,...good[0].slice(1)));assert(!('celebration' in portrait));
 console.log('PASS older hosts, and no winner portrait from the other side');
+
+// A judged Tour announces the receipt at the end of a stop. Its final receipt belongs to the result screen.
+const stop={...copy(good[0][0]),verified:true,tour:true,stop:3,score:[4,0],stage:'result',
+  match:'a'.repeat(20),receipt:'b'.repeat(20)};
+const visit=changes=>take({...copy(stop),...changes},good[0][1],null);
+assert(visit({}));
+link.judged=true;
+assert(visit({verified:false}));
+assert(visit({receipt:'invalid'}));
+assert(!visit({stop:5}));
+assert(!visit({score:[6,0]}));
+assert.equal(claims.length,0);
+assert(visit({}));assert(visit({}));
+assert(visit({score:[5,0],receipt:stop.match,stop:4,stage:'over'}));
+assert.deepEqual(claims.map(({name,id})=>[name,id]),[['Test',stop.receipt]]);
+console.log('PASS only a verified Tour stop queues a receipt, once, apart from the final result');

@@ -229,6 +229,7 @@ function setupSpecials(hero){
  for(let j=0;j<3;j++){
     const b=$('cast'+j);
     b.onpointerdown=e=>{e.preventDefault();if(playing())pulses['s'+j]=true};
+    if(trainingRun&&roster[hero].skills[j].id==='quarters')trainingVolley(b,j);
     b.onclick=e=>{if(e.detail===0&&playing())pulses['s'+j]=true}
  }
 }

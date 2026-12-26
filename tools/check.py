@@ -19,12 +19,10 @@ def run(*args):
 
 
 def run_together(jobs, lanes=2):
-    """Run independent tests side by side and print each one's output in one piece. Stop at the first failure."""
+    """Run independent tests side by side. Report every failing suite after both lanes finish."""
     failed = []
 
     def work(args):
-        if failed:
-            return
         start = time.monotonic()
         done = subprocess.run(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         print("+", *map(str, args), f"({time.monotonic() - start:.0f} s)\n" + done.stdout.decode(errors="replace"),
@@ -71,8 +69,10 @@ def check_build():
     with tempfile.TemporaryDirectory() as tmp:
         dest, packed = Path(tmp) / "index.html", ROOT / "dist/index.html"
         run(sys.executable, "tools/pack.py", dest)
+        # Git does not hold the page. The tests read it from dist.
         if not packed.is_file() or dest.read_bytes() != packed.read_bytes():
-            raise SystemExit("Stale page. Rebuild with python3 tools/pack.py")
+            packed.parent.mkdir(exist_ok=True)
+            shutil.copyfile(dest, packed)
         remarks = dest.read_bytes().split(b"<!-- LICENSES", 1)[-1]
         for notice in ("LICENSE", "src/fighters/MEDIAPIPE.txt"):
             if (ROOT / notice).read_bytes().strip() not in remarks:
@@ -82,7 +82,7 @@ def check_build():
         picture = re.search(r'og:image" content="https://[^"]+/main/(docs/[^"]+)"', top)
         if not picture or not (ROOT / picture[1]).is_file() or "og:url" in top or "canonical" in top:
             raise SystemExit("Link previews need their tags at the top of the page, a picture in docs and no og:url")
-    print("The page matches its source and includes the required notices", flush=True)
+    print("The page is built and includes the required notices", flush=True)
 
 
 def check_lint():
@@ -104,8 +104,8 @@ def main():
     args = parser.parse_args()
     if not shutil.which("node"):
         parser.error("Install Node.js and make node available on PATH")
-    check_docs()
     check_build()
+    check_docs()
     if args.lint:
         check_lint()
     jobs = []
@@ -133,6 +133,9 @@ def main():
         for suite in ("picks082", "hud082", "latency082", "progress08", "cast094", "signup095", "intro105", "market103", "aim120"):
             run("node", f"test/{suite}.cjs")
         run(sys.executable, "test/guests100.py")
+        for suite in ("competition", "authority190", "receipts", "ladder"):
+            run(sys.executable, f"test/{suite}.py")
+        run("node", "test/receipts.cjs")
         run(sys.executable, "test/directory084.py")
         run(sys.executable, "test/reconnect082.py")
         run(sys.executable, "test/profile08.py")
@@ -144,6 +147,7 @@ def main():
         run("node", "test/first096.cjs")
         run(sys.executable, "test/relay05.py")
         run(sys.executable, "test/check05.py", "--all")
+        run(sys.executable, "test/check05.py", "--judged", "lobby084.cjs")
     run_together(jobs)
     print("All selected checks passed.")
 

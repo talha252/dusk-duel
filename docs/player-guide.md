@@ -15,7 +15,7 @@ A match in Classic Duel, online World Tour and Team Duel goes to whoever first w
 
 ## Duel lobby and live stats
 
-**Play** on the title screen needs no choice. It joins a public Balanced 1v1 duel with a free seat, or hosts one in your arena for ten seconds. **Rival found** means a person. **Nobody online, playing the computer** closes the room, and that fight appears in no list or count. The other modes are under **With friends** and **Solo**.
+**Play** joins an open Balanced 1v1. If the lobby is empty, practice against the computer while a public seat stays open in your arena. **Practice · Searching ×** cancels the search and returns home. You can also cancel from Pause. Warm-ups give no rewards and stay out of match counts. When a person joins, **Rival found** opens the ready screen and both fighters start fresh. If matchmaking is unavailable, Play starts a regular solo duel. Other modes are under **With friends** and **Solo**.
 
 Open the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby) to find public games. The list refreshes every five seconds. Check the rules and tap **Join** on an open match. Full rooms disappear from this list.
 
@@ -23,7 +23,7 @@ Open the [Duel lobby](https://duel.021c3e6c.nip.io/#lobby) to find public games.
 - **Play privately** · Tick **Private match** before creating a link. Only share it with your group. See [invite friends](#invite-friends).
 - **Start** · Each player needs a different fighter, except in [ranked duels](#ranked-duels). World Tour opponents pick different home arenas. Everyone presses **Ready**.
 
-[Live stats](https://duel.021c3e6c.nip.io/#live) shows the public match count, modes, arenas, rules, rounds, scores and pauses. Team scores show Blue first. The host reports the score and median round-trip delay in milliseconds. **Measuring** means there is no recent sample.
+[Live stats](https://duel.021c3e6c.nip.io/#live) shows public matches, arenas, scores and pauses. Blue comes first in team scores. The referee supplies the scores. **Measuring** means the host has no recent delay sample. Tap **Watch** during a public fight and choose a fighter to switch cameras. Watching uses no player seat and earns no progress.
 
 Daily totals count starts and finishes separately over seven days in UTC. Rematches count as new matches. Leaving early counts as a start only. A match can finish on the day after it starts. Only dates and totals are saved for them. Private games and solo play are excluded. The board omits names, invite links and connection addresses. Only [ranked duels](#ranked-duels) show names, and only to those who agreed.
 
@@ -49,7 +49,9 @@ Press **Ranked** on the title screen to fight for a rating. You need an [account
 | Flame | 900 |
 | Ember | 0 |
 
-The server runs the fight and writes down the result. Both games only send what their player presses, so a changed page wins nothing, and hosting brings no advantage. Both players have the delay of their own line to the server.
+The server runs the fight and writes down the result. Each player sends controls and receives the same decisions.
+
+Choose **Ranked → Invite cups** to create an invitation for 4–16 players. Open the link to join. The organizer starts the draw. Check in within three minutes on your cup table. After each duel, return to the table for the next opponent. The top two reach the final, with semifinals from eight players. Finals are best of three. **Ranked → Seasons** shows the trial status and completed seasons. See [cup rules](competitive.md#rules).
 
 ## World Tour and Survival
 
@@ -57,7 +59,7 @@ In solo play, pick your starting arena and first rival. The route follows the [a
 
 - **Solo World Tour** restores full health between stops. Win once at each stop. After a loss, select **Retry this stop**.
 - **Survival** carries your health forward and restores up to 20 HP per win. All other fighters take turns until you lose. Your profile saves your best streak. Closing the tab ends the current run.
-- **Online World Tour** starts at the host’s arena, then visits the guest’s. A neutral venue settles a 1–1 tie.
+- **Online World Tour** starts at the host’s arena and then visits the guest’s. A new highest score advances the route. A draw or a catch-up win keeps the same stop. The first player to five wins finishes the Tour.
 
 ## Team Duel
 
@@ -82,6 +84,8 @@ Choose **Rematch** to keep fighters, teams, arena and rules. Health, cooldowns a
 Practice and solo Team Duel restart immediately. Online, every human player must agree. Choose **New Team Duel** to change an online team setup. If anyone leaves, the completed result stands and the next match needs a new invitation.
 
 ## Training dummy
+
+Try aiming Merve’s **Quarterly Targets** here. Drag its button sideways and release to send all four arrows in that direction. Tap or use the keyboard to aim straight at the rival. In normal duels this skill always fires straight.
 
 Open **Practice → Training**, choose your fighter, dummy and arena, then select **Start training**. You start in striking range with your equipped build. Neither of you can lose. Turn off **Instant skill recharge** to use normal skill cooldowns and stamina costs.
 
@@ -275,11 +279,11 @@ All arenas share the same fighting space and combat rules. Only scenery, weather
 
 ## Career
 
-Finish a match to earn **60 experience points (XP)**. Add 30 for a win and 5 for each of your first six skill uses. A win with six uses earns **120 XP**. Each decided solo stop or wave counts as a result. Draws, unfinished matches, lessons and previews give no XP.
+Finish a match to earn **60 experience points (XP)**. Add 30 for a win and 5 for each of your first six skill uses. A win with six uses earns **120 XP**. Each decided solo stop or wave counts as a result. Signed-in players also earn a reward for each decided online World Tour stop. Draws, forfeits, warm-ups, lessons, training and replays give no XP.
 
 Your player level combines XP across the roster and caps at 100. Each fighter has separate mastery up to level 30, skill ranks and equipment. Select a fighter in **Career** to see the next unlock.
 
-**Which upgrades apply?** Solo modes use your gear and skill ranks. Online matches default to **Balanced**, including Co-op. Everyone uses base stats and rank 1 skills while still earning XP. The host can enable **Full upgrades** before opening a room. AI fighters always use base stats.
+**Which upgrades apply?** Solo modes use your gear and skill ranks. Online matches default to **Balanced**, including Co-op. Everyone uses base stats and rank 1 skills while still earning XP. The host can enable **Full upgrades** before opening a room. The server checks signed-in players’ unlocked gear and skills at the start. Online guests and computer fighters use base stats.
 
 ### Skills
 
@@ -349,18 +353,18 @@ If a good is no longer sold, its owners get their coins back. What you own is sa
 Guest progress stays in this browser when storage is available. Clearing site data can erase it. To play across devices, open the [online game](https://duel.021c3e6c.nip.io/).
 
 1. Choose **Sign in → Create account**. Use 3–24 English letters, digits, underscores or hyphens for the name. Choose a passphrase of 10–128 characters. There is no reset option.
-2. Choose **Create account**. This copies this browser’s career, lessons and best Survival streak, up to 200 matches and the goods they pay for. Wait for **Synced** before changing devices.
+2. Choose **Create account**. Your completed lessons carry over. Your account starts with 300 coins and a new career. Guest XP, equipment, purchases and streaks stay on this device.
 3. Sign in on your other device. Signing out restores that browser’s separate guest save.
 
 To change your passphrase, open your account and choose **Change passphrase**. You need the current one. Your other devices are signed out and your progress stays.
 
 To invite friends, send them `https://duel.021c3e6c.nip.io/#signup`. The link opens the **Create account** form at once. Signed-in players can copy it with **Copy invite link** in their account.
 
-Progress saves by itself after every match. If the connection drops, the game keeps your progress in this browser and sends it when the connection returns, even if you close the tab in between.
+**Account XP comes from verified fights.** The server scores online matches. For a solo reward, be connected before the countdown ends. The game sends your controls after the fight so the server can replay it. Starting offline while signed in gives you practice without account XP. Sign out to earn local guest progress instead.
 
-If two devices save independently, choose **Load server save** to discard changes in this tab or **Keep this tab** to replace the server copy. XP and goods of the account stay either way, but the game cannot add up what both devices earned.
+**XP pending** means the result is waiting for confirmation. When storage is available, the browser keeps pending results through a restart. Reconnect and sign in to the same account on this device. The game retries automatically, or you can select **Retry pending XP** in your account. Solo results need verification within seven days and before the combat rules change. A rejected result gives no account XP. Wait for **Synced** before clearing site data.
 
-The server keeps the XP, coins and goods of an account. It accepts 60 results per hour besides [ranked duels](#ranked-duels), and saves up unused ones to 200. Normal play stays far below that. If you ever claim more, the game shows what the server counted.
+If two devices change your equipment or lessons, choose **Load server save** or **Keep this tab**. Verified results and confirmed purchases stay with your account either way. Two different wins both count, even if they reached the server in a different order. Retrying one result or purchase counts it only once.
 
 ## Touch controls
 
@@ -381,7 +385,7 @@ For more room, add the game to your home screen and start it from there without 
 
 ## Connections
 
-Everyone in a match needs the same version, so reload older tabs before hosting or joining. Public matches and all team games run over the server. Private 1v1 games can also use a direct connection. The host’s browser decides every hit.
+Everyone in a match needs the same version. Reload older tabs before hosting or joining. The server runs every online fight, including private duels. Keep the game open while returning to a match.
 
 - **Invitations** · Phones often drop the connection when you switch apps to send the link. The same link works again when you return to the game, and a friend who opens it early waits for you. This also covers a player who drops out before the match starts.
 - **Reconnect** · Leave the tab open. A lost connection pauses the match for up to 15 seconds for everyone. Players return automatically through the relay, keeping seats, clock, score, health, cooldowns, targets and any manual pause.

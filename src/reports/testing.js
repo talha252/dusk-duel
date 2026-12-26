@@ -1,25 +1,27 @@
 // The TEST button on the test address: try other values, watch and save fights, read what testers answered.
-const testing=location.hostname.startsWith('test-')||['localhost','127.0.0.1'].includes(location.hostname);
-let myValues={},recorder=null,lastFight=null,replayRun=null;
+const testing=location.hostname.startsWith('test-')||localPage;
+let myValues={},recorder=null,lastFight=null;
 const ownerOf=t=>skillById[t.name.split('.')[0]]?.name||roster[t.hero].name;
 function rulesNote(){
  const changes=Object.keys(changedValues()).map(name=>{const t=tunables.get(name);return ownerOf(t)+' · '+t.label+' '+t.read()+' instead of '+t.base});
  return changes.length?'<p class="sub changedRules"><b>Changed rules</b>'+changes.join('<br>')+'</p>':''
 }
+const valueRows=hero=>[...tunables.values()].filter(t=>t.hero===hero).map((t,i,all)=>
+ (i&&ownerOf(all[i-1])===ownerOf(t)?'':'<h3>'+ownerOf(t)+'</h3>')+
+ '<label>'+t.label+'<output></output><input type="range" data-value="'+t.name+'" min="'+t.min+'" max="'+t.max+'" step="'+t.step+'" value="'+t.read()+'"></label>').join('');
+function paintValue(input){
+ const t=tunables.get(input.dataset.value),out=input.previousElementSibling;
+ out.textContent=t.read();out.classList.toggle('changed',t.read()!==t.base)
+}
 // Each page of the test tools is a pair: its markup, and what makes it work once it is on the screen.
 const valuesPage=hero=>'<p class="sub">Changed values also apply to a friend you host. These fights give no XP and count in no statistics or feedback.</p>'+
  '<label class="setting">Values of<select id="tuneHero">'+roster.map((r,i)=>'<option value="'+i+'"'+(i===hero?' selected':'')+'>'+r.name+'</option>').join('')+'</select></label>'+
- '<div id="tuneRows">'+[...tunables.values()].filter(t=>t.hero===hero).map((t,i,all)=>
-   (i&&ownerOf(all[i-1])===ownerOf(t)?'':'<h3>'+ownerOf(t)+'</h3>')+
-   '<label>'+t.label+'<output></output><input type="range" data-value="'+t.name+'" min="'+t.min+'" max="'+t.max+'" step="'+t.step+'" value="'+t.read()+'"></label>').join('')+'</div>'+
+ '<div id="tuneRows" class="tuneRows">'+valueRows(hero)+'</div>'+
  '<div id="tuneSummary"></div>'+action('tuneReset','Back to normal',true)+action('tuneCopy','Copy for the lab',true);
 function useValues(hero){
  const rows=[...panel.querySelectorAll('#tuneRows input')];
  const paint=()=>{
-   for(const input of rows){
-     const t=tunables.get(input.dataset.value),out=input.previousElementSibling;
-     out.textContent=t.read();out.classList.toggle('changed',t.read()!==t.base)
-   }
+   rows.forEach(paintValue);
    $('tuneSummary').innerHTML=rulesNote();
    $('tuneReset').disabled=$('tuneCopy').disabled=!Object.keys(myValues).length
  };
@@ -33,7 +35,7 @@ function useValues(hero){
  });
  paint()
 }
-const replaysPage=()=>'<p class="sub">The last fight you hosted or played alone. A file holds the controls, no names.</p>'+
+const replaysPage=()=>'<p class="sub">The last fight you hosted or played alone, with stamina, every move and other values to try. A file holds the controls, no names.</p>'+
  action('watchLast','Watch the last fight',true)+action('saveLast','Save the last fight',true)+
  '<label class="second filePick">Open a saved fight<input id="openFight" type="file" accept=".json,application/json"></label><p class="sub" id="replayNote" role="status"></p>';
 function useReplays(){
@@ -42,38 +44,25 @@ function useReplays(){
  $('openFight').onchange=e=>e.target.files[0]?.text().then(text=>watchFight(JSON.parse(text))).catch(()=>label($('replayNote'),'This file is not a Dusk Duel replay.'))
 }
 function openTestTools(hero=preference){
- const pages={Values:valuesPage(hero),Replays:replaysPage(),Feedback:'<div id="votes" class="sub">Loading…</div>'},names=Object.keys(pages);
+ const pages={Values:valuesPage(hero),...isDeveloper()&&{Replays:replaysPage()},Feedback:'<div id="votes" class="sub">Loading…</div>'},names=Object.keys(pages);
  modal('Test tools','<div class="switch">'+names.map(name=>'<button data-tab="'+name+'">'+name+'</button>').join('')+'</div>'+
    names.map(name=>'<section id="tools'+name+'">'+pages[name]+'</section>').join(''));
  const tabs=[...panel.querySelectorAll('[data-tab]')];
  const show=chosen=>{for(const b of tabs){b.setAttribute('aria-pressed',String(b.dataset.tab===chosen));$('tools'+b.dataset.tab).hidden=b.dataset.tab!==chosen}};
  for(const b of tabs)b.onclick=()=>show(b.dataset.tab);
- show('Values');useValues(hero);useReplays();showFeedback()
+ show('Values');useValues(hero);if(isDeveloper())useReplays();showFeedback()
 }
 function saveFight(file){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(file)],{type:'application/json'}));
  a.href=url;a.download='dusk-duel-'+file.heroes.map(h=>roster[h].name.toLowerCase().replaceAll(' ','')).join('-')+'.json';a.click();
  setTimeout(()=>URL.revokeObjectURL(url),1e4)
 }
-function watchFight(file,seat=file?.seat===1?1:0){
- if(!ensureWorld())return;
- replayRun=openReplay(file); // throws before it changes anything
- picks=[...file.heroes];solo=null;format='classic';route=[homeArena];start(seat)
-}
-function replayOver(){
- const {file,exact}=replayRun,seat=me;
- modal('End of the replay',(exact()?'':'<p class="sub">The end differs from the saved fight'+(file.version===gameVersion?', because this browser calculates slightly differently.':'. It was saved with '+file.version+'.')+'</p>')+
-   action('again','Watch again')+action('swap','Watch from the other side',true)+action('keep','Save this fight',true)+action('exit','Main menu',true),menu);
- on('again',()=>watchFight(file,seat));on('swap',()=>watchFight(file,1-seat));on('keep',()=>saveFight(file));on('exit',menu)
-}
-// Training and replays share the pause menu: start over, change the speed, leave.
-function specialPause(run){
+// The pause menu of the training: start over, change the speed, leave.
+function trainingPause(run){
  const speed=()=>'Speed · '+100*run.speed+'%';
- $('repeat').textContent=replayRun?'Start again':'Reset training';
- $('quit').textContent=replayRun?'Close replay':'Leave training';
- $('quit').insertAdjacentHTML('beforebegin',action('runSpeed',speed(),true)+(replayRun?'':action('pauseLog','Damage log',true)+action('changeHero','Change fighter',true)));
+ $('repeat').textContent='Reset training';$('quit').textContent='Leave training';
+ $('quit').insertAdjacentHTML('beforebegin',action('runSpeed',speed(),true)+action('pauseLog','Damage log',true)+action('changeHero','Change fighter',true));
  on('runSpeed',()=>{run.speed=run.speed===.25?1:run.speed/2;$('runSpeed').textContent=speed()});
- if(replayRun){on('repeat',()=>watchFight(run.file,me));return}
  on('repeat',()=>startTraining(run.instant,run.habit));on('pauseLog',openDamageLog);
  on('changeHero',()=>{menu();setup('classic',false,false,true)})
 }
@@ -85,7 +74,7 @@ const strongMoves=hero=>({'strong-strike':'Strikes','strong-finisher':roster[her
  ...Object.fromEntries(roster[hero].skills.map((s,i)=>['strong-skill'+(i+1),s.name]))});
 function afterFight(){
  // Watching would end a run that is still going. The test tools keep the fight for later.
- const watch=link||solo||!lastFight?'':action('watchThis','Watch the replay',true);
+ const watch=!isDeveloper()||link||solo||!lastFight?'':action('watchThis','Watch the replay',true);
  if(rulesNote())return watch;
  const rival=picks[1-me],tap=list=>'<div>'+Object.entries(list).map(([k,text])=>'<button type="button" data-answer="'+k+'">'+text+'</button>').join('')+'</div>';
  return '<div class="feedback"><strong>Help us test</strong><p>How was it?</p>'+tap({fair:votes.fair,unfair:votes.unfair})+tap({fun:votes.fun,dull:votes.dull})+

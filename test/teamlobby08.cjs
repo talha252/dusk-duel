@@ -166,7 +166,7 @@ async function party(count, full) {
 }
 
 async function finishMatch(winner) {
-  const host = clients[0], before = clients.map(c => c.game.career.fighters[c.game.teamMatch.picks[c.game.me]]);
+  const host = clients[0], before = clients.map(c => JSON.parse(JSON.stringify(c.game.career.fighters[c.game.teamMatch.picks[c.game.me]])));
   const playing = () => clients.every(c => c.game.state.stage === 'fight');
   await until('team combat', playing, true);
   for (const round of [1,2]) {
@@ -199,6 +199,12 @@ async function finishMatch(winner) {
     assert.ok(c.el('victoryStage').hidden);
     const won = (i >> 1) === winner, record = c.game.career.fighters[c.game.teamMatch.picks[i]];
     assert.equal(c.el('paneltitle').textContent, won ? 'Team victory' : 'Team defeat');
+    if (c.game.teamMatch.send && !c.game.teamMatch.judged) {
+      // The local transport fixture has no server simulation. Its matches are practice.
+      assert.match(c.el('panel').textContent, /Practice · No XP/);
+      assert.deepEqual(JSON.parse(JSON.stringify(record)), before[i]);
+      continue;
+    }
     assert.equal(record.matches,before[i].matches+1);
     assert.equal(record.wins,before[i].wins+Number(won));
     assert.equal(record.uses[2],before[i].uses[2]+1);
@@ -248,7 +254,7 @@ async function rematch(order) {
       assert.deepEqual(Array.from(p.cool),[0,0,0]);
       assert.deepEqual(Array.from(p.uses),[0,0,0]);
       assert.equal(p.build.power,benefits ? 4 : 0);
-      assert.deepEqual(Array.from(p.build.skills),benefits ? [5,5,2] : [1,1,1]);
+      assert.deepEqual(Array.from(p.build.skills),benefits ? [5,5,count === 1 || t.judged ? 2 : 1] : [1,1,1]);
     }
   }
   await until('rematch combat', () => clients.every(c => c.game.state.stage === 'fight' && !c.el('swapTarget').disabled), true);
@@ -304,7 +310,7 @@ async function main() {
   await until('remote pause', () => coop.el('paneltitle')?.textContent === 'Player paused');
   clients[1].click('quit');
   await until('disconnect', () => coop.el('ending')?.textContent.includes('disconnected'));
-  assert.equal(coop.game.career.fighters[0].matches,1,'Disconnected rematch must not earn credit');
+  assert.equal(coop.game.career.fighters[0].matches,0,'Practice and a disconnected rematch earn no credit');
   await teardown();
 
   const host = await party(4,false);
@@ -332,8 +338,8 @@ async function main() {
   for (let i = 1; i < 4; i++) {
     assert.equal(clients[i].el('paneltitle').textContent, i === 1 ? 'Team defeat' : 'Team victory');
     const record = clients[i].game.career.fighters[[0,7,2,3][i]];
-    assert.equal(record.matches,2);
-    assert.equal(record.wins,1);
+    assert.equal(record.matches,0);
+    assert.equal(record.wins,0);
   }
   await teardown();
   await party(4,true);

@@ -18,6 +18,8 @@ const help=`Rate every matchup of Dusk Duel with computer players.
   --learn 1000                 matches for each fighter in one turn of learning
   --replay fight.json          with two fighters: save one fight, to watch in the test tools
   --seed 1                     other luck
+  --report file.json           include the reverse seat order and save damage, stun and duration by matchup
+  --jobs 2                     cap parallel workers on a shared machine
 
 At first the players have to learn the rules. That takes some minutes, and the next run finds them in tmp/lab.
 Two groups learn separately. A matchup only counts as uneven if both agree.`;
@@ -39,10 +41,13 @@ if(!isMainThread){
  const strong=({rules,group},hero)=>games[rules].player(pick(states(rules,group,hero).slice(-latest)),styles.strong);
  // Plays matches between two seats and adds up rounds and the damage of every move.
  function rate({rules,matches,save},pair,seats){
-   const {fight,recordFight}=games[rules],sum={won:[0,0],damage:[{},{}]};
+   const {fight,recordFight}=games[rules],sum={won:[0,0],damage:[{},{}],ticks:0,rounds:0,stun:[0,0]};
    for(let n=0;n<matches;n++){
      const film=save&&!sum.replay&&recordFight(pair,[]);
-     const g=fight(pair,seats(),{moves:film?.moves,damage(target,move,amount){const d=sum.damage[1-target];d[move]=(d[move]||0)+amount}});
+     const g=fight(pair,seats(),{moves:film?.moves,
+       sample(g){sum.ticks++;for(let i=0;i<2;i++)if(g.players[i].action==='stun')sum.stun[i]++},
+       damage(target,move,amount){const d=sum.damage[1-target];d[move]=(d[move]||0)+amount}});
+     sum.rounds+=g.round;
      g.score.forEach((score,i)=>{sum.won[i]+=score});
      if(film&&g.score[0]===2)sum.replay=film.save(g)
    }
@@ -81,7 +86,7 @@ if(!isMainThread){
 
 // Reads the command line. Returns the rules to compare, today's first, and who fights whom.
 function choices(){
- const text={type:'string'},{values:o}=parseArgs({options:{try:text,base:text,only:text,exploit:text,replay:text,help:{type:'boolean',short:'h'},
+ const text={type:'string'},{values:o}=parseArgs({options:{try:text,base:text,only:text,exploit:text,replay:text,report:text,jobs:text,help:{type:'boolean',short:'h'},
    players:{...text,default:['computer',...Object.keys(styles)].join()},matches:{...text,default:'100'},learn:{...text,default:'1000'},seed:{...text,default:'1'}}});
  if(o.help)return null;
  const list=text=>(text||'').split(',').filter(Boolean);
@@ -106,11 +111,13 @@ function choices(){
  const pairs=roster.flatMap((_,a)=>roster.slice(a+1).map((_,k)=>[a,a+1+k]))
    .filter(pair=>!chosen.length||(chosen.length>1?pair.every(i=>chosen.includes(i)):pair.includes(chosen[0])));
  if(!pairs.length||o.replay&&pairs.length>1)throw Error('Choose two different fighters');
- return {...o,matches,learn,seed,kinds,rules,pairs,game}
+ const jobs=o.jobs===undefined?availableParallelism():Number(o.jobs);
+ if(!Number.isInteger(jobs)||jobs<1)throw Error('Use a positive integer for jobs');
+ return {...o,jobs,matches,learn,seed,kinds,rules,pairs,game}
 }
 // Starts the workers. run() hands out the jobs in order and returns the results in the same order.
-function hire(rules,seed){
- const workers=Array.from({length:availableParallelism()},()=>new Worker(__filename,{workerData:rules}));
+function hire(rules,seed,jobs){
+ const workers=Array.from({length:Math.min(availableParallelism(),jobs)},()=>new Worker(__filename,{workerData:rules}));
  const progress=text=>process.stderr.isTTY&&process.stderr.write('\r\x1b[K'+text);
  return {
    async run(jobs,doing){
@@ -167,11 +174,19 @@ async function searchTactics({rules,pairs,learn,matches,replay,game},run){
    if(!n&&replay)keep(replay,found[0][0].replay,roster[a].name)
  })
 }
-async function rateMatchups({rules,pairs,kinds,matches,replay,base,game},run){
+async function rateMatchups({rules,pairs,kinds,matches,replay,base,game,report,seed,learn},run){
  const {roster,version}=game,last=rules.length-1,heroes=roster.map((_,i)=>i).filter(i=>pairs.some(pair=>pair.includes(i)));
  const jobs=rules.flatMap((_,k)=>kinds.flatMap(style=>pairs.flatMap(pair=>groups.map(group=>({kind:'rate',rules:k,style,pair,group,matches:Math.ceil(matches/2),save:!!replay})))));
  // A change fights with the same luck as today's rules, so a difference comes from the change.
  const results=await run(jobs.map((job,n)=>({...job,luck:n%(jobs.length/rules.length)})),'Fighting');
+ if(report){
+   const reversed=await run(jobs.map((job,n)=>({...job,save:false,pair:job.pair.slice().reverse(),luck:n%(jobs.length/rules.length)})),'Switching seats');
+   const rows=jobs.flatMap(({rules,style,pair,group,matches},n)=>[results[n],reversed[n]].map(({won,damage,ticks,rounds,stun},i)=>({
+     rules,style,group,matches,pair:(i?pair.slice().reverse():pair).map(j=>roster[j].name),won,rounds,ticks,stun,damage
+   })));
+   fs.writeFileSync(report,JSON.stringify({version,seed,learn,tickRate:60,base,values:rules.map(r=>r.values),rows}));
+   console.log('Wrote '+rows.length+' ordered matchup samples to '+report+' (table below shows the original order).')
+ }
  const result=(k,kind,n,group)=>results[((k*kinds.length+kind)*pairs.length+n)*groups.length+group];
  // Rounds won by the first fighter of matchup n, once for each group.
  const shares=(k,kind,n)=>groups.map(group=>percent(result(k,kind,n,group)));
@@ -211,7 +226,7 @@ async function main(){
  const o=choices();
  if(!o)return console.log(help);
  for(const [k,r] of o.rules.entries())r.memory=new SharedArrayBuffer(4*o.game.cells*o.game.roster.length*turns[k]*groups.length);
- const {run,dismiss}=hire(o.rules,o.seed);
+ const {run,dismiss}=hire(o.rules,o.seed,o.jobs);
  if(o.exploit||o.kinds.some(kind=>kind!=='computer'))await learnRules(o,run);
  await (o.exploit?searchTactics:rateMatchups)(o,run);
  dismiss()

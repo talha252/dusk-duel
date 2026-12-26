@@ -18,9 +18,9 @@ A third-person sword and bow dueling game that runs in the browser. Eleven fight
 
 ## Play
 
-Open the [online game](https://duel.021c3e6c.nip.io/) and press **Play**. It finds a rival, or starts a fight against the computer if nobody is waiting. Win two rounds to win the match. You need no account, except for ranked duels and for [saving across devices](docs/player-guide.md#saves-and-devices).
+Open the [online game](https://duel.021c3e6c.nip.io/) and press **Play**. If no rival is waiting, practice starts immediately while a public seat stays open. Press the search label to cancel. Win two rounds to win the match. You need no account, except for ranked duels and for [saving across devices](docs/player-guide.md#saves-and-devices).
 
-To play solo offline, open [the game file](https://github.com/talha252/dusk-duel/blob/main/dist/index.html), choose **Download raw file** and open it in a browser.
+To play solo offline, download [the game file](https://github.com/talha252/dusk-duel/releases/download/offline/dusk-duel.html) and open it in a browser.
 
 ### Controls
 

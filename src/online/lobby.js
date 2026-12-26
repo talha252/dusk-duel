@@ -17,7 +17,7 @@ function bindPrivacy(prefix,button,privateLabel){
  const box=$(prefix+'Private');
  box.onchange=()=>{
    label($(prefix+'Visibility'),box.checked?'Invite by link only. Excluded from public stats.':
-     'Anyone can join. Live score and latency are public.');
+     'Anyone can join or watch. Live score and latency are public.');
    label($(button),box.checked?privateLabel:'Host public match')
  };
  box.onchange()
@@ -31,7 +31,7 @@ function browseDuels(live=false,notice=''){
    '<svg viewBox="0 0 32 32"><path d="M27 14A11 11 0 1 0 25 22M27 5v9h-9"/></svg></button></div>'+
    '<div id="lobbyNotice" role="alert" hidden></div><div id="openDuels"></div>'+
    '<div id="lobbyStats" hidden><div id="liveDuels"></div><div id="matchHistory"></div>'+
-   '<div class="lobbyFootnote">Public matches only. Scores and median round-trip delay come from the host. Daily totals contain no player details.</div><div id="fighterTotals"></div></div>'+
+   '<div class="lobbyFootnote">Public matches only. The referee supplies scores. Hosts report round-trip delay. Daily totals contain no player details.</div><div id="fighterTotals"></div></div>'+
    '<div id="lobbyStatus" role="status">Looking for matches…</div>'+
    '<div class="lobbyActions">'+action('postDuel','Host 1v1')+action('postTeam','Host 2v2',true)+action('openRanked','Ranked',true)+
    '<button id="joinbtn">'+icon('join')+'Private link</button></div></div>',menu);
@@ -62,7 +62,7 @@ function browseDuels(live=false,notice=''){
    const open=data.waiting.filter(r=>valid(r)&&Number.isInteger(r.filled)&&r.filled>0&&r.filled<r.count&&
      typeof r.id==='string'&&/^[A-Za-z0-9_-]{22}$/.test(r.id));
    const live=data.live.filter(r=>valid(r)&&Array.isArray(r.score)&&r.score.length===2&&
-     r.score.every(v=>Number.isInteger(v)&&v>=0&&v<=2)&&Number.isInteger(r.round)&&r.round>0);
+     r.score.every(v=>Number.isInteger(v)&&v>=0&&v<=(r.mode==='tour'?5:2))&&Number.isInteger(r.round)&&r.round>0);
    label($('openTab').querySelector('b'),open.length);label($('liveTab').querySelector('b'),live.length);
    for(const [rows,id,playing] of [[open,'openDuels',false],[live,'liveDuels',true]]){
      const mark=JSON.stringify(rows);
@@ -76,7 +76,7 @@ function browseDuels(live=false,notice=''){
      }
      for(const r of rows){
        const row=document.createElement('div'),arena=venues[r.venue];
-       const kind=r.mode==='team'?(r.count===2?'Co-op vs AI':'Team Duel'):(r.mode==='tour'?'World Tour':'Classic Duel');
+       const kind=r.mode==='team'?(r.count===2?'Co-op vs AI':'Team Duel'):(r.mode==='tour'?'World Tour · First to 5':'Classic Duel');
        row.className=playing?'liveRoom':'openRoom';
        row.innerHTML='<div class="venueStamp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+arena.glyph+'"/></svg></div>'+
          '<div class="roomInfo"><strong>'+kind+' <small>'+(r.mode==='team'?'2v2':'1v1')+'</small>'+(r.ranked===true?'<small class="pointsMark">Ranked</small>':'')+'</strong>'+
@@ -87,6 +87,11 @@ function browseDuels(live=false,notice=''){
          row.innerHTML+='<div class="liveScore"><small>'+(r.paused?'Paused':'Round '+r.round)+'</small><b>'+score+'</b></div>'+
            '<span class="roomDelay">'+ping+'</span>'
          if(r.mode==='team')row.querySelector('.liveScore b').setAttribute('aria-label','Blue '+r.score[0]+', Red '+r.score[1])
+         if(typeof r.watch==='string'&&/^[A-Za-z0-9_-]{22}$/.test(r.watch)){
+           const watch=document.createElement('button');
+           watch.className='joinRoom watchRoom';watch.textContent='Watch';
+           watch.onclick=()=>watchDuel(r.watch);row.append(watch)
+         }
        }else{
          row.innerHTML+='<span class="roomSeats">'+r.filled+' / '+r.count+'<small>players</small></span><button class="joinRoom">Join</button>';
          const button=row.querySelector('button');button.dataset.room=r.id;
@@ -143,12 +148,13 @@ function browseDuels(live=false,notice=''){
  visit.timer=setInterval(refresh,5000);refresh()
 }
 
-// One button to play. Join a public duel that waits, or post one for ten seconds, or fight the computer.
-// It uses the public rooms. Private rooms and Team Duel stay out of it.
-let quick=null,quickSeconds=10,quickPause=1400;
+// The waiting room owns a separate socket while a local sparring match is running.
+// Only a paired player can enter the online simulation or send public match reports.
+let quick=null,quickPoll=5000,quickPause=1400;
 function endQuick(){
- if(!quick)return;
- clearTimeout(quick.timer);clearTimeout(quick.peek);clearInterval(quick.clock);quick.controller?.abort();quick=null
+ const q=quick;if(!q)return;
+ quick=null;clearTimeout(q.timer);clearTimeout(q.peek);q.controller?.abort();
+ if(q.practice){q.practice.close();$('quickLeave')?.remove();state=sim=previous=buffer=heldPose=null}
 }
 // Balanced 1v1 rooms with a free seat, either ranked or not. null if the lobby cannot be reached.
 async function openDuelRooms(q,points=false){
@@ -157,17 +163,23 @@ async function openDuelRooms(q,points=false){
  try{
    const response=await fetch('/duel?matches=1',{method:'POST',credentials:'omit',cache:'no-store',
      headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'browse',version:networkVersion}),signal:ctl.signal});
+   if(response.status===409)q.outdated=true;
    if(!response.ok)return null;
    return (await response.json()).waiting.filter(r=>r?.mode==='classic'&&r.count===2&&r.filled===1&&r.upgraded===false&&(r.ranked===true)===points&&
      validVenue(r.venue)&&typeof r.id==='string'&&/^[A-Za-z0-9_-]{22}$/.test(r.id))
  }catch{return null}
  finally{clearTimeout(timeout);if(q.controller===ctl)q.controller=null}
 }
+function quickUpdate(){
+ menu();
+ modal('New version available','<p>Reload Dusk Duel to join an online match.</p>'+action('quickReload','Reload game')+action('quickSolo','Play solo',true),menu);
+ on('quickReload',()=>location.reload());on('quickSolo',quickBot)
+}
 // The room closes and a computer rival steps in. Such a fight is in no public list or count.
 function quickBot(){
  menu();
  const q=quick={};
- modal('Play','<p id="quickNote" class="quickNote" role="status">Nobody online, playing the computer</p>',menu);
+ modal('Play','<p id="quickNote" class="quickNote" role="status">Matchmaking unavailable · Playing solo</p>',menu);
  q.timer=setTimeout(()=>{
    if(quick!==q)return;
    quick=null;hideModal();
@@ -177,43 +189,61 @@ function quickBot(){
    sparring=usual
  },quickPause)
 }
-// Our room is listed. Count down, and look once more in case someone else posted at the same moment.
-function quickWait(){
- const q=quick;
- if(q.clock)return;
- q.left=quickSeconds;
- const show=()=>label($('quickNote'),'Looking for a rival · '+q.left);
- modal('Play','<p id="quickNote" class="quickNote" role="status"></p><p class="sub">If nobody joins, you fight the computer.</p>',menu);show();
- q.clock=setInterval(()=>{
-   if(quick!==q)return;
-   if(--q.left>0){if($('quickNote'))show();return}
-   clearInterval(q.clock);
-   if(!link?.started)quickBot()
- },1000);
- q.peek=setTimeout(async()=>{
-   const rooms=await openDuelRooms(q);
-   if(quick!==q||link?.started||!rooms||rooms.length<2)return;
-   // Two rooms wait for each other. Close ours and take a seat in the other.
-   clearInterval(q.clock);q.clock=0;disconnect();
-   const others=await openDuelRooms(q);
-   if(quick!==q)return;
-   if(others?.length)pair(false,others[0].id,true);else quickBot()
- },1500+2500*Math.random())
+function startQuickPractice(){
+ if(!quick?.practice||!ensureWorld())return;
+ const others=roster.map((_,i)=>i).filter(i=>i!==preference);
+ solo=null;route=[homeArena];picks=[preference,others[Math.floor(Math.random()*others.length)]];
+ start(0);state.count=.25;$('faceoff').hidden=true;
+ $('locationName').innerHTML='<button id="quickLeave" aria-label="Cancel search and leave practice" title="Cancel search and leave practice">Practice · Searching ×</button>';
+ on('quickLeave',menu)
 }
-async function quickMatch(){
+function leaveQuickPractice(peer){
+ if(quick?.practice!==peer)return;
+ clearTimeout(quick.peek);quick.controller?.abort();quick.practice=null;
+ cancelAnimationFrame(frameId);stopScore();hideVictory();clearControls();clearTimeout(timer);
+ localPause=peerPause=false;sim=state=previous=buffer=null;heldPose=null;
+ $('quickLeave')?.remove();game.hidden=true;home.hidden=$('tools').hidden=false;
+ picks=[preference,sparring];mode='home';link=peer
+}
+function quickWait(peer){
+ const q=quick;
+ if(q.practice!==peer||!peer.publicId)return;
+ // When two empty-directory searches race, only the higher room id changes seats.
+ // Repeat while waiting so a transient failed lookup never strands the players.
+ const poll=async()=>{
+   if(q!==quick||q.practice!==peer||peer.started)return;
+   const rooms=await openDuelRooms(q);
+   if(q!==quick||q.practice!==peer||peer.started)return;
+   if(q.outdated){quickUpdate();return}
+   const target=rooms?.map(room=>room.id).filter(id=>id<peer.publicId).sort()[0];
+   if(target){leaveQuickPractice(peer);disconnect();pair(false,target,true);return}
+   q.peek=setTimeout(poll,quickPoll)
+ };
+ clearTimeout(q.peek);q.peek=setTimeout(poll,Math.min(1200,quickPoll))
+}
+// A seat can fill while we connect. Try one fresh lookup, then fall back to ordinary solo.
+function retryQuick(){
+ if(quick.retried){quickBot();return}
+ menu();quickMatch(true)
+}
+async function quickMatch(retried=false){
  endQuick();initSound();
- const q=quick={};
+ const q=quick={retried};
  modal('Play','<p id="quickNote" class="quickNote" role="status">Looking for a rival…</p>',menu);
  const rooms=await openDuelRooms(q);
  if(quick!==q)return;
+ if(q.outdated){quickUpdate();return}
  if(!rooms){quickBot();return}
  format='classic';upgraded=false;
  if(rooms.length){pair(false,rooms[0].id,true);return}
  guestArena=(homeArena+1)%venues.length;
- pair(true,null,true)
+ pair(true,null,true);
+ if(quick!==q||!link)return;
+ q.practice=link;link=null;
+ startQuickPractice()
 }
 
-// All players see the same public data. Only the host reports it, over the
+// Hosts supply latency, and scores only on the local test transport over the
 // existing relay connection. Never queue stats ahead of combat snapshots.
 function reportDuel(force=false){
  const session=teamMatch||link;

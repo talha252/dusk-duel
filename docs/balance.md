@@ -30,8 +30,23 @@ With 100 matches, a fighter who wins half of them can show anything from 40% to 
 Select **TEST** on the title screen. The button only exists on addresses that start with `test-` and on `localhost`.
 
 - **Values.** Sliders set the health, speed, first strike and bow of every fighter, and the damage, cooldown and stamina of every skill, from half to one and a half times the normal value. They count from the next fight. A friend you host gets the same values, and both of you see **Changed rules**. These fights give no XP and stay out of the statistics and the feedback. Team Duels with more than one person use the normal values. **Copy for the lab** gives the command that tries the same values in the lab.
-- **Replays.** Watch the last fight again from both sides and in slow motion, or save it as a small file. The file holds the version, fighters, values and controls, but no names. It plays back correctly only in the version it comes from.
+- **Replays.** Only for [developer accounts](self-hosting.md#developer-accounts) and on `localhost`. [Watch the last fight again](#watch-a-replay), save it as a small file or open a saved one. The file holds the version, fighters, values and controls, but no names.
 - **Feedback.** After a match with normal values the game asks whether it was fair, whether it was fun and what felt too strong. **Feedback** shows the sums for every version and matchup.
+
+### Watch a replay
+
+The player shows both fighters' health, stamina, dodges, cooldowns, current move and pressed controls in every tick. The chart below has health as thick lines, stamina as thin ones and a stroke at the bottom for every hit. Drag on it to go anywhere.
+
+| Control | What it does |
+| --- | --- |
+| **−1**, **+1** and the speed | One tick (1/60 s) back or forward, and playing at 0.1 to 4 times the speed. Space plays and pauses. The arrow keys go one second back or forward, with Shift one tick |
+| **Moves** | Every hit, block, parry and dodge with its time. Choose a line to go there |
+| **Damage** | What each move did in the whole fight |
+| **What if** | Sliders for the values of both fighters. The fight runs again at once, and a table compares every round with the real one |
+
+**What if** keeps the controls: both fighters press the same buttons at the same moments of each round. Real players would react to the change, so use it to understand one fight and the [balance lab](#balance-lab) to judge a value. If a round lasts longer than it did, its recorded controls run out, and more health wins.
+
+A replay plays correctly only in the version it comes from. In another one the player says that the fight comes out differently. The admin panel of the hosted game opens [match records](architecture.md#match-records) here with a link that also works on the live address. Sign in there with a developer account first.
 
 ## Balance lab
 
@@ -46,7 +61,11 @@ node tools/lab.cjs --help                   everything else
 
 The computer player inside the game follows fixed habits and reacts faster with some fighters than with others. The lab therefore adds players that learned to fight. They press the same controls as a person, notice things after about 0.2 seconds, and learn from thousands of matches which action pays off in which situation. **Strong** picks what worked best, **beginner** reacts late and often picks badly, and **rusher**, **careful** and **archer** prefer their style. Two groups learn separately, and a matchup counts as uneven only if both agree.
 
-On two processor cores the first run takes about 15 minutes and later ones about 5.
+For a pre-launch check, use `--report tmp/balance.json`. It repeats each matchup with swapped seats and writes one row per rule set, style, pairing, training group and order. Each row contains match and round totals, both fighters’ round wins, active ticks, ticks stunned and damage by move. Divide ticks by 60 to get seconds. Wins exclude drawn rounds. Draws still contribute to duration and damage.
+
+`node tools/matrix.cjs tmp/balance.json` combines both seat orders and prints a Markdown table. Its percentages pool decided rounds, so they can differ from the original-order table in the lab. Use an even match count to divide it equally between the two groups. `--jobs 3` caps parallel workers on a shared computer. `--seed` chooses the training and combat random streams.
+
+See [the pre-launch measurements](prelaunch-balance.md) for sample sizes, the all-fighter table and the Quarterly Targets trial.
 
 These players see distances exactly, never get nervous and do not know tricks that take more than a few seconds to prepare. The lab finds suspects. People decide.
 
@@ -58,6 +77,7 @@ These players see distances exactly, never get nervous and do not know tricks th
 
 | Command | What it measures |
 | --- | --- |
+| `node test/bowplan.cjs 44 4 --quick-only` | Just the two quick-shot targets, with auto aim and manual aim |
 | `node test/bowplan.cjs 400 300` | The bow against the sword, under the rules of v0.8 and today |
 | `node test/teamcombat08.cjs --lineups` | 210 team pairings on both sides |
 | `node test/balance05.cjs --guests --duels=1792 --seed=433667183` | The first eight fighters in 28 pairings, both seat orders, played by the computer |

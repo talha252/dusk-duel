@@ -11,14 +11,14 @@ import time
 
 if __package__:
     from . import guests, profiles
-    from .directory import number
-    from .judge import Judge
+    from .directory import VENUES, number
+    from .judge import Judge, controls
     from .reconnect import FIGHTERS, VERSION
 else:
     import guests
     import profiles
-    from directory import number
-    from judge import Judge
+    from directory import VENUES, number
+    from judge import Judge, controls
     from reconnect import FIGHTERS, VERSION
 
 START, STEP = 1000, 32
@@ -32,66 +32,122 @@ def expected(mine, theirs):
     return 1 / (1 + 10 ** ((theirs - mine) / 400))
 
 
+def new_rating():
+    return dict(rating=float(START), wins=0, losses=0, fighters=Counter(), duels=[])
+
+
+def reset_season(table):
+    """Apply one recorded boundary, without changing the historical match list."""
+    for player in table.values():
+        player.update(rating=(player["rating"] + START) / 2, wins=0, losses=0, fighters=Counter())
+
+
+def apply_result(data, r):
+    """Both a full rebuild and an incremental read use exactly the same order and rounding."""
+    table, met, changes, names = (data[key] for key in ("table", "met", "changes", "names"))
+    sides = r["host"], r["guest"]
+    change = 0
+    if r["state"] == "ok":
+        key = (*sorted(sides), r["at"] // 86400)
+        met[key] += 1
+        if met[key] <= DAILY:
+            won, lost = table[sides[r["winner"]]], table[sides[1 - r["winner"]]]
+            change = STEP * (1 - expected(won["rating"], lost["rating"]))
+            before = [table[p]["rating"] for p in sides]
+            won["rating"] += change
+            lost["rating"] -= change
+            won["wins"] += 1
+            lost["losses"] += 1
+            changes[r["id"]] = [(round(a), round(table[p]["rating"])) for a, p in zip(before, sides)]
+            if len(changes) > 128:
+                changes.pop(next(iter(changes)))
+    for i, player in enumerate(sides):
+        me = table[player]
+        shift = changes[r["id"]][i] if r["id"] in changes else (0, 0)
+        if change:
+            me["fighters"][r[("host_fighter", "guest_fighter")[i]]] += 1
+        me["duels"].append(dict(
+            at=r["at"], rival=names.get(sides[1 - i]), won=r["winner"] == i, ended=r["ended"],
+            state=r["state"] if change or r["state"] != "ok" else "extra", change=shift[1] - shift[0],
+            score=[r["host_score"], r["guest_score"]][::-1 if i else 1],
+            fighters=[r["host_fighter"], r["guest_fighter"]][::-1 if i else 1]))
+        del me["duels"][:-20]
+    data["last"] = r["id"]
+
+
 class Ladder:
     def __init__(self):
         self.root = profiles.folder()
         self.cached, self.at = None, 0
         self.judge = Judge()
+        self.on_result = None
+
+    async def warmup(self, app):
+        """Replay existing history before serving queues. Skip the DB entirely on a fresh host."""
+        if (self.root / "profiles.sqlite3").is_file():
+            await asyncio.to_thread(self.rebuild)
 
     def who(self, req):
         """The account behind a request, as (id, name), or None."""
         return profiles.signed_in(self.root, req.cookies.get("dusk_session", ""))
 
     def record(self, contest, loser, ended, state):
+        if hasattr(self, "competition"):
+            self.competition.roll()
         host, guest = contest.players
         with closing(profiles.connect(self.root)) as db, db:
-            row = db.execute("""INSERT INTO ranked(at,version,host,guest,host_fighter,guest_fighter,host_score,
-                                guest_score,winner,ended,state) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+            db.execute("BEGIN IMMEDIATE")
+            known = db.execute("SELECT result FROM rated_matches WHERE match_id=?", (contest.id,)).fetchone()
+            if known:
+                return known[0]
+            # Never recycle a corrected-away row. Receipts and season boundaries outlive those rows.
+            row = db.execute("""INSERT INTO ranked(id,at,version,host,guest,host_fighter,guest_fighter,host_score,
+                                guest_score,winner,ended,state) VALUES(1+max(
+                                (SELECT ifnull(max(id),0) FROM ranked),
+                                (SELECT ifnull(max(result),0) FROM rated_matches),
+                                (SELECT ifnull(max(after_row),0) FROM season_resets)),?,?,?,?,?,?,?,?,?,?,?)""",
                              (int(time.time()), VERSION, host[0], guest[0], *contest.heroes, *contest.score,
                               1 - loser, ended, state)).lastrowid
-            if ended == "fight":
+            db.execute("INSERT INTO rated_matches VALUES(?,?)", (contest.id, row))
+            if ended == "fight" and state == "ok":
                 for i, player in enumerate(contest.players):
-                    profiles.earn(db, player[0], contest.heroes[i], loser != i, contest.uses[i])
-        self.cached = None
+                    profiles.award(db, player[0], contest.id, contest.heroes[i], loser != i, contest.uses[i], "ranked")
+            if self.on_result:
+                self.on_result(db, contest, row, loser, ended, state)
+        self.at = float("-inf")
         return row
 
+    def rebuild(self):
+        """Recompute from the source rows, including any historical corrections."""
+        self.cached = None
+        return self.standings()
+
     def standings(self):
-        """Play the whole list through Elo. ponytail: a full pass, keep a running table beyond some 100,000 duels."""
-        # The admin panel can settle a disputed duel at any time, so look again after a few seconds.
+        if hasattr(self, "competition"):
+            self.competition.roll()
+        # A normal insert reads only results after the cursor. Edits, deletions and resets require full replay.
         if self.cached and time.monotonic() - self.at < 5:
             return self.cached
         with closing(profiles.connect(self.root)) as db:
-            names = dict(db.execute("SELECT id,name FROM players").fetchall())
-            rows = db.execute("SELECT * FROM ranked ORDER BY id").fetchall()
-        table = defaultdict(lambda: dict(rating=float(START), wins=0, losses=0, fighters=Counter(), duels=[]))
-        met, changes = Counter(), {}
-        for r in rows:
-            sides = r["host"], r["guest"]
-            change = 0
-            if r["state"] == "ok":
-                key = (*sorted(sides), r["at"] // 86400)
-                met[key] += 1
-                if met[key] <= DAILY:
-                    won, lost = table[sides[r["winner"]]], table[sides[1 - r["winner"]]]
-                    change = STEP * (1 - expected(won["rating"], lost["rating"]))
-                    before = [table[p]["rating"] for p in sides]
-                    won["rating"] += change
-                    lost["rating"] -= change
-                    won["wins"] += 1
-                    lost["losses"] += 1
-                    changes[r["id"]] = [(round(a), round(table[p]["rating"])) for a, p in zip(before, sides)]
-            for i, player in enumerate(sides):
-                me = table[player]
-                shift = changes[r["id"]][i] if r["id"] in changes else (0, 0)
-                if change:
-                    me["fighters"][r[("host_fighter", "guest_fighter")[i]]] += 1
-                me["duels"].append(dict(
-                    at=r["at"], rival=names.get(sides[1 - i]), won=r["winner"] == i, ended=r["ended"],
-                    state=r["state"] if change or r["state"] != "ok" else "extra", change=shift[1] - shift[0],
-                    score=[r["host_score"], r["guest_score"]][::-1 if i else 1],
-                    fighters=[r["host_fighter"], r["guest_fighter"]][::-1 if i else 1]))
-        self.cached, self.at = dict(names=names, table=dict(table), changes=changes), time.monotonic()
-        return self.cached
+            db.execute("BEGIN")
+            revision = db.execute("SELECT n FROM ranking_revision WHERE id=1").fetchone()[0]
+            resets = tuple(row[0] for row in db.execute("SELECT after_row FROM season_resets ORDER BY after_row"))
+            data = self.cached
+            if not data or data["revision"] != revision or data["resets"] != resets:
+                data = dict(table=defaultdict(new_rating), changes={}, met=Counter(), names={}, last=0,
+                            revision=revision, resets=resets, applied=0)
+            data["names"].update(db.execute("SELECT id,name FROM players WHERE id>?", (max(data["names"], default=0),)))
+            for r in db.execute("SELECT * FROM ranked WHERE id>? ORDER BY id", (data["last"],)):
+                # A deleted record may have been the last match of a season.
+                while data["applied"] < len(resets) and resets[data["applied"]] < r["id"]:
+                    reset_season(data["table"])
+                    data["applied"] += 1
+                apply_result(data, r)
+            while data["applied"] < len(resets) and resets[data["applied"]] <= data["last"]:
+                reset_season(data["table"])
+                data["applied"] += 1
+        self.cached, self.at = data, time.monotonic()
+        return data
 
     def card(self, player):
         """What a rival may see before the duel."""
@@ -106,7 +162,7 @@ class Ladder:
                 for p, r in data["table"].items() if p in data["names"] and r["fighters"]]
         rows.sort(key=lambda r: (-r["rating"], r["name"].lower()))
         placed = [r for r in rows if r["wins"] + r["losses"] >= SETTLED]
-        return dict(players=placed[:100], new=[r for r in rows if r not in placed][:100])
+        return dict(players=placed[:100], new=[r for r in rows if r["wins"] + r["losses"] < SETTLED][:100])
 
     def person(self, name):
         data = self.standings()
@@ -130,7 +186,12 @@ class Ladder:
         if not board.allowed(req.headers.get("X-Duel-IP", "local")):
             return profiles.reply(429)
         if data["op"] == "ranking":
-            return profiles.reply(**self.board())
+            table = self.board()
+            if hasattr(self, "competition"):
+                events = self.competition
+                if events.start <= time.time():
+                    table["seasonEnd"] = events.next_check
+            return profiles.reply(**table)
         name = data.get("name")
         if not isinstance(name, str) or not profiles.HANDLE.fullmatch(name):
             return profiles.reply(400)
@@ -171,11 +232,23 @@ class Contest:
                 self.ready[index] = (data["n"], hero)
         elif k == "start":
             n = data.get("n")
+            if not number(n, 0, 9999) or (n > 0 and self.room.fixture is not None):
+                return False
             if n == self.n:
-                return True  # Repeated after a lost connection.
+                # A reconnect can only replay the accepted start.
+                data.clear()
+                data.update(self.start_packet)
+                return True
             pair = [self.ready[int(slot != self.room.seat)] for slot in (0, 1)]
             if self.running or n != self.n + 1 or None in pair or any(r[0] != n for r in pair) or data.get("pair") != [r[1] for r in pair]:
                 return False
+            route = data.get("route")
+            if (not isinstance(route, list) or len(route) != 1 or not number(route[0], 0, VENUES-1)
+                    or self.room.listing and self.room.listing.venue != route[0]):
+                return False
+            self.start_packet = dict(k="start", pair=[r[1] for r in pair], n=n, route=route)
+            data.clear()
+            data.update(self.start_packet)
             self.heroes = [r[1] for r in self.ready]
             self.n, self.score, self.running, self.shown = n, [0, 0], True, None
             self.paused, self.since = [0, 0], [None, None]
@@ -183,7 +256,9 @@ class Contest:
             self.later(self.judge.begin(self, [r[1] for r in pair], self.room.seat))
         elif k == "ctrl":
             if self.running and data.get("roundId") == self.n:
-                self.judge.tell("controls", self, seat=self.seat(index), a=data.get("a"))
+                clean = controls(data.get("a"))
+                if clean is not None:
+                    self.judge.tell("controls", self, seat=self.seat(index), a=clean)
             return None
         elif k == "pause" and self.running and type(data.get("v")) is bool:
             if data["v"]:
@@ -201,14 +276,22 @@ class Contest:
         elif self.shown:
             self.show()
 
+    def report(self, game):
+        """Public results come from the server. The host only measures latency."""
+        listing = self.room.listing
+        if listing and "round" in game:
+            route = getattr(self, "route", [listing.venue])
+            listing.report(dict(matchNo=self.n, stage=game["stage"], round=game["round"], score=game["score"],
+                                venue=route[game.get("stop", 0)], paused=any(self.since),
+                                latency=getattr(self, "latency", None)))
+
     def picture(self, data):
         """The judge shows the fight. True after the last picture."""
         game = data.pop("g")
         self.score = [game["score"][self.seat(i)] for i in (0, 1)]
         self.seq += 1
         world = dict(k="world", roundId=self.n, seq=self.seq, g=game)
-        if self.room.listing:
-            self.room.listing.observe(world)
+        self.report(game)
         over = game["stage"] == "over"
         if over:
             world["replay"] = data["replay"]
@@ -220,7 +303,7 @@ class Contest:
         return over
 
     def show(self):
-        for i in (0, 1):
+        for i in range(len(self.sending)):
             if not self.sending[i]:
                 self.sending[i] = True
                 self.later(self.send(i))
@@ -229,7 +312,7 @@ class Contest:
         """A slow line skips pictures, but always gets the newest."""
         sent = None
         try:
-            while sent is not self.shown:
+            while self.shown is not None and sent is not self.shown:
                 sent, ws = self.shown, self.room.recovery.peers[i]
                 if ws is None or ws.closed:
                     return

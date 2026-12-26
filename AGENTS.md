@@ -24,10 +24,11 @@ The game version is in `tools/pack.py`. Only the release commit [changes it](CON
 | Career, equipment or accounts | `src/menus/progress.js`, `src/menus/progress.css`, `src/menus/cloud.js`, `deploy/profiles.py` | `node test/progress08.cjs`, `node test/saves083.cjs`, `node test/signup095.cjs`, `python3 test/profile08.py`, then check saves in separate profiles |
 | Fighter cards and attributes | `src/menus/cards.js`, `src/menus/cards.css` | `node test/cards087.cjs` after every balance change, `node test/hud082.cjs` |
 | Training dummy and damage log | `src/lessons/training.js`, `trainingDuel()` in `src/combat/modes.js` | `node test/training08.cjs`, `node test/lab091.cjs` |
-| Changed values, replays, feedback, the feedback link | `src/reports/tuning.js`, `src/reports/testing.js`, `deploy/usage.py` | `node test/lab091.cjs`, `node test/hud082.cjs`, `python3 test/usage086.py` |
+| Changed values, feedback, the feedback link | `src/reports/tuning.js`, `src/reports/testing.js`, `deploy/usage.py` | `node test/lab091.cjs`, `node test/hud082.cjs`, `python3 test/usage086.py` |
+| Replays and their player | `openReplay()` and `studyReplay()` in `src/reports/tuning.js`, `src/reports/replay.js`, `src/reports/replay.css` | `node test/lab091.cjs`, `node test/hud082.cjs`, then open a replay at desktop and phone sizes |
 | Balance lab and its players | `tools/lab.cjs`, `tools/players.cjs` | `node test/lab091.cjs` |
-| Poses, movement or contact | `src/fighters/moves.js` for a fighter's own motions, `src/fighters/poses.js` for other skills, `src/fighters/fighters.js` for the rig and everything between skills, `src/scene/effects.js` for effects | `node test/poses05.cjs` and inspect the move viewer |
-| Faces, hair, clothes and weapons in the hand | `src/fighters/people.js`, `src/fighters/heads.js`, `src/fighters/hair.js`, `src/fighters/clothes.js`, `src/fighters/costume.js`, `src/fighters/cloth.js` | `node test/cast094.cjs`, then look at the fighter from all sides |
+| Poses, movement or contact | `src/fighters/moves.js` for a fighter's own motions, `src/fighters/poses.js` for other skills, `src/fighters/reactions.js` for dodges, falls and hits taken, `src/fighters/fighters.js` for the rig and everything between skills, `src/scene/effects.js` for effects | `node test/poses05.cjs` and inspect the move viewer |
+| Faces, hair, clothes and weapons in the hand | `src/fighters/people.js`, `src/fighters/faces.js`, `src/fighters/heads.js`, `src/fighters/hair.js`, `src/fighters/clothes.js`, `src/fighters/costume.js`, `src/fighters/cloth.js` | `node test/cast094.cjs`, then look at the fighter from all sides |
 | Weapons, armor and other goods, coins, the gear bonus and the shop | `src/fighters/arms.js`, `src/fighters/goods.js`, `src/menus/market.js`, `src/menus/market.css`, `src/arenas/forge.js`, `deploy/profiles.py`, `deploy/teams.py` | `node test/market103.cjs`, then [read about looks](docs/architecture.md#market) |
 | Victory animations | `win` in `src/fighters/moves.js`, `honours` in `src/scene/honours.js`, `src/fighters/victory.js`, `src/scene/showcase.js` | `node test/victory083.cjs` and [browser checks](CONTRIBUTING.md#check-in-a-browser) |
 | Introductions | `src/scene/intro.js`, `src/scene/intro.css`, `film` in `src/combat/roster.js` | `node test/intro105.cjs`, then [watch the film](docs/architecture.md#introductions) |
@@ -43,7 +44,7 @@ The game version is in `tools/pack.py`. Only the release commit [changes it](CON
 ## Source and generated files
 
 - Start with [tools/pack.py](tools/pack.py). It combines JavaScript modules in one shared scope. Keep global names unique. The triangle layout of the faces has an embedded notice in `src/fighters/MEDIAPIPE.txt`.
-- Run `python3 tools/pack.py` after every change to `src/`. It writes `dist/index.html`. Commit the generated HTML with its source. Never patch the built page by hand. The title screen is `src/template.html`.
+- Run `python3 tools/pack.py` after every change to `src/`. It writes `dist/index.html`, which Git ignores. Never patch it by hand. A push to `main` puts the page into the [offline release](.github/workflows/offline.yml). The title screen is `src/template.html`.
 - `src/` has one folder per topic. A new file goes into the list in `tools/pack.py`, which stops if one is missing. Files run in that order. A file of the fighters that comes after `people` also goes into `helpers` there, or the admin panel's fighter studio misses it.
 
   | Folder | Holds |

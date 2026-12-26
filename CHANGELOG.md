@@ -4,6 +4,15 @@ What changed for players in each version, newest first. Version numbers without 
 
 Players with different network protocols cannot meet online. Reload older tabs after an update.
 
+## v0.19.0 · Pre-launch candidate
+
+- Play immediately against a practice rival while the public room waits for a human. Cancel from the arena.
+- Online Classic, five-win World Tour, co-op and four-player Team Duel share the ranked referee. Returning seats keep their place for 15 seconds even at capacity. Network protocol 19 requires a refresh.
+- Signed-in accounts receive verified rewards once per fight. Guest progress stays on the device. The ladder updates from new results and can rebuild after a correction.
+- Watch public matches from either side. Create private invite cups for 4–16 players and inspect the trial ladder or past seasons. Real seasons remain off by default.
+- Incorporates the build and face data changes from #64, fighter reactions from #65 and replay analysis from #66. The offline page is generated from source.
+- Test drag aiming for Quarterly Targets in Training. Touch controls now track each finger through release.
+
 ## v0.18.0
 
 - The server now keeps the XP, coins and purchases of [accounts](docs/player-guide.md#saves-and-devices). It adds the XP of ranked duels itself, checks the price of every purchase and accepts at most 60 other results per hour. Everyone keeps what they have

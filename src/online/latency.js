@@ -30,10 +30,10 @@ function makeLatencyMeter(seats){
  }
 }
 function resetLatency(){
- const seats=teamMatch?.host&&teamMatch.send?teamMatch.humans.filter(i=>i!==me):link&&decides(link)?[1-me]:[];
+ const seats=teamMatch?.host&&!teamMatch.judged&&teamMatch.send?teamMatch.humans.filter(i=>i!==me):link&&decides(link)?[1-me]:[];
  latencyMeter=seats.length?makeLatencyMeter(seats):null
 }
-function duelLatency(){return link?.points?ping||null:latencyMeter?.median(performance.now())??null}
+function duelLatency(){return link?.points||link?.judged||teamMatch?.judged?ping||null:latencyMeter?.median(performance.now())??null}
 function measuredWorld(packet){
  const probe=latencyMeter?.probe(performance.now());
  if(probe!==undefined)packet.probe=probe;

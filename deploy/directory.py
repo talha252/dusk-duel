@@ -89,9 +89,10 @@ class Totals:
 
 
 class Listing:
-    def __init__(self, mode, hello, totals):
+    def __init__(self, mode, hello, totals, judged=True):
         self.id = secrets.token_urlsafe(16)
         self.mode = mode
+        self.target = 5 if judged and mode == "tour" else 2
         self.venue = hello["venue"]
         self.count = hello["count"] if mode == "team" else 2
         self.upgraded = hello["upgraded"]
@@ -130,12 +131,13 @@ class Listing:
         serial, stage = data.get("matchNo"), data.get("stage")
         venue, score, round_no = data.get("venue"), data.get("score"), data.get("round")
         latency, paused = data.get("latency"), data.get("paused")
+        target = self.target
         if (not number(serial, 0, 9999) or stage not in ("ready", "fight", "result", "over")
                 or not number(venue, 0, VENUES - 1) or (self.mode != "tour" and venue != self.venue)
                 or not number(round_no, 1, 999) or type(paused) is not bool
                 or not isinstance(score, list) or len(score) != 2
-                or not all(number(p, 0, 2) for p in score) or sum(score) > round_no
-                or min(score) == 2 or (stage == "over" and max(score) != 2)
+                or not all(number(p, 0, target) for p in score) or sum(score) > round_no
+                or min(score) == target or (stage == "over" and max(score) != target)
                 or (latency is not None and not number(latency, 0, 60_000))):
             return
         if serial == self.serial + 1 and serial == self.permitted and self.live is None:
@@ -161,7 +163,7 @@ class Directory:
         self.polls = {}
 
     def register(self, room, mode, hello):
-        room.listing = Listing(mode, hello, self.totals)
+        room.listing = Listing(mode, hello, self.totals, getattr(room, "judged", True))
         self.rooms[room.listing.id] = room
 
     def lookup(self, hello, team, waiting):
@@ -191,6 +193,8 @@ class Directory:
                 if row.live:
                     held = room.recovery.deadline is not None
                     live.append(dict(row.live, paused=held or row.live["paused"]))
+                    if getattr(getattr(room, "contest", None), "shown", None):
+                        live[-1]["watch"] = row.id
                 continue
             seats = room.seats if row.mode == "team" else [room.host, room.guest]
             filled = sum(peer is not None for peer in seats)

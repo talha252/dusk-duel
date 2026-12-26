@@ -31,6 +31,7 @@ function rankedGate(go,invited=false){
 function rankedMenu(notice=''){
  modal('Ranked','<div id="rankedMenu"><div id="lobbyNotice" role="alert" hidden></div><div id="rankedSelf" class="rankedSelf" role="status"></div>'+
    action('rankedFind','Find a rival')+action('rankedInvite','Invite a friend',true)+action('rankedBoard','Leaderboard',true)+
+   '<div class="cupActions">'+action('rankedCups','Invite cups',true)+action('rankedSeasons','Seasons',true)+'</div>'+
    '<details class="moveList"><summary>Rules</summary><ul class="rankedRules"><li>One Classic Duel, first to two rounds, with base stats. Both players may take the same fighter.</li>'+
    '<li>Everyone starts at 1000. Beating a stronger player gives more points.</li><li>After '+settledAfter+' duels you get a place on the leaderboard.</li>'+
    '<li>Five duels a day against the same rival count.</li><li>Leaving a duel loses it. So does pausing for more than '+pauseTotal/1000+' seconds in total.</li>'+
@@ -39,6 +40,8 @@ function rankedMenu(notice=''){
  on('rankedFind',()=>rankedGate(findRanked));
  on('rankedInvite',()=>rankedGate(()=>{ranked=true;format='classic';upgraded=false;guestArena=(homeArena+1)%venues.length;pair(true,null,false)}));
  on('rankedBoard',leaderboard);
+ on('rankedCups',()=>rankedGate(cupMenu));
+ on('rankedSeasons',openSeasons);
  const box=$('rankedSelf');
  if(!canSync()||!playerAccount){label(box,'Sign in to earn a rating.');return}
  const name=playerAccount.name;
@@ -119,7 +122,8 @@ async function leaderboard(){
  if(!data){box.innerHTML='<p>The leaderboard is unavailable right now.</p>';return}
  const fair=list=>(Array.isArray(list)?list:[]).filter(p=>knownName(p?.name)&&[p.rating,p.wins,p.losses].every(Number.isInteger));
  const placed=fair(data.players),fresh=fair(data.new);
- box.innerHTML='<p class="sub">Trial season. Rules and fighters may still change.</p>'+
+ const season=Number.isSafeInteger(data.seasonEnd)?'Season ends '+new Date(data.seasonEnd*1000).toLocaleDateString('en',{timeZone:'UTC'})+' UTC.':'Trial season. Rules and fighters may still change.';
+ box.innerHTML='<p class="sub">'+season+'</p>'+
    (placed.length?placed.map((p,i)=>placeRow(p,i+1)).join(''):'<p>Nobody has played '+settledAfter+' ranked duels yet. The first places are free.</p>')+
    (fresh.length?'<div class="eyebrow">New · fewer than '+settledAfter+' duels</div>'+fresh.map(p=>placeRow(p,'–')).join(''):'');
  box.querySelectorAll('.placeRow').forEach(row=>{

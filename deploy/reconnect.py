@@ -7,11 +7,20 @@ import secrets
 import time
 
 try:
+    from aiohttp.web import ResponseKey
+except ImportError:
+    # The offline packer also reads VERSION with only the standard library.
+    ResponseKey = str
+
+try:
     from . import guests
 except ImportError:
     import guests
 
-VERSION = 18
+PLACE = ResponseKey("place")
+APP = ResponseKey("application")
+ACCOUNT = ResponseKey("account")
+VERSION = 19
 GRACE = 15
 # Everyone in the game, in the order of the game's roster. Append new fighters. Saves and statistics use the position.
 FIGHTERS = ("Kaien", "Yura", "Ren", "Merve", "Talha", "Enes", "Ferit", "Ahmet Hakan", "Haluk", "Arda", "Sanjar")
@@ -38,11 +47,17 @@ def invitation(hello):
 class Seats:
     def __init__(self, room, peers, team):
         self.room = room
+        self.app = peers[0][APP]
         self.peers = peers
         self.team = team
         self.lock = asyncio.Lock()
         self.deadline = self.timer = None
         self.closing = set()
+        # Move capacity from the sockets to the seats. A disconnected seat
+        # remains occupied throughout the grace window, even on another IP.
+        self.places = [peer[PLACE] for peer in peers]
+        for place in self.places:
+            place.reserved = True
         self.keys = [secrets.token_urlsafe(32) for _ in peers]
         for seat, key in enumerate(self.keys):
             tickets[key] = (self, seat)
@@ -83,6 +98,8 @@ class Seats:
         if self.room.done:
             return
         self.room.done = True
+        for place in self.places:
+            place.release()
         for key in self.keys:
             tickets.pop(key, None)
         if self.timer and self.timer is not asyncio.current_task():
@@ -95,6 +112,11 @@ class Seats:
             if (self.room.done or self.room.expires <= time.monotonic()
                     or (self.deadline and not self.remaining())):
                 return False
+            # Relinquish this handshake's temporary quota. Only the original
+            # seat counts, even if the old handler has not noticed the drop.
+            ws[PLACE].release()
+            self.places[seat].move(ws[PLACE].ip)
+            ws[PLACE] = self.places[seat]
             old = self.peers[seat]
             # A mobile network switch can leave the old TCP socket half-open.
             # Replace its identity first, so late packets and cleanup are harmless.
@@ -123,3 +145,8 @@ async def resume(ws, hello, team):
     if seats.team != team or not await seats.attach(ws, seat):
         return None
     return seats.room
+
+async def shutdown(app):
+    # Close reservations even when all their sockets are temporarily offline.
+    active = {seats for seats, _ in tickets.values() if seats.app is app}
+    await asyncio.gather(*(seats.end() for seats in active))

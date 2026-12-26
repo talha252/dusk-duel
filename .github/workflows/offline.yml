@@ -1,0 +1,30 @@
+name: Offline game
+
+# Keeps the page of the newest main at one address, for the download that the README links to.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: offline
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the page and replace the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/pack.py dusk-duel.html
+          gh release view offline >/dev/null 2>&1 || gh release create offline --title "Offline game" \
+            --notes "The game as one file, built from the newest main. Open it in a browser to play solo. Artwork and assets are reserved, see ASSETS.md."
+          gh release upload offline dusk-duel.html --clobber

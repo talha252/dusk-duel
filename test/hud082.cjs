@@ -203,29 +203,48 @@ async function testMark(){
  // Values and replays work there. The live address keeps its rules, whatever another browser says.
  const tools=script+`
  world={draw(){},collision(){},place(){return true}};
- window.t={openTestTools,startSolo,menu,frame,get run(){return sim},get last(){return lastFight},get replay(){return replayRun},get note(){return rulesNote()},
+ window.t={openTestTools,watchFight,role(role){playerAccount={name:'Tester',revision:1,role}},startSolo,menu,frame,get run(){return sim},get last(){return lastFight},get replay(){return replayRun},get note(){return rulesNote()},draw(){frame(lastFrame+16)},fight(){while(sim.g.stage!=='over')sim.tick([]);frame(lastFrame+16)},
    pick(a,b){selectFighter(a);sparring=b},drift:()=>skillById.drift.damage,
    agree(values,host){picks=[1,0];me=host?0:1;link={host,send(m){this.sent=m}};confirmPick(0);const {sent}=link;
      agree({version:networkVersion,cast:castMark,hero:0,venue:0,format:'classic',upgraded,level:0,values});link=null;return sent.values},
    end(){sim.g.score=[1,0];sim.g.players[1].hp=0;for(let n=0;n<600&&mode==='match';n++)frame(lastFrame+16)}};
 `;
  const t=open('test-duel.invalid',tools),at=id=>t.document.getElementById(id),text=()=>at('panel').textContent;
- at('testMark').click();at('tuneHero').value='4';at('tuneHero').onchange({target:at('tuneHero')});
+ // Replays are for developers, on the test address too.
+ for(const role of [undefined,'player']){
+   t.t.role(role);at('testMark').click();assert(!at('watchLast')&&at('tuneHero'));t.t.watchFight(null);assert(!t.t.replay)
+ }
+ t.t.role('developer');at('testMark').click();at('tuneHero').value='4';at('tuneHero').onchange({target:at('tuneHero')});
  const slider=t.document.querySelector('[data-value="drift.damage"]');
  slider.value='16';slider.dispatchEvent(new t.Event('input'));
  assert(text().includes('Drift · Damage 16 instead of 20'));assert.equal(t.t.drift(),16);assert(at('watchLast').disabled);
  at('tuneCopy').click();assert(text().includes('node tools/lab.cjs --try drift.damage=16'));
  // A fight with changed values gives no XP and asks for no feedback. It can be watched again.
- t.t.pick(4,1);t.t.startSolo('classic');t.t.end();
+ t.t.pick(4,1);t.t.startSolo('classic');t.t.fight();
  assert(text().includes('Changed rules')&&!/\bXP\b/.test(text()));assert(!t.document.querySelector('.feedback'));
  const same=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b)); // the page has its own kind of objects
  same([t.t.last.heroes,t.t.last.values],[[4,1],{'drift.damage':16}]);
  at('watchThis').click();assert(t.t.replay&&t.t.run===t.t.replay);
- t.t.menu();assert(!t.t.replay);
+ // The player of replays: numbers of both fighters, every line of the log leads to its moment, and other values change this fight alone.
+ const move=(el,value)=>{el.value=value;el.dispatchEvent(new t.Event('input'))},total=Number(at('replayAt').max);
+ assert(total>60);assert(at('replayNote').hidden);
+ move(at('replayAt'),200);t.t.draw();assert.equal(t.t.replay.at,200);
+ assert(/Health \d+\/\d+/.test(at('replayCards').textContent)&&/Stamina \d+/.test(at('replayCards').textContent));
+ at('replayNext').click();assert.equal(t.t.replay.at,201);at('replayBack').click();assert.equal(t.t.replay.at,200);
+ at('replayKeys').querySelector('[data-sheet=log]').click();at('replaySheet').querySelector('input').click();
+ const row=at('replaySheet').querySelector('[data-at]');row.click();assert.equal(t.t.replay.at,Number(row.dataset.at));
+ at('replayKeys').querySelector('[data-sheet=values]').click();
+ move(at('replaySheet').querySelector('[data-value="yura.health"]'),60);
+ assert(!at('replayNote').hidden);assert.equal(t.t.replay.g.players[1].hp<=60,true);same(t.t.last.values,{'drift.damage':16});
+ at('replayReset').click();assert(at('replayNote').hidden);assert.equal(t.t.drift(),16);
+ move(at('replayAt'),total);t.t.draw();assert.equal(t.t.replay.g.stage,'over');assert(at('replay'),'the player stays open at the end');
+ at('replayPlay').click();assert.equal(t.t.replay.at,0);
+ at('replayClose').click();assert(!t.t.replay&&!at('replay')&&!at('replayCards'));assert.equal(t.t.drift(),16);
  // The host sends its values, and the guest takes them until it leaves.
  same(t.t.agree(undefined,true),{'drift.damage':16});
  assert.equal(t.t.agree({'drift.damage':25},false),undefined);assert.equal(t.t.drift(),25);t.t.menu();assert.equal(t.t.drift(),16);
  at('testMark').click();at('tuneReset').click();assert.equal(t.t.note,'');
+ t.t.role();t.t.startSolo('classic');t.t.end();assert(!at('watchThis'));t.t.menu();t.t.role('developer');
  t.t.startSolo('classic');t.t.end();
  assert.equal(t.document.querySelectorAll('.feedback button').length,11);assert(at('watchThis'));t.t.menu();
  // Watching in the middle of a World Tour would end it. The test tools still have the fight.
