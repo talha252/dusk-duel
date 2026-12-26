@@ -125,7 +125,7 @@ function makeWorld(canvas,looks=[]){
  function blows(q,events){
    const last=events?.findLast(e=>e.i===q.i&&(e.type==='cut'||e.type==='hit'||e.type==='block')&&e.at<=clock);
    const own=q.action==='swing'&&events?.findLast(e=>e.i===q.i&&e.type==='trace'&&e.at<=clock&&e.at>=clock-(q.elapsed||0)-1e-6);
-   return {struck:last&&clock-last.at<.8?{at:last.at,heavy:last.heavy,arrow:last.type==='hit',blocked:last.type==='block',attackYaw:last.attackYaw}:null,
+   return {struck:last&&(clock-last.at<.8||q.action==='dead')?{at:last.at,heavy:last.heavy,arrow:last.type==='hit',blocked:last.type==='block',attackYaw:last.attackYaw}:null,
      landed:own&&['hit','heavy','block'].includes(own.outcome)?own.outcome:''}
  }
  function draw(state,me,dt,reset,exhibit,index=0){

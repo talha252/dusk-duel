@@ -233,7 +233,9 @@ function createFighter(hero,lite,look={}) {
   const corners=[box.max.y,box.min.y].flatMap(y=>[V(0,y,box.min.z),V(0,y,box.max.z)]),corner=V();
   const spring=()=>({x:0,v:0}),leanX=spring(),leanZ=spring(),flareX=spring(),flareZ=spring(),cue={dust:0};
   let gait=0,motion=0,headingX=0,headingZ=0,land=0,airborne=false,clock=0,previous='',blend=1,from=null,lastTime=-1,previousPhase=-1,
-    rush=0,flow=0,fell=0,hard=false,tumble=0,flipping=0,lastSpin=0;
+    rush=0,flow=0,fell=0,hard=false,fall=reactions.falls.back,tumble=0,flipping=0,lastSpin=0,pairing=0;
+  // What is left of a whole turn when a blow or a strike cuts it short
+  const left={spin:0,flip:0,over:0};
   const lastHands=[V(),V()],lastDir=[V(),V()],turn=new T.Matrix4(),key=new Float64Array(channels),ahead=new Float64Array(channels);
   // How far a celebration is, in tenths of a second. It goes round in its loop for as long as anyone looks.
   const partyTime=p=>{const {loop:[start,end]}=(p.party||celebration).win,now=p.salute*10;return now<end?now:start+(now-start)%(end-start)};
@@ -255,12 +257,19 @@ function createFighter(hero,lite,look={}) {
     if(a==='guard'||a==='dash')return 'grit';
     return p.hp<roster[hero].life*.25?'worry':mood
   }
+  // The two pairs of first strikes take turns. The second strike belongs to the first one.
+  // A jump in time, as in the move viewer, starts with the first pair again. p.pairing asks for one.
+  function pairOf(p,n){
+    if(n===1&&previous&&!previous.startsWith('swing-1:1'))pairing^=1;
+    return p.pairing??pairing
+  }
   function pose(p,time,dt=.016,composure=0,seekSample=false){
     const cut=dt===0||time<lastTime-.13;
     if(!seekSample&&(dt===0||time<lastTime-.13)){
       // The move viewer can scrub to arbitrary frames in either direction.
       // Rebuild a short sweep from authored poses, never from a future frame.
-      previous='';previousPhase=-1;blend=1;gait=motion=headingX=headingZ=land=rush=flow=fell=tumble=lastSpin=0;airborne=false;flipping=0;
+      previous='';previousPhase=-1;blend=1;gait=motion=headingX=headingZ=land=rush=flow=fell=tumble=lastSpin=left.spin=left.flip=left.over=0;airborne=false;flipping=0;
+      if(!(Math.abs(time-lastTime)<.13))pairing=0;
       // Seek samples advance the springs before the requested frame is drawn.
       // Start them from neutral even if the last frame was a moving dodge.
       for(const s of [leanX,leanZ,flareX,flareZ])s.x=s.v=0;
@@ -279,8 +288,9 @@ function createFighter(hero,lite,look={}) {
     }
     lastTime=time;dt=max(0,min(.18,dt));clock+=dt;
     fell=p.action==='dead'?(p.phase<1?p.phase*.62:max(.62,fell+dt)):0;
-    if(fell<.1)hard=p.react==='heavy';
     const spec=typeof moveSpec==='function'?moveSpec(p.hero==null?{...p,hero}:p):null;
+    if(fell<.1)hard=p.react==='heavy';
+    if(fell<.1||cut)fall=reactions.fall(p,p.yaw??0);
     const raw=sat(p.phase||0), a=p.action, yaw=p.attackYaw??p.yaw??0,vx=p.moveX||0,vz=p.moveZ||0,
       speed=Math.hypot(vx,vz),dx=(cos(yaw)*vx-sin(yaw)*vz)/max(1,speed),dz=(sin(yaw)*vx+cos(yaw)*vz)/max(1,speed),
       skill=a==='skill'?p.skill:-1,
@@ -294,9 +304,9 @@ function createFighter(hero,lite,look={}) {
       nap=act==='nap',horon=act==='horon',torch=act==='ember',camp=act==='camp',zip=act==='zip',
       attack=chainHit>0&&!finisher,counter=attack&&!!p.counterStrike,feint=a==='feint',
       // The fighter's own motion from moves.js. It covers strikes, counters, finishers and most skills of the friends.
-      script=counter?kit.counter:chainHit?kit.strikes[chainHit-1]:skillMoves[act],
+      script=counter?kit.counter:attack?(pairOf(p,chainHit)?kit.more:kit.strikes)[chainHit-1]:finisher?kit.strikes[2]:skillMoves[act],
       firing=a==='shoot',aiming=a==='draw'||firing||volley||recoil||quarters||torch,
-      hit=sat(p.hit||0),stun=a==='stun'?sin(PI*raw):hit*.18,dead=sat((fell-.09)/.36)**2,
+      hit=sat(p.hit||0),stun=a==='stun'?sin(PI*raw):hit*.18,dead=fall.down(fell),
       air=smooth(0,.47,p.y||0),breath=sin(time*(style===2?3.69:2.95)+index);
     // Timings are normalized to the same clip as damage. Map the first
     // displayed frame crossing a contact to the precise authored instant.
@@ -334,16 +344,18 @@ function createFighter(hero,lite,look={}) {
       }else blend=1;
       previous=kind
     }
-    blend=min(1,blend+dt/(a==='stun'||firing||counter||feint?.047:finisher?.15:a==='idle'?.13:second?.1:.078));
+    blend=min(1,blend+dt/(a==='stun'||a==='dash'||firing||counter||feint?.047:finisher?.15:a==='idle'?.13:second?.1:.078));
     const fade=ease(blend);
     // Normalized vertical speed separates takeoff, apex and descent.
     const free=air*(skill<0&&!finisher&&!dead?1:0),rise=max(-1,min(1,(p.vy||0)/8.2)),
       tuck=free*(1-rise*rise),drop=free*max(0,-rise);
     if(airborne&&!(p.y>0)){land=1;cue.dust=1}
-    // The full jump of a fast fighter is a somersault. An attack or a hit unwinds it at once.
-    if(!airborne&&style===2&&a==='idle'&&p.vy>6)flipping=dz>.4?1:-1;
+    // The full jump of a fast fighter is a somersault, unless they have a jump of their own. An attack or a hit unwinds it at once.
+    if(!airborne&&(kit.jump==='twirl'||style===2&&!kit.jump)&&a==='idle'&&p.vy>6)flipping=dz>.4?1:-1;
     if(a!=='idle'||!(p.y>0))flipping=0;
-    if(flipping)tumble=flipping*TAU*smooth(-.74,.62,-rise);
+    // Others turn around their own axis instead.
+    if(flipping&&kit.jump==='twirl')left.spin=flipping*TAU*smooth(-.8,.7,-rise);
+    else if(flipping)tumble=flipping*TAU*smooth(-.74,.62,-rise);
     else{const whole=TAU*Math.round(tumble/TAU);tumble=whole+(tumble-whole)*Math.exp(-dt*20);if(Math.abs(tumble-whole)<.01)tumble=0}
     airborne=p.y>0;land*=Math.exp(-dt*9);
     flow=mix(flow,+(attack&&!!p.queued),dt?1-Math.exp(-dt*26):1);
@@ -365,15 +377,16 @@ function createFighter(hero,lite,look={}) {
     gait=(gait+dt*min(3.8,speed/stride)*locomotion)%1;
     const rhythm=TAU*gait,sway=sin(rhythm)*motion,step=cos(rhythm)*motion;
     const neutral=stand[6];
+    const {sway:wide=1,bob=1,twist:hips=1,knee=1,lean=0,low=0}=kit.walk||{};
     // The whole body in numbers. Every motion below adds its part, skillPoses in poses.js too.
     const b={
-      lift:.896+stand[9]+.012*breath-.042*motion-.04*motion*cos(2*rhythm-.72)-.045*rush
+      lift:.896+stand[9]+.012*breath-(.042+low)*motion-.04*bob*motion*cos(2*rhythm-.72)-.045*rush
       -.21*land-.071*(mirror?guard:0)-.25*dash-.115*stun+.016*air+(style===2?.02*Math.abs(sin(time*4.4))*calm:0),
-      shift:stand[11]+.026*sway+.05*leanX.x+.034*drift*calm,drive:stand[10]+.075*leanZ.x+.05*stun-.081*(mirror?guard:0)+.016*roam*calm,
-      pitch:stand[7]-.1*motion+(leanZ.x<0?.2:.11)*leanZ.x-.1*rush-.4*dash+.27*stun
+      shift:stand[11]+.026*wide*sway+.05*leanX.x+.034*drift*calm,drive:stand[10]+.075*leanZ.x+.05*stun-.081*(mirror?guard:0)+.016*roam*calm,
+      pitch:stand[7]+(lean-.1)*motion+(leanZ.x<0?.2:.11)*leanZ.x-.1*rush-.4*dash+.27*stun
         -.14*(mirror?guard:0)+.014*breath-.3*land-(style===2?.75:.42)*tuck+.12*free*max(0,rise),
-      twist:neutral+.27*step-.21*stun+.07*roam*calm,
-      roll:stand[8]-.16*leanX.x-.06*sway-.13*stun-.034*drift*calm,spin:0,flip:0,over:0,hop:0,look:0,freed:0,home:0,stance:.042*guard,
+      twist:neutral+.27*hips*step-.21*stun+.07*roam*calm,
+      roll:stand[8]-.16*leanX.x-.06*wide*sway-.13*stun-.034*drift*calm,spin:0,flip:0,over:0,hop:0,look:0,freed:0,home:0,stance:.042*guard,
       strideBias:0,snap:stand[25],sheathed:0,
       // Where the left hand holds the weapon and how firmly, where the right one does, and how the weapon lies in it.
       along:stand[12],holds:pair?0:stand[13],grip:stand[5],turned:stand[27],open:stand[26],pick:0
@@ -432,9 +445,31 @@ function createFighter(hero,lite,look={}) {
       const w=free*(1-(style===2?.75:0)*sat(Math.abs(tumble)));
       aim(1,V(.5,.24+.2*rise,.03+.1*drop),V(.62,.42+.3*rise,.55),w);
       aim(0,V(-.5,.33+.17*rise,-.14-.12*tuck),V(-.75,.5,-.3),w);
+      if(kit.jump==='star'){
+        for(let i=0;i<2;i++){const d=2*i-1;aim(i,V(d*.5,.86,-.02),V(d*.5,.86,.1),tuck);feet[i].x+=.16*d*tuck;feet[i].y+=.18*tuck}
+        b.pitch+=.3*tuck
+      }else if(kit.jump==='split'){
+        feet[1].z-=.34*tuck;feet[0].z+=.3*tuck;feet[0].y+=.12*tuck;feet[1].y+=.12*tuck;b.pitch+=.2*tuck
+      }else if(kit.jump==='calm'){
+        // Hands stay where they were. It is only a jump.
+        aim(1,V(stand[0],stand[1],stand[2]),ray(stand[3],stand[4]),free*.85);aim(0,V(stand[14],stand[15],stand[16]),ray(stand[17],stand[18]),free*.85);
+        b.pitch+=.25*tuck
+      }else if(flipping&&kit.jump==='twirl'){for(let i=0;i<2;i++){const d=2*i-1;aim(i,V(d*.24,.4,-.3),V(d*.5,.8,-.1),tuck);feet[i].y+=.12*tuck}b.pitch+=.25*tuck}
       if(tumble)for(let i=0;i<2;i++){const d=2*i-1;aim(i,V(d*.3,.1,-.3),V(d*.85,.1,.45),free*sat(Math.abs(sin(tumble/2))*1.6))}
     }
-    if(dash>0){
+    // Each fighter gets out of the way in their own manner. Skills with a dash keep the slide.
+    const dodging=a==='dash'&&reactions.dodge(kit.dodge,{t:raw,w:dash,x:dx,z:dz,aim,feet},b);
+    if(dodging)for(const k of ['spin','flip','over'])left[k]=b[k];
+    else if(!(flipping&&kit.jump==='twirl'))for(const k of ['spin','flip','over']){
+      left[k]=(left[k]-TAU*Math.round(left[k]/TAU))*Math.exp(-dt*30);
+      if(Math.abs(left[k])<.01)left[k]=0
+    }
+    if(!dodging){
+      for(const k of ['spin','flip','over'])b[k]+=left[k];
+      // Nobody lands on their head: what is left of a roll finishes in the air.
+      b.hop+=.6*sat(max(Math.abs(left.flip),Math.abs(left.over))/PI)
+    }
+    if(dash>0&&!dodging){
       const x=dx||.002;
       b.shift+=.138*x*dash;b.roll-=.54*x*dash;b.pitch+=.351*max(0,dz)*dash;
       b.twist+=.482*x*dash;b.drive+=.102*dz*dash;b.strideBias+=.21*dash;
@@ -527,20 +562,24 @@ function createFighter(hero,lite,look={}) {
       }
     }
     if(fell){
-      // Thrown off both feet, flat on the back, one bounce, then still.
-      const knock=ease(fell/.1),bounce=(hard?.1:.055)*sin(PI*sat((fell-.45)/.24));
-      b.lift=mix(b.lift+(hard?.2:.06)*sin(PI*sat(fell/.4)),.2,dead)+bounce;
-      b.drive=mix(b.drive+.1*knock,.3,dead);b.shift=mix(b.shift,0,dead);
-      b.pitch=mix(b.pitch+.6*knock,1.46,dead)-1.5*bounce;
-      b.twist=mix(b.twist-.34*side*knock,.16*side,dead);b.roll=mix(b.roll-.22*side*knock,-.12*side,dead);
+      // Off both feet, down in one of several ways, one bounce, then still.
+      const {prone,hits:lands}=fall,knock=ease(fell/.1)*(1-dead),bounce=(hard?.1:.055)*sin(PI*sat((fell-lands)/.24)),face=prone?-1:1;
+      const quiet=fall===reactions.falls.knees?.25:1;
+      b.pitch+=.6*knock*quiet;b.twist-=.34*side*knock*quiet;b.roll-=.22*side*knock*quiet;b.drive+=.1*knock*quiet;
+      b.lift+=(hard?.2:.06)*quiet*sin(PI*sat(fell/.4));
+      if(quiet===1)for(let i=0;i<2;i++){const d=2*i-1;aim(i,V(d*.43,.5,-.4),V(d*.6,.62,-.5),ease(fell/.1))}
+      fall.pose?.(b,fell,side,dead,feet,aim);
+      b.lift=mix(b.lift,.2,dead)+bounce;b.drive=mix(b.drive,.3*face,dead);b.shift=mix(b.shift,0,dead);
+      b.pitch=mix(b.pitch,1.46*face,dead)-1.5*bounce*face;
+      b.twist=mix(b.twist,.16*side,dead);b.roll=mix(b.roll,-.12*side,dead);
+      if(prone){b.look=mix(b.look,.8*side,dead);b.snap=mix(b.snap,0,dead)}
       for(let i=0;i<2;i++){
         const d=2*i-1;
-        aim(i,V(d*.43,.5,-.4),V(d*.6,.62,-.5),knock);
-        aim(i,V(d*.6,.085-b.lift,.4+.16*i),V(d*.94,0,-.34),dead)
+        aim(i,V(d*(prone?.5:.6),.085-b.lift,prone?-.5-.2*i:.4+.16*i),V(d*.94,0,-.34),dead)
       }
       // The weapon drops flat on the deck.
       b.turned=mix(b.turned,PI/2,dead);
-      if(fell>.45&&fell-dt<=.45)cue.dust=1.5
+      if(fell>lands&&fell-dt<=lands)cue.dust=1.5
     }
     // The celebration of a match winner runs for as long as anyone looks. salute counts its seconds.
     if(ceremony){
@@ -594,14 +633,14 @@ function createFighter(hero,lite,look={}) {
         // Where the blow pushes: across, and back (+1) or forward when it came from behind.
         across=-sin(turn),away=-cos(turn);
       b.drive+=.13*now*away;b.shift+=.13*now*across+shake;b.lift-=.13*max(0,late);
-      b.pitch+=.42*now*away;b.roll-=.3*now*across;b.twist+=side*.42*now;
-      b.snap+=.62*late*away-.3*max(0,now-late)*away;b.stance+=.05*max(0,now);
+      b.roll-=.3*now*across;b.stance+=.05*max(0,now);
       const loose=max(0,late)*(blocked?0:1);
       for(let i=0;i<2;i++){
         const d=2*i-1;
         hands[i].x+=.13*d*loose;hands[i].y+=(.1+.12*(d===side))*loose;hands[i].z+=(blocked?.2:.1)*late
       }
-      b.holds*=1-min(1,1.5*loose);b.pitch=min(b.pitch,.95)
+      reactions.flinch(p.struck,p.i||0,b,{now,late,side,away,aim,feet});
+      b.holds*=1-min(1,1.5*loose);b.pitch=max(-.95,min(b.pitch,.95))
     }
     hip.position.set(b.shift,b.lift,b.drive);
     base.rotation.set(tumble+b.over,b.spin,b.flip,'YXZ');
@@ -651,9 +690,9 @@ function createFighter(hero,lite,look={}) {
         toe=.32*motion*(phase<planted?1-sat(phase/.07):smooth(.66,1,swing))-1.05*liftFoot*(1-.55*swing);
       const width=.218+stand[23]+b.stance;
       const ankle=V(d*width+travel*headingX*.57,
-        .12+liftFoot*(.144+.094*motion)+.17*rush*sin(PI*sat(swing*1.3)),
+        .12+liftFoot*(.144+.094*motion)*knee+.17*rush*sin(PI*sat(swing*1.3)),
         -d*(stand[24]*(1-motion)+b.strideBias)+travel*headingZ).add(feet[i]);
-      if(dash){
+      if(dash&&!dodging){
         // Push off one foot and slide on the other, split along the escape line.
         const lead=(Math.abs(dx)>.35?d*dx>0:i===1)?1:-1;
         ankle.x+=.35*dx*lead*dash;ankle.z+=(.37*dz*lead+.05*d)*dash;if(lead<0)ankle.y+=.11*dash
@@ -686,8 +725,8 @@ function createFighter(hero,lite,look={}) {
       if(zip){const k=pulse(.34,primary-.04,.75,.95);ankle.z-=(i?.88:.76)*k;ankle.y+=(i?.5:.37)*k;ankle.x*=1-.4*k}
       if(snare&&i===0)ankle.z+=.244*pulse(0,.26,.61,.928);
       if(fell){
-        ankle.y+=.42*sin(PI*sat((fell-.08)/.4))*(1-.4*dead);ankle.z-=.2*sat(fell/.3)*(1-dead);
-        ankle.lerp(V(.2*d,i?.11:.115,i?-.5:-.26),dead)
+        if(fall!==reactions.falls.knees){ankle.y+=.42*sin(PI*sat((fell-.08)/.4))*(1-.4*dead);ankle.z-=(fall.prone?-.1:.2)*sat(fell/.3)*(1-dead)}
+        ankle.lerp(fall.prone?V(.17*d,.12,i?.62:.56):V(.2*d,i?.11:.115,i?-.5:-.26),dead)
       }
       // Keep a planted sole at a fixed arena coordinate through torso
       // rotation and root motion. Release on toe-off or beyond leg reach.
@@ -729,9 +768,9 @@ function createFighter(hero,lite,look={}) {
           legPart.pin.x=p.x+u*c+v*s;legPart.pin.z=p.z+v*c-u*s
         }
       }
-      chain(thigh,shin,socket,ankle,V(.363*d,0,-1).lerp(V(.25*d,1,-.1),dead),.438,.414);
+      chain(thigh,shin,socket,ankle,V(.363*d,0,-1).lerp(fall.prone?V(d,.15,-.1):V(.25*d,1,-.1),dead),.438,.414);
       foot.position.copy(ankle);
-      foot.rotation.set(toe-.405*(air-free)-.75*free*max(0,rise)-.3*tuck+.2*drop+(i?1.15:.05)*dead,localYaw,0,'YXZ');
+      foot.rotation.set(toe-.405*(air-free)-.75*free*max(0,rise)-.3*tuck+.2*drop+(fall.prone?-1.2:i?1.15:.05)*dead,localYaw,0,'YXZ');
       foot.userData.planted=!!legPart.pin&&!legPart.pin.turn;
     }
     // The right hand first: it carries the weapon that the left one may hold on to.
