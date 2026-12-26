@@ -282,7 +282,7 @@ async def duel(req):
                 if room.accounts[0] is False:
                     return await refuse(ws, "account")
             if fixture is not None:
-                ladder.publish_fixture(fixture, key)
+                ladder.publish_fixture(fixture, room)
             room.version = hello.get("version")
             if hello.get("public"):
                 if type(room.version) is not int or room.version != reconnect.VERSION:

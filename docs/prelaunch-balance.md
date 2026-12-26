@@ -101,4 +101,3 @@ Yura over Kaien (4/6), Yura over Ren (5/6), Yura over Talha (4/6), Yura over Ene
 Pairings above 65% for a majority of styles, pooling seat orders and training groups (24)
 
 Yura over Ren (5/6), Yura over Talha (4/6), Yura over Enes (5/6), Yura over Ahmet Hakan (4/6), Yura over Haluk (4/6), Yura over Arda (4/6), Yura over Sanjar (5/6), Merve over Ren (5/6), Merve over Talha (4/6), Merve over Enes (4/6), Merve over Ahmet Hakan (4/6), Merve over Arda (4/6), Enes over Ren (4/6), Ferit over Kaien (4/6), Ferit over Ren (4/6), Ferit over Talha (4/6), Ferit over Enes (5/6), Ferit over Ahmet Hakan (4/6), Ferit over Haluk (4/6), Ferit over Arda (4/6), Ferit over Sanjar (5/6), Haluk over Ren (5/6), Haluk over Talha (4/6), Sanjar over Ren (4/6)
-

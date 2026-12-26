@@ -92,8 +92,8 @@ class Ladder:
         return profiles.signed_in(self.root, req.cookies.get("dusk_session", ""))
 
     def record(self, contest, loser, ended, state):
-        if hasattr(self, "roll_season"):
-            self.roll_season()
+        if hasattr(self, "competition"):
+            self.competition.roll()
         host, guest = contest.players
         with closing(profiles.connect(self.root)) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -123,8 +123,8 @@ class Ladder:
         return self.standings()
 
     def standings(self):
-        if hasattr(self, "roll_season"):
-            self.roll_season()
+        if hasattr(self, "competition"):
+            self.competition.roll()
         # A normal insert reads only results after the cursor. Edits, deletions and resets require full replay.
         if self.cached and time.monotonic() - self.at < 5:
             return self.cached
@@ -187,8 +187,8 @@ class Ladder:
             return profiles.reply(429)
         if data["op"] == "ranking":
             table = self.board()
-            if hasattr(self, "roll_season"):
-                events = self.roll_season.__self__
+            if hasattr(self, "competition"):
+                events = self.competition
                 if events.start <= time.time():
                     table["seasonEnd"] = events.next_check
             return profiles.reply(**table)

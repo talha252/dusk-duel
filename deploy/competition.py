@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import time
+from weakref import WeakValueDictionary
 
 from aiohttp import web
 
@@ -173,22 +174,21 @@ def current(cup, ref):
 class Competition:
     def __init__(self, ladder, pending):
         self.ladder, self.pending = ladder, pending
-        self.addresses = {}
+        self.rooms = WeakValueDictionary()
         self.start = int(os.getenv("DUEL_SEASON_START") or 0)
         self.next_check = 0
         ladder.on_result = self.result
         ladder.authorize_fixture = self.authorize
         ladder.publish_fixture = self.publish
         if self.start:
-            ladder.roll_season = self.roll
+            ladder.competition = self
 
     def roll(self):
         if time.time() >= self.next_check:
             self.seasons(int(time.time()))
 
-    def publish(self, fixture, key):
-        self.addresses = {f: k for f, k in self.addresses.items() if k in self.pending}
-        self.addresses[fixture] = key
+    def publish(self, fixture, room):
+        self.rooms[fixture] = room
 
     def authorize(self, fixture, player, host_id=None):
         if not isinstance(fixture, str) or not re.fullmatch("[A-Za-z0-9_-]{20}", fixture):
@@ -199,7 +199,8 @@ class Competition:
         if not s or not s["checked"] or player not in s["checked"]:
             return False
         if host_id is None:
-            return s["checked"][0] == player and self.addresses.get(fixture) not in self.pending
+            room = self.rooms.get(fixture)
+            return s["checked"][0] == player and (not room or room.done or room.host.closed and not room.guest)
         return s["checked"] == [host_id, player]
 
     def result(self, db, contest, row, loser, ended, state):
@@ -212,7 +213,7 @@ class Competition:
             return
         if settle(cup, s, contest.players[1-loser][0], int(time.time()), ended, row):
             persist(db, cup)
-            self.addresses.pop(ref, None)
+            self.rooms.pop(ref, None)
 
     def seasons(self, now):
         # No clock starts until the operator enables a season. Boundaries are UTC and persisted.
@@ -319,7 +320,8 @@ class Competition:
                 if pid not in s["checked"]:
                     s["checked"].append(pid)
                     persist(db, cup)
-                key = self.addresses.get(ref)
+                room = self.rooms.get(ref)
+                key = room.key if room and not room.done else None
                 host = s["checked"][0] == pid
                 return profiles.reply(host=host, key=key if not host and key in self.pending else None)
             elif op != "view":

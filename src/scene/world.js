@@ -13,7 +13,7 @@ function makeWorld(canvas,looks=[]){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'})||canvas.getContext('webgl',{alpha:false,antialias:true});
  if(gl){renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.55))}
  else {soft=true;renderer=makeSoftwareRenderer(canvas)}
- const env=arenaManager(scene),models=roster.map((_,i)=>createFighter(i,soft,looks[i])),arrows=[],worn=roster.map((_,i)=>JSON.stringify(looks[i]||{}));
+ const env=arenaManager(scene),models=soft?Array(roster.length):roster.map((_,i)=>createFighter(i,soft,looks[i])),arrows=[],worn=roster.map((_,i)=>JSON.stringify(looks[i]||{}));
  let width=0,height=0,camAngle=0,orbit=0,clock=0,lastT=-1;
  const kick={age:1,amount:0,yaw:0};
  const reduceMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -23,29 +23,47 @@ function makeWorld(canvas,looks=[]){
  c.fillStyle=gr;c.fillRect(0,0,96,96);
  const sg=new T.PlaneGeometry(2.36,1.62),map=new T.CanvasTexture(shade);
  map.colorSpace=T.SRGBColorSpace;
- for(const f of models){
-   f.shadow=new T.Mesh(sg,new T.MeshBasicMaterial({map,transparent:true,opacity:.95,depthWrite:false}));
-   f.shadow.rotation.x=-PI/2;
-   f.path=[];f.ribbons=[];f.composure=0;
-   scene.add(f.root,f.shadow);
+ // Reserve the original draw order with inexpensive shadows. On the software
+ // renderer, build a fighter only when it joins a scene or needs a portrait.
+ const shadows=roster.map(()=>{
+   const shadow=new T.Mesh(sg,new T.MeshBasicMaterial({map,transparent:true,opacity:.95,depthWrite:false}));
+   shadow.rotation.x=-PI/2;
+   if(soft){shadow.visible=false;scene.add(shadow)}
+   return shadow
+ });
+ function attach(f,hero){
+   f.shadow=shadows[hero];f.path=[];f.ribbons=[];f.composure=0;
+   if(!soft){scene.add(f.root,f.shadow);return}
+   f.root.visible=false;scene.add(f.root);
+   // The painter draws equal-depth surfaces in scene order. Keep each root
+   // immediately before its shadow, even when the arena already exists.
+   const children=scene.children;
+   children.splice(children.indexOf(f.shadow),0,children.pop())
+ }
+ models.forEach(attach);
+ function modelFor(hero,look=looks[hero]){
+   if(!models[hero])attach(models[hero]=createFighter(hero,soft,look),hero);
+   return models[hero]
  }
  // Dress a fighter in goods of the market. Building one takes a tenth of a second, so only a new look does it.
  function dress(hero,look={}){
    const key=JSON.stringify(look),old=models[hero];
    if(worn[hero]===key)return false;
-   worn[hero]=key;scene.remove(old.root);
+   worn[hero]=key;
+   if(!old){modelFor(hero,look);return true}
+   scene.remove(old.root);
    old.root.traverse(o=>{o.geometry?.dispose();if(o.material!==glowing.mat)o.material?.dispose()});
    models[hero]=Object.assign(createFighter(hero,soft,look),{shadow:old.shadow,path:[],ribbons:old.ribbons,composure:0});
    scene.add(models[hero].root);lastT=-1;return true
  }
  // In a ranked duel both may choose the same fighter. The rival is then a second model, darker and with a red ring.
  let twin=null;
- const modelOf=q=>twin&&q.i===twin.seat&&which(q)===twin.hero?twin:models[which(q)];
+ const modelOf=q=>twin&&q.i===twin.seat&&which(q)===twin.hero?twin:modelFor(which(q));
  function double(seat,hero,look){
    if(twin){scene.remove(twin.root,twin.shadow);for(const r of twin.ribbons)scene.remove(r);
      twin.root.traverse(o=>{o.geometry?.dispose();if(o.material!==glowing.mat)o.material?.dispose()});twin.shadow.material.dispose()}
    twin=null;lastT=-1;if(hero===undefined)return;
-   twin=Object.assign(createFighter(hero,soft,look),{seat,hero,shadow:new T.Mesh(sg,models[hero].shadow.material.clone()),path:[],ribbons:[],composure:0});
+   twin=Object.assign(createFighter(hero,soft,look),{seat,hero,shadow:new T.Mesh(sg,shadows[hero].material.clone()),path:[],ribbons:[],composure:0});
    twin.shadow.rotation.x=-PI/2;
    const dyes=new Set();twin.root.traverse(o=>{if(o.material?.color&&o.material!==glowing.mat)dyes.add(o.material)});
    for(const m of dyes)m.color.multiply(new T.Color(.9,.52,.5));
@@ -80,6 +98,7 @@ function makeWorld(canvas,looks=[]){
      p.count=0;
    }
    for(const m of models){
+     if(!m)continue;
      m.root.visible=m.shadow.visible=false;
      for(const r of m.ribbons)r.visible=false;
    }
@@ -145,10 +164,13 @@ function makeWorld(canvas,looks=[]){
     const cameraOnly=exhibit&&!restart&&dt===0&&clock===lastT;
     if(restart){
       camAngle=p?.yaw||0;kick.age=1;kick.amount=0;particles.length=impacts.length=0;
-      for(const f of models)f.path.length=0;
+      for(const f of models)if(f)f.path.length=0;
     }
     lastT=clock;
-    for(const q of players)if(q){owner[q.i]=which(q);seats[q.i]=q}
+    for(const q of players)if(q){
+      owner[q.i]=which(q);seats[q.i]=q;
+      if(soft&&!models[owner[q.i]])modelFor(owner[q.i])
+    }
     // Advance old effects before consuming a new event. A 180ms frame
     // must not discard its own contact animation before it can be seen.
     advanceContacts(restart?0:dt);
@@ -262,10 +284,25 @@ function makeWorld(canvas,looks=[]){
    const pos=tmp.set(x,y,z).project(camera);el.style.left=((pos.x+1)*width/2)+'px';el.style.top=((1-pos.y)*height/2)+'px';
    return pos.z>=-1&&pos.z<=1&&abs(pos.x)<.98&&abs(pos.y)<.99;
  }
- const {portraits,picture}=
+ const {portraits:renderPortraits,picture}=
    makePortraits({canvas,T,V,scene,camera,models,clearFX,draw,renderer,soft,refit:()=>width=height=0,restart:()=>lastT=-1});
+ // Keep the indexed, writable face list used by the picker and market. A player
+ // going straight into a duel only needs two portraits. Draw the rest on demand.
+ function portraits(size=240,only=-1,card=only>=0){
+   if(!soft)return renderPortraits(size,only,card);
+   if(only>=0){modelFor(only);return renderPortraits(size,only,card)}
+   const faces=Array(roster.length);
+   for(const hero of roster.keys()){
+     let value;
+     Object.defineProperty(faces,hero,{enumerable:true,configurable:true,
+       get(){return value??=portraits(size,hero,card)[0]},
+       set(image){value=image}
+     })
+   }
+   return faces
+ }
  // Where a fighter's head is in the last picture, for a close-up.
- const headOf=hero=>models[hero].root.getObjectByName('Head').getWorldPosition(V());
+ const headOf=hero=>modelFor(hero).root.getObjectByName('Head').getWorldPosition(V());
  return {draw,headOf,collision,place,portraits,picture,dress,soft,panorama,double,model:(hero,i)=>modelOf({hero,i})};
 }
 ;

@@ -19,12 +19,10 @@ def run(*args):
 
 
 def run_together(jobs, lanes=2):
-    """Run independent tests side by side and print each one's output in one piece. Stop at the first failure."""
+    """Run independent tests side by side. Report every failing suite after both lanes finish."""
     failed = []
 
     def work(args):
-        if failed:
-            return
         start = time.monotonic()
         done = subprocess.run(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         print("+", *map(str, args), f"({time.monotonic() - start:.0f} s)\n" + done.stdout.decode(errors="replace"),

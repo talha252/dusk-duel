@@ -134,6 +134,31 @@ class Competition(Room):
         self.assertNotEqual(archive, revised)
         self.assertEqual(sum(p["wins"] for p in revised["players"]), 10)
 
+    async def test_fixture_after_five_meetings(self):
+        ladder = self.app[rooms.LADDER]
+        players = [(1, "Ada"), (2, "Bob")]
+        duel = SimpleNamespace(room=SimpleNamespace(fixture=None), players=players,
+                               heroes=[1, 0], score=[2, 0], uses=[[0]*3]*2)
+        for i in range(5):
+            duel.id = f"earlier-{i}"
+            ladder.record(duel, 1, "fight", "ok")
+        before = ladder.card(players[0])
+        cup = cups.create("Final", players[0], before["rating"])
+        cup["members"].append(dict(pid=2, name="Bob", rating=950))
+        cup["groups"] = 3
+        cups.draw(cup, 1000)
+        with closing(profiles.connect(ladder.root)) as db, db:
+            cups.schema(db)
+            cups.persist(db, cup)
+        for i in range(2):
+            duel.id = f"final-{i}"
+            duel.room.fixture = cup["series"][0]["fixture"]
+            ladder.record(duel, 1, "fight", "ok")
+            with closing(profiles.connect(ladder.root)) as db:
+                cup = cups.read(db, cup["code"])
+        self.assertEqual(cup["champion"], 1)
+        self.assertEqual(ladder.card(players[0]), before)
+
     async def test_read_only_gallery(self):
         self.host = await self.open(self.ada, **HOST, public=True, mode="classic", venue=0, upgraded=False)
         created = await self.hear(self.host, "created")
@@ -161,6 +186,30 @@ class Competition(Room):
         await self.show(2, 0, "over")
         self.assertTrue((await self.hear(self.host, "ranked"))["won"])
         self.assertEqual(len(self.rows()), 1)
+
+    async def test_same_outcome_with_zero_one_and_ten_viewers(self):
+        self.host = await self.open(self.ada, **HOST, public=True, mode="classic", venue=0, upgraded=False)
+        code = (await self.hear(self.host, "created"))["publicId"]
+        self.guest = await self.open(self.bob, op="join", version=VERSION, id=code, ranked=True)
+        for ws in (self.host, self.guest):
+            await self.hear(ws, "paired")
+        viewer = await self.device()
+        for n, count in enumerate((0, 1, 10)):
+            await self.begin(n)
+            game = dict(score=[0, 0], stage="fight", players=[dict(uses=[0]*3)]*2, round=1)
+            self.judge.contest.picture(dict(g=game))
+            for ws in (self.host, self.guest):
+                await self.world(ws)
+            feeds = [await viewer.ws_connect(f"/duel?watch={code}&version={VERSION}") for _ in range(count)]
+            for feed in feeds:
+                self.assertEqual((await feed.receive_json(timeout=3))["g"], game)
+            self.assertEqual(sum(rooms.counts.values()), 2)
+            self.judge.contest.picture(dict(g=dict(game, stage="over", score=[0, 2], round=2), replay={}))
+            self.assertTrue((await self.hear(self.host, "ranked"))["won"])
+            self.assertEqual(len(self.rows()), n+1)
+            for feed in feeds:
+                self.assertEqual((await feed.receive_json(timeout=3))["g"]["score"], [0, 2])
+                await feed.close()
 
 
 if __name__ == "__main__":

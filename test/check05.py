@@ -36,7 +36,9 @@ async def check(scripts, judged=False):
                 "node", str(ROOT / "test" / script), cwd=ROOT, env=env,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
             try:
-                output, _ = await asyncio.wait_for(proc.communicate(), timeout=180)
+                # A full DOM simulation can run slower than real time on a shared CI worker.
+                deadline = int(os.environ.get("DUEL_TEST_TIMEOUT", "180"))
+                output, _ = await asyncio.wait_for(proc.communicate(), timeout=deadline)
                 print(f"\n[{script}]\n{output.decode(errors='replace')}", flush=True)
                 return proc.returncode
             except asyncio.TimeoutError:

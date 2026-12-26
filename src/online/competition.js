@@ -31,7 +31,7 @@ function watchDuel(code){
      d.animation=requestAnimationFrame(draw)
    }
    latest=packet;
-   label(score,(packet.paused?'Paused · waiting for players':g.stage==='over'?'Final':'Round '+g.round)+'   ·   '+g.score.join(' – '));
+   label(score,(packet.paused?'Paused · waiting for players':g.stage==='over'?'Final':g.tour?'Stop '+(g.stop+1)+'/5':'Round '+g.round)+'   ·   '+g.score.join(' – '));
    g.players.forEach((p,i)=>label(seats.children[i],roster[p.hero].name+' · '+Math.ceil(p.hp)+' HP'))
  };
  socket.onclose=()=>{
@@ -134,7 +134,18 @@ function openCup(code){
 function cupReturn(fixture){menu();openCup(fixture.slice(0,12))}
 function cupWaiting(fixture){
  modal('Cup duel','<p id="cupWait" role="status">Checked in. Waiting for your opponent…</p>'+action('returnCup','Back to cup',true),()=>cupReturn(fixture));
- on('returnCup',()=>cupReturn(fixture))
+ on('returnCup',()=>cupReturn(fixture));
+ const box=$('cupWait');
+ async function refresh(){
+   if(!box.isConnected)return;
+   try{
+     const info=await cupRequest('view',{code:fixture.slice(0,12)});
+     if(!box.isConnected)return;
+     if(!info.games.some(g=>g.fixture===fixture)){cupReturn(fixture);return}
+   }catch(e){cupError(box,e)}
+   setTimeout(refresh,5000)
+ }
+ setTimeout(refresh,5000)
 }
 function enterCup(fixture){
  cupWaiting(fixture);
