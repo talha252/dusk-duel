@@ -53,6 +53,9 @@ function showVenues(selected,update){
    if(pan!==d)return;
    d.handle=requestAnimationFrame(render);
    if(document.hidden||!viewport.clientWidth)return;
+   // The tour picker shares this canvas. Restore the arena before displaying the frame.
+   if(d.portrait?.())d.last=-1;
+   else d.portrait=null;
    const size=viewport.clientWidth+'x'+viewport.clientHeight;
    if(d.last>=0&&d.size===size&&(reduce||now-d.last<(world.soft?85:42)))return;
    d.size=size;d.last=now;

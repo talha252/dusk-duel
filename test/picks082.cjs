@@ -19,7 +19,19 @@ w.localStorage.setItem('dusk.first.v1', '1'); // Not a first visit. first096.cjs
 w.Element.prototype.animate = () => ({});
 const view = w.eval([...w.document.scripts].at(-1).textContent + `
   world = {draw(){}, place(){}, collision(){}};
-  () => ({roster, picks, state, demo, mode, finish, career:readCareer()})
+  function coldLobby(events,tour) {
+    mode='lobby';
+    faces=roster.map(()=>null);
+    for (const i of roster.keys()) Object.defineProperty(faces,i,{get(){
+      events.push(i);
+      return 'data:image/jpeg;base64,AA=='
+    }});
+    modal('Choose your fighter',chooseMarkup(),null);
+    if(tour)pan={};
+    chooser(()=>events.push('pick'));
+    return pan
+  }
+  () => ({roster, picks, state, demo, mode, finish, coldLobby, hideModal, career:readCareer()})
 `);
 const el = id => w.document.getElementById(id);
 function click(id) {
@@ -108,5 +120,26 @@ async function run() {
   }
   assert.deepEqual(errors, []);
   console.log('PASS team to practice, tour, survival and viewer, every rival collision, skill labels, XP and swaps');
+  const events=[], frames=[];
+  w.requestAnimationFrame=fn=>frames.push(fn);
+  const lobby=view();
+  lobby.coldLobby(events,false);
+  assert.deepEqual(events,['pick']);
+  frames.shift()();
+  assert.deepEqual(events,['pick',0]);
+  assert.ok(el('pick0').querySelector('img').src);
+  lobby.hideModal();
+  frames.shift()();
+  assert.deepEqual(events,['pick',0]);
+  events.length=0;
+  const tour=lobby.coldLobby(events,true);
+  assert.deepEqual(events,['pick']);
+  for(const i of lobby.roster.keys()){
+    assert.ok(tour.portrait());
+    assert.equal(events.at(-1),i);
+  }
+  assert.equal(tour.portrait(),false);
+  assert.equal(frames.length,0);
+  console.log('PASS online pick before portraits, cancellation and World Tour portrait queue');
 }
 run().finally(() => w.close()).catch(e => { console.error(e); process.exitCode = 1; });
