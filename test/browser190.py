@@ -103,6 +103,9 @@ async def run(browser, tmp):
             await page.tap("#viewSeats button:nth-child(2)")
             assert await page.get_attribute("#viewSeats button:nth-child(2)", "aria-pressed") == "true"
             await check_fit()
+            # In short landscape the gallery canvas extends behind the close button.
+            await page.set_viewport_size(dict(width=640, height=360))
+            await page.wait_for_selector("#watchStage canvas:visible")
             await page.tap("#closePanel")
             await page.wait_for_selector("#liveDuels")
             await wait_counts(counts, 0)

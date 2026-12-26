@@ -64,6 +64,10 @@ async def run(browser, tmp):
         await asyncio.gather(*(tab.goto(origin) for tab in (page, guest)))
         await page.tap("#friends")
         await page.tap("#host")
+        await page.tap("#site5")
+        assert await page.get_attribute("#site5", "aria-pressed") == "true"
+        assert not await page.is_checked("#duelUpgrades")
+        assert await page.locator("#countries").evaluate("grid => grid.scrollWidth <= grid.clientWidth + 1")
         await page.tap("#site3")
         await page.tap("#makeInvite")
         await page.wait_for_selector("#waiting")
