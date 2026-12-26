@@ -1,5 +1,6 @@
 """Exercise v11 public match discovery and analytics on a loopback relay."""
 import asyncio
+from collections import Counter
 from datetime import timedelta
 import json
 import os
@@ -296,7 +297,7 @@ class Matches(TeamRelay):
             res = await self.client.post(BOARD, headers={"Origin": ORIGIN},
                                          json=dict(op="browse", version=VERSION))
             self.assertEqual(res.status, 429)
-        self.assertTrue(all(self.board.allowed("local") for _ in range(120)))
+        self.assertTrue(all(self.board.allowed("local") for _ in range(480)))
         self.assertFalse(self.board.allowed("local"))
         # The web socket join quota is separate.
         host = await self.open(HOST, DUEL)
@@ -317,6 +318,21 @@ class Matches(TeamRelay):
         self.board.totals.record("started")
         await self.board.totals.close(None)
         self.assertEqual(self.board.snapshot()["days"][0]["started"], 1)
+
+
+class Admission(unittest.TestCase):
+    def test_places_for_all_and_for_one_address(self):
+        rooms = serve.rooms
+        with patch.object(rooms, "PLAYERS", 40), patch.object(rooms, "counts", Counter()), patch.object(rooms, "joins", {}):
+            def enter(ip):
+                ok = rooms.allowed(ip)
+                rooms.counts[ip] += ok
+                return ok
+            self.assertEqual(sum(enter("school") for _ in range(20)), 10)
+            self.assertEqual(sum(enter(str(n)) for n in range(50)), 30)
+            rooms.counts.clear()
+            self.assertTrue(enter("school"), "A place that is free again can be taken")
+            self.assertEqual(sum(rooms.allowed("busy") for _ in range(200)), 96)
 
 
 class Address(unittest.TestCase):
