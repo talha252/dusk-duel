@@ -34,7 +34,7 @@ python3 tools/pack.py
 
 The main menu and `#tutorial` open the lesson picker. A fragment such as `#tutorial/breaker` selects a drill by ID and never starts it automatically. During a paused match, **How to play** opens the read-only reference. A fighter's reference text is the `guide` in its block in `roster.js`. `handbook.js` keeps the rest in venue order.
 
-`drillList` defines 12 fundamentals and four drills per fighter. `createDrill(index)` starts a local `createDuel()` and supplies scripted rival inputs. A player must meet the objective in the simulated state or contact events. `drillExample(index, tick)` supplies player inputs for demonstrations and regression tests. Slow playback scales elapsed time by 0.35 in `main.js`. The engine still advances in 1/60 s steps.
+`drillList` defines 12 fundamentals and four drills per fighter. `createDrill(index)` starts a local `createDuel()` and supplies scripted rival inputs. A player must meet the objective in the simulated state or contact events. `drillExample(index, tick)` supplies player inputs for demonstrations and regression tests. Slow playback scales elapsed time by 0.35 in `loop.js`. The engine still advances in 1/60 s steps.
 
 `firstSteps` names the three drills of the first lesson. `offerFirst(go)` asks a player without any progress once, before the first solo or quick match, and `go()` then opens what they had chosen. `dusk.first.v1` remembers that the question was asked. Its last step passes `riposte` to `createDrill()`, which also asks for a strike during the stun after the parry.
 
@@ -108,9 +108,9 @@ Use `stageKit` for seeded randomness and geometry, and its `flames()` for fire. 
 
 ## Follow a hit through the engine
 
-1. `main.js` converts held controls and one-shot presses into inputs. Each slot receives one input per simulation tick. An omitted or null input invokes the bot. Use `STILL()` for an inactive opponent in tests.
+1. `controls.js` converts held controls and one-shot presses into inputs. Each slot receives one input per simulation tick. An omitted or null input invokes the bot. Use `STILL()` for an inactive opponent in tests.
 2. `player()` advances each fighter. `queueImpact()` captures the attack direction when a move crosses a contact phase. `physics()` resolves collisions before `resolve()` evaluates queued attacks. Keep melee reactions in `applyContact()` after all melee tests. Otherwise a stun can change the other fighter's pending strike. `test/combat05.cjs` holds the case that shows why. Send every blow that can be defended through `deliver()`. It lands at once on a local fighter and may [wait for a remote one](#latency-compensation).
-3. `main.js` uses `impactPose()` to display the contact even if a render frame skipped the hit tick. A heavy hit can hold the displayed pose while inputs and simulation continue. `world.js` positions the model using `attackYaw ?? yaw`. The local forward axis is −Z. `fighters.js` aligns the active edge to the move's reach and animates recoil from `react`, `reactTime` and `reactSide`. `blows()` in `world.js` reads the rest from the events: `landed` holds a strike at its contact for 50 to 75 ms before the picture catches up, and `struck` lets a body swing for 0.8 s after a blow. Both change the picture only, so the stun may be over while the body still sways.
+3. `loop.js` uses `impactPose()` to display the contact even if a render frame skipped the hit tick. A heavy hit can hold the displayed pose while inputs and simulation continue. `world.js` positions the model using `attackYaw ?? yaw`. The local forward axis is −Z. `fighters.js` aligns the active edge to the move's reach and animates recoil from `react`, `reactTime` and `reactSide`. `blows()` in `world.js` reads the rest from the events: `landed` holds a strike at its contact for 50 to 75 ms before the picture catches up, and `struck` lets a body swing for 0.8 s after a blow. Both change the picture only, so the stun may be over while the body still sways.
 
 After a knockout the `result` stage plays out the deciding move, knockback and fall at `knockoutPace()`. Recoil Shot and Frostfall use the same `arc` and `leap()` as in combat so landing stays synchronized with the move. The result timer runs at normal speed. No strike is resolved there.
 
@@ -295,7 +295,7 @@ The host keeps the two-second Rollback history private. Send the resulting posit
 4. The results screen keeps the socket open. Guests request a rematch through `ctrl`. The host counts each human seat once and sends the ready count and restart through `world`. These messages use the ordered relay. The match number distinguishes fresh play from delayed packets for the previous match.
 5. Once every human agrees, the host starts a fresh simulation with the same seats, fighters, venue and rules. Refresh the human builds for Full upgrades and keep bots at base stats. Leaving while waiting ends the rematch offer and preserves the finished match’s XP.
 
-`takeSnapshot()` in `main.js` checks seat count, picks, targets, uses, scores and effects in both modes. Guests restore builds from the agreed settings. When changing messages, update `receive()`, `receiveTeam()`, validators and relay permissions together.
+`takeSnapshot()` in `snapshots.js` checks seat count, picks, targets, uses, scores and effects in both modes. Guests restore builds from the agreed settings. When changing messages, update `receive()`, `receiveTeam()`, validators and relay permissions together.
 
 ## Reconnecting during a match
 

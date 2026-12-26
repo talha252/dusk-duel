@@ -15178,7 +15178,8 @@ async function showFeedback(){
 }
 
 ;
-// src/main.js
+// src/match/state.js
+// The state that all files after this one share, and small helpers for the page.
 const $=id=>document.getElementById(id), on=(id,fn)=>$(id).onclick=fn, icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const home=$('home'), game=$('game'), panel=$('panel'), shade=$('shade');
 const reducedMotion=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -15199,6 +15200,10 @@ for(let j=0;j<22;j++){
  $('embers').append(el)
 }
 function toast(text){clearTimeout(toastId);$('notice').textContent=text;$('notice').hidden=false;toastId=setTimeout(()=>$('notice').hidden=true,2700)}
+
+;
+// src/scene/sounds.js
+// Every sound but the music, which is in soundscape.js.
 function initSound(){
  try{
    if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);let b=noiseBuf.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1}
@@ -15328,6 +15333,10 @@ function toggleSound(){
  $('sound').innerHTML=icon(muted?'mute':'volume');$('sound').setAttribute('aria-label',title);$('sound').title=title;if(!muted){initSound();sound('tap')}
 }
 on('sound',toggleSound);
+
+;
+// src/main.js
+// The title screen, dialogs, joining a match, practice and pause.
 async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('Fullscreen is unavailable here. Open the file in a browser tab.')}}
 on('screen',fullscreen);
 document.onfullscreenchange=()=>{
@@ -15615,6 +15624,32 @@ function ensureWorld(){
 }
 // Build the fighters while the player reads the menu, not after the first tap. A failure here is reported by that tap.
 setTimeout(()=>{if(!world)try{buildWorld()}catch{world=null}},350);
+function pauseMenu(){
+ reportDuel(true);
+ if(!peerPause&&!localPause){runPauseClock();hideModal();lastFrame=performance.now();lastIn=lastFrame;return}
+ stopScore();
+ if(coach){coachPause();return}
+ modal(localPause?'Paused':teamMatch?'Player paused':'Rival paused','<p>'+modeNames[format]+' · '+venueName(currentVenue())+'</p>'+
+ (localPause?action('resume','Resume'):'<p class="sub">Waiting for everyone to resume.</p>')+action('showHelp','How to play',true)+action('toggle',muted?'Enable sound':'Mute sound',true)+action('rotateNow','Landscape mode',true)+(link||teamMatch?'':action('repeat',solo?(format==='survival'?'Restart run':'Retry this stop'):'Restart practice',true))+action('quit','Leave duel',true),localPause?resume:null);
+ runPauseClock();
+ if(localPause)on('resume',resume);
+ on('showHelp',()=>openTutorial('keys',true));
+ on('toggle',()=>{toggleSound();$('toggle').textContent=muted?'Enable sound':'Mute sound'});
+ on('rotateNow',landscape);
+ if(replayRun||trainingRun)specialPause(replayRun||trainingRun);
+ else if(!link&&!teamMatch)on('repeat',solo?(format==='survival'?()=>startSolo(format):continueRun):practice);
+ on('quit',menu)
+}
+function pause(){
+ if(!playing())return;
+ if(ranked&&pauseLeft<=0&&!document.hidden){toast('You have used your 30 seconds of pause.');return}
+ clearControls();localPause=true;if(teamMatch)syncPause();link?.send({k:'pause',v:true});pauseMenu()}
+function resume(){lastIn=performance.now();localPause=false;if(teamMatch)syncPause();link?.send({k:'pause',v:false});pauseMenu()}
+on('pauseGame',pause);
+
+;
+// src/match/controls.js
+// Keys, mouse and touch buttons of the player on this device.
 // aim turns the shot while Bow is held. aimStart is where that finger or mouse went down.
 let aim=0,aimStart=null;
 let held={}, pulses={}, stickX=0,stickZ=0,remote=STILL(),buffer=null,previous=null,blend=0,stableDelta=.05;
@@ -15720,28 +15755,10 @@ function stickMove(e){
 stick.onpointerdown=e=>{stickID=e.pointerId;stick.setPointerCapture(stickID);stickMove(e)};
 stick.onpointermove=stickMove;
 stick.onlostpointercapture=()=>{stickX=stickZ=0;stickID=null;stick.firstChild.style.transform=''};
-function pauseMenu(){
- reportDuel(true);
- if(!peerPause&&!localPause){runPauseClock();hideModal();lastFrame=performance.now();lastIn=lastFrame;return}
- stopScore();
- if(coach){coachPause();return}
- modal(localPause?'Paused':teamMatch?'Player paused':'Rival paused','<p>'+modeNames[format]+' · '+venueName(currentVenue())+'</p>'+
- (localPause?action('resume','Resume'):'<p class="sub">Waiting for everyone to resume.</p>')+action('showHelp','How to play',true)+action('toggle',muted?'Enable sound':'Mute sound',true)+action('rotateNow','Landscape mode',true)+(link||teamMatch?'':action('repeat',solo?(format==='survival'?'Restart run':'Retry this stop'):'Restart practice',true))+action('quit','Leave duel',true),localPause?resume:null);
- runPauseClock();
- if(localPause)on('resume',resume);
- on('showHelp',()=>openTutorial('keys',true));
- on('toggle',()=>{toggleSound();$('toggle').textContent=muted?'Enable sound':'Mute sound'});
- on('rotateNow',landscape);
- if(replayRun||trainingRun)specialPause(replayRun||trainingRun);
- else if(!link&&!teamMatch)on('repeat',solo?(format==='survival'?()=>startSolo(format):continueRun):practice);
- on('quit',menu)
-}
-function pause(){
- if(!playing())return;
- if(ranked&&pauseLeft<=0&&!document.hidden){toast('You have used your 30 seconds of pause.');return}
- clearControls();localPause=true;if(teamMatch)syncPause();link?.send({k:'pause',v:true});pauseMenu()}
-function resume(){lastIn=performance.now();localPause=false;if(teamMatch)syncPause();link?.send({k:'pause',v:false});pauseMenu()}
-on('pauseGame',pause);
+
+;
+// src/match/snapshots.js
+// What arrives from the other browser: its checks, and the picture between two snapshots.
 // Protocol 11 hosts before the rework send only a cooldown in seconds.
 function validDodges(players){
  const legacy=players[0].dodgeCharges===undefined;
@@ -15814,6 +15831,10 @@ function interp(dt){
    return q
  })}
 }
+
+;
+// src/match/loop.js
+// One match on screen: its start, every frame, the display and its end.
 // Present the contact key pose even when a display skipped a simulation tick.
 let heldPose=null;
 function impactPose(g,after,now){
