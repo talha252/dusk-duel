@@ -68,15 +68,15 @@ const roster=[
   counter:"Overruled",tone:"#ff9db8",tint:0xff7fa6,light:0xffe0ea,flair:0xffc24a,portrait:[0.13,2],mood:"proud",cheer:"joy",
   victory:{name:"Coronation",desc:"Merve salutes, puts on her crown and waves to her people."},
   film:{venue:0,rival:8,faces:["proud","joy"],lines:["Every kingdom needs a deadline.","She sets them.","Long live the Queen."]},
-  guide:{plan:"Use Promotion, then mark the ground with Deadline. Fire Quarterly Targets as your rival moves.",
-   defend:"Leave the marked circle immediately. Keep moving sideways until the fourth arrow passes.",
+  guide:{plan:"Use Promotion, then mark the ground with Deadline. Fire Quarterly Targets when your rival cannot step aside.",
+   defend:"Leave the marked circle immediately. Step sideways when she draws. All four arrows fly the same way.",
    finish:"Jump back and fire a golden arrow. Finish the combo before Promotion wears off.",
    skills:[
-    "Shoot four arrows in sequence. Each one takes aim again just before it flies.",
+    "Shoot four arrows in sequence. All of them fly where you aimed at the start.",
     "Spend 10 stamina, then regain 20 when the crown appears. Deal 20% more damage for four seconds.",
     "Mark the ground under a rival within 9 m. The blast comes 1.2 seconds later. A hit pins them for one second."]},
   skills:[
-   {id:"quarters",name:"Quarterly Targets",desc:"Fire four arrows in a row. Each one takes aim again.",cd:7,cost:28,amount:7,duration:1.05,impact:0.3,range:7,hits:[0.3,0.45,0.6,0.75]},
+   {id:"quarters",name:"Quarterly Targets",desc:"Aim once and fire four arrows in a row.",cd:7,cost:28,amount:7,duration:1.05,impact:0.3,range:7,hits:[0.3,0.45,0.6,0.75]},
    {id:"promotion",name:"Promotion",desc:"Put on the crown. Recover stamina and hit 20% harder for four seconds.",cd:16,cost:10,amount:4,duration:0.7,impact:0.5,range:4.5},
    {id:"deadline",name:"Deadline",desc:"Mark the ground under the rival. It goes off in 1.2 seconds and roots anyone still inside.",cd:10,cost:24,amount:16,duration:0.7,impact:0.46,range:4.5}
   ]},
