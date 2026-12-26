@@ -28,7 +28,7 @@ npm ci --prefix test
 2. Edit the source, never the built page. See [source and generated files](AGENTS.md#source-and-generated-files).
 3. Rebuild the page and commit it together with the source.
 4. Run the checks below and update the documents that your change affects.
-5. Open a pull request.
+5. Open a pull request. Leave the version in `tools/pack.py` and the [changelog](CHANGELOG.md) alone, because two changes at once would collide there. Whoever merges [sets both](#release).
 
 ## Test
 
@@ -37,7 +37,7 @@ npm ci --prefix test
 | Any | `python3 tools/check.py` |
 | One area of the game | The test named in the [edit map](AGENTS.md#edit-map) |
 | Controls, menus, online play or accounts | `.venv/bin/python tools/check.py --full` |
-| Moved or tidied code | `node tools/same.cjs --base main` |
+| Moved or tidied code | `node tools/same.cjs --base main`, and for drawing code `node tools/looks.cjs --base main` |
 | Balance | `node tools/lab.cjs --base main`, see [Balance and testing](docs/balance.md) |
 
 - Each test explains its purpose at the top of the file. The number in its name is the version it was written for.
@@ -47,7 +47,9 @@ npm ci --prefix test
 
 ### Move code without changing play
 
-`node tools/same.cjs --base main` replays every pairing in both seats, eight team fights and every move preview, once with the files of `main` and once with yours. It compares each step and names the first difference. It does not compare models or poses, so check those by eye.
+`node tools/same.cjs --base main` replays every pairing in both seats, eight team fights and every move preview, once with the files of `main` and once with yours. It compares each step and names the first difference.
+
+`node tools/looks.cjs --base main` does the same for pictures. It draws every fighter in all moves, faces, looks and celebrations, every effect, arena and portrait, and compares each corner, colour, position and light. Both need `git fetch` first and `--base origin/main` if your `main` is old. Neither can say whether a change you want looks good, so check that by eye.
 
 ### Check in a browser
 
@@ -69,14 +71,14 @@ The multiplayer tests simulate rendering and cannot tell how a fight looks. Use 
 
 ## Submit a pull request
 
-Describe the effect on players, how to reproduce it, what you checked and what you could not check. For combat, name the lineup, seats, starting distance, upgrade rules and inputs. Add a clip for motion changes. Leave out invitations, credentials, account details and private server settings.
+Describe the effect on players, how to reproduce it, what you checked and what you could not check. For combat, name the lineup, seats, starting distance, upgrade rules and inputs. Add a clip for motion changes. If players will notice the change, write the lines for the changelog into the description. Leave out invitations, credentials, account details and private server settings.
 
 [GitHub Actions](.github/workflows/checks.yml) runs the full suite and both linters on every pull request.
 
 ## Release
 
-1. Set the version in `tools/pack.py`, add it to the [changelog](CHANGELOG.md) and rebuild the page.
-2. Run the full suite and merge. Merging does not change the live game.
+1. Merge the pull requests of the version. Then set the version in `tools/pack.py` once, add it to the [changelog](CHANGELOG.md) with the lines from their descriptions, and rebuild the page, all in one release commit. A single pull request can carry that commit as its last one, right before the merge.
+2. Run the full suite. Merging does not change the live game.
 3. The server tests the new version and puts it on a separate test address. Play a duel and a rematch there on two phones, joining through a private link.
 4. The owner publishes it. The server installs it once nobody is playing, after a backup, and returns to the previous version if its checks fail. Changes to documents only need no publishing.
 5. Check the version on the live title screen.

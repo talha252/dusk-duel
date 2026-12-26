@@ -55,7 +55,7 @@ roster.forEach((r,hero)=>{
        Math.hypot(p.x-start[0],p.z-start[1])>.2||g.fx.some(f=>f.i===0&&!['fight','jump'].includes(f.type))
    }
    miss(cast,'cannot be cast');
-   miss(!cast||happened,'does nothing when cast (src/combat/engine.js)')
+   miss(!cast||happened,'does nothing when cast (src/combat/techniques.js or engine.js)')
  })
 });
 // The relay, the statistics and Team Duel read one list of names. Saves keep any number of fighters.

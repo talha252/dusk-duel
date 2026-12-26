@@ -14,7 +14,7 @@ const only=s=>['Kaien, first skill','Kaien, faces'].includes(s.name);
 let result=looks(read,read,{only});
 assert.deepEqual(result.differences,[]);assert.equal(result.scenes,2);assert.ok(result.pictures>10);
 for(const [name,from,to,said] of [
- ['fighters.js','shift=stand[11]+','shift=.001+stand[11]+',/first skill.*moved/],
+ ['fighters.js','shift:stand[11]+','shift:.001+stand[11]+',/first skill.*moved/],
  ['fighters.js','0xe02a16','0xe12a16',/another shape, color or light/],
  ['effects.js',"function collision(e){if(kinds.has(e.type))","function collision(e){if(e.type!=='reflect'&&kinds.has(e.type))",/first skill.*other things on screen/]
 ]){

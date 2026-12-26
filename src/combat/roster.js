@@ -5,7 +5,7 @@
 // arrow, draw and reach of their style. A later fighter takes them from there and names only what differs.
 // tone colors the menus. tint, light and flair color the fighter's effects. portrait is the height and distance of the camera.
 // mood is the face a fighter falls back to and cheer the one for a victory, both from FEELINGS in people.js.
-// victory.name also picks the scenery in world.js. guide is the handbook's text.
+// victory.name also picks the scenery in honours.js. guide is the handbook's text.
 // film is the introduction: the arena by its number in modes.js, the rival, two faces for the close-up and the lines that open
 // it, bring the fighter on and close it.
 // A skill: impact is a fraction of the animation, range the starting distance in the demo. amount is the main number of a
