@@ -19,6 +19,8 @@ The plan for reducing conflicts between changes and splitting files that hold to
 | `src/fighters/people.js` | 1,118 → 173 | `src/fighters/heads.js`, `src/fighters/hair.js`, `src/fighters/clothes.js` |
 | `src/fighters/fighters.js` | 1,339 → 837 | `src/fighters/poses.js` with one function per skill, `src/fighters/costume.js`, `src/fighters/cloth.js`, `src/fighters/trails.js` |
 
+In `deploy/profiles.py`, signing in, changing the passphrase, saving and signing out are functions of their own.
+
 `takeSnapshot()` in `src/match/snapshots.js` now has one check each for players, arrows, traps and effects. `test/snapshots180.cjs` feeds them broken snapshots, which guards against a manipulated host.
 
 ## Waits for the server
@@ -30,7 +32,7 @@ The hosted game adds lines of its own to some files. Git follows a file that mov
 | **4** | Stop committing `dist/index.html`. It caused 18 file conflicts, more than any other file, and takes 11 MB of the 17 MB of history. `tools/check.py` and the server build it | The server's backup, which would otherwise store the whole page as an addition of its own. Also a new place for the offline download that the README links to, such as a GitHub release |
 | **5** | `joining.js` with `pair()` to `checkReady()`, 190 lines of `src/main.js` | The hosted game's additions there, which move into the public game first |
 | **6** | `faces.js` with the data in `FACES` from `src/fighters/people.js` | A test of the admin panel, which reads `FACES` from `people.js` |
-| **13** | `profile()` in `deploy/profiles.py` and `duel()` in `deploy/rooms.py`: one function per request, and pairing apart from passing messages on. `test/profile08.py`, `test/directory084.py` and `test/reconnect082.py` prove it | The hosted game's additions in `duel()`, and the pull request that lets the server keep XP and purchases |
+| **13** | `duel()` in `deploy/rooms.py`: one function per request, and pairing apart from passing messages on. `test/directory084.py` and `test/reconnect082.py` prove it | The hosted game's additions in `duel()` |
 
 Until 4 is done, whoever merges second rebuilds the page and never resolves it by hand.
 

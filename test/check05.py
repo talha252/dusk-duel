@@ -44,7 +44,7 @@ async def check(scripts):
                 if proc.returncode is None:
                     proc.kill()
                     await proc.wait()
-        # One relay accepts at most eight sockets per IP and 24 joins a minute. Run Team Duel
+        # One relay accepts at most 16 sockets per IP and 96 joins a minute. Run Team Duel
         # on its own, as it opens four seats and replaces disconnected peers. The skills
         # start seven matches, one for each pair of guests.
         results = []
