@@ -85,7 +85,7 @@ Rounds won in percent under the rules of v0.10.1, with 100 matches per matchup a
 | Haluk | 44 | 53 | 68 | 68 | 68 | 72 |
 | Arda | 57 | 36 | 23 | 48 | 31 | 32 |
 
-- **Merve is too strong** for players that learned. Most of it comes from Quarterly Targets, which aims each arrow again by itself.
+- **Merve was too strong** for players that learned, because Quarterly Targets aimed each arrow again by itself. Since it aims only once, she wins 65% instead of 88% as Strong, 68% instead of 89% as Careful and 66% instead of 89% as Beginner, measured on the rules of v0.17.0 with 50 matches per matchup. Damage 5 with a cooldown of 8 seconds left her at 88%, 80% and 81%.
 - **Ren, Talha and Arda are too weak** for the same players. All three share one timing of strikes.
 - The computer finds most fighters even, because it makes little use of Quarterly Targets and reacts faster with Ren, Talha and Ahmet Hakan.
 

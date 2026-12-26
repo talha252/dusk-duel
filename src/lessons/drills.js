@@ -43,7 +43,7 @@ const drillList=(()=>{
    fangs:['Stay close enough for both sickles to hit. One press delivers both cuts.'],
    veil:['Slip sideways in the smoke as Kaien starts his swing.',80,true],
    dance:['Spin at close range. Keep your rival inside the sweep for all three hits.'],
-   quarters:['Fire once to launch four shots. Each takes aim again. Land all four.'],
+   quarters:['Fire once to launch four shots. All fly where you aimed at the start. Land all four.'],
    promotion:['Take the crown, then strike within four seconds for 20% more damage.'],
    deadline:['Mark the ground under your rival. Catch them in the blast after 1.2 s.'],
    drift:['Circle around a held guard. A late parry would stop you.'],

@@ -369,7 +369,7 @@ function createDuel(pair=[0,1],builds=[],watch=null){
    p.cool[j]=skillCooldown(p,j);fatigue(p,skillCost(p,j));p.uses[j]++;
    // Only a fighter with an Encore remembers what he played.
    if(again)fx('encore',p);else if(encore)p.encore=j;
-   if(['flash','cleave','fangs','fan','recoil','snare','sauce','crescendo','note','proper'].includes(k.id))p.attackYaw=p.yaw;
+   if(['flash','cleave','fangs','fan','recoil','quarters','snare','sauce','crescendo','note','proper'].includes(k.id))p.attackYaw=p.yaw;
    if(k.id==='proper')p.finishLanded=false;
    if(k.id==='veil'){
      const dir=side===0?(p.x*Math.cos(p.yaw)-p.z*Math.sin(p.yaw)>0?-1:1):Math.sign(side);
