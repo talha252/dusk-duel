@@ -20,7 +20,7 @@ The game version is in `tools/pack.py`. The network protocol is `VERSION` in `de
 | Ranked duels, ratings and leaderboard | `src/online/ranked.js`, `src/online/ranked.css`, `src/online/referee.js`, `deploy/ranked.py`, `deploy/judge.py` | `node test/referee170.cjs`, `python3 test/ranked130.py`, then [a duel with two accounts](docs/architecture.md#ranked-duels) |
 | Fighter statistics | `src/reports/usage.js`, `deploy/usage.py` | `python3 test/usage086.py` and `python3 test/check05.py usage086.cjs` |
 | Match records | `src/reports/matchlog.js`, `deploy/matchlog.py` | `python3 test/matchlog160.py` and `python3 test/check05.py usage086.cjs` |
-| Latency compensation | `src/online/latency.js`, `src/combat/engine.js`, `src/main.js`, `src/online/squad.js` | `node test/delay084.cjs`, `node test/latency082.cjs` |
+| Latency compensation | `src/online/latency.js`, `src/combat/engine.js`, `src/match/snapshots.js`, `src/match/loop.js`, `src/online/squad.js` | `node test/delay084.cjs`, `node test/latency082.cjs` |
 | Career, equipment or accounts | `src/menus/progress.js`, `src/menus/progress.css`, `src/menus/cloud.js`, `deploy/profiles.py` | `node test/progress08.cjs`, `node test/saves083.cjs`, `node test/signup095.cjs`, `python3 test/profile08.py`, then check saves in separate profiles |
 | Fighter cards and attributes | `src/menus/cards.js`, `src/menus/cards.css` | `node test/cards087.cjs` after every balance change, `node test/hud082.cjs` |
 | Training dummy and damage log | `src/lessons/training.js`, `trainingDuel()` in `src/combat/modes.js` | `node test/training08.cjs`, `node test/lab091.cjs` |
@@ -30,14 +30,14 @@ The game version is in `tools/pack.py`. The network protocol is `VERSION` in `de
 | Weapons, armor and other goods, coins, the gear bonus and the shop | `src/fighters/arms.js`, `src/fighters/goods.js`, `src/menus/market.js`, `src/menus/market.css`, `src/arenas/forge.js`, `deploy/profiles.py`, `deploy/teams.py` | `node test/market103.cjs`, then [read about looks](docs/architecture.md#market) |
 | Victory animations | `win` in `src/fighters/moves.js`, `honours` in `src/scene/world.js`, `src/fighters/victory.js`, `src/scene/showcase.js` | `node test/victory083.cjs` and [browser checks](CONTRIBUTING.md#check-in-a-browser) |
 | Introductions | `src/scene/intro.js`, `src/scene/intro.css`, `film` in `src/combat/roster.js` | `node test/intro105.cjs`, then [watch the film](docs/architecture.md#introductions) |
-| Lessons and reference | `src/lessons/drills.js`, `src/lessons/handbook.js`, `src/lessons/tutorial.js`, `src/lessons/tutorial.css`, `src/main.js` | `node test/drills07.cjs`, then `node test/tutorial07.cjs` and `node test/first096.cjs` on the rebuilt page |
+| Lessons and reference | `src/lessons/drills.js`, `src/lessons/handbook.js`, `src/lessons/tutorial.js`, `src/lessons/tutorial.css`, `src/match/loop.js` | `node test/drills07.cjs`, then `node test/tutorial07.cjs` and `node test/first096.cjs` on the rebuilt page |
 | Fighters from the admin panel | [How they work](docs/architecture.md#fighters-from-the-admin-panel), `deploy/guests.py`, `madeFighter()` in `src/combat/roster.js` | `python3 test/guests100.py` and `node test/cast094.cjs` |
-| Routes, solo progress or health | `src/combat/modes.js`, `src/menus/menu.js`, `src/main.js` | `node test/modes06.cjs` and `python3 test/check05.py tour06.cjs` |
+| Routes, solo progress or health | `src/combat/modes.js`, `src/menus/menu.js`, `src/match/loop.js` | `node test/modes06.cjs` and `python3 test/check05.py tour06.cjs` |
 | Location, camera or CPU rendering | `src/arenas/arena.js`, [scene modules](docs/architecture.md#arenas), `src/scene/world.js`, `src/scene/software.js` | Compare panoramas and fights in WebGL and fallback at desktop and phone sizes |
-| Menus, controls and layout | `src/menus/menu.js`, `src/main.js`, `src/menus/edition.css`, `src/menus/journey.css`, `src/menus/extras.css` | `python3 test/check05.py defense05.cjs`, `node test/hud082.cjs` |
+| Menus, controls and layout | `src/menus/menu.js`, `src/main.js`, `src/match/controls.js`, `src/match/loop.js`, `src/menus/edition.css`, `src/menus/journey.css`, `src/menus/extras.css` | `python3 test/check05.py defense05.cjs`, `node test/hud082.cjs` |
 | Sound and move viewer | `src/scene/soundscape.js`, `src/scene/showcase.js` | `node test/picks082.cjs` and browser checks for sound and mute |
 | Checks and comparison tools | `tools/check.py`, `tools/source.cjs`, `tools/same.cjs`, `test/lint.cjs`, `ruff.toml` | `python3 tools/check.py --lint` and `node test/same093.cjs` |
-| Duel transport or hosting | `src/main.js`, `src/online/online.js`, `src/online/reconnect.js`, `deploy/reconnect.py`, `deploy/rooms.py`, `tools/serve.py` | `python3 test/check05.py --all`, then `python3 tools/check.py --full` |
+| Duel transport or hosting | `src/main.js`, `src/match/snapshots.js`, `src/online/online.js`, `src/online/reconnect.js`, `deploy/reconnect.py`, `deploy/rooms.py`, `tools/serve.py` | `python3 test/check05.py --all`, then `python3 tools/check.py --full` |
 
 ## Source and generated files
 
@@ -50,12 +50,13 @@ The game version is in `tools/pack.py`. The network protocol is `VERSION` in `de
   | `src/combat/` | Fighters as values, the simulation and match formats |
   | `src/fighters/` | Bodies, faces, motions, weapons, goods and celebrations |
   | `src/arenas/` | One file per arena, and the stage they share |
-  | `src/scene/` | Drawing, effects, camera, previews, introductions and music |
+  | `src/match/` | One match on this device: shared state, controls, snapshots, the match loop and the display |
+  | `src/scene/` | Drawing, effects, camera, previews, introductions, sounds and music |
   | `src/online/` | Connections, lobby, teams and ranked duels |
   | `src/lessons/` | Tutorial, handbook and training dummy |
   | `src/menus/` | Menus, career, market, cards, accounts and base styles |
   | `src/reports/` | Statistics, match records and test tools |
-  | `src/main.js` | Joins the parts: sounds, controls, the match loop and the display |
+  | `src/main.js` | The title screen, dialogs, joining a match, practice and pause |
 
 - Tests and tools read a file with `gameSource('engine.js')`, which finds it by name. Keep file names unique in `src/`. Moving a file then breaks no test.
 - `test/engines/` keeps three old engines. No player loads them. `combat05.cjs` and `teamcombat08.cjs` compare whole fights with these rules, so leave them as they are. Complete older games are in the Git history up to `499abf9`.

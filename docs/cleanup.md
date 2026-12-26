@@ -2,7 +2,7 @@
 
 The plan for reducing conflicts between changes and splitting files that hold too much. None of it changes how the game plays. Measured on 25 December 2026 on v0.16.0.
 
-**Done:** the source moved from `v06/`, `v07/` and `v08/` into [folders by topic](../AGENTS.md#source-and-generated-files), and tests find a file by its name.
+**Done:** the source moved from `v06/`, `v07/` and `v08/` into [folders by topic](../AGENTS.md#source-and-generated-files), and tests find a file by its name. `src/main.js` went from 893 to 310 lines.
 
 ## What the Git history shows
 
@@ -47,7 +47,7 @@ Until 4 is done, whoever merges second rebuilds the page and never resolves it b
 | `emit()` in `src/scene/world.js` | 72 | 113 | What every event of the engine starts on screen |
 | `player()` in `src/combat/engine.js` | 105 | 108 | Stun, dodge, guard, bow, strikes and movement |
 | `draw()` in `src/scene/world.js` | 130 | 101 | Camera, fighters, effects and light |
-| `takeSnapshot()` in `src/main.js` | 26 | 97 | Checks of everything a host sends |
+| `takeSnapshot()` in `src/match/snapshots.js` | 26 | 97 | Checks of everything a host sends |
 | `makeWorld()` in `src/scene/world.js` | 1,693 | – | One closure around effects, celebrations, camera and portraits |
 
 Each step is one pull request that only moves code, smallest risk first.
@@ -58,7 +58,7 @@ All files share one scope, and `tools/pack.py` joins them in a fixed order. A fi
 
 | | Split | Into |
 | --- | --- | --- |
-| **5** | `src/main.js` | `sounds.js` (`initSound()` to `toggleSound()`, 130 lines), `joining.js` (`joinMenu()` to `checkReady()`, 210), `controls.js` (`button()`, `readInput()` and the stick, 115), `snapshots.js` (`takeSnapshot()`, `receive()`, `interp()`, 75). About 370 lines stay: menus, pause, the match loop and the display |
+| **5** | `src/main.js` | Half done: sounds, controls, snapshots and the match loop have files of their own. 310 lines stay. `joining.js` (`pair()` to `checkReady()`, 190 lines) can follow once the hosted game no longer adds lines there, so its hooks have to move into the public game first |
 | **6** | `src/fighters/people.js` | `faces.js` with the data in `FACES` |
 
 ### Cuts inside a function
@@ -75,13 +75,13 @@ These functions share variables with everything around them, so the new parts ha
 | **12** | `takeSnapshot()` | One check each for players, arrows, traps and effects | New tests with broken snapshots, written before the split. This guards against a manipulated host | 5 |
 | **13** | `profile()` in `deploy/profiles.py`, `duel()` in `deploy/rooms.py` | One function per request, and pairing apart from passing messages on | `test/profile08.py`, `test/directory084.py`, `test/reconnect082.py` | – |
 
-**Suggested order:** 5 and 2 first, because `src/main.js` and the version number touch nearly every change. Then 11, 7 and 8. The rest can wait until someone works on that part anyway.
+**Suggested order:** 2 first, because the version number touches nearly every change. Then 11, 7 and 8. The rest can wait until someone works on that part anyway.
 
 Before you start:
 
 - **Steps 6 and 8 to 10** clash with work on new fighters or animations. Do not run them at the same time.
 - **Steps 6 and 9 to 11** affect the fighter studio, which cuts six files out of the page by name. New files need the mark that `tools/pack.py` gives to `moves`, and must follow the file they came from. `node test/cast094.cjs` notices when one is missing. A test of the admin panel reads `FACES` from `people.js`.
-- **Steps 5, 12 and 13** move code around lines that the hosted game adds to `src/main.js`, four files in `src/online/`, the relay, `docs/architecture.md` and `docs/player-guide.md`. Try the merge with those additions first, or the next update on the server stops.
+- **Steps 5, 12 and 13** move code around lines that the hosted game adds to `src/main.js`, four files in `src/online/`, the relay, `docs/architecture.md` and `docs/player-guide.md`. Git follows a file that moves, but not lines that move into another file, so leave the lines around those additions where they are. Try the merge first, or the next update on the server stops.
 - **Cups** build on the files of steps 5, 11 and 13 and are easier afterwards.
 
 ## Smaller improvements
