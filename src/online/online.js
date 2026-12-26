@@ -1,4 +1,6 @@
 const inviteLife=15*60000;
+// Whether this browser runs the fight. In a ranked duel the server does, and both players only send their controls.
+const decides=link=>link.host&&!link.points;
 // Control messages stay on one reliable channel. High-rate updates can switch to WebRTC.
 class DuelLink {
  constructor(host,seat,key,listed=false,points=false){
@@ -40,6 +42,7 @@ class DuelLink {
     if(m.op==='error'){
       if(this.listed&&m.reason==='expired'){this.fail('This duel has filled up or closed. Choose another open match.');return}
       if(m.reason==='ranked'){this.asked?.();return}
+      if(m.reason==='unavailable'){this.fail('Ranked duels are unavailable right now. Try again later.');return}
       if(m.reason==='signin'){this.fail('Ranked duels need an account. Sign in and try again.');return}
       if(m.reason==='self'){this.fail('Both players are signed in to the same account. Each needs their own.');return}
       if(m.reason==='expired'&&!this.host){this.until??=Date.now()+inviteLife;this.lost('This link has expired or someone already joined. Ask your friend to create a new link.');return}
@@ -104,7 +107,7 @@ class DuelLink {
  }
  get direct(){return this.channel?.readyState==='open'&&performance.now()-this.lastrtc<1300}
  playData(m){
-   if(recovering||!m||m.k!==(this.host?'ctrl':'world')||m.roundId!==nextGame||mode!=='match'||!Number.isSafeInteger(m.seq)||m.seq<=this.received)return;
+   if(recovering||!m||m.k!==(decides(this)?'ctrl':'world')||m.roundId!==nextGame||mode!=='match'||!Number.isSafeInteger(m.seq)||m.seq<=this.received)return;
    this.received=m.seq;this.message?.(m)
  }
  send(m){

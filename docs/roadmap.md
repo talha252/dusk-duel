@@ -14,6 +14,7 @@ What comes next. Released versions are in the [changelog](../CHANGELOG.md).
 
 | Topic | What players get | Waits for |
 | --- | --- | --- |
+| [Fair play](fair-play.md) | XP, coins, purchases and all online matches that nobody can fake | Ranked duels decided by the server, built in v0.17.0 |
 | [Cups](competitive.md#cups) | A tournament for 4 to 16 players from one link | A first cup by hand |
 | [Seasons](competitive.md#seasons) | A fresh start for the ratings every two months | A few weeks of ranked duels and a fairer Merve |
 | Aimed skills | Fan Volley, Recoil Shot, Firestarter and Quarterly Targets aimed with the same drag as the bow | Players who like aiming the bow. Start with Quarterly Targets, which could also bring Merve in line |
@@ -39,10 +40,10 @@ These need people and physical devices. Simulated players and emulated phones ca
 
 ## Decisions
 
-- Combat runs at 60 ticks per second on the host. Arenas change scenery and sound only.
+- Combat runs at 60 ticks per second on the host, and on the server in ranked duels. Arenas change scenery and sound only.
 - Online rooms use base stats unless the host selects **Full upgrades**. Ranked duels always use base stats, so nothing bought makes a fighter stronger there.
 - Solo play works offline. Online play and account saves need the server.
-- The host's browser decides hits and clients report their progress. Results suit casual play and are no basis for prizes of real value.
+- The server decides ranked duels. Elsewhere the host's browser decides hits, and clients report their progress, so those results are no basis for prizes. The [fair play plan](fair-play.md) changes that step by step.
 - A rematch keeps the room and needs the agreement of everyone. A lost connection has 15 seconds to return.
 
 ## Not planned

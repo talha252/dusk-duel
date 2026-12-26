@@ -34,8 +34,9 @@ To try a match, open the address on two devices or in two browser profiles, host
 ## Put the game behind a reverse proxy
 
 1. Serve only the built page at `/`. Review the [asset terms](../ASSETS.md) before distributing a build. The page contains its own icon. Messengers load the [preview picture](invite.jpg) from this repository, so point `og:image` in [pack.py](../tools/pack.py) to a public address of your own when you change the artwork. iPhones before iOS 26 ignore the embedded icon and show a screenshot of the page.
-2. Install [rooms.py](../deploy/rooms.py), [teams.py](../deploy/teams.py), [reconnect.py](../deploy/reconnect.py), [directory.py](../deploy/directory.py), [ranked.py](../deploy/ranked.py), [matchlog.py](../deploy/matchlog.py), [usage.py](../deploy/usage.py), [guests.py](../deploy/guests.py) and [profiles.py](../deploy/profiles.py) together outside the web root. Keep the backend private.
-3. Forward **all methods** on the exact path `/duel` to one relay process. Preserve query strings, WebSocket upgrades, the browser's `Origin`, cookies and `Set-Cookie`. Overwrite `X-Duel-IP` with the actual client address for rate limiting.
+2. Install [rooms.py](../deploy/rooms.py), [teams.py](../deploy/teams.py), [reconnect.py](../deploy/reconnect.py), [directory.py](../deploy/directory.py), [ranked.py](../deploy/ranked.py), [judge.py](../deploy/judge.py), [matchlog.py](../deploy/matchlog.py), [usage.py](../deploy/usage.py), [guests.py](../deploy/guests.py) and [profiles.py](../deploy/profiles.py) together outside the web root. Keep the backend private.
+3. For ranked duels, install Node.js 24 where the relay's `PATH` finds it, and make the built page readable as `page/index.html` beside the modules. A link or a read-only mount will do. Allow the service about 100 MB of memory and 16 tasks more than without. Everything else works without Node.js.
+4. Forward **all methods** on the exact path `/duel` to one relay process. Preserve query strings, WebSocket upgrades, the browser's `Origin`, cookies and `Set-Cookie`. Overwrite `X-Duel-IP` with the actual client address for rate limiting.
 
 | Request | Purpose |
 | --- | --- |
@@ -45,7 +46,7 @@ To try a match, open the address on two devices or in two browser profiles, host
 | JSON `POST /duel?profile=1&record=1` | [Match records](architecture.md#match-records) of up to 600 KB. If your proxy limits request bodies, allow that much |
 | JSON `POST /duel?profile=1` | Registration, sign-in, save, session check and sign-out |
 
-The visible lobby sends `{"op":"browse","version":17}` every five seconds with `Content-Type: application/json` and no cookies. Preserve `Cache-Control: no-store` on responses. The relay limits browsing to 120 requests per IP per minute, separately from joins and saves.
+The visible lobby sends `{"op":"browse","version":18}` every five seconds with `Content-Type: application/json` and no cookies. Preserve `Cache-Control: no-store` on responses. The relay limits browsing to 120 requests per IP per minute, separately from joins and saves.
 
 For a proxy on the same machine, replace the example origin below with the exact browser origin, including any nonstandard port and no trailing slash.
 
@@ -99,7 +100,7 @@ To test sync, equip an unlocked item on a test account. Wait for **Synced**, sig
 
 - Waiting rooms expire after 15 minutes. An invitation holds a digest of a private ticket that only the host receives. A host who lost the connection presents the ticket and reopens the same link, so sending it from another app does not break it. A public match returns to the lobby the same way. Matches last up to three hours. A duel admits one guest. A team room admits one or three guests until play starts. A guest leaving a team lobby clears readiness and reopens the seat.
 - A lost connection pauses play for up to **15 seconds**, shared by all missing players. Keep the original tabs open for automatic return. Refreshing loses the private seat ticket. Restarting the relay clears all rooms. **Leave duel** ends a connected match immediately. An unfinished match awards no XP. Keep WebSocket payloads out of logs.
-- The host browser simulates combat. Guests send inputs and receive snapshots. The relay checks message types, seats and limits. Combat results and career progress are self-reported, so this service is intended for casual play.
+- The server runs [ranked duels](architecture.md#ranked-duels). In all other matches the host browser simulates combat, guests send inputs and receive snapshots, and the relay checks message types, seats and limits. Those results and all career progress are self-reported. The [fair play plan](fair-play.md) lists what comes next.
 - All public games and Team Duels use only the relay. In private one-on-one games, browsers try WebRTC for inputs and snapshots using Google's STUN service for address discovery. They fall back to the relay when the direct path is unavailable. Keep the WebSocket open for signaling, pause and final results.
 
 ## Test

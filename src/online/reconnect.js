@@ -1,6 +1,6 @@
 // Each tab holds one private relay ticket in memory. Never put it in a link,
 // browser storage, a peer message or the shared world snapshot.
-const networkVersion=17;
+const networkVersion=18;
 let recovering=null;
 class MatchSocket {
  constructor(url){
@@ -117,7 +117,7 @@ class MatchSocket {
          // A guest may have missed our final rematch vote. Replay the agreed build.
          confirmPick(nextGame);
          link.send({k:'start',n:nextGame,pair:picks,route});
-         link.send({k:'world',g:state})
+         if(decides(link))link.send({k:'world',g:state})
        }
        link.send({k:'pause',v:localPause})
      }
@@ -131,7 +131,7 @@ class MatchSocket {
          sendTeam(t,{k:'world',rematch:true,ready:[...t.votes]})
        }else if(t.wantsReplay)sendTeam(t,{k:'ctrl',rematch:true,build:t.upgraded?careerBuild(picks[me]):null})
      }else if(link){
-       if(link.host)link.send({k:'world',g:state,roundId:nextGame-1});
+       if(decides(link))link.send({k:'world',g:state,roundId:nextGame-1});
        if(localReady)confirmPick(nextGame)
      }
    }

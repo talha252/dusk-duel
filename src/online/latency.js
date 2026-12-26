@@ -30,10 +30,10 @@ function makeLatencyMeter(seats){
  }
 }
 function resetLatency(){
- const seats=teamMatch?.host&&teamMatch.send?teamMatch.humans.filter(i=>i!==me):link?.host?[1-me]:[];
+ const seats=teamMatch?.host&&teamMatch.send?teamMatch.humans.filter(i=>i!==me):link&&decides(link)?[1-me]:[];
  latencyMeter=seats.length?makeLatencyMeter(seats):null
 }
-function duelLatency(){return latencyMeter?.median(performance.now())??null}
+function duelLatency(){return link?.points?ping||null:latencyMeter?.median(performance.now())??null}
 function measuredWorld(packet){
  const probe=latencyMeter?.probe(performance.now());
  if(probe!==undefined)packet.probe=probe;
@@ -45,7 +45,7 @@ function measureRoute(from,m){
  }else if(m.k==='world'&&!latencyMeter&&Number.isSafeInteger(m.probe)&&m.probe>0){
    const reply={k:'ctrl',echo:m.probe};
    if(teamMatch&&!teamMatch.host)sendTeam(teamMatch,reply);
-   else if(link&&!link.host)link.send(reply)
+   else if(link&&!decides(link))link.send(reply)
  }
 }
 // Send a new attack immediately. Waiting for a scheduled world packet could cost
@@ -53,3 +53,16 @@ function measureRoute(from,m){
 function newAttack(g){
  return g.stage==='fight'&&g.players.some(p=>['swing','skill','shoot'].includes(p.action)&&!p.elapsed)
 }
+// The host reads a guest's controls. Presses stay until the next tick, with the moment they were
+// made even when several packets arrive together.
+function readInput(input,a){
+ if(!(input.guardTap||input.dash||input.jump||input.skill>=0))input.seen=Number.isFinite(a.seen)?a.seen:undefined;
+ if([0,1,2].includes(a.skill))input.skill=a.skill;
+ for(const k of ['x','z','aim'])input[k]=Number.isFinite(a[k])?clamp(a[k],-1,1):0;
+ for(const k of ['guardTap','atk','jump','dash','breaker','swap'])if(a[k]===true)input[k]=true;
+ if(Number.isInteger(a.aimAt)&&a.aimAt>=0&&a.aimAt<4)input.aimAt=a.aimAt;
+ if(a.breaker===true)input.hitToken=Number.isSafeInteger(a.hitToken)&&a.hitToken>0?a.hitToken:0;
+ for(const k of ['bow','guard'])input[k]=a[k]===true
+}
+// What stays after a tick has used the controls: everything held, no press.
+const keepHeld=a=>({...STILL(),x:a.x,z:a.z,guard:a.guard,bow:a.bow,aim:a.aim,seen:a.seen});

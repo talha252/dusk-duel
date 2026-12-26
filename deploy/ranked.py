@@ -1,31 +1,30 @@
 """Ranked duels. The relay writes results down, and every rating is calculated from that list.
 
-A browser never sends a rating. The host's browser still decides the hits, so results suit people who know each other.
+A browser sends the choice of a fighter and the controls, nothing else. judge.py runs the fight.
 """
 import asyncio
 from collections import Counter, defaultdict
 from contextlib import closing
 import json
+import secrets
 import time
-
 
 if __package__:
     from . import guests, profiles
     from .directory import number
+    from .judge import Judge
     from .reconnect import FIGHTERS, VERSION
 else:
     import guests
     import profiles
     from directory import number
+    from judge import Judge
     from reconnect import FIGHTERS, VERSION
 
 START, STEP = 1000, 32
 SETTLED = 10  # Duels before a player gets a place on the leaderboard.
 DAILY = 5  # Rated duels of the same two players per UTC day.
 PAUSE = 40  # Seconds. The page resumes by itself after 30.
-SILENCE = 35  # Seconds without a picture from a host who has not paused.
-SHORTEST = 8  # Two rounds take longer than this, with their countdowns.
-ANSWER = 5  # Seconds the guest's page has to contradict the final score.
 MADE = {c["at"] for c in guests.GUESTS}  # Nobody has measured the fighters from the admin panel.
 
 
@@ -37,6 +36,7 @@ class Ladder:
     def __init__(self):
         self.root = profiles.folder()
         self.cached, self.at = None, 0
+        self.judge = Judge()
 
     def who(self, req):
         """The account behind a request, as (id, name), or None."""
@@ -135,19 +135,29 @@ class Ladder:
 
 
 class Contest:
-    """The ranked duels of one room. Everything here is in the order host, guest."""
+    """The ranked duels of one room. Everything here is in the order host, guest, unless it says seat."""
 
     def __init__(self, ladder, room, guest):
-        self.ladder, self.room = ladder, room
+        self.ladder, self.room, self.judge = ladder, room, ladder.judge
         self.players = [room.ranked, guest]
         self.ready = [None, None]
         self.heroes, self.score = [0, 0], [0, 0]
-        self.n = -1
-        self.running = self.odd = False
-        self.final = None  # When the host reported the last point, until the duel is written down.
+        self.n, self.seq, self.id = -1, 0, ""
+        self.running = False
+        self.shown, self.sending = None, [False, False]  # The newest picture, and who is just getting one.
+        self.tasks = set()
+
+    def seat(self, index):
+        return self.room.seat if index == 0 else 1 - self.room.seat
+
+    def later(self, work):
+        # Python holds running tasks only weakly.
+        task = asyncio.create_task(work)
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
 
     def hear(self, index, data):
-        """Follow one relayed message. False for one that breaks the rules of a ranked duel."""
+        """Follow one message. False for one that breaks the rules, None for one that the rival does not get."""
         now, k = time.monotonic(), data["k"]
         if k == "ready":
             hero = data.get("hero")
@@ -160,91 +170,107 @@ class Contest:
             n = data.get("n")
             if n == self.n:
                 return True  # Repeated after a lost connection.
-            seat = self.room.seat
-            if (self.running or n != self.n + 1 or None in self.ready or any(r[0] != n for r in self.ready)
-                    or data.get("pair") != [self.ready[int(slot != seat)][1] for slot in (0, 1)]):
+            pair = [self.ready[int(slot != self.room.seat)] for slot in (0, 1)]
+            if self.running or n != self.n + 1 or None in pair or any(r[0] != n for r in pair) or data.get("pair") != [r[1] for r in pair]:
                 return False
             self.heroes = [r[1] for r in self.ready]
-            self.n, self.score, self.running, self.odd = n, [0, 0], True, False
-            self.began = self.seen = now
+            self.n, self.score, self.running, self.shown = n, [0, 0], True, None
             self.paused, self.since = [0, 0], [None, None]
-        elif k == "world" and self.running and data.get("roundId") == self.n:
-            self.seen = now
-            game = data.get("g")
-            score = game.get("score") if isinstance(game, dict) else None
-            if not isinstance(score, list) or len(score) != 2 or not all(number(p, 0, 2) for p in score):
-                return False
-            score = [score[self.room.seat], score[1 - self.room.seat]]
-            gained = [a - b for a, b in zip(score, self.score)]
-            # Every point is shown for seconds. A score that jumps or falls was made up.
-            self.odd = self.odd or min(gained) < 0 or sum(gained) > 1
-            self.score = score
-            if game.get("stage") == "over":
-                self.odd = self.odd or sorted(score)[1] != 2 or min(score) == 2 or now - self.began < SHORTEST
-                self.running, self.final = False, now
+            self.id = secrets.token_hex(10)  # Also the number of the match in both players' records.
+            self.later(self.judge.begin(self, [r[1] for r in pair], self.room.seat))
+        elif k == "ctrl":
+            if self.running and data.get("roundId") == self.n:
+                self.judge.tell("controls", self, seat=self.seat(index), a=data.get("a"))
+            return None
         elif k == "pause" and self.running and type(data.get("v")) is bool:
             if data["v"]:
                 self.since[index] = self.since[index] or now
             elif self.since[index]:
                 self.paused[index] += now - self.since[index]
                 self.since[index] = None
-                self.seen = now
+            self.freeze()
         return True
 
-    async def confirm(self, data):
-        """The guest's page says which score it saw. Silence counts as agreement."""
-        if self.final and data.get("n") == self.n:
-            if data.get("score") != [self.score[int(slot != self.room.seat)] for slot in (0, 1)]:
-                self.odd = True
-            await self.settle()
+    def freeze(self):
+        """Stop the fight while somebody pauses or is away, or let it go on. Shows the current picture again."""
+        if self.running:
+            self.judge.tell("hold", self, on=any(self.since) or bool(self.room.recovery.deadline))
+        elif self.shown:
+            self.show()
+
+    def picture(self, data):
+        """The judge shows the fight. True after the last picture."""
+        game = data.pop("g")
+        self.score = [game["score"][self.seat(i)] for i in (0, 1)]
+        self.seq += 1
+        world = dict(k="world", roundId=self.n, seq=self.seq, g=game)
+        if self.room.listing:
+            self.room.listing.observe(world)
+        over = game["stage"] == "over"
+        if over:
+            world["replay"] = data["replay"]
+            self.running = False
+            self.later(self.write(self.score.index(min(self.score)), "fight"))
+        self.shown = json.dumps(world)
+        self.show()
+        return over
+
+    def show(self):
+        for i in (0, 1):
+            if not self.sending[i]:
+                self.sending[i] = True
+                self.later(self.send(i))
+
+    async def send(self, i):
+        """A slow line skips pictures, but always gets the newest."""
+        sent = None
+        try:
+            while sent is not self.shown:
+                sent, ws = self.shown, self.room.recovery.peers[i]
+                if ws is None or ws.closed:
+                    return
+                try:
+                    await asyncio.wait_for(ws.send_str(sent), timeout=3)
+                except (ConnectionError, asyncio.TimeoutError):
+                    self.later(self.room.recovery.lost(ws))
+                    return
+        finally:
+            self.sending[i] = False
 
     async def watch(self):
-        """Runs with every message. True once a duel ended because somebody held it up."""
-        now = time.monotonic()
-        if self.final and now - self.final > ANSWER:
-            await self.settle()
+        """Runs with every message. True once a duel ended because somebody paused for too long."""
         if not self.running or self.room.recovery.deadline:
-            self.seen = now
             return False
+        now = time.monotonic()
         held = [total + (now - since if since else 0) for total, since in zip(self.paused, self.since)]
-        blame = held.index(max(held)) if max(held) > PAUSE else 0 if now - self.seen > SILENCE and not any(self.since) else None
-        if blame is None:
+        if max(held) <= PAUSE:
             return False
-        await self.left(blame)
+        await self.left(held.index(max(held)))
         return True
-
-    async def settle(self):
-        if self.final:
-            self.final = None
-            await self.write(self.score.index(min(self.score)), "fight", "disputed" if self.odd else "ok")
 
     async def left(self, index):
         """Whoever leaves a running duel loses it. Nobody has to wait for a rival who is away, so that ends without a result."""
-        await self.settle()
         recovery = self.room.recovery
         if recovery and recovery.deadline and recovery.peers[1 - index] is None:
             self.running = False
         if self.running:
             self.running = False
-            await self.write(index, "left", "ok")
+            await self.write(index, "left")
 
     async def expired(self, missing):
         if len(missing) == 1:
             await self.left(missing[0])
         self.running = False
-        await self.settle()
 
-    async def write(self, loser, ended, state):
-        row = self.ladder.record(self, loser, ended, state)
+    async def write(self, loser, ended):
+        row = self.ladder.record(self, loser, ended, "ok")
         shifts = self.ladder.standings()["changes"].get(row)
-        room = self.room
-        peers = room.recovery.peers if room.recovery else [room.host, room.guest]
         packets = []
         for i, player in enumerate(self.players):
             card = self.ladder.card(player)
             before, after = shifts[i] if shifts else (card["rating"],) * 2
             packets.append(dict(op="ranked", n=self.n, won=loser != i, ended=ended, before=before, after=after,
-                                duels=card["duels"], state=state if shifts or state != "ok" else "extra"))
+                                duels=card["duels"], state="ok" if shifts else "extra"))
         await asyncio.gather(*(asyncio.wait_for(ws.send_str(json.dumps(packet)), timeout=1)
-                               for ws, packet in zip(peers, packets) if ws is not None and not ws.closed),
+                               for ws, packet in zip(self.room.recovery.peers, packets) if ws is not None and not ws.closed),
                              return_exceptions=True)

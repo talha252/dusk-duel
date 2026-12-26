@@ -13,7 +13,7 @@ How the engine, the rendering and the network work. The [source map](../AGENTS.m
 
 The menu picks a mode and fighters. The engine decides what happens. The renderer turns that state into animation. At the final result the client saves progress and offers a rematch.
 
-The host browser runs combat at 60 ticks per second. Guests send inputs and draw snapshots. Solo modes and move previews use the same simulation locally. If two screens disagree on a hit, check the host's `g.fx` events first. A melee `trace` records the move, hit index, committed direction and outcome, including a miss.
+The host browser runs combat at 60 ticks per second, except in [ranked duels](#ranked-duels), where the server does. Guests send inputs and draw snapshots. Solo modes and move previews use the same simulation locally. If two screens disagree on a hit, check the host's `g.fx` events first. A melee `trace` records the move, hit index, committed direction and outcome, including a miss.
 
 These interfaces connect the parts:
 
@@ -200,7 +200,7 @@ Raise the protocol for any message, fighter or venue that an older client cannot
 
 The UI defaults to public hosting. The relay lists a room only when the host explicitly sends `public: true`. Guests join by a random public `id` on the matching WebSocket endpoint. Private rooms accept an invitation `key` instead. Keep both separate from reconnect tickets. Public rooms use the relay exclusively and reject WebRTC signaling.
 
-While visible, the lobby sends `{"op":"browse","version":17}` to `POST /duel?matches=1` every five seconds. The same-origin response contains three arrays.
+While visible, the lobby sends `{"op":"browse","version":18}` to `POST /duel?matches=1` every five seconds. The same-origin response contains three arrays.
 
 | Array | Contents |
 | --- | --- |
@@ -212,15 +212,17 @@ Only the host reports `k: "stats"` over the existing socket on stage changes and
 
 ### Ranked duels
 
-[ranked.py](../deploy/ranked.py) decides, [ranked.js](../src/online/ranked.js) shows. A room is ranked if the host's first message has `ranked: true`. The relay finds the account of each seat from the sign-in cookie that the browser sends with the socket, and refuses guests (`signin`), the same account twice (`self`) and a join without `ranked: true` (`ranked`), so nobody plays for points without having agreed. `paired` then carries both names, ratings and numbers of duels, host first.
+[ranked.py](../deploy/ranked.py) keeps the results, [judge.py](../deploy/judge.py) runs the fight, [ranked.js](../src/online/ranked.js) shows both. A room is ranked if the host's first message has `ranked: true`. The relay finds the account of each seat from the sign-in cookie that the browser sends with the socket, and refuses guests (`signin`), the same account twice (`self`) and a join without `ranked: true` (`ranked`), so nobody plays for points without having agreed. `paired` then carries both names, ratings and numbers of duels, host first.
 
-A ranked room never uses WebRTC. `Contest` follows its messages:
+A ranked room never uses WebRTC, and no player decides a hit. `decides(link)` in [online.js](../src/online/online.js) is false for both, so the host plays like a guest. `Contest` follows the messages:
 
 1. `ready` must name an allowed fighter, `classic` and base stats. `start` must repeat what both players confirmed. Before that, `confirmPick()` sends fighter 0, so that a rival's choice is not even in the page.
-2. Each `world` carries the score. A score that jumps or falls, or a duel shorter than eight seconds, makes it `disputed`.
-3. After the last point the guest sends `{"k":"result", n, score}`. The relay keeps this message. A different score makes the duel `disputed`. No answer within five seconds counts as agreement.
-4. Whoever sends `bye`, breaks the protocol, stays away for 15 seconds, pauses for more than 40 or hosts without sending pictures for 35 loses. If both are away, or a player leaves while the rival is away, there is no result.
+2. With `start` the judge begins the fight. Both players send `ctrl`, which goes to the judge and never to the rival, and both get the same `world`. A room refuses a `world` from a player. The relay itself answers `ping`, so the delay shown is the one to the server.
+3. A pause or a lost line stops the fight for both. The last `world` also carries the replay, which the host's page adds to its [match record](#match-records), and the result is written down.
+4. Whoever sends `bye`, breaks the protocol, stays away for 15 seconds or pauses for more than 40 loses. If both are away, or a player leaves while the rival is away, there is no result.
 5. `{"op":"ranked", …}` tells each player the outcome, before the room closes.
+
+**The judge** is one Node.js process for all ranked duels. It starts with the first one and ends after the last. `judge.py` cuts the engine and [referee.js](../src/online/referee.js) out of the page that players load, so both have the same rules. `createReferee()` advances every duel by the server's clock and reads controls with `readInput()`, which drops anything that is not a control. A silent player stands still after 1.1 seconds. Nobody can claim to have seen a picture that does not exist yet, or go back to an older one. If the process breaks, the rooms close without a result. Without Node.js or the page, the relay refuses ranked rooms (`unavailable`). Never let a browser decide instead.
 
 **Only results are stored.** `Ladder.standings()` plays the whole list through Elo again, so a duel that is dropped or counted later corrects everyone. The table lives in `profiles.sqlite3`. Registration never reuses the number of a deleted account that has ranked results. `{"op":"ranking"}` and `{"op":"ranked","name":…}` at the lobby's address return the leaderboard and one player.
 

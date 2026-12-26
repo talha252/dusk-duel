@@ -49,7 +49,7 @@ Press **Ranked** on the title screen to fight for a rating. You need an [account
 | Flame | 900 |
 | Ember | 0 |
 
-The server writes down every result. If the two games report different scores, the duel counts for nobody until the owner has decided. The host's browser still decides the hits, so ranked duels suit people who know each other.
+The server runs the fight and writes down the result. Both games only send what their player presses, so a changed page wins nothing, and hosting brings no advantage. Both players have the delay of their own line to the server.
 
 ## World Tour and Survival
 
