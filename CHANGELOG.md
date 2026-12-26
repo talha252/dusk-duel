@@ -9,6 +9,10 @@ Players with different network protocols cannot meet online. Reload older tabs a
 - The server now runs [ranked duels](docs/player-guide.md#ranked-duels). A changed page can no longer win one, and hosting brings no advantage
 - Network protocol 18
 
+## v0.16.4
+
+- Redraw Merve from a new photo: dark curls pinned up and loose on one side, a newly measured face, winged liner and a claret shirt with a sky blue and white collar
+
 ## v0.16.0
 
 - Add a [record of every match](docs/player-guide.md#match-records) for the developers while the game is in development, with a notice and a switch to turn it off
