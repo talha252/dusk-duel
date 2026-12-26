@@ -24,7 +24,7 @@ async function tab(){
       if(op==='save'){
         if(server.expired)status=401;
         else if(revision!==server.revision)status=409;
-        else{server.data=data;reply={revision:++server.revision}}
+        else{server.data=server.correct?.(data)||data;reply={revision:++server.revision,...server.correct&&{data:server.data}}}
       }
       reply=copy(reply);
       if(server.loseAnswer){server.loseAnswer=false;throw TypeError('answer lost')}
@@ -34,7 +34,7 @@ async function tab(){
   const game=Function(...Object.keys(page),'window','location',source+`
    const preference=0,mode='home',world=null,drillList=[],completedDrills=new Set(),lessonRecord='dusk.tutorial.done.v1';
    const label=(el,text)=>el.textContent=text,toast=()=>{};
-   return {win:()=>earnCareer(0,true,[0,0,0]),wins:()=>readCareer().fighters[0].wins,buy:id=>{buy(id);wear(0,ware[id].slot,id);saveCareer()},wearing:()=>myLook(0),coins,status:accountStatus,ready:bootCareer()}
+   return {win:()=>earnCareer(0,true,[0,0,0]),wins:()=>readCareer().fighters[0].wins,buy:id=>{buy(id);wear(0,ware[id].slot,id);saveCareer()},wearing:()=>myLook(0),coins,xp:earnedXP,status:accountStatus,ready:bootCareer()}
   `)(...Object.values(page),{addEventListener(){}},{protocol:'https:'});
   await game.ready;await settle();
   return {...game,win:async()=>{game.win();await settle()},
@@ -86,6 +86,13 @@ function reset(){
   server.down=false;game=await tab();
   assert.deepEqual([game.wearing(),server.data.looks.owned,purse-game.coins()],[{hat:'kasa'},['kasa'],100]);
   console.log('PASS a hat bought while offline is still there, and paid for once');
+
+  // The account decides. A page that claims more, or bought something without the coins, shows what the server says.
+  const before=copy(server.data);server.correct=()=>before;
+  const xp=game.xp();game.buy('gi');await game.win();
+  assert.deepEqual([game.xp(),game.wearing(),server.data.looks.owned,game.status()],[xp,{hat:'kasa'},['kasa'],'Duelist · Synced']);
+  assert.deepEqual(pending(),[]);server.correct=null;
+  console.log('PASS the page takes over what the server counted');
 
   const other=copy(server.data);other.career.fighters[1].wins=other.career.fighters[1].matches=1;
   server.data=other;server.revision++;

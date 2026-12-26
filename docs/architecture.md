@@ -66,13 +66,19 @@ At match setup, `careerBuild(hero)` derives gear bonuses, ranks and paths from t
 
 Guests use `dusk.career.v1`, `dusk.tutorial.done.v1`, `dusk.duel.survival.v1` and `dusk.looks.v1`. Registration copies the guest profile. Signing in loads the account's data and signing out restores the guest. `bootCareer()` avoids switching profiles during play or after local edits. `flushProfile()` serializes account saves and sends the expected revision. A lost request retries after 15 seconds, on the next save and when the browser is online again. Until the server confirms, `dusk.pending.v1.<name>` holds a copy for the next visit. If only the answer got lost, the client recognizes its own save in the 409 reply. The server updates SQLite only on a matching revision. On HTTP 409 the UI lets the player choose between loading the server save and keeping the current tab. Avoid discarding pending changes without that choice.
 
-The same-origin JSON API uses `POST /duel?profile=1`. Keep credentials and profile content outside match packets. The server validates the save shape and bounds. XP, unlock history and match results are client-reported. Use [self-hosting](self-hosting.md) for proxy headers, cookies and storage.
+The same-origin JSON API uses `POST /duel?profile=1`. Keep credentials and profile content outside match packets. The server validates the save shape and bounds, and `settle()` in [profiles.py](../deploy/profiles.py) turns the claims of a save into what the account gets:
+
+- **Counters** never fall. `matches`, `wins`, `xp` and `uses` grow by no more than the new results allow, and a save adds at most 60 results per hour. Unused ones add up to 200. The table `pace` holds the rest per player, and a new account starts with what it brought along taken off.
+- **Goods** stay. A new one in `owned` is a request to buy it. The server reads the prices from the page, counts the coins and leaves out what the account can't pay.
+- **Ranked duels** give their XP in the same transaction as the result, see `earn()`. The page counts the same by itself, so its next save brings nothing new. The formula is in `earnCareer()` and `earn()`. Change both together. The revision stays, so this never looks like a save from another device.
+
+If the account then differs from what the page sent, the answer to the save has it as `data`, and `flushProfile()` takes it over. Lessons, the best streak, equipment and outfits are still the browser's word. Use [self-hosting](self-hosting.md) for proxy headers, cookies and storage.
 
 ### Market
 
 `looks` holds the IDs a player owns and one `{slot: id}` record per fighter. It is a part of the save only once something was bought, so other saves look as before. A page or service from before the market keeps what it does not know. **Never reuse the ID of a good.**
 
-Coins are not stored. `coins()` adds the welcome gift and all XP ever earned, and subtracts the price of everything owned. Two saves can therefore never disagree about money. A changed price changes the balance of everyone who owns that good, so leave prices alone once they are out. A good that is no longer sold costs nothing, so its owners have their coins back.
+Coins are not stored. `coins()`, and `settle()` on the server, add the welcome gift and all XP ever earned, and subtract the price of everything owned. Two saves can therefore never disagree about money. A changed price changes the balance of everyone who owns that good, so leave prices alone once they are out. A good that is no longer sold costs nothing, so its owners have their coins back.
 
 `dress(hero, look)` in `world.js` builds a fighter again when their look changes. In a match everyone wears the look of the player who controls them. It travels as `look` in the `ready` message of a duel and of a team room. `cleanLook()` drops everything this version does not know in that slot, so a newer page can meet an older one without a new protocol. Computer players wear what you chose for that fighter.
 

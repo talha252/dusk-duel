@@ -1,6 +1,7 @@
 """Ranked duels: who may play, what counts, and the ratings that follow. Loopback relay, disposable database."""
 import asyncio
 from contextlib import closing
+import json
 import os
 from pathlib import Path
 import sqlite3
@@ -124,7 +125,8 @@ class Room(unittest.IsolatedAsyncioTestCase):
         return data
 
     async def show(self, host, guest, stage="fight"):
-        self.judge.contest.picture(dict(g=dict(score=[guest, host], stage=stage), replay={}))
+        self.judge.contest.picture(dict(
+            g=dict(score=[guest, host], stage=stage, players=[dict(uses=[0, 2, 0]), dict(uses=[4, 0, 4])]), replay={}))
         ours, theirs = [await self.world(ws) for ws in (self.host, self.guest)]
         self.assertEqual(ours, theirs)
         return ours
@@ -189,6 +191,32 @@ class Ranked(Room):
         person = (await self.ask(op="ranked", name="ada"))["player"]
         self.assertEqual([(d["won"], d["rival"], d["score"]) for d in person["duels"]], [(False, "Bob", [0, 2]), (True, "Bob", [2, 0])])
         self.assertIsNone((await self.ask(op="ranked", name="Nobody"))["player"])
+
+    async def test_the_server_gives_the_xp(self):
+        async def account(device, **packet):
+            async with device.post("/duel?profile=1", json=packet or dict(op="state")) as response:
+                self.assertEqual(response.status, 200)
+                return await response.json()
+
+        await self.pair()
+        await self.play()
+        mine, theirs = [await account(device) for device in (self.ada, self.bob)]
+        blank = dict(paths=[0] * 3, gear=[0] * 3, matches=1)
+        self.assertEqual(mine["data"]["career"]["fighters"][3], dict(blank, xp=120, wins=1, uses=[4, 0, 4]))
+        self.assertEqual(theirs["data"]["career"]["fighters"][3], dict(blank, xp=70, wins=0, uses=[0, 2, 0]))
+        # The page counted the same duel and saves it. Nothing comes twice, and nothing looks like another device.
+        self.assertEqual(await account(self.ada, op="save", **mine), dict(revision=2))
+        self.assertEqual((await account(self.ada))["data"], mine["data"])
+        # A page that missed the end hears about it with its next save.
+        stale = json.loads(json.dumps(theirs))
+        stale["data"]["career"]["fighters"][3] = dict(blank, matches=0, xp=0, wins=0, uses=[0] * 3)
+        self.assertEqual(await account(self.bob, op="save", **stale), dict(revision=2, data=theirs["data"]))
+        # Whoever leaves gives the rival a win, but no XP.
+        await self.begin(1)
+        await self.guest.close()
+        await self.host.send_json(dict(k="bye"))
+        await asyncio.sleep(.1)
+        self.assertEqual((await account(self.ada))["data"], mine["data"])
 
     async def test_six_in_a_day(self):
         await self.pair()
@@ -259,7 +287,7 @@ class Ranked(Room):
         # A line that broke at the last blow still gets the result.
         await self.guest.close()
         await self.hear(self.host, "hold")
-        self.judge.contest.picture(dict(g=dict(score=[0, 2], stage="over"), replay={}))
+        self.judge.contest.picture(dict(g=dict(score=[0, 2], stage="over", players=[dict(uses=[0] * 3)] * 2), replay={}))
         self.guest = await self.open(self.bob, op="resume", version=VERSION, ticket=ticket)
         self.assertEqual((await self.world(self.guest))["g"]["stage"], "over")
 

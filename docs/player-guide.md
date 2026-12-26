@@ -349,7 +349,7 @@ If a good is no longer sold, its owners get their coins back. What you own is sa
 Guest progress stays in this browser when storage is available. Clearing site data can erase it. To play across devices, open the [online game](https://duel.021c3e6c.nip.io/).
 
 1. Choose **Sign in → Create account**. Use 3–24 English letters, digits, underscores or hyphens for the name. Choose a passphrase of 10–128 characters. There is no reset option.
-2. Choose **Create account**. This copies this browser’s career, lessons and best Survival streak. Wait for **Synced** before changing devices.
+2. Choose **Create account**. This copies this browser’s career, lessons and best Survival streak, up to 200 matches and the goods they pay for. Wait for **Synced** before changing devices.
 3. Sign in on your other device. Signing out restores that browser’s separate guest save.
 
 To change your passphrase, open your account and choose **Change passphrase**. You need the current one. Your other devices are signed out and your progress stays.
@@ -358,7 +358,9 @@ To invite friends, send them `https://duel.021c3e6c.nip.io/#signup`. The link op
 
 Progress saves by itself after every match. If the connection drops, the game keeps your progress in this browser and sends it when the connection returns, even if you close the tab in between.
 
-If two devices save independently, choose **Load server save** to discard changes in this tab or **Keep this tab** to replace the server copy. The game cannot merge saves.
+If two devices save independently, choose **Load server save** to discard changes in this tab or **Keep this tab** to replace the server copy. XP and goods of the account stay either way, but the game cannot add up what both devices earned.
+
+The server keeps the XP, coins and goods of an account. It accepts 60 results per hour besides [ranked duels](#ranked-duels), and saves up unused ones to 200. Normal play stays far below that. If you ever claim more, the game shows what the server counted.
 
 ## Touch controls
 

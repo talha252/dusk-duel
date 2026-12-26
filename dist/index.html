@@ -13567,6 +13567,12 @@ function flushProfile(){
  lastSent=JSON.stringify(data);
  cloudBusy=accountRequest('save',{...playerAccount,data}).then(saved=>{
    playerAccount.revision=saved.revision;cloudWarning='';
+   // The server counts XP and coins itself. Its answer holds a save only where the account differs from this one.
+   if(saved.data&&!unsaved){
+     const xp=earnedXP(),goods=looks.owned.length;
+     restoreProfile(saved.data);
+     if(earnedXP()<xp||looks.owned.length<goods)toast('The server did not accept all of this progress.')
+   }
    keepPending(unsaved&&profileData())
  }).catch(e=>{
    unsaved=true;
